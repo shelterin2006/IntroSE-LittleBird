@@ -1,14 +1,14 @@
-name: Auto Deploy to VPS
+name: Deploy to Staging
 
 on:
   push:
-    branches: [ main ]
+    branches: [ staging ]
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy qua SSH
+      - name: Deploy Staging qua SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.HOST }}
@@ -16,5 +16,5 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           port: 22
           script: |
-            cd ~/Intro_SE-PA1
-            git pull origin main
+            cd ~/Intro_SE-PA1-staging
+            git pull origin staging

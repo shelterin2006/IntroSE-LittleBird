@@ -8,11 +8,12 @@ Welcome to the **Little Bird** repository. All members must adhere to the engine
 
 ---
 
-## 1. Git Workflow (GitHub Flow)
+## 1. Git Workflow & Branching Strategy
 
-We strictly follow **GitHub Flow**:
-- **`main` is always deployable and in a working state.** Direct pushes to `main` are strictly prohibited. The branch is protected and requires a Pull Request with at least one approval.
-- **Branch Naming:** One short-lived branch per task, created from the latest `main`, named in the format:
+We follow a two-tier branching and deployment workflow:
+- **`main` (Production):** Always deployable and in a stable working state, representing the **Production environment**. Direct pushes are strictly prohibited. Merges into `main` require a Pull Request with at least one approval.
+- **`staging` (Staging & Integration):** The primary integration branch, representing the **Staging environment**. Direct pushes are disabled. All features and bug fixes are integrated and verified here before reaching Production.
+- **Task Branches:** One short-lived branch per Jira task, created from the latest `staging`, named in the format:
   ```text
   <type>/<short-description>
   ```
@@ -22,7 +23,11 @@ We strictly follow **GitHub Flow**:
   - `refactor/<short-description>`: Restructuring code without changing functionality
   - `test/<short-description>`: Adding or updating automated test suites
   - `chore/<short-description>`: Tooling, dependencies, or configuration updates
-- **Branches are deleted immediately after merging.**
+- **Deployment Lifecycle:**
+  1. Members submit a PR from their task branch targeting `staging` for peer review.
+  2. Once merged into `staging`, CI/CD automatically deploys code to the Staging environment for testing.
+  3. When verified and accepted, code is merged from `staging` into `main` to deploy to Production.
+  4. Task branches are deleted immediately after merging.
 - **Small and frequent commits:** Each member commits using their own personal GitHub account so that Git history reflects real individual contributions.
 
 ---
