@@ -61,8 +61,8 @@ The team follows a two-tier branching and deployment workflow.
 
 #### Branching Model
 
-- **`main`**: The primary production branch, always deployable, and used for the live website on the VPS. Protected with direct pushes disabled.
-- **`staging`**: The main integration branch used for pre-release testing on Staging. Protected with direct pushes disabled.
+- **`main`**: The primary production branch, always deployable, and used for the live website on the VPS. Protected with direct pushes disabled. Releases into `main` strictly require the full completion and acceptance of the milestone feature scope on Staging.
+- **`staging`**: The main integration branch used for pre-release testing on Staging. Protected with direct pushes disabled. All features and bug fixes are integrated and verified here before reaching Production.
 - **Task branches**: Each Jira task is done on a separate branch created from `staging`, using the format `<type>/<short-description>` (e.g., `feat/login`, `fix/bug-ui`). Task branches are deleted immediately after merging into `staging`.
 
 ### 3.2. Pull Request (PR) & Code Review Procedures

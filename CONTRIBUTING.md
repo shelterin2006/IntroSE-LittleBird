@@ -26,7 +26,7 @@ We follow a two-tier branching and deployment workflow:
 - **Deployment Lifecycle:**
   1. Members submit a PR from their task branch targeting `staging` for peer review.
   2. Once merged into `staging`, CI/CD automatically deploys code to the Staging environment for testing.
-  3. When verified and accepted, code is merged from `staging` into `main` to deploy to Production.
+  3. **Milestone Release Criteria:** Code from `staging` is **ONLY** merged into `main` when the full set of features scheduled for that milestone/sprint timeline is completely implemented, verified, and accepted on Staging. Piecemeal or partial feature merges directly into Production are strictly prohibited.
   4. Task branches are deleted immediately after merging.
 - **Small and frequent commits:** Each member commits using their own personal GitHub account so that Git history reflects real individual contributions.
 
