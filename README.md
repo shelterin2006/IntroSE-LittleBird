@@ -50,8 +50,8 @@ In strict compliance with the **Group Formation Contract (Section 5)**:
 ### Local Setup
 1. Clone the repository:
    ```bash
-   git clone https://github.com/shelterin2006/Intro_SE-PA1.git
-   cd Intro_SE-PA1
+   git clone https://github.com/shelterin2006/IntroSE-LittleBird.git
+   cd IntroSE-LittleBird
    ```
 2. Set up local configuration (secrets must never be committed):
    ```bash

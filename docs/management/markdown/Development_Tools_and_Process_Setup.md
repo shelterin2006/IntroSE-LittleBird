@@ -102,8 +102,8 @@ README.md                    # Project overview and documentation
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/siehtarin2006/Intro_SE-PA1.git
-   cd Intro_SE-PA1
+   git clone https://github.com/shelterin2006/IntroSE-LittleBird.git
+   cd IntroSE-LittleBird
    ```
 
 2. Set up local configuration. **Secrets must never be committed:**
