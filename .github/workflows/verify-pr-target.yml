@@ -28,11 +28,13 @@ jobs:
             echo "Validated: PR targeting 'main' comes strictly from 'staging'."
           fi
 
-          # 2. Staging branch must not receive merges directly from main
+          # 2. Staging branch ONLY accepts merges from valid task branches (feat/, fix/, docs/, refactor/, test/, chore/)
           if [ "$TARGET_BRANCH" = "staging" ]; then
-            if [ "$SOURCE_BRANCH" = "main" ]; then
-              echo "::error title=Violates Branching Strategy::Cannot merge 'main' into 'staging' via direct pull request."
+            PATTERN="^(feat|fix|docs|refactor|test|chore)/.+"
+            if [[ ! "$SOURCE_BRANCH" =~ $PATTERN ]]; then
+              echo "::error title=Invalid PR Source Branch::PR source branch '$SOURCE_BRANCH' violates naming conventions. Must start with: feat/, fix/, docs/, refactor/, test/, chore/ as required by CONTRIBUTING.md."
               exit 1
             fi
-            echo "Validated: PR targeting 'staging' comes from '$SOURCE_BRANCH'."
+            echo "Validated: PR targeting 'staging' comes from valid task branch '$SOURCE_BRANCH'."
           fi
+
