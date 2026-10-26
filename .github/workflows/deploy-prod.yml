@@ -16,5 +16,5 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           port: 22
           script: |
-            cd ~/Intro_SE-PA1
+            cd ~/IntroSE-LittleBird
             git pull origin main

@@ -4,7 +4,7 @@
 
 ---
 
-## Type of Change
+## 2. Type of Change
 - [ ] Feature (new functionality or deliverable)
 - [ ] Bug fix (resolves a defect or issue)
 - [ ] Documentation (updates or additions to Markdown/PDF)
