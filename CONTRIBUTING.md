@@ -1,6 +1,6 @@
 # Contributing Guidelines & Git Workflow
 
-> **Group:** ??
+> **Group:** Little Bird
 > **Course:** Introduction to Software Engineering (Intro SE)  
 > **Document Reference:** Based strictly on the Group Formation Contract (Sections 4, 5, 6, 8, and 9)
 
@@ -99,27 +99,38 @@ docs(contract): add conflict resolution section
 
 ## 7. Pull Request & Code Review Procedures
 
+### Pre-Merge Developer Self-Checklist
+Before submitting a Pull Request, the author must complete:
+1. **Task-Specific Local Testing:**
+   - **UI / Frontend Tasks:** Manual verification of screen responsiveness (desktop & mobile) and smooth user flow with zero console errors.
+   - **Backend / Logic Tasks:** Mandatory unit tests for business logic and integration tests for modified API endpoints.
+2. **Code Hygiene & Cleanliness:** Run linters and formatters. Remove unused imports, dead code, and leftover debugging print statements.
+3. **No Secret Leaks:** Verify that no private keys, passwords, or tokens are committed.
+4. **Documentation & Attribution:** Ensure any associated Markdown documentation is updated and includes proper attribution headers.
+
 ### PR Submission Checklist
 - Pull requests must be small and focused on one specific task.
 - Link the corresponding task (Jira / project board) in the PR description.
-- Provide a clear explanation of what changed, why, and how it was tested locally.
+- Provide a clear explanation of what changed, why, and how it was tested locally (attach screenshots or terminal output).
 
 ### Review Responsibilities
-- Every PR (code or documentation) must be reviewed by at least one member other than the author.
+- Every PR (code or documentation) must be reviewed and approved by at least one member other than the author before merging.
 - **48-Hour Response SLA:** Reviewers must respond within 48 hours. If unavailable, they must notify the team and designate a replacement reviewer.
 - **Review Criteria:**
   1. Verified to work as described in the task specification.
-  2. Code is clean, readable, and properly documented.
-  3. Includes relevant unit or manual tests.
-  4. Contains no secrets or credentials.
+  2. Code is clean, readable, well-structured, and adheres to conventions.
+  3. Includes relevant unit, integration, or manual test evidence.
+  4. Contains no secrets, hardcoded URLs, or credentials.
   5. Related documentation in `/docs` is updated.
 - **Constructive Feedback:** Feedback must focus objectively on the code or text, never the person. Review discussions are resolved directly on the PR thread.
 
-### Resolving Review Disagreements (Section 9)
-If a review discussion is not settled after **two rounds of comments**:
-1. Switch to a short call or face-to-face talk.
-2. Write the conclusion in the pull request.
-3. If members still disagree, the **Technical lead** decides, as in Section 8.
+### Merge Conflict & CI Failure Resolution
+- **Merge Conflicts:** If a PR has conflicts with the target branch (`staging`), the author must merge or rebase the latest `staging` into their task branch locally, resolve conflicts, verify tests, and push the updated branch.
+- **Failed CI Checks:** If automated workflows (`verify-branch-name.yml` or `verify-pr-target.yml`) fail, merging is blocked until the author fixes the branch name or target flow.
+- **Resolving Review Disagreements (Section 9):** If a review discussion is not settled after **two rounds of comments**:
+  1. Switch to a short call or face-to-face talk.
+  2. Write the conclusion in the pull request comments.
+  3. If members still disagree, the **Technical lead** decides, as defined in Section 8.
 
 ---
 
@@ -127,7 +138,7 @@ If a review discussion is not settled after **two rounds of comments**:
 
 - **Unit & Integration Tests:** Each member writes unit tests for their business logic and integration tests for critical APIs and data flows.
 - **Manual Test Cases:** Core use cases are documented as manual test cases with step-by-step procedures and expected outcomes under `/docs/test/`.
-- **Pre-Merge Validation:** All tests must pass locally before opening a PR. Once CI/CD (e.g., GitHub Actions) is set up, automated formatting, linting, and tests must pass before merging.
+- **Pre-Merge Validation:** All tests must pass locally before opening a PR. Automated GitHub Actions checks must pass green before merging.
 - **Bug Reporting:** Bugs are logged as Jira tickets with reproduction steps and are resolved by the author of the affected component unless reassigned.
 - **Test Ownership:** The DevOps / Tester / Quality lead owns the master test plan and test reports, with continuous input from all team members.
 

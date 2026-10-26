@@ -9,11 +9,11 @@
 
 | No. | Full Name | Student ID | Primary Role | GitHub Username |
 |---|---|---|---|---|
-| 1 | Sử Tường Giang | 24127005 | DevOps / Tester / Quality Lead | @siehtarin2006 |
-| 2 | Lê Trúc Nguyễn Ngọc | 24127090 | Proposal / Documentation Lead | @Lengoc06 |
-| 3 | Huỳnh Thanh Phúc | 24127105 | Technical Lead | @fazfazfaz |
+| 1 | Sử Trường Giang | 24127005 | DevOps / Tester / Quality Lead | @shelterin2006 |
+| 2 | Lê Trần Nguyên Ngọc | 24127090 | Proposal / Documentation Lead | @Lengoc06 |
+| 3 | Huỳnh Thanh Phúc | 24127105 | Technical Lead | @fazeisfaze |
 | 4 | Nguyễn Diệp Thân | 24127120 | Leader / Scrum Master | @THANForeigner |
-| 5 | Tạ Đức Đông | 24127171 | Survey Lead / UI, UX Lead | @edngta1610 |
+| 5 | Tạ Đức Dũng | 24127171 | Survey Lead / UI, UX Lead | @dungta1610 |
 
 ### Project Guidelines & Team Documents
 
@@ -65,16 +65,45 @@ The team follows a two-tier branching and deployment workflow.
 - **`staging`**: The main integration branch used for pre-release testing on Staging. Protected with direct pushes disabled.
 - **Task branches**: Each Jira task is done on a separate branch created from `staging`, using the format `<type>/<short-description>` (e.g., `feat/login`, `fix/bug-ui`). Task branches are deleted immediately after merging into `staging`.
 
-### 3.2. Pull Request (PR) & Code Review
+### 3.2. Pull Request (PR) & Code Review Procedures
 
-- When a task is done, members open a Pull Request (PR) to `staging`.
-- PRs need at least one approval (Scrum Master / Technical Lead / Peer Reviewer) before merging. Reviewers must respond within **48 hours**.
-- A standard Pull Request template (`.github/PULL_REQUEST_TEMPLATE.md`) is used to add Jira task IDs, describe changes, and include test evidence.
-- After features are verified on Staging, a release PR is merged from `staging` into `main` for a Production release.
+*(Agreed by: Sử Trường Giang - DevOps/QA Lead & Huỳnh Thanh Phúc - Technical Lead)*
 
-### 3.3. Automation & CI/CD
+#### Pre-Merge Testing & Developer Self-Checklist
+Before submitting a Pull Request, the author must complete:
+1. **Local Self-Testing:** Run the feature locally without console errors or runtime crashes. Verify that the implementation strictly matches the task acceptance criteria.
+2. **Task-Specific Testing Requirements:**
+   - **UI / Frontend Tasks:** Manual verification of user flows, visual layout, and responsive design across desktop and mobile screen sizes.
+   - **Backend / Logic Tasks:** Mandatory unit tests for business logic and integration tests for new or modified API endpoints.
+3. **Code Hygiene & Security:** Run formatting and linting tools. Ensure no dead code, placeholder debug logs, or hard-coded secrets (passwords, tokens, API keys) exist in commits.
 
-- GitHub Actions automatically runs linting, unit tests, and build checks on every PR to check code quality before merging.
+#### Reviewer Responsibilities
+- Every PR requires at least **one approval** from a designated peer reviewer or lead before merging.
+- Reviewers must inspect:
+  - Specification compliance and code structure.
+  - Attached test evidence (screenshots, terminal logs, or test reports) in the PR template.
+  - Absolute zero committed credentials.
+- **48-Hour Response SLA:** Reviewers must respond within 48 hours.
+- **Conversation Resolution:** All feedback comments must be addressed and resolved before merging.
+
+#### Conflict & Failure Resolution
+- **Merge Conflicts:** The author must rebase or merge the latest `staging` branch into their task branch locally, resolve conflicts, verify tests, and push the updated branch.
+- **Failed CI Checks:** If automated checks fail (red indicator), merging is blocked. The author must fix the underlying issues until checks pass green.
+- **Review Disagreements:** If review comments exceed two rounds without consensus, members escalate to a brief direct discussion or the Technical Lead decides as defined in the Team Contract.
+
+### 3.3. Automation & CI/CD Pipeline
+
+The repository integrates automated GitHub Actions workflows and branch protection rulesets:
+
+1. **Branch Naming Validation (`verify-branch-name.yml`):**
+   - Automatically validates every `git push` on task branches.
+   - Fails immediately if the branch name does not start with an authorized prefix: `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, or `chore/`.
+2. **PR Branching Strategy Validation (`verify-pr-target.yml`):**
+   - **PR to `main`:** Strictly verifies that the source branch is `staging`. Direct feature PRs to `main` are automatically blocked.
+   - **PR to `staging`:** Strictly validates that the source branch follows standard task branch prefixes.
+3. **Automated SSH Deployment:**
+   - **Deploy to Staging (`deploy-staging.yml`):** Automatically triggers on push/merge to `staging` to pull code and update `~/IntroSE-LittleBird-staging` on the VPS.
+   - **Deploy to Production (`deploy-prod.yml`):** Automatically triggers on release merge to `main` to pull code and update `~/IntroSE-LittleBird` on the VPS.
 
 
 ### 3.4. Repository & Folder Structure
@@ -115,10 +144,10 @@ README.md                    # Project overview and documentation
 3. Run the static preview:
 
    ```bash
-   python3 -m http.server 8000
+   python3 -m http.server 8080
    ```
 
-   Open `http://localhost:8000` in a browser.
+   Open `http://localhost:8080` in a browser.
 
 > The preview command is from the README; it does not necessarily start the full application stack.
 
@@ -131,6 +160,7 @@ README.md                    # Project overview and documentation
   - **Staging:** An independent testing environment used to verify features before pushing to Production.
 - **Web Server & Reverse Proxy:** Nginx is used as a reverse proxy with SSL/TLS (Let's Encrypt HTTPS via Certbot) to handle client requests securely.
 - **Process & Container Management:** Docker / Docker Compose (or PM2/systemd) is used to containerize the app and make sure it runs the same on both local machines and the VPS.
+
 
 ### 4.2. Deployment Pipeline
 
