@@ -67,22 +67,22 @@ The team follows a two-tier branching and deployment workflow.
 
 ### 3.2. Pull Request (PR) & Code Review Procedures
 
-*(Agreed by: Sử Trường Giang - DevOps/QA Lead & Huỳnh Thanh Phúc - Technical Lead)*
-
 #### Pre-Merge Testing & Developer Self-Checklist
+
 Before submitting a Pull Request, the author must complete:
+
 1. **Local Self-Testing:** Run the feature locally without console errors or runtime crashes. Verify that the implementation strictly matches the task acceptance criteria.
 2. **Task-Specific Testing Requirements:**
-   - **UI / Frontend Tasks:** Manual verification of user flows, visual layout, and responsive design across desktop and mobile screen sizes.
-   - **Backend / Logic Tasks:** Mandatory unit tests for business logic and integration tests for new or modified API endpoints.
+    - **UI / Frontend Tasks:** Manual verification of user flows, visual layout, and responsive design across desktop and mobile screen sizes.
+    - **Backend / Logic Tasks:** Mandatory unit tests for business logic and integration tests for new or modified API endpoints.
 3. **Code Hygiene & Security:** Run formatting and linting tools. Ensure no dead code, placeholder debug logs, or hard-coded secrets (passwords, tokens, API keys) exist in commits.
 
 #### Reviewer Responsibilities
 - Every PR requires at least **one approval** from a designated peer reviewer or lead before merging.
 - Reviewers must inspect:
-  - Specification compliance and code structure.
-  - Attached test evidence (screenshots, terminal logs, or test reports) in the PR template.
-  - Absolute zero committed credentials.
+    - Specification compliance and code structure.
+    - Attached test evidence (screenshots, terminal logs, or test reports) in the PR template.
+    - Absolute zero committed credentials.
 - **48-Hour Response SLA:** Reviewers must respond within 48 hours.
 - **Conversation Resolution:** All feedback comments must be addressed and resolved before merging.
 
@@ -96,14 +96,14 @@ Before submitting a Pull Request, the author must complete:
 The repository integrates automated GitHub Actions workflows and branch protection rulesets:
 
 1. **Branch Naming Validation (`verify-branch-name.yml`):**
-   - Automatically validates every `git push` on task branches.
-   - Fails immediately if the branch name does not start with an authorized prefix: `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, or `chore/`.
+    - Automatically validates every `git push` on task branches.
+    - Fails immediately if the branch name does not start with an authorized prefix: `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, or `chore/`.
 2. **PR Branching Strategy Validation (`verify-pr-target.yml`):**
-   - **PR to `main`:** Strictly verifies that the source branch is `staging`. Direct feature PRs to `main` are automatically blocked.
-   - **PR to `staging`:** Strictly validates that the source branch follows standard task branch prefixes.
+    - **PR to `main`:** Strictly verifies that the source branch is `staging`. Direct feature PRs to `main` are automatically blocked.
+    - **PR to `staging`:** Strictly validates that the source branch follows standard task branch prefixes.
 3. **Automated SSH Deployment:**
-   - **Deploy to Staging (`deploy-staging.yml`):** Automatically triggers on push/merge to `staging` to pull code and update `~/IntroSE-LittleBird-staging` on the VPS.
-   - **Deploy to Production (`deploy-prod.yml`):** Automatically triggers on release merge to `main` to pull code and update `~/IntroSE-LittleBird` on the VPS.
+    - **Deploy to Staging (`deploy-staging.yml`):** Automatically triggers on push/merge to `staging` to pull code and update `~/IntroSE-LittleBird-staging` on the VPS.
+    - **Deploy to Production (`deploy-prod.yml`):** Automatically triggers on release merge to `main` to pull code and update `~/IntroSE-LittleBird` on the VPS.
 
 
 ### 3.4. Repository & Folder Structure
@@ -156,8 +156,8 @@ README.md                    # Project overview and documentation
 ### 4.1. Infrastructure Setup
 
 - **Hosting Server:** A Linux VPS (Ubuntu Server 20.04.6) hosting two separate environments:
-  - **Production:** The official live environment running from the `main` branch.
-  - **Staging:** An independent testing environment used to verify features before pushing to Production.
+    - **Production:** The official live environment running from the `main` branch.
+    - **Staging:** An independent testing environment used to verify features before pushing to Production.
 - **Web Server & Reverse Proxy:** Nginx is used as a reverse proxy with SSL/TLS (Let's Encrypt HTTPS via Certbot) to handle client requests securely.
 - **Process & Container Management:** Docker / Docker Compose (or PM2/systemd) is used to containerize the app and make sure it runs the same on both local machines and the VPS.
 
