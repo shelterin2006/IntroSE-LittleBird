@@ -1,0 +1,23 @@
+name: Branch Name
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+jobs:
+  branch_name:
+    name: Validate Branch Name
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Validate Branch Name
+        uses: AlbertHernandez/branch-name-action@v1.0.2
+        with:
+          branch_pattern: '^(feat|fix|docs|refactor|test|chore)/.+'
+          comment_for_invalid_branch_name: 'Branch name does not follow project standards!'
+          fail_if_invalid_branch_name: 'true'
+          ignore_branch_pattern: '^(main|staging)$'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

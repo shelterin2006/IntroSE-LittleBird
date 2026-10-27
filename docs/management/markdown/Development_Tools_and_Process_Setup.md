@@ -95,15 +95,27 @@ Before submitting a Pull Request, the author must complete:
 
 The repository integrates automated GitHub Actions workflows and branch protection rulesets:
 
-1. **Branch Naming Validation (`verify-branch-name.yml`):**
-    - Automatically validates every `git push` on task branches.
-    - Fails immediately if the branch name does not start with an authorized prefix: `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, or `chore/`.
-2. **PR Branching Strategy Validation (`verify-pr-target.yml`):**
-    - **PR to `main`:** Strictly verifies that the source branch is `staging`. Direct feature PRs to `main` are automatically blocked.
-    - **PR to `staging`:** Strictly validates that the source branch follows standard task branch prefixes.
-3. **Automated SSH Deployment:**
-    - **Deploy to Staging (`deploy-staging.yml`):** Automatically triggers on push/merge to `staging` to pull code and update `~/IntroSE-LittleBird-staging` on the VPS.
-    - **Deploy to Production (`deploy-prod.yml`):** Automatically triggers on release merge to `main` to pull code and update `~/IntroSE-LittleBird` on the VPS.
+1. **Branch Naming Validation (`branch-name.yml`):**
+    - Uses `AlbertHernandez/branch-name-action@v1.0.2` on pull requests to enforce standard branch naming conventions (`feat/`, `fix/`, `docs/`, `refactor/`, `test/`, or `chore/`).
+    - Automatically comments on invalid PRs and blocks merging until the branch is compliant with CONTRIBUTING.md.
+2. **PR Branching Strategy Validation (`branch-enforcement.yml`):**
+    - Uses `ncalteen/branch-enforcement@v2` to enforce merge policy (`feat/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*`, `chore/*` into `staging`, and `staging` into `main`).
+3. **Conventional Commits PR Title Linter (`lint-pr.yml`):**
+    - Uses `amannn/action-semantic-pull-request@v6.1.1` to enforce Conventional Commits formatting on all Pull Requests matching permitted types (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
+4. **Unified Code Quality & Security Scanning (`lint.yml`):**
+    - Uses `super-linter/super-linter@v7` (standard) to enforce quality and security checks in a single pipeline:
+        - **Code Quality:** Lints HTML, YAML, Markdown, and GitHub Actions workflows (`actionlint`).
+        - **Secret Scanning:** Scans git history for hardcoded secrets, passwords, and tokens via integrated `Gitleaks`.
+        - **Security Scanning:** Scans filesystem for vulnerabilities and CVEs via integrated `Trivy`.
+5. **Unified Docker Build & Deployment (`deploy.yml`):**
+    - Combines Docker build & push and automated VPS deployment in a single two-stage pipeline:
+        - **Job 1 (`build-and-push`):** Uses `docker/setup-buildx-action@v3` and `docker/build-push-action@v6` to build and push versioned Docker images to GitHub Container Registry (`ghcr.io`) on push to `staging` and `main`.
+        - **Job 2 (`deploy`):** Runs immediately after build (`needs: build-and-push`), uses `appleboy/ssh-action@v1.2.5` to connect to the VPS, pulls the latest Docker image (`:staging` on port 8401 for staging, `:latest` on port 8400 for production), and restarts the application container without downtime.
+6. **Automated Pull Request Labeler (`labeler.yml` & `.github/labeler.yml`):**
+    - Uses `actions/labeler@v5` to automatically categorize and label incoming Pull Requests based on:
+        - **Task branch prefix:** Automatically assigns labels like `feature`, `bug`, `docs`, `refactor`, `test`, `chore`.
+        - **Target branch:** Automatically assigns `target:staging` or `target:main`.
+        - **Changed file paths:** Automatically assigns `documentation` (`docs/**`), `ci/cd` (`.github/**`), `docker` (`Dockerfile`, `docker-compose.yml`), `frontend` (`**/*.tsx`, `**/*.ts`, `**/*.css`, etc.), or `backend` (`**/*.go`, `**/*.py`, `**/*.sql`, etc.).
 
 
 ### 3.4. Repository & Folder Structure
@@ -166,7 +178,7 @@ README.md                    # Project overview and documentation
 
 Automatic deployment runs through GitHub Actions upon merging PRs:
 
-- Merging into `staging` → Automatically deploys to **Staging**.
-- Merging into `main` → Automatically deploys to **Production**.
+- Code merged into `staging` → Triggers Docker build and pushes `ghcr.io/shelterin2006/introse-littlebird:staging` → `deploy.yml` triggers SSH to VPS, pulls the new image, and restarts the staging container.
+- Code merged into `main` → Triggers Docker build and pushes `ghcr.io/shelterin2006/introse-littlebird:latest` → `deploy.yml` triggers SSH to VPS, pulls the new image, and restarts the production container.
 
-GitHub Actions connects to the VPS via SSH (`appleboy/ssh-action`), pulls the latest code, rebuilds, and restarts the app container. Everything runs automatically.
+Everything runs automatically via `deploy.yml`.
