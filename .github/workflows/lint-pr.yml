@@ -2,10 +2,6 @@ name: "Lint PR"
 
 on:
   pull_request:
-    types:
-      - opened
-      - edited
-      - reopened
 
 jobs:
   validate-pr-title:
