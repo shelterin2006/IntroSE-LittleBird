@@ -30,12 +30,12 @@ All team members must follow the agreed project workflow and documentation:
 ### Messenger (Facebook)
 
 - A group is created between the group members to communicate and upload files.
-<img src="images/processSetup/messenger.png" width="225">
+<img src="images/processSetup/messenger.png" alt="Messenger group communication" width="225">
 ### Discord
 
 - A sub-channel in the class Discord group is created for the group to communicate internally and with the teacher.
 - Furthermore, the Scrum Master and leader use it to upload the latest news and change announcements for group members.
-<img src="images/processSetup/discord.png" width="500">
+<img src="images/processSetup/discord.png" alt="Discord class group channel" width="500">
 ## 2. Task Management Tools and Setup
 
 **Main tool for task management:** Jira
@@ -46,7 +46,7 @@ All team members must follow the agreed project workflow and documentation:
 2. When members start a task, they must move it to the **In Progress** section so the team can observe sprint progress.
 3. When a task is completed, the member needs to move it to the **In Review** section for the assigned member to review.
 4. After finishing the review, the assigned member is required to move the task to the **Done** section, and Jira will let other team members know the progress of the sprint.
-<img src="images/processSetup/jira.png" width="500">
+<img src="images/processSetup/jira.png" alt="Jira sprint management board" width="500">
 ### AI setup
 - Teamates can make use of the academic account of LLM AI
 - The team also propose to use the free one month of "ChatGPT Plus" LLM AI and remove subscription after the free trial over.
@@ -80,9 +80,9 @@ Before submitting a Pull Request, the author must complete:
 #### Reviewer Responsibilities
 - Every PR requires at least **one approval** from a designated peer reviewer or lead before merging.
 - Reviewers must inspect:
-    - Specification compliance and code structure.
-    - Attached test evidence (screenshots, terminal logs, or test reports) in the PR template.
-    - Absolute zero committed credentials.
+  - Specification compliance and code structure.
+  - Attached test evidence (screenshots, terminal logs, or test reports) in the PR template.
+  - Absolute zero committed credentials.
 - **48-Hour Response SLA:** Reviewers must respond within 48 hours.
 - **Conversation Resolution:** All feedback comments must be addressed and resolved before merging.
 
@@ -95,15 +95,27 @@ Before submitting a Pull Request, the author must complete:
 
 The repository integrates automated GitHub Actions workflows and branch protection rulesets:
 
-1. **Branch Naming Validation (`verify-branch-name.yml`):**
-    - Automatically validates every `git push` on task branches.
-    - Fails immediately if the branch name does not start with an authorized prefix: `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, or `chore/`.
-2. **PR Branching Strategy Validation (`verify-pr-target.yml`):**
-    - **PR to `main`:** Strictly verifies that the source branch is `staging`. Direct feature PRs to `main` are automatically blocked.
-    - **PR to `staging`:** Strictly validates that the source branch follows standard task branch prefixes.
-3. **Automated SSH Deployment:**
-    - **Deploy to Staging (`deploy-staging.yml`):** Automatically triggers on push/merge to `staging` to pull code and update `~/IntroSE-LittleBird-staging` on the VPS.
-    - **Deploy to Production (`deploy-prod.yml`):** Automatically triggers on release merge to `main` to pull code and update `~/IntroSE-LittleBird` on the VPS.
+1. **Branch Naming Validation (`branch-name.yml`):**
+    - Uses `AlbertHernandez/branch-name-action@v1.0.2` on pull requests to enforce standard branch naming conventions (`feat/`, `fix/`, `docs/`, `refactor/`, `test/`, or `chore/`).
+    - Automatically comments on invalid PRs and blocks merging until the branch is compliant with CONTRIBUTING.md.
+2. **PR Branching Strategy Validation (`branch-enforcement.yml`):**
+    - Uses `ncalteen/branch-enforcement@v2` to enforce merge policy (`feat/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*`, `chore/*` into `staging`, and `staging` into `main`).
+3. **Conventional Commits PR Title Linter (`lint-pr.yml`):**
+    - Uses `amannn/action-semantic-pull-request@v6.1.1` to enforce Conventional Commits formatting on all Pull Requests matching permitted types (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
+4. **Unified Code Quality & Security Scanning (`lint.yml`):**
+    - Uses `super-linter/super-linter@v7` (standard) to enforce quality and security checks in a single pipeline:
+        - **Code Quality:** Lints HTML, YAML, Markdown, and GitHub Actions workflows (`actionlint`).
+        - **Secret Scanning:** Scans git history for hardcoded secrets, passwords, and tokens via integrated `Gitleaks`.
+        - **Security Scanning:** Scans filesystem for vulnerabilities and CVEs via integrated `Trivy`.
+5. **Unified Docker Build & Deployment (`deploy.yml`):**
+    - Combines Docker build & push and automated VPS deployment in a single two-stage pipeline:
+        - **Job 1 (`build-and-push`):** Uses `docker/setup-buildx-action@v3` and `docker/build-push-action@v6` to build and push versioned Docker images to GitHub Container Registry (`ghcr.io`) on push to `staging` and `main`.
+        - **Job 2 (`deploy`):** Runs immediately after build (`needs: build-and-push`), uses `appleboy/ssh-action@v1.2.5` to connect to the VPS, pulls the latest Docker image (`:staging` on port 8401 for staging, `:latest` on port 8400 for production), and restarts the application container without downtime.
+6. **Automated Pull Request Labeler (`labeler.yml` & `.github/labeler.yml`):**
+    - Uses `actions/labeler@v5` to automatically categorize and label incoming Pull Requests based on:
+        - **Task branch prefix:** Automatically assigns labels like `feature`, `bug`, `docs`, `refactor`, `test`, `chore`.
+        - **Target branch:** Automatically assigns `target:staging` or `target:main`.
+        - **Changed file paths:** Automatically assigns `documentation` (`docs/**`), `ci/cd` (`.github/**`), `docker` (`Dockerfile`, `docker-compose.yml`), `frontend` (`**/*.tsx`, `**/*.ts`, `**/*.css`, etc.), or `backend` (`**/*.go`, `**/*.py`, `**/*.sql`, etc.).
 
 
 ### 3.4. Repository & Folder Structure
@@ -156,8 +168,8 @@ README.md                    # Project overview and documentation
 ### 4.1. Infrastructure Setup
 
 - **Hosting Server:** A Linux VPS (Ubuntu Server 20.04.6) hosting two separate environments:
-    - **Production:** The official live environment running from the `main` branch.
-    - **Staging:** An independent testing environment used to verify features before pushing to Production.
+  - **Production:** The official live environment running from the `main` branch.
+  - **Staging:** An independent testing environment used to verify features before pushing to Production.
 - **Web Server & Reverse Proxy:** Nginx is used as a reverse proxy with SSL/TLS (Let's Encrypt HTTPS via Certbot) to handle client requests securely.
 - **Process & Container Management:** Docker / Docker Compose (or PM2/systemd) is used to containerize the app and make sure it runs the same on both local machines and the VPS.
 
@@ -166,7 +178,7 @@ README.md                    # Project overview and documentation
 
 Automatic deployment runs through GitHub Actions upon merging PRs:
 
-- Merging into `staging` → Automatically deploys to **Staging**.
-- Merging into `main` → Automatically deploys to **Production**.
+- Code merged into `staging` → Triggers Docker build and pushes `ghcr.io/shelterin2006/introse-littlebird:staging` → `deploy.yml` triggers SSH to VPS, pulls the new image, and restarts the staging container.
+- Code merged into `main` → Triggers Docker build and pushes `ghcr.io/shelterin2006/introse-littlebird:latest` → `deploy.yml` triggers SSH to VPS, pulls the new image, and restarts the production container.
 
-GitHub Actions connects to the VPS via SSH (`appleboy/ssh-action`), pulls the latest code, rebuilds, and restarts the app container. Everything runs automatically.
+Everything runs automatically via `deploy.yml`.

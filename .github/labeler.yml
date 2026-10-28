@@ -1,0 +1,73 @@
+# File Path Matching
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/**'
+          - '**/*.md'
+
+ci/cd:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+
+docker:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'Dockerfile'
+          - 'docker-compose.yml'
+          - '.dockerignore'
+
+frontend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'frontend/**'
+          - 'src/frontend/**'
+          - 'web/**'
+          - 'index.html'
+          - '**/*.tsx'
+          - '**/*.ts'
+          - '**/*.jsx'
+          - '**/*.js'
+          - '**/*.html'
+          - '**/*.css'
+          - '**/*.scss'
+
+backend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'backend/**'
+          - 'src/backend/**'
+          - 'api/**'
+          - 'server/**'
+          - '**/*.go'
+          - 'go.mod'
+          - 'go.sum'
+          - '**/*.py'
+          - 'requirements.txt'
+          - '**/*.sql'
+
+# Task Branch Prefix Matching
+feature:
+  - head-branch: ['^feat/']
+
+bug:
+  - head-branch: ['^fix/']
+
+docs:
+  - head-branch: ['^docs/']
+
+refactor:
+  - head-branch: ['^refactor/']
+
+test:
+  - head-branch: ['^test/']
+
+chore:
+  - head-branch: ['^chore/']
+
+# Target Branch Matching
+target:staging:
+  - base-branch: ['^staging$']
+
+target:main:
+  - base-branch: ['^main$']
