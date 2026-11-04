@@ -111,7 +111,9 @@ The code-drawn people and Birdie have one base frame. Options:
 | B. Draw 2–4 frames per character ourselves (idle, talk), as extra pixel grids in code | ~1 h per character | Perfect if done carefully | Later, only for Birdie and the current zone host |
 | C. Switch characters to Ninja Adventure (already animated, has face portraits) | Low | Different palette and outline next to the neon art | Fallback if a **walkable** world is chosen and walk cycles are required |
 
-Done in the walkable prototype (`prototype/rpg/game.js`), all generated in code from the same body (no new files): a 2-pose walk cycle with front and back views, breathing (1 px), blinking, looking around, a faster bob while talking, walking citizens, Birdie hovering behind the player. The city around them is animated too: neon signs flicker, windows switch off and on, hover cars drive, rain falls. Still missing: side views and mouth animation.
+Done in the walkable prototype (`prototype/rpg/game.js`), all generated in code from the same body (no new files):
+a 2-pose walk cycle with front and back views, breathing (1 px), blinking, looking around, a faster bob while talking, walking citizens, Birdie hovering behind the player.
+The city around them is animated too: neon signs flicker, windows switch off and on, hover cars drive, rain falls. Still missing: side views and mouth animation.
 
 ---
 

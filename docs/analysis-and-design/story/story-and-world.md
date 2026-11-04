@@ -184,7 +184,9 @@ All XP comes from three areas. Each area will be described in its own document (
 | Read the explanation after a wrong answer | +2 |
 | Finish a lesson (gig) | +10 |
 
-**2. Practice** – fix weak points, remember knowledge and avoid old mistakes. In the story: Rook's **sim room** in the back of the Afterlife bar (pink "AFTERLIFE" sign at the east end of the street). Entering it opens the **Memory Chip deck** as simple flip cards, like **Anki**: see the word, recall the meaning, flip the card, then rate **Again / Hard / Good / Easy**; the rating sets the next review date (spaced repetition, SM-2 style), and Again brings the card back in the same session. Replaying old mistakes is planned for the same room but not in the prototype yet.
+**2. Practice** – fix weak points, remember knowledge and avoid old mistakes. In the story: Rook's **sim room** in the back of the Afterlife bar (pink "AFTERLIFE" sign at the east end of the street).
+Entering it opens the **Memory Chip deck** as simple flip cards, like **Anki**: see the word, recall the meaning, flip the card, then rate **Again / Hard / Good / Easy**;
+the rating sets the next review date (spaced repetition, SM-2 style), and Again brings the card back in the same session. Replaying old mistakes is planned for the same room but not in the prototype yet.
 
 | Activity | XP |
 | :--- | ---: |

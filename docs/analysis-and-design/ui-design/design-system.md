@@ -157,7 +157,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 | Portrait | `.panel-ornate` + `<canvas data-person>` | – | Cyan-bordered frame on dark city blue (`.pbg`); person at ×6 or ×9 | Dialogue, Hero, placement |
 | Speech bubble | `.bubble` | – | Birdie hints, max 2 lines | Scene |
 | Inventory slot | `.slot` | filled, empty | One item per slot, caption below; dark slot | Result, Words, Hero |
-| Icon | `<canvas data-art="name">` | – | Drawn by `city.js` at ×3 (or `data-scale`): `bird` (Birdie, yellow scout drone), `heart` / `heartEmpty` (Focus, magenta), `star`, `credit`, `neon` (streak sign), `tower` (NEXUS Tower), `shard` (data shard), `memory` (saved word), `marker`, `padlock`, `chip1`–`chip7` (cyberware chips = TOEIC Parts 1–7: Listening chips cyan, Reading chips purple, each with its own glyph) | All screens |
+| Icon | `<canvas data-art="name">` | – | Drawn by `city.js` at ×3 (or `data-scale`); names in `ART`: `bird` (Birdie), `heart`, `star`, `credit`, `neon` (streak), `tower`, `shard`, `memory`, `marker`, `padlock`, `chip1`–`chip7` (TOEIC Parts 1–7; Listening cyan, Reading purple) | All screens |
 | **Shell:** card | `.card` | – | Near-black, 1 px border, cut corners (`--cut`), cyan corner bracket; title in Jersey 10 | All shell pages |
 | **Shell:** button | `.cb` / `.cb.gold` / `.cb.locked` | default, pressed, locked ("???") | Angled cut corners. Gold = the one primary action (solid yellow, dark text); default = cyan outline; locked = dim "???" | All shell pages |
 | **Shell:** pill | `.pill.listen/.read/.boss/.gold` | – | Square corners; Listening cyan, Reading purple, boss red, gold yellow. Part, act, rank, counters | All shell pages |

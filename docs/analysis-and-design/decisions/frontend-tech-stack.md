@@ -98,7 +98,7 @@ From the build order (FG04 Virtual World: Night City map, location navigation, i
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | A. Hand-written Canvas 2D (what `prototype/rpg/city.js` does) | Low | Poor as features grow: hand-made hit tests, animation loop, camera | Low | Low at first, high later | Rejected for production; kept as the visual reference |
 | B. PixiJS (+ `@pixi/react`) | Medium | Good | High | Medium: rendering only; tilemaps, input areas, scenes and audio must be built ourselves | Second choice |
-| **C. Phaser 4 embedded in React** | Medium; many tutorials (most still written for Phaser 3, whose core API is close) | Good: world code is isolated in Phaser scenes | High: tilemaps, camera, sprite animation, pointer input, keyboard movement already built in | Medium; maps drawn in **Tiled**, not in code | **Chosen**. Proven in the prototype: `prototype/rpg/game.js` runs a walkable Night City on Phaser 4.2.1 (movement, collisions, camera follow, NPC dialogue, objects) |
+| **C. Phaser 4 embedded in React** | Medium; many tutorials (most for Phaser 3, whose core API is close) | Good: world code is isolated in Phaser scenes | High: tilemaps, camera, sprite animation, pointer and keyboard input built in | Medium; maps drawn in **Tiled**, not in code | **Chosen**. Proven by `prototype/rpg/game.js`: a walkable Night City on Phaser 4.2.1 |
 | D. Three.js / React Three Fiber (3D) | High | Medium | High | Very high; no 3D assets | Rejected: the design is 2D pixel art |
 
 ### 4.3 How React and Phaser split the work
@@ -106,7 +106,9 @@ From the build order (FG04 Virtual World: Night City map, location navigation, i
 - **Phaser draws only the world**: the map, characters, lock overlay, highlights and animations. It runs in one React component (`<WorldCanvas />`) that creates the Phaser game on mount and destroys it on unmount.
 - **React draws everything that must be read or typed**: top bar, HUD, dialogue box, questions, answers, explanations, Birdie chat, exams. This keeps TOEIC content in real DOM text (24 px Nunito, selectable, readable by screen readers, correct Vietnamese diacritics), as Design System principle 2 requires.
 - **The two sides talk through a typed event bus** (`world-events.ts`). The world sends `zone:selected`, `npc:clicked`, `object:clicked`; React sends `zone:unlocked`, `scene:entered`, `hud:changed`. Neither side imports the other's code.
-- **Maps** are made in the free **Tiled** editor and exported as JSON. Zone names, TOEIC parts and unlock state come from the API, not from the map file. **Open point:** the prototype has no tilesheet, because `city.js` draws the city in code. Tiled maps therefore need either a neon tileset exported from the code-drawn art, a CC0 neon tileset in the same style, or code-drawn tiles generated at load time (see [Graphic Assets, A8b](../ui-design/graphic-assets.md#2-asset-needs)). Not decided yet.
+- **Maps** are made in the free **Tiled** editor and exported as JSON. Zone names, TOEIC parts and unlock state come from the API, not from the map file.
+  **Open point:** the prototype has no tilesheet, because `city.js` draws the city in code.
+  Tiled maps therefore need either a neon tileset exported from the code-drawn art, a CC0 neon tileset in the same style, or code-drawn tiles generated at load time (see [Graphic Assets, A8b](../ui-design/graphic-assets.md#2-asset-needs)). Not decided yet.
 
 ```mermaid
 flowchart LR
