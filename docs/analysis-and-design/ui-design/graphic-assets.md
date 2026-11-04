@@ -1,7 +1,7 @@
 # Graphic Assets – Sources, Licences and Integration
 
 > **Project:** Little Bird – Virtual World English Learning Platform
-> **Version:** 0.2 (draft for group review, neon Night City art drawn in code) · **Date:** 2026-11-04 · **Sprint:** 2
+> **Version:** 0.3 (draft for group review, neon Night City art drawn in code; old visual packs removed) · **Date:** 2026-11-04 · **Sprint:** 2
 > **Related:** [Design System](design-system.md) · [Story and World](../story/story-and-world.md) · [Frontend Tech Stack](../decisions/frontend-tech-stack.md)
 
 ---
@@ -17,7 +17,7 @@ This document answers Project Plan item 2.2 "Graphic assets": where the characte
 
 Rules carried over from the [Design System, Section 2.4](design-system.md#24-pixel-scale-and-art):
 
-1. **One style, one palette.** v0.6: all prototype art is drawn in code in one neon palette by `prototype/rpg/city.js`, so pixel size, outline and colours match. (v0.4 history: world art came from Kenney's 16 px "Tiny" series.)
+1. **One style, one palette.** All prototype art is drawn in code in one neon palette by `prototype/rpg/city.js`, so pixel size, outline and colours match.
 2. **One pixel scale.** 16 px art shown at ×3; portraits at ×6 or ×9.
 3. **Only licences that allow free use without share-alike:** CC0 first, then CC-BY with a credit line. No "non-commercial only", no "no redistribution", no CC-BY-SA, no GPL art, because the code repository is public.
 
@@ -31,9 +31,9 @@ What the screens and the story need, and where each need stands today.
 
 | # | Need | Used in (screen / feature) | Status |
 | :--- | :--- | :--- | :--- |
-| A1 | City tiles: streets, sidewalks, buildings, neon signs, street props | World map, sector banners (FG04) | ✅ Drawn in code (`city.js`): 27 × 17-tile Night City map and 8 sector buildings with neon signs, no image files (v0.4 history: Kenney Tiny Town) |
-| A2 | Interior and props: walls, doors, desks, signs, street props | Scene views, NEXUS Tower (FG05, FG07) | ✅ Drawn in code for the prototype: scene views show the street in front of the sector (`drawCity(cv, "scene")`) with lamps, vending machines and steam; NEXUS Tower is a code-drawn building. No indoor rooms yet; needed only if scenes move indoors (v0.4 history: Kenney Tiny Dungeon) |
-| A3 | UI frames, ribbons, buttons | All world-layer panels (Design System 2.5) | ✅ CSS only (`story.css`): dark glass HUD panels, yellow speaker tag, cut-corner buttons; no image tiles (v0.4 history: Kenney UI Pack 9-slice) |
+| A1 | City tiles: streets, sidewalks, buildings, neon signs, street props | World map, sector banners (FG04) | ✅ Drawn in code (`city.js`): 27 × 17-tile Night City map and 8 sector buildings with neon signs, no image files |
+| A2 | Interior and props: walls, doors, desks, signs, street props | Scene views, NEXUS Tower (FG05, FG07) | ✅ Drawn in code for the prototype: scene views show the street in front of the sector (`drawCity(cv, "scene")`) with lamps, vending machines and steam; NEXUS Tower is a code-drawn building. No indoor rooms yet; needed only if scenes move indoors |
+| A3 | UI frames, ribbons, buttons | All world-layer panels (Design System 2.5) | ✅ CSS only (`story.css`): dark glass HUD panels, yellow speaker tag, cut-corner buttons; no image tiles |
 | A4 | Player avatars (6 choices in onboarding) | Onboarding, HUD, Hero sheet (FG02, FG03) | ✅ Drawn in code: 6 avatars (`dung`, `p2`–`p6`) from one body + hair style + face add-on + palette |
 | A5 | 10 story NPCs: the 7 sector hosts (vendor, photographer, dispatcher, archivist, netrunner, receptionist, editor) + Rook + The Examiner + Officer Ben Carter | Sector pages, gigs, dialogue portraits | ⚠️ Partly: drawn in code the same way. Officer Ben Carter, Grace Lee and Rook exist; the other 6 hosts and The Examiner need one `PEOPLE` entry each (Section 4.2) |
 | A6 | Birdie (scout drone mascot) | Birdie bar, hints, Birdie screen (FG09) | ✅ Drawn in code as a yellow scout drone with antenna, cyan eye and thrusters (`data-art="bird"`) |
@@ -54,14 +54,8 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 Licences were checked on the publishers' pages on 2026-10-27. Before each new asset is added, its row must exist here.
 
-The Kenney visual packs (Tiny Town, Tiny Dungeon, UI Pack) are used only by the v0.4 history prototype (`prototype/rpg/index.html`, `world.js`); their licence notes stay valid for it. The v0.6 story prototype uses no image files.
-
 | Source | Author | Licence | Credit required | Tile / format | Use in Little Bird | Decision |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Tiny Town](https://kenney.nl/assets/tiny-town) | Kenney | CC0 1.0 | No (credit given anyway) | 16 × 16 PNG, 130 files | Map tiles, buildings, nature (v0.4 history) | **v0.4 history prototype only** |
-| [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon) | Kenney | CC0 1.0 | No | 16 × 16 PNG, 130 files | Interiors, props, characters (v0.4 history) | **v0.4 history prototype only** |
-| UI Pack – Pixel Adventure | Kenney | CC0 1.0 | No | PNG tiles | 9-slice frames, buttons (v0.4 history) | **v0.4 history prototype only** |
-| [Tiny Creatures](https://opengameart.org/content/tiny-creatures) | Clint Bellanger, with Kenney's permission | CC0 1.0 | No | 16 × 16 PNG, 180 sprites; some birds have wings-up / wings-down frames | Was proposed for Birdie (v0.4 history) | **Not needed**: Birdie is drawn in code as a drone (A6) |
 | [Interface Sounds](https://opengameart.org/content/interface-sounds) | Kenney | CC0 1.0 | No | ~100 OGG files | Clicks, confirm, error, unlock (A11) | **Use** |
 | [RPG Audio](https://kenney.nl/assets/rpg-audio) | Kenney | CC0 1.0 | No | 50 OGG files (foley, footsteps) | Footsteps and door sounds if the world becomes walkable | Optional |
 | [Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) | Pixel-boy & AAA | CC0 1.0 | No ("appreciated") | 16 × 16; 50+ animated characters, 37 music tracks, 100+ SFX | **Music only** (A12). Characters are not used: their palette and outline differ from our code-drawn neon art (rule 1) | **Use music**; characters kept as a fallback (Section 4.3) |
@@ -86,7 +80,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 ### 4.1 Already proven
 
-The v0.6 story prototype (`prototype/rpg/story.html`) renders the map, scene views, avatars, NPCs, Birdie, icons, frames and HUD without image files: the art is drawn in code by `city.js` at ×3, and the frames are CSS in `story.css`. Screens: [story mockups](images/story-04-world-map.png). No new art is needed for A1–A4, A6–A8 in the prototype. The v0.4 history prototype (`prototype/rpg/index.html`, [RPG mockups](images/rpg-mockup-01-world-map.png)) still uses the Kenney packs.
+The story prototype (`prototype/rpg/story.html`) renders the map, scene views, avatars, NPCs, Birdie, icons, frames and HUD without image files: the art is drawn in code by `city.js` at ×3, and the frames are CSS in `story.css`. Screens: [story mockups](images/story-04-world-map.png). No new art is needed for A1–A4, A6–A8 in the prototype.
 
 ### 4.2 NPC characters (A5)
 
@@ -109,7 +103,7 @@ Each entry takes a few minutes and needs no image file. The production art for P
 
 ### 4.3 Animation (A9)
 
-The code-drawn people and Birdie have one frame (the v0.4 Kenney sprites had one frame too). Options:
+The code-drawn people and Birdie have one base frame. Options:
 
 | Option | Effort | Style match | Verdict |
 | :--- | :--- | :--- | :--- |
@@ -125,7 +119,7 @@ Done in the walkable prototype (`prototype/rpg/game.js`), all generated in code 
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-The [Design System, Section 1.1](design-system.md#11-version-05-learning-from-codédex) said Jersey 10 and Nunito both support Vietnamese. A check of the Google Fonts stylesheet (2026-10-27) shows:
+An earlier draft of the [Design System](design-system.md#11-learning-from-codédex) said Jersey 10 and Nunito both support Vietnamese. A check of the Google Fonts stylesheet (2026-10-27) shows:
 
 | Font | Subsets served by Google Fonts | Vietnamese |
 | :--- | :--- | :---: |

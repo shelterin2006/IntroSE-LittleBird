@@ -1,7 +1,7 @@
 # Design System – Colours, Type, Components and Navigation
 
 > **Project:** Little Bird – Virtual World English Learning Platform
-> **Version:** 0.6 (draft for group review, neon Night City) · **Date:** 2026-11-04
+> **Version:** 0.7 (draft for group review, neon Night City; old versions removed) · **Date:** 2026-11-04
 > **Related:** [UI Design – Wireframes and Mockups](ui-design.md) · [Story and World](../story/story-and-world.md)
 
 ---
@@ -12,8 +12,8 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 This document is the single source of truth for how every Little Bird screen looks and how learners move between screens. Designers use it to draw new screens; developers use it to build them with the same names.
 
-- **Source of truth in code:** the current (v0.6) design lives in [`prototype/rpg/story.css`](prototype/rpg/story.css) (tokens, shell components, world-layer HUD panels) and [`prototype/rpg/city.js`](prototype/rpg/city.js) (all pixel art: map, buildings, people, icons). [`prototype/rpg/rpg.css`](prototype/rpg/rpg.css) and the component sheet [`prototype/rpg/design-system.html`](prototype/rpg/design-system.html) stay as the v0.4 world-layer reference (history).
-- **Scope:** it replaces the colour and font tables of the v0.1 base design (see Section 7 for the mapping). The base wireframes still define layout.
+- **Source of truth in code:** the design lives in [`prototype/rpg/story.css`](prototype/rpg/story.css), the only stylesheet (tokens, base utilities, shell components, world-layer HUD panels), and [`prototype/rpg/city.js`](prototype/rpg/city.js) (all pixel art: map, buildings, people, icons).
+- **Scope:** colours, type, spacing, frames, components and navigation of all 11 screens in [ui-design.md](ui-design.md).
 
 Five principles guide every decision:
 
@@ -23,20 +23,20 @@ Five principles guide every decision:
 4. **One pixel grid.** All art uses one scale (1 art pixel = 3 screen pixels) and one palette, drawn by one renderer (`city.js`).
 5. **One clear next step.** Each screen has at most one primary (yellow) button.
 
-### 1.1 Version 0.5: learning from Codédex
+### 1.1 Learning from Codédex
 
-[Codédex](https://www.codedex.io/) wraps pixel art in a calm, dark web shell. We studied its home, course and exercise pages and adopted the patterns below. They change some v0.4 rules; where this section and older text disagree, this section wins.
+[Codédex](https://www.codedex.io/) wraps pixel art in a calm, dark web shell. We studied its home, course and exercise pages and adopted the patterns below.
 
-| Codédex pattern | Little Bird v0.5 rule |
+| Codédex pattern | Little Bird rule |
 | :--- | :--- |
-| Pixel art only in banners and illustrations; pages are dark cards | **World layer** = pixel art drawn in code (`city.js`) + dark glass HUD panels (`story.css`). **Shell layer** = near-black cards with a 1 px border and cut corners (`story.css`). v0.5 used night-blue cards with a 4 px bottom edge. |
+| Pixel art only in banners and illustrations; pages are dark cards | **World layer** = pixel art drawn in code (`city.js`) + dark glass HUD panels (`story.css`). **Shell layer** = near-black cards with a 1 px border and cut corners (`story.css`). |
 | Pixel display font for titles, clean sans for reading | **Jersey 10** for titles, numbers and buttons; **Nunito** for body text, questions and passages (Nunito supports Vietnamese; Jersey 10 does not, so it is limited to fixed English text and numbers, see [Graphic Assets, Section 5](graphic-assets.md#5-font-issue-found-jersey-10-has-no-vietnamese)). **VT323** stays for text inside the world (dialogue box, zone tags, contract). Long TOEIC Part 7 passages cannot be read comfortably in a pixel font. |
 | One bright yellow call-to-action with a darker bottom edge | **Primary action is gold** (`--sh-gold` `#FCEE0A`, "cyber yellow", dark text). Red means only NEXUS, boss and wrong; the streak is magenta. Secondary buttons are cyan outlines; locked ones show "???". |
 | Course page = banner + numbered chapter timeline + sidebar (progress, badges, help) | **Sector page** = sector banner with its host + gig timeline + Sector Trial + reward; sidebar with sector progress, cyberware chips and Birdie. |
 | Exercise page = story/instructions pane + workspace + bottom bar (Back / Next, XP) | **Scene page** = story and task pane (left) + world view with dialogue and the question (right) + bottom bar (scene number, XP, Lock answer). |
 | Locked exercises shown as "???" and badges as silhouettes | Locked gigs show "???"; cyberware chips still locked by NEXUS show as grey silhouettes. |
 | Mascot with "Ask me anything" | **Birdie bar** on hub pages opens the AI tutor (Birdie, the scout drone). |
-| Top navigation bar | **Top bar** replaces the v0.4 bottom toolbar: Map · Tower · Hero · Words · Birdie (Tower = NEXUS Tower), plus neon sign streak, credits, hearts (Focus) and the player chip. |
+| Top navigation bar | **Top bar**: Map · Tower · Hero · Words · Birdie (Tower = NEXUS Tower), plus neon sign streak, credits, hearts (Focus) and the player chip. |
 
 Shell tokens (in `prototype/rpg/story.css`):
 
@@ -55,14 +55,14 @@ Shell tokens (in `prototype/rpg/story.css`):
 | `--sh-lock` | `rgba(255,59,92,.16)` | NEXUS lock overlay on sectors and cyberware chips that are still locked ("NEXUS LOCK · LV N REQUIRED") |
 | `--cut` | `10px` | Corner cut of cards and buttons |
 
-### 1.2 Version 0.6: neon Night City
+### 1.2 Neon Night City
 
-The story screens moved from the v0.4 pixel village to a neon cyberpunk city that matches [Story and World](../story/story-and-world.md). Layout, components and navigation stay the same; only the visual layer changed.
+The world is a neon cyberpunk city that matches [Story and World](../story/story-and-world.md).
 
-- **Art in code.** `city.js` replaces `world.js` on the story screens and draws everything at ×3 without image files: a 27 × 17-tile night map (wet streets, neon reflections, rain, hover cars), 8 sector buildings with their own neon colour and sign, people and icons (Section 2.4).
-- **Neon HUD.** `story.css` is rewritten as a dark HUD (scoped to `.app`, so `rpg.css` pages keep their v0.4 look). Cards and buttons have cut corners; pills are square; meters glow.
-- **Colour meanings.** Listening changed from green to **cyan**; Reading stays purple; correct is lime; wrong is red; the streak is magenta.
-- **Fonts unchanged:** Jersey 10 (display), Nunito (body), VT323 (inside the world).
+- **Art in code.** `city.js` draws everything at ×3 without image files: a 27 × 17-tile night map (wet streets, neon reflections, rain, hover cars), 8 sector buildings with their own neon colour and sign, people and icons (Section 2.4).
+- **Neon HUD.** `story.css` styles a dark HUD (scoped to `.app`). Cards and buttons have cut corners; pills are square; meters glow.
+- **Colour meanings.** Listening is **cyan**; Reading is purple; correct is lime; wrong is red; the streak is magenta.
+- **Fonts:** Jersey 10 (display), Nunito (body), VT323 (inside the world).
 
 ---
 
@@ -70,36 +70,29 @@ The story screens moved from the v0.4 pixel village to a neon cyberpunk city tha
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-![Design tokens](images/design-system-01-tokens.png)
-
-*The token sheet shows the v0.4 world-layer tokens of `rpg.css` (history). The current v0.6 tokens are the shell tokens in Section 1.1.*
-
 ### 2.1 Colour roles
 
-Pages and components use the **role** tokens, never raw hex values. The `--c-*` table below is the v0.4 world-layer palette in `rpg.css` (history; it was taken from the Kenney packs). The v0.6 story screens map the roles to the neon shell tokens: `--c-action` = `--sh-gold`, `--c-correct` = `--sh-lime`, `--c-wrong` = `--sh-red`; Listening = `--sh-cyan`, Reading = `--sh-purple`, streak = `--sh-magenta`.
+Pages and components use the **role** tokens, never raw hex values. Role tokens point to the shell tokens in Section 1.1.
 
-| Role token | Hex | Used for | Never used for |
+| Role | Token | Used for | Never used for |
 | :--- | :--- | :--- | :--- |
-| `--c-text` | `#3E2731` | Text, outlines | – |
-| `--c-muted` | `#7A5848` | Meta text, hints, captions | Questions, answers |
-| `--c-surface` | `#F9E9C8` | Panels, fields, choice menu | – |
-| `--c-selected` | `#EFD6A8` | Selected row, dividers | – |
-| `--c-action` | `#C94B3C` → **v0.5: `#FFCF3F` gold** | The primary button, cursor | Decoration |
-| `--c-listen` | `#3E8948` | TOEIC Listening (Parts 1–4): chips, bars | Reading content |
-| `--c-read` | `#6B4FA0` | TOEIC Reading (Parts 5–7): chips, bars | Listening content |
-| `--c-boss` | `#C94B3C` | Exam Hall, mock test | – |
-| `--c-reward` | `#F4B41B` | XP, level, coins, "DONE" | Errors, warnings |
-| `--c-correct` | `#3E8948` + `#D3ECB4` | Correct answer row and mark | – |
-| `--c-wrong` | `#C94B3C` + `#F2C0B2` | Wrong answer row, field error | – |
-| `--c-streak` | `#C94B3C` | Streak counter | – |
-| `--shade` | `rgba(30,20,40,.62)` | Locked zones, dimmed world behind dialogs | – |
-| `--night` | `#1F1A2B` | Page background outside the game frame | – |
+| Text / muted | `--sh-text` / `--sh-muted` | Text / meta text, hints, captions | Muted: questions, answers |
+| Surface | `--sh-card` / `--sh-card-2` | Cards, panels, choice rows | – |
+| Action | `--c-action` = `--sh-gold` | The primary button, cursor, current item | Decoration |
+| Listening | `--sh-cyan` | TOEIC Listening (Parts 1–4): pills, meters, chips | Reading content |
+| Reading | `--sh-purple` | TOEIC Reading (Parts 5–7): pills, meters, chips | Listening content |
+| Boss | `--sh-red` | NEXUS Tower, mock test, NEXUS lock | – |
+| Reward | `--sh-gold` | XP, level, credits | Errors, warnings |
+| Correct | `--c-correct` = `--sh-lime` | Correct answer row and mark, "DONE" | – |
+| Wrong | `--c-wrong` = `--sh-red` | Wrong answer row, field error | – |
+| Streak | `--sh-magenta` | Neon sign streak, Focus hearts | – |
+| Lock | `--sh-lock` | Locked sectors and chips | – |
 
 **Rules**
 
 - Correct and wrong are never shown by colour alone: the row also gets a **"+"** or **"x"** mark.
-- Red appears in three roles (action, boss, wrong). They never compete on one screen: wrong marks only appear on review screens, where the primary button is "NEXT QUEST".
-- Contrast (WCAG AA needs 4.5:1): text on surface 11.4:1, muted text on surface 5.3:1, text on correct / wrong rows 10.7:1 / 8.4:1, white on the red button 4.6:1.
+- Red appears in two roles (boss and wrong). They never compete on one screen: wrong marks only appear on review screens, where the primary button is yellow.
+- Text sits on dark cards, never on neon glow, so light text keeps a high contrast (WCAG AA needs 4.5:1).
 
 ### 2.2 Typography
 
@@ -113,30 +106,27 @@ Inside the world: **VT323** (Google Fonts, free, supports Vietnamese). In the ap
 | `--fs-sm` | 20 px | Hints, meta text, toolbar labels, field labels |
 | `--fs-xs` | 18 px | Chips and icon captions only |
 
-Questions and answer options are never smaller than `--fs-md`. Utility classes `.t-xs` to `.t-xl` apply the scale.
+Questions and answer options are never smaller than `--fs-md`. Utility classes `.t-sm` to `.t-xl` apply the scale.
 
 ### 2.3 Spacing and sizes
 
 | Token | Value | Used for |
 | :--- | :--- | :--- |
-| `--s` | 3 px | One art pixel; outline width, button press offset |
-| `--sp-1` … `--sp-5` | 6 / 12 / 18 / 24 / 36 px | Gaps and padding (`--sp-2` is the default gap) |
-| `--tile` | 48 px | Map tile, icon, ribbon and tag height |
-| `--control-h` | 54 px | Buttons and text fields |
-| `--edge` | 12 px | Distance between HUD widgets and the screen edge |
+| `--sp-1` … `--sp-3` | 6 / 12 / 18 px | Gaps and padding in the world layer (`--sp-2` is the default gap) |
+| `--cut` | 10 px | Corner cut of shell cards and buttons |
+| Tile | 48 px | One map tile (16 art px × 3); icons and characters use the same grid |
 
 ### 2.4 Pixel scale and art
 
 - Allowed scales: **×3** (world, icons, characters), **×6** (stars, small portraits), **×9** (dialogue portrait). Never ×2, ×4 or ×5, so pixels never have mixed sizes.
-- **v0.6 (current):** all story-screen art is drawn in code by [`prototype/rpg/city.js`](prototype/rpg/city.js), in one neon palette, with no image files. Tile = 16 art px = 48 px.
+- All art is drawn in code by [`prototype/rpg/city.js`](prototype/rpg/city.js), in one neon palette, with no image files. Tile = 16 art px = 48 px.
   - **City:** the Night City map and 8 sector buildings (Night Market, Pixel Alley, Corpo Plaza, Media Tower, NEXUS Tower, Dispatch Hub, Data Archive, Net Café); data in `SECTORS`. Neon glow is a separate light pass, so dark surfaces stay readable.
   - **People** (`<canvas data-person="key">`): one 16 × 16 body + hair style + face add-on (visor, glasses, cyber-eye implant) + a palette per character.
   - **Icons** (`<canvas data-art="name">`): see the icon list in Section 3.
-- **v0.4 (history):** the RPG prototype (`rpg/index.html`, `world.js`) uses the Kenney CC0 packs Tiny Town, Tiny Dungeon and UI Pack Pixel Adventure (`prototype/rpg/assets/`, licence included). These packs are not used by the current design.
 
 ### 2.5 Frames
 
-**v0.6 (current):** world-layer frames are dark glass HUD panels in `story.css`, not image tiles.
+World-layer frames are dark glass HUD panels in `story.css`, not image tiles.
 
 | Class | Look | Used for |
 | :--- | :--- | :--- |
@@ -146,44 +136,27 @@ Questions and answer options are never smaller than `--fs-md`. Utility classes `
 | `.ribbon` | Yellow angled tag, dark text | Speaker names, panel titles |
 | `.sector-tag` | Dark glass with the sector's neon border | Sector name plates on the map |
 
-**v0.4 (history):** in `rpg.css` every box is a 16 px tile from the Kenney UI pack (9-slice), stretched with CSS `border-image` so corners keep their pixels.
-
-| Class | Tile | Used for |
-| :--- | :--- | :--- |
-| `.panel` | `tile_0010` | Every content box: HUD, quests, dialogue, choices, dialogs |
-| `.slot` / `.slot-on` | `tile_0011` / `tile_0010` | Inventory and toolbar slots (off / current) |
-| `.panel-ornate` | `tile_0017` | Character portraits only |
-| `.ribbon` | `tile_0083`–`0085` | Panel titles and speaker names |
-| `.tag` | `tile_0049` | Zone name plates on the map |
-
 ---
 
 ## 3. Reusable Components
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-![Components](images/design-system-02-components.png)
-
-*The component sheet shows the v0.4 world-layer look (`rpg.css`, history). On the story screens (v0.6) `story.css` restyles the world-layer components as dark glass HUD parts, and the shell components below use cut corners and neon accents.*
-
 | Component | Class | States | Rules | Screens |
 | :--- | :--- | :--- | :--- | :--- |
-| Primary button (v0.4) | `.btn-red` | default, hover, pressed, disabled | One per screen; the "next step". Story screens use the shell button `.cb.gold` | – |
-| Secondary button (v0.4) | `.btn` | default, hover, pressed, disabled | Replay, slow, back, cancel. Story screens use the shell button `.cb` | – |
-| Disabled button | `.is-disabled` / `.cb.locked` | – | Label says why (e.g. "LOCKED" or "???"); v0.6: dim outline, grey text | Locked zones, quota used up |
+| Disabled button | `.cb.locked` | – | Label says why (e.g. "LOCKED" or "???"); dim outline, grey text | Locked sectors, battery used up |
 | Close button | `.btn-close` | default, hover | Top-right corner of a dialog; same as Esc | Dialogs, Birdie chat |
 | Text field | `.field` + `.field-label` | default, focus, error | Label above; error text below in red | Auth, onboarding |
 | Answer choice | `.choice` | default, selected, correct, wrong | Cursor ▶ on the selected row; correct / wrong only after locking, never in exam mode | Scene, placement, Library |
-| Chip | `.chip.listen/.read/.boss/.done` / `.chip.lv` | – | TOEIC part, boss, done, level. v0.6: `LVn` chip in the sector's neon colour, `DONE` in lime | Map, quests, review |
-| Progress bar (v0.4) | `.bar` / `.green` / `.purple` | – | Gold = XP, green = Listening, purple = Reading. Replaced by the shell meter on the story screens | – |
+| Chip | `.chip.listen/.read/.boss/.done` / `.chip.lv` | – | TOEIC part, boss, done, level. `LVn` chip in the sector's neon colour, `DONE` in lime | Map, quests, review |
 | Checkbox | `.box` / `.on` | off, on | Daily quests | Map |
 | Answer mark | `.mark.ok` / `.bad` | – | "+" correct, "x" wrong | Review, choices |
-| Ribbon title / speaker tag | `.ribbon` | – | Max 3 words, upper case. v0.6: yellow angled tag with dark text | Panels, speaker name |
+| Ribbon title / speaker tag | `.ribbon` | – | Max 3 words, upper case. Yellow angled tag with dark text | Panels, speaker name |
 | Sector tag | `.sector-tag` + `.chip.lv` | open, current, done, locked | Dark glass with the sector's neon border, name + `LVn` chip (+ `DONE`); the current sector has a yellow "!" marker (`.marker`) | Map |
 | NEXUS lock | `.lock` + `padlock` icon | – | Red scan-line overlay (`--sh-lock`) with a red border: "NEXUS LOCK / LV N REQUIRED" | Map, locked sectors |
 | Portrait | `.panel-ornate` + `<canvas data-person>` | – | Cyan-bordered frame on dark city blue (`.pbg`); person at ×6 or ×9 | Dialogue, Hero, placement |
 | Speech bubble | `.bubble` | – | Birdie hints, max 2 lines | Scene |
-| Inventory slot | `.slot` | filled, empty | One item per slot, caption below; v0.6: dark slot | Result, Words, Hero |
+| Inventory slot | `.slot` | filled, empty | One item per slot, caption below; dark slot | Result, Words, Hero |
 | Icon | `<canvas data-art="name">` | – | Drawn by `city.js` at ×3 (or `data-scale`): `bird` (Birdie, yellow scout drone), `heart` / `heartEmpty` (Focus, magenta), `star`, `credit`, `neon` (streak sign), `tower` (NEXUS Tower), `shard` (data shard), `memory` (saved word), `marker`, `padlock`, `chip1`–`chip7` (cyberware chips = TOEIC Parts 1–7: Listening chips cyan, Reading chips purple, each with its own glyph) | All screens |
 | **Shell:** card | `.card` | – | Near-black, 1 px border, cut corners (`--cut`), cyan corner bracket; title in Jersey 10 | All shell pages |
 | **Shell:** button | `.cb` / `.cb.gold` / `.cb.locked` | default, pressed, locked ("???") | Angled cut corners. Gold = the one primary action (solid yellow, dark text); default = cyan outline; locked = dim "???" | All shell pages |
@@ -196,7 +169,6 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 | **Shell:** audio player | `.audio` | playing, played | "plays once" in tests | Placement, Tower |
 | **Shell:** Birdie bar | `.birdie-bar` | – | Mascot + one line + "Ask Birdie" | Hub pages |
 | **Shell:** question navigator | `.qgrid` | answered, flagged, current | 10 × 10 grid per floor | Tower |
-| Toolbar (v0.4) | `.toolbar` + `.tool` | current, other | Replaced by the shell top bar in v0.5 | – |
 | HUD card | `.hud-card`, `.hud-res` | – | Top-left player, top-right resources | Hub screens |
 | Dialogue box | `.dialogue` + `.portrait` + `.speaker` | typing, waiting (▼) | Bottom of the screen, full width | Scene |
 | Confirm dialog | `.overlay` + `.modal` | – | Ribbon title, safe button left, primary right | Leave scene, quit test |
@@ -205,7 +177,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 - **Hover:** frames get 8 % brighter. **Pressed:** the button moves down 3 px (one art pixel).
 - **Keyboard focus:** a 3 px dashed outline, always visible. Every action can be done with the keyboard.
-- **Disabled:** dim outline and grey text (v0.4: steel frame). Never hide an action the learner will unlock later; show it disabled with the reason.
+- **Disabled:** dim outline and grey text. Never hide an action the learner will unlock later; show it disabled with the reason.
 
 ---
 
@@ -342,31 +314,10 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 ---
 
-## 7. Mapping from the v0.1 Base Design
+## 7. How to Update
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-The nine base wireframes in [ui-design.md](ui-design.md) Section 5 keep their layout. When they are converted to the RPG style, their visual tokens change as follows. The v0.4 column is history (`rpg.css`); the story screens use the v0.6 column (`story.css`).
-
-| v0.1 token / pattern | v0.4 replacement (history) | v0.6 (story screens) |
-| :--- | :--- | :--- |
-| `leaf` `#0F9D8A` (primary, Listening) | `--sh-gold` for buttons (v0.5), `--c-listen` for Listening | `--sh-gold` for buttons, `--sh-cyan` for Listening |
-| `indigo` `#5B5BD6` (Reading, Exam Hall) | `--c-read` for Reading, `--c-boss` for Exam Hall | `--sh-purple` for Reading, `--sh-red` for NEXUS Tower and boss |
-| `sun` `#FFC93C` (quests, highlights) | `--c-reward` | `--sh-gold` |
-| `coral` `#FF7A59` (timer, streak) | `--c-streak` | `--sh-magenta` |
-| `success` / `error` | `--c-correct` / `--c-wrong` + marks | `--sh-lime` / `--sh-red` + marks |
-| Nunito + Inter | VT323 in the world; Jersey 10 + Nunito in the shell (v0.5) | Unchanged |
-| White card, 16 px radius, soft shadow | `.panel` 9-slice frame | `.card` with cut corners; `.panel` dark glass in the world |
-| Pill button with bottom shadow | `.btn` / `.btn-red` 9-slice, 3 px press | `.cb` / `.cb.gold` with angled cut corners |
-| Top bar: World · Exam Hall · Progress | Top bar: Map · Tower · Hero · Words · Birdie (v0.5) | Unchanged |
-| Feathers (points) | Coins and XP | Credits and XP |
-
----
-
-## 8. How to Update
-
-Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
-
-- Change a token or component in `prototype/rpg/story.css`, and pixel art (map, sectors, people, icons) in `prototype/rpg/city.js`; the story screens update together.
-- Add any new component to `story.css` and to the table in Section 3. `rpg.css` and `design-system.html` are the v0.4 world-layer reference and are not extended.
-- Re-export images with `bash prototype/render-screens.sh`; it writes `images/design-system-01-tokens.png` and `images/design-system-02-components.png` as well as the screens.
+- Change a token or component in `prototype/rpg/story.css`, and pixel art (map, sectors, people, icons) in `prototype/rpg/city.js`; all screens update together.
+- Add any new component to `story.css` and to the table in Section 3.
+- Re-export the screen images with `bash prototype/render-screens.sh`.

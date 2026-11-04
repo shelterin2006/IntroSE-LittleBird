@@ -1,8 +1,8 @@
-/* Little Bird – story UI (v0.6, "Operation 650"), Codédex-style app shell around a neon Night City.
+/* Little Bird – story UI (v0.6, "Operation 650"), Codédex-style app shell around a neon Night City. The only stylesheet.
    Two layers:
      - World layer (inside the game): the city, people and icons drawn by city.js at ×3; frames inside the world are dark glass HUD panels.
      - Shell layer (the app around it): near-black cards with cut corners, pixel display font for titles, readable sans for text.
-   Load after rpg.css; everything below is scoped to .app, so the v0.4 prototype pages keep their own look. */
+   ?mode=wire maps every colour to grays and replaces the art with placeholders (wireframes, end of this file). */
 :root {
   --sh-bg: #07060f;
   --sh-bar: #05040b;
@@ -22,10 +22,46 @@
   --cut: 10px;             /* corner cut of cards and buttons */
   --display: "Jersey 10", "VT323", monospace;
   --body: "Nunito", system-ui, sans-serif;
+  --font: "VT323", monospace;   /* text inside the world: dialogue, tags, pact */
+  --fs-xs: 18px; --fs-sm: 20px; --fs-md: 24px; --fs-lg: 28px; --fs-xl: 34px;
+  --sp-1: 6px; --sp-2: 12px; --sp-3: 18px;
+  --ink: #07060d;
   --c-action: var(--sh-gold);
   --c-correct: var(--sh-lime);
   --c-wrong: var(--sh-red);
 }
+
+/* ---------- Base: reset, gallery frames (prototype only), utilities ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--body); background: #000; }
+canvas, img { image-rendering: pixelated; display: block; }
+.gallery { display: flex; flex-direction: column; align-items: center; gap: 48px; padding: 40px 0; }
+.frame-label { font: 22px var(--font); color: #ddd; margin-bottom: 10px; width: 1280px; }
+.frame { width: 1280px; height: 800px; overflow: hidden; position: relative; }
+body.single .gallery { padding: 0; gap: 0; }
+body.single .frame-label { display: none; }
+.world { position: absolute; }
+.layer { position: absolute; inset: 0; }
+.t-sm { font-size: var(--fs-sm); } .t-md { font-size: var(--fs-md); } .t-lg { font-size: var(--fs-lg); } .t-xl { font-size: var(--fs-xl); }
+.row { display: flex; align-items: center; gap: var(--sp-2); }
+.between { justify-content: space-between; }
+.mt-1 { margin-top: var(--sp-1); } .mt-2 { margin-top: var(--sp-2); } .mt-3 { margin-top: var(--sp-3); }
+.mb-1 { margin-bottom: var(--sp-1); } .mb-2 { margin-bottom: var(--sp-2); }
+.chip { display: inline-flex; align-items: center; padding: 0 var(--sp-1); white-space: nowrap; color: #fff; }
+.box { width: 18px; height: 18px; flex-shrink: 0; position: relative; }
+.box.on::after { content: ""; position: absolute; left: 5px; top: 1px; width: 6px; height: 12px; border: solid #04120a; border-width: 0 3px 3px 0; transform: rotate(40deg); }
+.tri { width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 12px solid var(--c-action); flex-shrink: 0; }
+.tri.down { border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 12px solid var(--c-action); border-bottom: 0; }
+.mark { width: 33px; height: 33px; display: grid; place-items: center; font-size: 26px; flex-shrink: 0; }
+.mark.ok { background: var(--c-correct); } .mark.bad { background: var(--c-wrong); }
+.ribbon { position: relative; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.ribbon > span { position: relative; padding: 0 var(--sp-1); }
+.zone-tag { position: absolute; transform: translateX(-50%); z-index: 2; }
+.marker { position: absolute; transform: translateX(-50%); }
+.lock { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.loot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: var(--sp-1); }
+.loot .slot { height: 84px; display: grid; place-items: center; }
+.loot small { display: block; text-align: center; font-size: var(--fs-xs); margin-top: 4px; }
 
 .app { position: absolute; inset: 0; background: var(--sh-bg); color: var(--sh-text); font: 16px/1.45 var(--body); overflow: hidden; }
 .app b { font-weight: 800; }
@@ -79,22 +115,17 @@
 .locked-badge canvas { filter: grayscale(1) brightness(.45); opacity: .6; }
 .pbg { background: #0c1830; }   /* portrait background: dark city blue */
 
-/* ---------- World-layer frames: dark glass HUD panels (replace the cream 9-slice frames of rpg.css) ---------- */
-.app .panel, .app .panel-ornate, .app .slot { border-image: none; color: var(--sh-text); }
+/* ---------- World-layer frames: dark glass HUD panels ---------- */
+.app .panel, .app .panel-ornate, .app .slot { color: var(--sh-text); }
 .app .panel { border: 1px solid rgba(0, 240, 255, .6); background: rgba(6, 8, 20, .9) repeating-linear-gradient(0deg, rgba(0, 240, 255, .04) 0 1px, transparent 1px 3px);
   box-shadow: 0 0 0 1px #000, 0 0 18px rgba(0, 240, 255, .18); }
 .app .panel-ornate { border: 2px solid var(--sh-cyan); background: #0c1830; box-shadow: 0 0 12px rgba(0, 240, 255, .35); }
 .app .slot { border: 1px solid var(--sh-line); background: #0b0a18; }
-.app .ribbon { height: 34px; padding: 0 16px; background: var(--sh-gold); color: #0b0a00; text-shadow: none; font: 24px var(--font);
+.app .ribbon { height: 34px; padding: 0 16px; background: var(--sh-gold); color: #0b0a00; font: 24px var(--font);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
-.app .ribbon::before, .app .ribbon::after { display: none; }
-.app .ribbon > span { top: 0; }
-.app .box { background: #05040b; box-shadow: 0 0 0 1px var(--sh-line); width: 18px; height: 18px; }
+.app .box { background: #05040b; box-shadow: 0 0 0 1px var(--sh-line); }
 .app .box.on { background: var(--sh-lime); box-shadow: 0 0 0 1px var(--sh-lime); }
-.app .box.on::after { left: 5px; top: 1px; border-color: #04120a; }
-.app .mark { box-shadow: none; color: #05040b; }
-.app .tri { border-left-color: var(--sh-gold); }
-.app .tri.down { border-left-color: transparent; border-top-color: var(--sh-gold); }
+.app .mark { color: #05040b; }
 
 /* ---------- Banners: a crop of the city with a title over it ---------- */
 .crop { position: relative; overflow: hidden; }
@@ -267,3 +298,13 @@ body.clickthrough .zone-tag:hover .sector-tag { transform: translateY(-2px); }
 @keyframes actor-idle { 50% { transform: translateY(-3px); } }
 @keyframes actor-talk { 50% { transform: translateY(-3px); } }
 @keyframes actor-hover { 50% { transform: translateY(-8px); } }
+
+/* ---------- ?mode=wire: grayscale wireframe of the same screens (layout and content, no art or colour) ---------- */
+body.wire .frame { filter: grayscale(1) contrast(.92); }
+body.wire .frame * { box-shadow: none !important; text-shadow: none !important; animation: none !important; }
+.wf-ph { display: grid; place-items: center; color: #9a9a9a; font: 800 13px var(--body); letter-spacing: 2px; text-transform: uppercase; border: 1px dashed #6a6a6a;
+  background: #1b1b1f linear-gradient(to top right, transparent calc(50% - 1px), #4a4a4a 50%, transparent calc(50% + 1px)),
+    linear-gradient(to bottom right, transparent calc(50% - 1px), #4a4a4a 50%, transparent calc(50% + 1px)); }
+.wf-ph.icon { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+.wf-ph:not(.icon) { place-items: start start; padding: 12px 16px; }
+.world > .wf-ph { position: absolute; place-items: center; }

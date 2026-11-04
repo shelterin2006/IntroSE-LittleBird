@@ -6,7 +6,6 @@
 <title>Little Bird – Story UI Prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Nunito:wght@400;700;800&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="rpg.css">
 <link rel="stylesheet" href="story.css">
 <script src="city.js"></script>
 </head>
@@ -624,12 +623,30 @@
     if ([2, 3, 5, 6, 8, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(i)) l.className = "on";
     el("lamps").appendChild(l);
   }
-  // ?screen=<id> isolates one frame for PNG export; ?play turns the gallery into a click-through app (play.js).
+  // ?screen=<id> isolates one frame for PNG export; ?mode=wire makes it a grayscale wireframe; ?play turns the gallery into a click-through app (play.js).
   // Named `only`, not `screen`: a global `screen` would shadow window.screen, which Phaser reads.
-  const only = new URLSearchParams(location.search).get("screen");
+  const query = new URLSearchParams(location.search), only = query.get("screen");
   if (only) {
     document.body.classList.add("single");
     document.querySelectorAll(".gallery > section").forEach(s => { if (s.id !== only) s.remove(); });
+  }
+  // Wireframe: the same markup, art replaced by crossed placeholder boxes before city.js draws it (colours go gray in story.css).
+  if (query.get("mode") === "wire") {
+    document.body.classList.add("wire");
+    document.querySelectorAll("canvas[data-world], canvas[data-art], canvas[data-person]").forEach(cv => {
+      const d = cv.dataset, s = +d.scale || SCALE, box = document.createElement("div");
+      box.className = "wf-ph";
+      if (d.world) {
+        const inWorld = cv.parentElement.classList.contains("world");
+        box.textContent = inWorld ? "Night City map (walkable game world)" : d.world === "scene" ? "Scene picture" : "City art";
+        box.style.cssText = inWorld ? `${cv.style.cssText};width:${W * SCALE}px;height:${H * SCALE}px` : "position:absolute;inset:0";
+      } else {
+        const grid = d.art ? ART[d.art] : null;
+        box.classList.add("icon");
+        box.style.cssText = `${cv.style.cssText};width:${(grid ? Math.max(...grid.map(r => r.length)) : 16) * s}px;height:${(grid ? grid.length : 16) * s}px`;
+      }
+      cv.replaceWith(box);
+    });
   }
 </script>
 <script src="game.js"></script>

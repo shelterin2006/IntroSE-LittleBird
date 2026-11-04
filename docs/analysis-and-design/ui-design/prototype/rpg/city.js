@@ -526,7 +526,9 @@ function renderIcons() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  Promise.resolve(document.fonts ? document.fonts.ready : null).then(() => {
+  // Ask for the world font explicitly: fonts.ready alone resolves before any VT323 text exists, so the sector tags could fall back to a system font.
+  const fonts = document.fonts ? Promise.all([document.fonts.load("21px VT323"), document.fonts.load("24px 'Jersey 10'")]).then(() => document.fonts.ready) : null;
+  Promise.resolve(fonts).catch(() => {}).then(() => {
     document.querySelectorAll("[data-sectors]").forEach(renderSectorOverlays);
     document.querySelectorAll("canvas[data-world]").forEach(cv => drawCity(cv, cv.dataset.world));
     renderIcons();
