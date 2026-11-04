@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280">
+<title>Little Bird – RPG UI Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rpg.css">
+<script src="world.js"></script>
+</head>
+<body>
+<div class="gallery">
+
+<!-- ============ WORLD MAP ============ -->
+<section id="world-map">
+  <div class="frame-label">RPG 01 · World map</div>
+  <div class="frame">
+    <div class="world">
+      <canvas data-world="map"></canvas>
+      <div class="layer" data-zones></div>
+    </div>
+
+    <div class="hud-card panel">
+      <div class="avatar slot-on"><canvas data-tile="dungeon:85" data-scale="3"></canvas></div>
+      <div>
+        <div class="row"><span class="name">DUNG</span><span class="chip done">Lv 54</span></div>
+        <div class="bar xp"><i style="width:40%"></i></div>
+        <div class="muted t-sm mt-1">XP 40/100 · Goal Lv 65 = TOEIC 650</div>
+      </div>
+    </div>
+
+    <div class="hud-res panel">
+      <div class="stat"><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heartEmpty"></canvas></div>
+      <div class="stat"><canvas data-tile="town:93" data-scale="3"></canvas>1,240</div>
+      <div class="stat c-streak">STREAK 7</div>
+    </div>
+
+    <div class="quests">
+      <div class="panel">
+        <div class="head"><div class="ribbon"><span>QUEST</span></div></div>
+        <div class="row between"><span class="title">The Lost Booking</span><span class="chip listen">P3</span></div>
+        <div class="muted mb-1">Office · scene 4 of 5</div>
+        <div class="bar green"><i style="width:60%"></i></div>
+        <div class="mt-2"><span class="btn-red block">ENTER OFFICE</span></div>
+      </div>
+      <div class="panel">
+        <div class="t-lg mb-1">Daily quests</div>
+        <div class="quest-line"><span class="box on"></span>Clear 1 Office scene<span class="xp">+20 XP</span></div>
+        <div class="quest-line"><span class="box"></span>Talk to 3 people<span class="xp">+15 XP</span></div>
+        <div class="quest-line"><span class="box"></span>10 Library questions<span class="xp">+30 XP</span></div>
+      </div>
+      <div class="panel">
+        <div class="row between"><span class="t-lg">Exam Hall</span><span class="chip boss">BOSS</span></div>
+        <div class="t-sm mt-1 mb-1">Full mock test. Clear the Library to open the gate.</div>
+        <div class="bar purple"><i style="width:70%"></i></div>
+      </div>
+    </div>
+
+    <div class="toolbar panel">
+      <div class="tool slot-on"><canvas data-tile="town:83" data-scale="3"></canvas>MAP</div>
+      <div class="tool slot"><canvas data-tile="dungeon:104" data-scale="3"></canvas>EXAM</div>
+      <div class="tool slot"><canvas data-tile="dungeon:85" data-scale="3"></canvas>HERO</div>
+      <div class="tool slot"><canvas data-tile="town:106" data-scale="3"></canvas>WORDS</div>
+      <div class="tool slot"><canvas data-art="bird"></canvas>BIRDIE</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCENE ============ -->
+<section id="scene">
+  <div class="frame-label">RPG 02 · Scene with AI NPC (Office · Part 3)</div>
+  <div class="frame">
+    <div class="world"><canvas data-world="scene"></canvas></div>
+    <div class="layer vignette"></div>
+
+    <div class="scene-title"><div class="ribbon"><span>OFFICE · PART 3</span></div></div>
+    <div class="scene-progress panel">
+      <span>QUESTION 2/3</span>
+      <div class="bar green" style="width:150px"><i style="width:66%"></i></div>
+      <div class="row" style="gap:var(--s)"><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas></div>
+    </div>
+
+    <div class="bubble panel" style="left:290px;top:176px">
+      <b>Birdie:</b> Psst! "I'm afraid…" usually means a <b>problem</b> is coming.
+    </div>
+
+    <div class="choices panel">
+      <div class="q">What is the man's problem?</div>
+      <div class="choice"><span class="tri"></span><span class="key">A</span>His flight was delayed.</div>
+      <div class="choice sel"><span class="tri"></span><span class="key">B</span>A room booking is missing.</div>
+      <div class="choice"><span class="tri"></span><span class="key">C</span>He lost his ID card.</div>
+      <div class="choice"><span class="tri"></span><span class="key">D</span>The meeting was cancelled.</div>
+    </div>
+
+    <div class="dialogue panel">
+      <div class="portrait panel-ornate"><canvas data-tile="dungeon:99" data-scale="9"></canvas></div>
+      <div class="speaker ribbon"><span>MS. LEE · RECEPTION</span></div>
+      <div class="grow">
+        <div class="line">"I'm afraid we don't have your reservation for the conference room. Let me check what's free on the fifth floor…"</div>
+        <div class="dlg-foot">
+          <span class="btn">REPLAY</span><span class="btn">SLOW</span><span class="btn">ASK BIRDIE · 12/20</span>
+          <span class="muted t-sm">Transcript unlocks after you answer</span>
+        </div>
+      </div>
+      <div class="next"><span class="tri down"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULT ============ -->
+<section id="result">
+  <div class="frame-label">RPG 03 · Quest complete</div>
+  <div class="frame">
+    <canvas class="result-bg" data-world="map"></canvas>
+    <div class="result">
+      <div class="panel">
+        <div class="head"><div class="ribbon"><span>QUEST COMPLETE!</span></div></div>
+        <div class="stars"><canvas data-art="star" data-scale="6"></canvas><canvas data-art="star" data-scale="6"></canvas><canvas data-art="star" data-scale="6"></canvas><canvas data-art="star" data-scale="6"></canvas><canvas data-art="starEmpty" data-scale="6"></canvas></div>
+        <div class="title center">4 / 5 correct</div>
+        <div class="row mt-2 mb-1"><span class="chip done">Lv 54</span><div class="bar grow"><i style="width:80%"></i></div><span class="c-correct t-lg">+40 XP</span></div>
+        <div class="muted t-sm">20 XP to Lv 55 · estimated TOEIC +10</div>
+        <div class="t-lg mt-3">Loot</div>
+        <div class="loot">
+          <div><div class="slot"><canvas data-tile="town:106" data-scale="3"></canvas></div><small>reservation</small></div>
+          <div><div class="slot"><canvas data-tile="town:106" data-scale="3"></canvas></div><small>available</small></div>
+          <div><div class="slot"><canvas data-tile="town:106" data-scale="3"></canvas></div><small>floor</small></div>
+          <div><div class="slot"><canvas data-tile="town:93" data-scale="3"></canvas></div><small>+40 coins</small></div>
+        </div>
+        <div class="row mt-3"><span class="btn grow">MAP</span><span class="btn-red grow">NEXT QUEST</span></div>
+      </div>
+      <div class="panel">
+        <div class="head"><div class="ribbon"><span>BATTLE LOG</span></div></div>
+        <div class="review"><div class="mark ok">+</div><div><b>Q1.</b> Where does the conversation take place?<div class="muted">Your answer: (C) At a hotel front desk</div></div><span class="chip listen">P3</span></div>
+        <div class="review"><div class="mark ok">+</div><div><b>Q2.</b> What is the man's problem?<div class="muted">Your answer: (B) A room booking is missing.</div></div><span class="chip listen">P3</span></div>
+        <div class="review"><div class="mark bad">x</div>
+          <div><b>Q3.</b> What will the woman probably do next?
+            <div class="muted">Your answer: (A) Cancel the meeting · Correct: (D) Find another room</div>
+            <div class="explain slot-on"><canvas data-art="bird"></canvas><div><b>Birdie:</b> She says "Let me check what's free on the fifth floor", so she will look for another room. (A) is a trap: "meeting" is mentioned, but nobody cancels it.<div class="c-action mt-1">REPLAY 0:21–0:27 · SHOW TRANSCRIPT</div></div></div>
+          </div><span class="chip listen">P3</span></div>
+        <div class="muted mt-2">3 new word scrolls were added to your bag for spaced review.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+  // ?screen=<id> isolates one frame for PNG export.
+  const screen = new URLSearchParams(location.search).get("screen");
+  if (screen) {
+    document.body.classList.add("single");
+    document.querySelectorAll(".gallery > section").forEach(s => { if (s.id !== screen) s.remove(); });
+  }
+</script>
+</body>
+</html>

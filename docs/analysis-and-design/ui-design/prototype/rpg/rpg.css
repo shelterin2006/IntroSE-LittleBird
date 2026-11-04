@@ -1,0 +1,228 @@
+/* Little Bird – pixel RPG design system (v0.4).
+   Rules: every pixel-art element is drawn at an integer scale of 3 (16 px tile -> 48 px);
+   all frames are 9-slice tiles from the Kenney UI pack; one font (VT323) everywhere.
+   Use the tokens below; do not write raw colours or font sizes in components or pages. */
+:root {
+  /* Base unit: one art pixel. Sizes and spacing are multiples of it. */
+  --s: 3px;
+
+  /* Palette (taken from the Kenney packs) */
+  --ink: #3e2731;           /* outlines and main text */
+  --ink-2: #7a5848;         /* secondary text */
+  --paper: #f9e9c8;         /* panel surface */
+  --paper-2: #efd6a8;       /* selected row, dividers */
+  --night: #1f1a2b;         /* page background behind frames */
+  --shade: rgba(30, 20, 40, .62);   /* locked zones, dimmed world */
+  --gold: #f4b41b; --gold-hi: #ffe478; --gold-lo: #c28d16;
+  --red: #c94b3c;   --red-soft: #f2c0b2;
+  --green: #3e8948; --green-fill: #63c74d; --green-hi: #a8e872; --green-soft: #d3ecb4;
+  --purple: #6b4fa0; --purple-fill: #8c6fd1; --purple-hi: #b9a3f0;
+
+  /* Semantic roles: pages and components use these. */
+  --c-text: var(--ink);
+  --c-muted: var(--ink-2);
+  --c-surface: var(--paper);
+  --c-selected: var(--paper-2);
+  --c-action: var(--red);        /* the one primary action per screen */
+  --c-listen: var(--green);      /* TOEIC Listening, Parts 1–4 */
+  --c-read: var(--purple);       /* TOEIC Reading, Parts 5–7 */
+  --c-boss: var(--red);          /* Exam Hall / mock test */
+  --c-reward: var(--gold);       /* XP, level, coins, DONE */
+  --c-correct: var(--green);     /* always paired with a "+" mark */
+  --c-wrong: var(--red);         /* always paired with an "x" mark */
+  --c-streak: var(--red);
+
+  /* Type scale (VT323 only) */
+  --font: "VT323", monospace;
+  --fs-xs: 18px;   /* chips, captions under icons */
+  --fs-sm: 20px;   /* meta text, hints, toolbar labels */
+  --fs-md: 24px;   /* body text, lists, review */
+  --fs-lg: 28px;   /* buttons, answer choices, panel titles, ribbons */
+  --fs-xl: 34px;   /* dialogue line, screen titles, player name */
+
+  /* Spacing scale (multiples of 6 px) */
+  --sp-1: 6px; --sp-2: 12px; --sp-3: 18px; --sp-4: 24px; --sp-5: 36px;
+
+  /* Fixed sizes */
+  --tile: 48px;            /* one map tile, one icon */
+  --control-h: 54px;       /* buttons and text fields */
+  --edge: 12px;            /* gap between HUD widgets and the screen edge */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); color: var(--c-text); background: var(--night); font-size: var(--fs-md); line-height: 1.05; }
+canvas, img { image-rendering: pixelated; display: block; }
+
+/* ---------- Gallery frames (prototype only) ---------- */
+.gallery { display: flex; flex-direction: column; align-items: center; gap: 48px; padding: 40px 0; }
+.frame-label { font: 22px var(--font); color: #ddd; margin-bottom: 10px; width: 1280px; }
+.frame { width: 1280px; height: 800px; overflow: hidden; position: relative; background: #3c6b3a; }
+body.single .gallery { padding: 0; gap: 0; }
+body.single .frame-label { display: none; }
+.world { position: absolute; left: -8px; top: -8px; }
+.layer { position: absolute; inset: 0; }
+.vignette { background: radial-gradient(circle at 600px 330px, transparent 230px, rgba(30, 20, 40, .55) 560px); }
+
+/* ---------- Text and layout utilities ---------- */
+.t-xs { font-size: var(--fs-xs); } .t-sm { font-size: var(--fs-sm); } .t-md { font-size: var(--fs-md); }
+.t-lg { font-size: var(--fs-lg); } .t-xl { font-size: var(--fs-xl); }
+.title { font-size: var(--fs-xl); }
+.muted { color: var(--c-muted); }
+.center { text-align: center; }
+.c-correct { color: var(--c-correct); } .c-action { color: var(--c-action); } .c-streak { color: var(--c-streak); }
+.row { display: flex; align-items: center; gap: var(--sp-2); }
+.between { justify-content: space-between; }
+.grow { flex: 1; }
+.block { width: 100%; }
+.mt-1 { margin-top: var(--sp-1); } .mt-2 { margin-top: var(--sp-2); } .mt-3 { margin-top: var(--sp-3); }
+.mb-1 { margin-bottom: var(--sp-1); } .mb-2 { margin-bottom: var(--sp-2); }
+.outline-text { color: #fff; text-shadow: var(--s) 0 0 var(--ink), calc(var(--s) * -1) 0 0 var(--ink), 0 var(--s) 0 var(--ink), 0 calc(var(--s) * -1) 0 var(--ink); }
+
+/* ---------- 9-slice frames ---------- */
+.panel, .panel-ornate, .slot, .slot-on, .btn, .btn-red, .tag, .field, .btn-close {
+  image-rendering: pixelated; border-style: solid; border-color: transparent;
+}
+.panel { border-width: 15px; border-image: url(assets/ui/tile_0010.png) 5 fill / 15px stretch; }
+.panel-ornate { border-width: 15px; border-image: url(assets/ui/tile_0017.png) 5 fill / 15px stretch; }   /* portraits only */
+.slot { border-width: 12px; border-image: url(assets/ui/tile_0011.png) 4 fill / 12px stretch; }
+.slot-on { border-width: 15px; border-image: url(assets/ui/tile_0010.png) 5 fill / 15px stretch; }
+/* Text on a cream surface is always ink, whatever the page around it uses. */
+.panel, .panel-ornate, .slot-on, .field, .tag { color: var(--c-text); }
+
+/* Buttons: secondary (cream), primary (red, one per screen), disabled (steel). */
+.btn, .btn-red {
+  font: var(--fs-lg) var(--font); padding: 0 var(--sp-2); height: var(--control-h); display: inline-flex; align-items: center; justify-content: center;
+  gap: var(--sp-2); border-width: 15px 9px; cursor: pointer; white-space: nowrap; user-select: none;
+}
+.btn { color: var(--c-text); border-image: url(assets/ui/tile_0049.png) 5 3 fill / 15px 9px stretch; }
+.btn-red { color: #fff; text-shadow: 0 var(--s) 0 var(--ink); border-image: url(assets/ui/tile_0003.png) 5 3 fill / 15px 9px stretch; }
+.btn:hover, .btn-red:hover { filter: brightness(1.08); }
+.btn:active, .btn-red:active, .btn.is-pressed, .btn-red.is-pressed { transform: translateY(var(--s)); filter: brightness(.92); }
+.btn.is-disabled, .btn-red.is-disabled { color: #c9d3dc; text-shadow: 0 var(--s) 0 #3a4655; cursor: not-allowed; filter: none; transform: none;
+  border-image: url(assets/ui/tile_0026.png) 5 3 fill / 15px 9px stretch; }
+.btn-close { display: inline-block; flex-shrink: 0; width: var(--tile); height: var(--tile); border-width: 0; background: url(assets/ui/tile_0050.png) 0 0 / 100% 100%; cursor: pointer; }
+
+/* Keyboard focus is always visible (the app can be played with keys only). */
+.btn:focus-visible, .btn-red:focus-visible, .choice:focus-visible, .tool:focus-visible, .field:focus-within {
+  outline: var(--s) dashed var(--ink); outline-offset: var(--s);
+}
+
+/* Text field: cream inset with a dark caret. */
+.field { display: flex; align-items: center; height: var(--control-h); padding: 0 var(--sp-1); border-width: 15px 9px;
+  border-image: url(assets/ui/tile_0049.png) 5 3 fill / 15px 9px stretch; font-size: var(--fs-md); }
+.field.is-error { color: var(--c-wrong); }
+.field-label { font-size: var(--fs-sm); color: var(--c-muted); margin-bottom: var(--sp-1); }
+.field-error { font-size: var(--fs-sm); color: var(--c-wrong); margin-top: var(--sp-1); }
+
+.tag { border-width: 15px 9px; border-image: url(assets/ui/tile_0049.png) 5 3 fill / 15px 9px stretch; font-size: var(--fs-sm); padding: 0 4px; height: var(--tile);
+  display: inline-flex; align-items: center; gap: var(--sp-1); white-space: nowrap; }
+
+/* Ribbon banner: two caps + repeating middle, all from the UI pack. Used for titles and speaker names. */
+.ribbon { position: relative; height: var(--tile); padding: 0 var(--tile); display: inline-flex; align-items: center; justify-content: center;
+  background: url(assets/ui/tile_0084.png) 0 0 / 48px 48px repeat-x content-box; font-size: var(--fs-lg); white-space: nowrap; image-rendering: pixelated;
+  color: #fff; text-shadow: var(--s) 0 0 var(--ink), calc(var(--s) * -1) 0 0 var(--ink), 0 var(--s) 0 var(--ink), 0 calc(var(--s) * -1) 0 var(--ink); }
+.ribbon::before, .ribbon::after { content: ""; position: absolute; top: 0; width: var(--tile); height: var(--tile); background-size: 48px 48px; image-rendering: pixelated; }
+.ribbon::before { left: 0; background-image: url(assets/ui/tile_0083.png); }
+.ribbon::after { right: 0; background-image: url(assets/ui/tile_0085.png); }
+.ribbon > span { position: relative; top: -3px; padding: 0 var(--sp-1); }
+
+/* ---------- Small parts ---------- */
+.chip { font-size: var(--fs-xs); color: #fff; padding: 0 var(--sp-1); height: 24px; display: inline-flex; align-items: center; box-shadow: 0 0 0 var(--s) var(--ink); white-space: nowrap; }
+.chip.listen { background: var(--c-listen); }
+.chip.read { background: var(--c-read); }
+.chip.boss { background: var(--c-boss); }
+.chip.done { background: var(--c-reward); color: var(--ink); }
+.bar { height: 21px; background: #5b3f37; box-shadow: 0 0 0 var(--s) var(--ink); position: relative; }
+.bar > i { display: block; height: 100%; background: var(--gold); box-shadow: inset 0 var(--s) 0 var(--gold-hi), inset 0 calc(var(--s) * -1) 0 var(--gold-lo); }
+.bar.green > i { background: var(--green-fill); box-shadow: inset 0 var(--s) 0 var(--green-hi), inset 0 calc(var(--s) * -1) 0 var(--green); }
+.bar.purple > i { background: var(--purple-fill); box-shadow: inset 0 var(--s) 0 var(--purple-hi), inset 0 calc(var(--s) * -1) 0 var(--purple); }
+.box { width: 21px; height: 21px; background: var(--paper); box-shadow: 0 0 0 var(--s) var(--ink); flex-shrink: 0; position: relative; }
+.box.on { background: var(--c-correct); }
+.box.on::after { content: ""; position: absolute; left: 6px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 var(--s) var(--s) 0; transform: rotate(40deg); }
+.tri { width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 12px solid var(--c-action); flex-shrink: 0; }
+.tri.down { border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 12px solid var(--c-action); border-bottom: 0; }
+.mark { width: 33px; height: 33px; display: grid; place-items: center; color: #fff; font-size: 26px; box-shadow: 0 0 0 var(--s) var(--ink); flex-shrink: 0; }
+.mark.ok { background: var(--c-correct); }
+.mark.bad { background: var(--c-wrong); }
+
+/* Answer choice: default, selected (cursor), correct, wrong. Correct/wrong only appear after the answer is locked. */
+.choice { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-lg); padding: 4px var(--sp-1); }
+.choice .key { color: var(--c-muted); width: 22px; }
+.choice .tri { visibility: hidden; }
+.choice.sel { background: var(--c-selected); }
+.choice.sel .tri { visibility: visible; }
+.choice.ok { background: var(--green-soft); }
+.choice.bad { background: var(--red-soft); }
+.choice .mark { width: 27px; height: 27px; font-size: 22px; margin-left: auto; }
+
+/* Speech bubble (Birdie hints) */
+.bubble { position: absolute; width: 300px; padding: 4px var(--sp-1); font-size: var(--fs-sm); line-height: 1.1; }
+.bubble::after { content: ""; position: absolute; left: 40px; bottom: -27px; border: 12px solid transparent; border-top-color: var(--ink); }
+
+/* Confirm dialog on a dimmed screen (leaving a scene or a test). */
+.overlay { position: absolute; inset: 0; background: var(--shade); display: grid; place-items: center; }
+.modal { width: 480px; padding: var(--sp-3) var(--sp-2) var(--sp-2); position: relative; }
+.modal .head { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); }
+.modal .btn-close { position: absolute; right: -24px; top: -24px; }
+
+/* ---------- HUD (floating widgets, like Stardew Valley) ---------- */
+.hud-card { position: absolute; left: var(--edge); top: var(--edge); display: flex; gap: var(--sp-2); align-items: center; padding: 0 var(--sp-1) 0 0; }
+.avatar { width: 78px; height: 78px; display: grid; place-items: center; }
+.hud-card .name { font-size: var(--fs-xl); }
+.hud-card .xp { width: 210px; margin-top: var(--sp-1); }
+.hud-res { position: absolute; right: var(--edge); top: var(--edge); display: flex; gap: var(--sp-3); align-items: center; height: 72px; }
+.hud-res .stat { display: flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-lg); }
+.toolbar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: var(--sp-1); padding: var(--sp-1); }
+.tool { width: 96px; height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--fs-sm); color: var(--paper); cursor: pointer; }
+.tool.slot-on { color: var(--c-text); }
+
+/* ---------- World map ---------- */
+.zone-tag { position: absolute; transform: translateX(-50%); z-index: 2; }
+.marker { position: absolute; transform: translateX(-50%); }
+.lock { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--shade); outline: var(--s) dashed rgba(249, 233, 200, .55); outline-offset: calc(var(--s) * -3); }
+.lock span { font-size: var(--fs-sm); }
+.quests { position: absolute; right: var(--edge); top: 100px; width: 306px; display: flex; flex-direction: column; gap: var(--sp-2); }
+.quests .panel { padding: 8px var(--sp-1) var(--sp-1); }
+.quests .head { display: flex; justify-content: center; margin: -36px 0 8px; }
+.quest-line { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); padding: 5px 0; }
+.quest-line .xp { margin-left: auto; color: var(--c-correct); white-space: nowrap; }
+
+/* ---------- Scene: dialogue ---------- */
+.scene-title { position: absolute; left: var(--edge); top: var(--edge); }
+.scene-progress { position: absolute; right: var(--edge); top: var(--edge); padding: 4px var(--sp-1); display: flex; gap: var(--sp-2); align-items: center; font-size: var(--fs-md); }
+.dialogue { position: absolute; left: var(--edge); right: var(--edge); bottom: var(--edge); height: 228px; display: flex; gap: var(--sp-3); padding: 10px 14px; }
+.portrait { width: 174px; height: 174px; flex-shrink: 0; display: grid; place-items: center; }
+.portrait canvas { background: #9fd3e8; }
+.speaker { position: absolute; left: 196px; top: -34px; }
+.line { font-size: var(--fs-xl); line-height: 1.12; margin-top: var(--sp-3); }
+.dlg-foot { display: flex; gap: var(--sp-1); margin-top: var(--sp-2); align-items: center; }
+.next { position: absolute; right: var(--edge); bottom: 8px; }
+.choices { position: absolute; right: var(--edge); bottom: 252px; width: 470px; padding: var(--sp-1) 10px; }
+.choices .q { font-size: var(--fs-lg); margin-bottom: 8px; }
+
+/* ---------- Result ---------- */
+.result-bg { position: absolute; left: -8px; top: -8px; filter: brightness(.42) saturate(.75); }
+.result { position: absolute; inset: 36px 40px; display: grid; grid-template-columns: 430px 1fr; gap: var(--sp-4); }
+.result .panel { padding: 26px 16px 12px; position: relative; align-self: start; }
+.result .head { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); }
+.stars { display: flex; justify-content: center; gap: var(--sp-1); margin: 10px 0 4px; }
+.loot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: var(--sp-1); }
+.loot .slot { height: 84px; display: grid; place-items: center; }
+.loot small { display: block; text-align: center; font-size: var(--fs-xs); margin-top: 4px; }
+.review { display: grid; grid-template-columns: 36px 1fr auto; gap: var(--sp-2); padding: 10px 0; border-bottom: var(--s) dashed var(--c-selected); align-items: start; font-size: var(--fs-md); }
+.review:last-of-type { border: 0; }
+.explain { margin-top: 8px; padding: var(--sp-1) 8px; display: flex; gap: 10px; font-size: var(--fs-sm); line-height: 1.1; }
+.explain canvas { align-self: flex-start; flex-shrink: 0; }
+
+/* ---------- Component sheet (design-system page only) ---------- */
+.sheet { position: absolute; inset: 0; background: #2b2438; padding: 24px 32px; color: var(--paper); overflow: hidden; }
+.sheet h2 { font-size: var(--fs-xl); font-weight: normal; margin-bottom: var(--sp-2); }
+.sheet h3 { font-size: var(--fs-md); font-weight: normal; color: var(--gold-hi); margin: 0 0 var(--sp-1); }
+.sheet h3.mt-3 { margin-top: var(--sp-4); }
+.sheet .grid { display: grid; gap: var(--sp-4) var(--sp-5); }
+.swatch { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); margin-bottom: var(--sp-1); }
+.swatch i { width: 42px; height: 30px; box-shadow: 0 0 0 var(--s) #000; flex-shrink: 0; }
+.swatch b { font-weight: normal; color: var(--paper); width: 120px; }
+.swatch span { color: #b8a9b8; }
+.spec { color: #b8a9b8; font-size: var(--fs-xs); margin-top: 4px; }

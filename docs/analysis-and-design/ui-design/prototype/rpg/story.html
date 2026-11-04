@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280">
+<title>Little Bird – Story UI Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Nunito:wght@400;700;800&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rpg.css">
+<link rel="stylesheet" href="story.css">
+<script src="city.js"></script>
+</head>
+<body>
+<div class="gallery">
+
+<!-- ============ 01 LANDING ============ -->
+<section id="landing">
+  <div class="frame-label">STORY 01 · Landing – "Operation 650"</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas>Little Bird</div>
+      <div class="nav"><span>The story</span><span>How it works</span><span>Levels</span></div>
+      <div class="spacer"></div>
+      <span class="cb sm">Log in</span><span class="cb gold sm">Sign up free</span>
+    </div>
+    <div class="crop abs" style="top:56px;left:0;right:0;height:470px">
+      <canvas data-world="map" style="left:-8px;top:-150px"></canvas>
+      <div class="abs" style="inset:0;background:rgba(5,4,11,.55)"></div>
+      <div class="fade-bottom"></div><div class="scanlines"></div>
+      <div class="abs vstack" style="inset:0;align-items:center;justify-content:center;text-align:center;gap:14px">
+        <div class="xs gold">Night City · 209X</div>
+        <div class="d d-xl" style="font-size:84px;color:#fff;text-shadow:0 5px 0 #1a1406">Operation 650</div>
+        <div style="font-size:19px;max-width:660px">In Night City, the NEXUS rating decides who gets a job. You have no money and no connections – only a secret training programme. Reach <b class="gold">TOEIC 650</b> and the doors open.</div>
+        <div class="hstack" style="margin-top:8px;gap:14px"><span class="cb gold" style="height:50px;font-size:28px">Join the operation</span><span class="cb" style="height:50px;font-size:28px">Watch the story</span></div>
+        <div class="hstack sm" style="gap:18px;margin-top:4px"><span>TOEIC Listening &amp; Reading</span><span class="mute">·</span><span>10 levels · 7,500 XP</span><span class="mute">·</span><span>AI characters to talk to</span></div>
+      </div>
+    </div>
+    <div class="abs" style="top:540px;left:40px;right:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+      <div class="card" style="padding:0">
+        <div class="crop" style="height:96px"><canvas data-world="map" style="left:-90px;top:-130px"></canvas></div>
+        <div style="padding:12px 16px"><div class="xs mute">Area 1 · Training</div><div class="d d-sm" style="margin:4px 0">Seven Sectors</div>
+          <div class="sm mute">One sector per level. Take gigs from the people of the city and learn words, grammar and every TOEIC part.</div>
+          <div class="hstack" style="margin-top:8px"><span class="pill listen">Lv 1–7</span><span class="pill">+10 XP per answer</span></div></div>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="crop" style="height:96px"><canvas data-world="map" style="left:-230px;top:-410px"></canvas></div>
+        <div style="padding:12px 16px"><div class="xs mute">Area 2 · Practice</div><div class="d d-sm" style="margin:4px 0">Rook's Sim Room</div>
+          <div class="sm mute">Replay your old mistakes and repair saved words before they decay. Never make the same mistake twice.</div>
+          <div class="hstack" style="margin-top:8px"><span class="pill read">Review</span><span class="pill">+8 XP per answer</span></div></div>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="crop" style="height:96px"><canvas data-world="map" style="left:-20px;top:-420px"></canvas></div>
+        <div style="padding:12px 16px"><div class="xs mute">Area 3 · Test</div><div class="d d-sm" style="margin:4px 0">NEXUS Tower</div>
+          <div class="sm mute">200 questions, real timing, no hints. Score 650 and become a Night City Legend.</div>
+          <div class="hstack" style="margin-top:8px"><span class="pill boss">Full test</span><span class="pill gold">Goal 650</span></div></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 02 ONBOARDING ============ -->
+<section id="onboarding">
+  <div class="frame-label">STORY 02 · Onboarding – create your New Arrival and sign the Operation 650 pact</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas>Little Bird</div>
+      <div class="spacer"></div>
+      <div class="hstack d" style="font-size:22px;gap:16px"><span class="gold">1 New Arrival</span><span class="gold">— 2 Pact</span><span class="mute">— 3 City Gate</span></div>
+      <div class="spacer"></div><span class="sm mute">Prologue · New Arrival</span>
+    </div>
+    <div class="abs" style="top:80px;left:40px;width:520px">
+      <div class="card">
+        <h3>Create your New Arrival</h3>
+        <div class="sm mute" style="margin-bottom:12px">This is you in Night City. You can change it later in the Hero sheet.</div>
+        <div class="hstack" style="flex-wrap:wrap;gap:10px">
+          <div class="pick on"><canvas data-person="dung"></canvas></div>
+          <div class="pick"><canvas data-person="p2"></canvas></div>
+          <div class="pick"><canvas data-person="p3"></canvas></div>
+          <div class="pick"><canvas data-person="p4"></canvas></div>
+          <div class="pick"><canvas data-person="p5"></canvas></div>
+          <div class="pick"><canvas data-person="p6"></canvas></div>
+        </div>
+        <div class="sm" style="margin:16px 0 6px;font-weight:800">Name</div>
+        <div class="field2">Dung</div>
+        <div class="sm" style="margin:16px 0 6px;font-weight:800">Outfit colour</div>
+        <div class="hstack"><i style="width:34px;height:34px;background:#2f63d6;box-shadow:0 0 0 2px var(--sh-gold)"></i><i style="width:34px;height:34px;background:#39ff9f"></i><i style="width:34px;height:34px;background:#ff2a6d"></i><i style="width:34px;height:34px;background:#c04dff"></i><i style="width:34px;height:34px;background:#fcee0a"></i></div>
+      </div>
+    </div>
+    <div class="abs panel" style="top:96px;left:600px;width:640px;padding:30px 24px 18px;font-family:var(--font)">
+      <div class="abs" style="left:50%;top:-34px;transform:translateX(-50%)"><div class="ribbon"><span>OPERATION 650 PACT</span></div></div>
+      <div class="t-lg">Operation 650 · Afterlife, back room</div>
+      <div class="t-md muted mb-2">New Arrival: DUNG · Start: Lv 1 · NEXUS rating: not scanned</div>
+      <div class="t-md">1. I will reach the NEXUS English standard. My target score:</div>
+      <div class="row mt-1 mb-2"><span class="choice-chip">450</span><span class="choice-chip">550</span><span class="choice-chip on">650 ★</span><span class="choice-chip">750</span><span class="choice-chip">850</span></div>
+      <div class="t-md">2. My NEXUS exam (real TOEIC test) is on:</div>
+      <div class="row mt-1 mb-2"><span class="choice-chip on">15 / 06 / 2027</span><span class="t-sm muted">· 239 days to prepare</span></div>
+      <div class="t-md">3. Each day I will study for:</div>
+      <div class="row mt-1 mb-2"><span class="choice-chip">15 min</span><span class="choice-chip on">30 min</span><span class="choice-chip">45 min</span><span class="choice-chip">60 min</span></div>
+      <div class="row between mt-2" style="border-top:2px dashed var(--sh-line);padding-top:12px">
+        <span class="t-md muted">Signed by</span><span class="t-xl" style="font-style:italic">Dung</span>
+      </div>
+    </div>
+    <div class="abs hstack" style="left:40px;right:40px;bottom:28px;gap:20px">
+      <div class="birdie-bar spacer"><canvas data-art="bird"></canvas><span><b>Birdie:</b> Hi, I'm Birdie, the scout drone of Operation 650. Sign the pact, then we go to the City Gate for your NEXUS scan.</span></div>
+      <span class="cb gold" style="height:50px;font-size:28px">Sign the pact</span>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 03 PLACEMENT ============ -->
+<section id="placement">
+  <div class="frame-label">STORY 03 · Placement test – City Gate NEXUS intake scan (Test screen)</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas></div>
+      <div class="crumb">City Gate / <b>NEXUS intake scan</b></div>
+      <div class="spacer"></div>
+      <span class="pill listen">Part 1 · Photographs</span>
+      <div class="stat" id="pl-count">Q 7 / 20</div>
+      <div class="stat gold">12:40</div>
+      <span class="cb sm">Exit</span>
+    </div>
+    <div class="split">
+      <div class="pane">
+        <div class="pane-h">Officer Ben Carter · Gate inspector</div>
+        <div class="pane-b">
+          <div class="hstack" style="gap:16px;align-items:flex-start">
+            <div class="panel-ornate" style="width:126px;height:126px;display:grid;place-items:center"><canvas data-person="ben" data-scale="6"></canvas></div>
+            <div style="font-size:17px">"Welcome to Night City. NEXUS needs your English rating before you can enter. <b>Look at the photo and choose the best description.</b>"</div>
+          </div>
+          <div class="card mt-3" style="box-shadow:none">
+            <div class="xs mute" style="margin-bottom:6px">About this check</div>
+            <div class="sm">About 20 questions from all 7 parts, 15 minutes. Your result is your first <b>NEXUS rating</b> and shows your weak parts. Your level starts at Lv 1 and grows with XP.</div>
+          </div>
+          <div class="xs mute" style="margin:18px 0 8px">Sections</div>
+          <div class="vstack" style="gap:8px">
+            <div class="hstack sm"><span class="pill listen">Listening</span>Parts 1–4 · 10 questions<span class="spacer"></span><span class="gold">in progress</span></div>
+            <div class="hstack sm"><span class="pill read">Reading</span>Parts 5–7 · 10 questions<span class="spacer"></span><span class="mute">next</span></div>
+          </div>
+          <div class="sm mute" style="margin-top:22px">Audio plays once, like the real test. NEXUS blocks Birdie at the gate.</div>
+        </div>
+      </div>
+      <div style="padding:20px 28px">
+        <div class="hstack" style="margin-bottom:10px"><span class="d d-sm">Question 7</span><span class="spacer"></span><span class="sm mute">Choose the statement that best describes the photo.</span></div>
+        <div class="panel" style="padding:0;height:312px;border-width:15px">
+          <div class="crop" style="height:282px"><canvas data-world="map" style="left:-150px;top:-250px"></canvas></div>
+        </div>
+        <div class="audio mt-2"><div class="play"></div><div class="wave" id="wave1"></div><span class="sm mute">0:06 / 0:14 · plays once</span></div>
+        <div class="hstack mt-2" style="gap:12px">
+          <div class="opt" style="flex:1;margin:0;grid-template-columns:34px 1fr"><span class="k">A</span><span class="mute sm">heard only</span></div>
+          <div class="opt sel" style="flex:1;margin:0;grid-template-columns:34px 1fr"><span class="k">B</span><span class="mute sm">heard only</span></div>
+          <div class="opt" style="flex:1;margin:0;grid-template-columns:34px 1fr"><span class="k">C</span><span class="mute sm">heard only</span></div>
+          <div class="opt" style="flex:1;margin:0;grid-template-columns:34px 1fr"><span class="k">D</span><span class="mute sm">heard only</span></div>
+        </div>
+        <div class="sm mute mt-1">In Part 1 the four statements are spoken, not printed – exactly as in the TOEIC test.</div>
+      </div>
+    </div>
+    <div class="bottombar">
+      <div class="hstack" style="gap:4px" id="seg"></div>
+      <span class="sm mute" id="pl-count2">7 of 20</span>
+      <div class="spacer"></div>
+      <span class="cb gold">Next question</span>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 04 WORLD MAP ============ -->
+<section id="world-map">
+  <div class="frame-label">STORY 04 · World map – Night City (hub, training sectors Lv 1–7)</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas>Little Bird</div>
+      <div class="nav"><span class="on">Map</span><span>Tower</span><span>Hero</span><span>Words</span><span>Birdie</span></div>
+      <div class="spacer"></div>
+      <div class="stat" title="streak"><canvas data-art="neon"></canvas>7</div>
+      <div class="stat"><canvas data-art="credit"></canvas>1,240</div>
+      <div class="stat"><canvas data-art="heart"></canvas>4/5</div>
+      <div class="me"><canvas data-person="dung" class="pbg"></canvas><span class="d" style="font-size:22px">Dung</span><span class="pill gold">Lv 6 · Solo</span></div>
+    </div>
+    <div class="crop abs" style="top:56px;left:0;right:0;bottom:0">
+      <div class="world" style="left:-8px;top:-46px"><canvas data-world="map"></canvas><div class="layer" data-sectors></div></div>
+    </div>
+    <div class="abs vstack" style="top:72px;right:16px;width:300px;gap:14px">
+      <div class="card">
+        <div class="hstack"><div class="xs gold">Current gig</div><span class="spacer"></span><span class="pill listen">Part 3</span></div>
+        <div class="d d-md" style="margin:6px 0 2px">The Lost Booking</div>
+        <div class="sm mute">Corpo Plaza · Grace Lee needs help at reception. Gig 2 of 5.</div>
+        <div class="meter green mt-2"><i style="width:40%"></i></div>
+        <span class="cb gold wide mt-2">Continue</span>
+      </div>
+      <div class="card">
+        <h3 class="hstack"><canvas data-person="rook" class="pbg"></canvas>Rook's gig board</h3>
+        <div class="vstack sm" style="gap:8px">
+          <div class="hstack"><span class="box on"></span>Finish 1 Corpo Plaza gig<span class="spacer"></span><span class="green">+10 XP</span></div>
+          <div class="hstack"><span class="box"></span>Repair 12 decaying words<span class="spacer"></span><span class="green">+10 XP</span></div>
+          <div class="hstack"><span class="box"></span>Fix 5 old mistakes<span class="spacer"></span><span class="green">+25 XP</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="hstack sm"><span data-bind="lvrank">Lv 6 · Solo</span><span class="spacer"></span><b data-bind="xp">2,860</b><span class="mute" data-bind="xpnext">/ 3,500 XP</span></div>
+        <div class="meter mt-1 mb-2"><i data-bind="xpmeter" style="width:36%"></i></div>
+        <div class="hstack"><canvas data-art="tower" data-scale="3"></canvas><div><div class="d d-sm">NEXUS Tower</div><div class="sm mute">Full mock test opens at Lv 9</div></div></div>
+        <div class="hstack sm mt-2"><span>NEXUS rating</span><span class="spacer"></span><b>540</b><span class="mute">/ 650</span></div>
+        <div class="meter purple mt-1"><i style="width:83%"></i></div>
+      </div>
+    </div>
+    <div class="abs birdie-bar" style="left:16px;bottom:16px;width:560px">
+      <canvas data-art="bird"></canvas><span class="spacer"><b>Birdie:</b> NEXUS still locks the Media Tower. 640 more XP and you reach Lv 7!</span><span class="cb sm">Ask Birdie</span>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 05 ZONE PAGE ============ -->
+<section id="zone">
+  <div class="frame-label">STORY 05 · Sector page – Corpo Plaza (Lv 6, 5 gigs and a trial)</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas>Little Bird</div>
+      <div class="nav"><span class="on">Map</span><span>Tower</span><span>Hero</span><span>Words</span><span>Birdie</span></div>
+      <div class="spacer"></div>
+      <div class="stat"><canvas data-art="neon"></canvas>7</div>
+      <div class="stat"><canvas data-art="credit"></canvas>1,240</div>
+      <div class="me"><canvas data-person="dung" class="pbg"></canvas><span class="d" style="font-size:22px">Dung</span><span class="pill gold">Lv 6 · Solo</span></div>
+    </div>
+    <div class="crop abs" style="top:56px;left:0;right:0;height:240px">
+      <canvas data-world="map" style="left:-8px;top:-100px"></canvas>
+      <div class="banner-shade"></div>
+      <div class="abs" style="left:40px;top:34px;width:640px">
+        <div class="hstack"><span class="pill">Corpo Zone · Lv 6 Solo</span><span class="pill listen">Listening · Parts 3–4</span><span class="pill read">Reading · Parts 6–7</span></div>
+        <div class="d d-lg" style="font-size:56px;margin:8px 0 6px">Corpo Plaza · Skyline Corp</div>
+        <div class="hstack" style="gap:12px"><canvas data-person="grace" class="pbg" style="box-shadow:0 0 0 2px var(--sh-cyan)"></canvas>
+          <div style="font-size:16px"><b>Grace Lee:</b> "Welcome to Skyline Corp. NEXUS rates every meeting here. Can you keep up?"</div></div>
+      </div>
+    </div>
+    <div class="abs card" style="top:322px;left:40px;width:780px;padding:16px 20px">
+      <div class="sm mute" style="margin-bottom:8px">Follow conversations and talks at work, complete memos and read double passages. Chips: <b class="gold">Crosstalk Decoder · Signal Filter · Gap Filler</b>.</div>
+      <div class="timeline">
+        <div class="step"><div class="dot done">✓</div><span class="sm mute">Gig 1</span><span>First Day <span class="sm mute">· P3 main topic &amp; jobs</span></span><span class="cb sm">Review</span></div>
+        <div class="step"><div class="dot now">2</div><span class="sm mute">Gig 2</span><span><b>The Lost Booking</b> <span class="sm mute">· P3 problems &amp; solutions</span></span><span class="cb gold sm">Continue</span></div>
+        <div class="step"><div class="dot">3</div><span class="sm mute">Gig 3</span><span>Lobby Announcements</span><span class="cb locked sm">???</span></div>
+        <div class="step"><div class="dot">4</div><span class="sm mute">Gig 4</span><span>The Floor Plan</span><span class="cb locked sm">???</span></div>
+        <div class="step"><div class="dot">5</div><span class="sm mute">Gig 5</span><span>The Memo and the Reply</span><span class="cb locked sm">???</span></div>
+        <div class="step"><div class="dot trial">★</div><span class="sm red">Sector Trial</span><span><b>Board Meeting</b> <span class="sm mute">· 20 mixed questions, Parts 3, 4, 6, 7</span></span><span class="cb locked sm">???</span></div>
+        <div class="step"><div class="dot"><canvas data-art="shard" data-scale="3"></canvas></div><span class="sm gold">Reward</span><span class="sm">3 chips installed · 1 data shard · the <b>Media Tower</b> opens at Lv 7</span><span></span></div>
+      </div>
+    </div>
+    <div class="abs vstack" style="top:322px;left:844px;width:396px;gap:14px">
+      <div class="card">
+        <h3>Sector progress</h3>
+        <div class="hstack sm"><span>Gigs</span><span class="spacer"></span><span class="mute">1 / 5</span></div><div class="meter green mt-1 mb-1"><i style="width:20%"></i></div>
+        <div class="hstack sm"><span>Words saved</span><span class="spacer"></span><span class="mute">6 / 30</span></div><div class="meter mt-1 mb-1"><i style="width:20%"></i></div>
+        <div class="hstack sm"><span data-bind="lvnext">Lv 6 → Lv 7</span><span class="spacer"></span><span class="mute"><span data-bind="xp">2,860</span> <span data-bind="xpnext">/ 3,500 XP</span></span></div><div class="meter mt-1"><i data-bind="xpmeter" style="width:36%"></i></div>
+      </div>
+      <div class="card">
+        <h3 class="hstack">Cyberware chips <span class="spacer"></span><span class="sm mute" style="font-family:var(--body)">4 / 7</span></h3>
+        <div class="hstack" style="justify-content:space-between;gap:2px">
+          <canvas data-art="chip1"></canvas><canvas data-art="chip2"></canvas>
+          <span class="locked-badge"><canvas data-art="chip3"></canvas></span><span class="locked-badge"><canvas data-art="chip4"></canvas></span>
+          <canvas data-art="chip5"></canvas><span class="locked-badge"><canvas data-art="chip6"></canvas></span>
+          <canvas data-art="chip7"></canvas>
+        </div>
+      </div>
+      <div class="birdie-bar"><canvas data-art="bird"></canvas><span class="spacer sm">Stuck on a gig? I give clues, not answers.</span><span class="cb sm">Ask Birdie</span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 06 SCENE ============ -->
+<section id="scene">
+  <div class="frame-label">STORY 06 · Gig – The Lost Booking (story pane + world view + question)</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas></div>
+      <div class="crumb">Corpo Plaza / <b>The Lost Booking</b></div>
+      <div class="meter green" style="width:220px"><i id="gig-progress" style="width:40%"></i></div><span class="sm mute" id="gig-count">Q 2 / 3</span>
+      <div class="spacer"></div>
+      <div class="stat"><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heart"></canvas><canvas data-art="heartEmpty"></canvas></div>
+      <span class="cb sm">Esc · Leave</span>
+    </div>
+    <div class="split">
+      <div class="pane">
+        <div class="pane-h">Gig 2 of 5</div>
+        <div class="pane-b">
+          <div class="d d-md" style="font-size:40px">02. The Lost Booking</div>
+          <div class="green" style="font:22px var(--display);margin:6px 0 10px"># Part 3 · Conversations</div>
+          <p style="font-size:15.5px;margin-bottom:10px">A visitor in a grey suit is waiting at the Skyline Corp reception. He looks worried, and Grace is searching her screen. Part of the booking data is corrupted.</p>
+          <p style="font-size:15.5px">Listen to their conversation, then answer <b>3 questions</b>. New words you hear are saved to your memory chip.</p>
+        </div>
+        <div class="pane-h">Your task</div>
+        <div class="pane-b vstack sm" style="gap:8px">
+          <div class="hstack"><span class="box on"></span>Listen to the conversation</div>
+          <div class="hstack"><span class="box" id="gig-answered-box"></span>Answer 3 questions <span class="mute" id="gig-answered">(1 / 3)</span></div>
+          <div class="hstack"><span class="box"></span>Save 3 words to your chip</div>
+        </div>
+        <div class="pane-h">Help</div>
+        <div class="pane-b" style="padding-bottom:0">
+          <div class="acc" id="gig-clue"><canvas data-art="bird"></canvas>Birdie's clue<span class="spacer"></span><span id="gig-clue-left">2 left · +5 XP if used</span></div>
+          <div class="acc"><span class="gold d" style="font-size:22px">≫</span>Replay slowly<span class="spacer"></span><span>0.75×</span></div>
+          <div class="acc mute"><span class="d" style="font-size:22px">≡</span>Transcript<span class="spacer"></span><span>after you answer</span></div>
+        </div>
+      </div>
+      <div style="position:relative">
+        <div class="crop" style="height:360px">
+          <canvas data-world="scene" style="left:-250px;top:-205px"></canvas>
+          <div class="abs" style="inset:0;background:radial-gradient(circle at 400px 90px, transparent 160px, rgba(5,4,11,.6) 480px)"></div>
+          <div class="abs panel" style="left:12px;right:12px;bottom:12px;height:126px;display:flex;gap:14px;padding:4px 10px;font-family:var(--font)">
+            <div class="panel-ornate" style="width:102px;height:102px;display:grid;place-items:center;flex-shrink:0"><canvas data-person="grace" data-scale="6"></canvas></div>
+            <div class="abs" style="left:132px;top:-38px"><div class="ribbon"><span>GRACE LEE</span></div></div>
+            <div id="gig-line" style="font-size:25px;line-height:1.08;margin-top:12px;padding-right:20px">"I'm afraid we don't have your reservation for the conference room. Let me check what's free on the fifth floor…"</div>
+            <div class="abs" style="right:12px;bottom:8px"><span class="tri down"></span></div>
+          </div>
+        </div>
+        <div id="gig-q" style="padding:14px 22px">
+          <div class="hstack" style="margin-bottom:10px"><span class="d d-sm gold">Q2</span><b style="font-size:18px">What is the man's problem?</b></div>
+          <div class="opt"><span class="k">A</span><span>His flight was delayed.</span></div>
+          <div class="opt sel"><span class="k">B</span><span>A room booking is missing.</span></div>
+          <div class="opt"><span class="k">C</span><span>He lost his ID card.</span></div>
+          <div class="opt"><span class="k">D</span><span>The meeting was cancelled.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottombar">
+      <span class="cb sm">≡</span>
+      <div><div style="font-weight:800;line-height:1.1">The Lost Booking</div><div class="hstack xs mute" style="gap:8px;letter-spacing:0">Gig 2 / 5 <span class="pill gold" style="height:20px">up to 40 XP</span></div></div>
+      <div class="spacer"></div>
+      <span class="cb sm">R · Replay</span><span class="cb gold">Lock answer</span>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 07 RESULT ============ -->
+<section id="result">
+  <div class="frame-label">STORY 07 · Gig complete – XP breakdown and words saved</div>
+  <div class="frame"><div class="app">
+    <div class="crop abs" style="inset:0"><canvas data-world="scene" style="left:-16px;top:-40px;filter:brightness(.35) saturate(.7)"></canvas></div>
+    <div class="abs card" style="top:40px;left:60px;width:440px;padding:22px 24px">
+      <div class="xs gold" style="text-align:center">Corpo Plaza · Gig 2</div>
+      <div class="d d-lg" style="text-align:center;margin:4px 0 10px">Gig complete!</div>
+      <div class="hstack" id="res-stars" style="justify-content:center;gap:6px"><canvas data-art="star" data-scale="6"></canvas><canvas data-art="star" data-scale="6"></canvas><canvas data-art="starEmpty" data-scale="6"></canvas></div>
+      <div class="d d-sm" id="res-correct" style="text-align:center;margin:8px 0 14px">2 / 3 correct</div>
+      <div class="hstack"><span class="pill gold" data-bind="lv">Lv 6</span><div class="meter spacer"><i data-bind="xpmeter" style="width:39%"></i></div><span class="green d" id="res-xp" style="font-size:24px">+32 XP</span></div>
+      <div class="sm mute mt-1" id="res-xpline">2,860 → 2,892 XP · 608 XP to Lv 7 Elite Merc</div>
+      <div class="vstack xs mt-2" id="res-breakdown" style="gap:3px;letter-spacing:0">
+        <div class="hstack"><span>Q1 correct, no hint</span><span class="spacer"></span><span class="green">+10</span></div>
+        <div class="hstack"><span>Q2 correct, no hint</span><span class="spacer"></span><span class="green">+10</span></div>
+        <div class="hstack"><span>Q3 wrong · explanation read</span><span class="spacer"></span><span class="green">+0 +2</span></div>
+        <div class="hstack"><span>Gig finished</span><span class="spacer"></span><span class="green">+10</span></div>
+      </div>
+      <div class="sm" style="font-weight:800;margin:14px 0 8px">3 words saved to your chip</div>
+      <div class="loot" style="font-family:var(--font)">
+        <div><div class="slot"><canvas data-art="memory" data-scale="6"></canvas></div><small style="color:var(--sh-text)">reservation</small></div>
+        <div><div class="slot"><canvas data-art="memory" data-scale="6"></canvas></div><small style="color:var(--sh-text)">available</small></div>
+        <div><div class="slot"><canvas data-art="memory" data-scale="6"></canvas></div><small style="color:var(--sh-text)">floor</small></div>
+        <div><div class="slot"><canvas data-art="credit" data-scale="6"></canvas></div><small style="color:var(--sh-text)">+40 credits</small></div>
+      </div>
+      <div class="hstack mt-3" style="gap:12px"><canvas data-person="grace" class="pbg"></canvas><span class="sm"><b>Grace:</b> "Thank you! Room 504 is free. You're a natural."</span></div>
+      <div class="hstack mt-3" style="gap:12px"><span class="cb" style="flex:1">Back to Corpo Plaza</span><span class="cb gold" style="flex:1">Next: Gig 3</span></div>
+    </div>
+    <div class="abs card" style="top:40px;left:530px;right:60px;padding:22px 24px">
+      <div class="hstack"><span class="d d-md">Answer review</span><span class="spacer"></span><span class="cb sm">Show transcript</span></div>
+      <div class="mt-2" id="res-review">
+        <div class="opt ok"><span class="k">C</span><span><b>Q1.</b> Where does the conversation take place? <span class="mute">At an office reception desk</span></span><span class="mark ok">+</span></div>
+        <div class="opt ok"><span class="k">B</span><span><b>Q2.</b> What is the man's problem? <span class="mute">A room booking is missing</span></span><span class="mark ok">+</span></div>
+        <div class="opt bad"><span class="k">A</span><span><b>Q3.</b> What will the woman probably do next? <span class="mute">You: Cancel the meeting · Correct: (D) Find another room</span></span><span class="mark bad">x</span></div>
+      </div>
+      <div class="tip hstack" style="align-items:flex-start;gap:12px;margin-top:12px">
+        <canvas data-art="bird" style="flex-shrink:0"></canvas>
+        <div class="sm" id="res-tip"><b>Birdie:</b> Grace says "Let me check what's free on the fifth floor", so she will look for another room. (A) is a trap: you heard "meeting", but nobody cancels it.
+          <div class="gold mt-1" style="font-weight:800">Replay 0:21–0:27 · Fix this mistake later in Practice (+5 XP)</div></div>
+      </div>
+      <div class="sm mute mt-3">New words go to your <b style="color:var(--sh-text)">Memory Chip</b>. If you don't review them, they start to decay. Each word you repair after a few days gives +8 XP.</div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 08 TOWER (MOCK TEST) ============ -->
+<section id="tower">
+  <div class="frame-label">STORY 08 · NEXUS Tower – full mock test (Lv 9, exam mode, no hints)</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <canvas data-art="tower"></canvas>
+      <div class="crumb">NEXUS Tower / <b>Listening Floor</b></div>
+      <div class="spacer"></div>
+      <span class="pill">NEXUS blocks Birdie · audio plays once</span>
+      <div class="stat" id="mt-count">Q 41 / 200</div>
+      <div class="stat gold" id="mt-timer" style="font-size:30px">38:12</div>
+      <span class="cb sm">Quit test</span>
+    </div>
+    <div class="abs" style="top:76px;left:28px;width:820px">
+      <div class="hstack" style="margin-bottom:10px"><span class="pill listen">Part 3</span><span class="sm">Questions 41–43 refer to the following conversation.</span></div>
+      <div class="audio"><div class="play"></div><div class="wave" id="wave2"></div><span class="sm mute">Playing conversation 14</span></div>
+      <div class="vstack mt-2" style="gap:14px">
+        <div><div style="font-weight:800;margin-bottom:6px">41. Who most likely is the woman?</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
+            <div class="opt"><span class="k">A</span>A travel agent</div><div class="opt sel"><span class="k">B</span>A hotel receptionist</div>
+            <div class="opt"><span class="k">C</span>A conference speaker</div><div class="opt"><span class="k">D</span>A taxi driver</div></div></div>
+        <div><div style="font-weight:800;margin-bottom:6px">42. What does the man ask for?</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
+            <div class="opt"><span class="k">A</span>A later check-out time</div><div class="opt"><span class="k">B</span>A room with a view</div>
+            <div class="opt"><span class="k">C</span>A receipt for his stay</div><div class="opt"><span class="k">D</span>Directions to the station</div></div></div>
+        <div><div style="font-weight:800;margin-bottom:6px">43. What will the woman do next?</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
+            <div class="opt"><span class="k">A</span>Call a manager</div><div class="opt"><span class="k">B</span>Print a document</div>
+            <div class="opt"><span class="k">C</span>Check a schedule</div><div class="opt"><span class="k">D</span>Book a taxi</div></div></div>
+      </div>
+    </div>
+    <div class="abs vstack" style="top:76px;right:28px;width:376px;gap:14px">
+      <div class="card">
+        <h3>Listening Floor · 1–100</h3>
+        <div class="qgrid" id="qgrid"></div>
+        <div class="hstack xs mute mt-2" style="letter-spacing:.5px;gap:14px"><span class="hstack" style="gap:4px"><i style="width:12px;height:12px;background:#2c3263"></i>answered</span><span class="hstack" style="gap:4px"><i style="width:12px;height:12px;border:2px solid var(--sh-gold)"></i>flagged</span><span class="hstack" style="gap:4px"><i style="width:12px;height:12px;background:var(--sh-gold)"></i>current</span></div>
+      </div>
+      <div class="card sm">
+        <div class="hstack"><canvas data-art="tower" data-scale="3"></canvas><span>The Reading Floor (Parts 5–7, 75 min) opens when the Listening audio ends. Your score becomes your NEXUS rating: 650 completes Operation 650. +2 XP per correct answer, +30 XP for finishing.</span></div>
+      </div>
+    </div>
+    <div class="bottombar">
+      <span class="cb sm">⚑ Flag</span><span class="sm mute">Answers are saved automatically.</span>
+      <div class="spacer"></div>
+      <span class="cb sm">Previous</span><span class="cb gold">Next</span>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 09 HERO SHEET ============ -->
+<section id="hero">
+  <div class="frame-label">STORY 09 · Hero sheet – level and XP, cyberware chips, NEXUS rating</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas>Little Bird</div>
+      <div class="nav"><span>Map</span><span>Tower</span><span class="on">Hero</span><span>Words</span><span>Birdie</span></div>
+      <div class="spacer"></div>
+      <div class="stat"><canvas data-art="neon"></canvas>7</div>
+      <div class="stat"><canvas data-art="credit"></canvas>1,240</div>
+      <div class="me"><canvas data-person="dung" class="pbg"></canvas><span class="d" style="font-size:22px">Dung</span><span class="pill gold">Lv 6 · Solo</span></div>
+    </div>
+    <div class="abs card" style="top:80px;left:28px;width:330px">
+      <div class="panel-ornate" style="width:174px;height:174px;margin:0 auto;display:grid;place-items:center"><canvas data-person="dung" data-scale="9"></canvas></div>
+      <div class="d d-lg" style="text-align:center;margin-top:12px">Dung</div>
+      <div style="text-align:center;margin:6px 0 12px"><span class="pill gold" data-bind="rank">Rank · Solo</span></div>
+      <div class="hstack sm"><span data-bind="lv">Lv 6</span><span class="spacer"></span><span class="mute">XP <span data-bind="xp">2,860</span> <span data-bind="xpnext">/ 3,500</span></span></div>
+      <div class="meter mt-1"><i data-bind="xpmeter" style="width:36%"></i></div>
+      <div class="vstack sm mt-3" style="gap:6px">
+        <div class="hstack"><span class="mute">NEXUS rating (estimated score)</span><span class="spacer"></span><b>540</b></div>
+        <div class="hstack"><span class="mute">Goal (Operation 650)</span><span class="spacer"></span><b class="gold">650</b></div>
+        <div class="hstack"><span class="mute">NEXUS exam in</span><span class="spacer"></span><b>239 days</b></div>
+      </div>
+      <div class="xs mute mt-3" style="margin-bottom:6px">Operation 650 ranks · 10 levels · 7,500 XP</div>
+      <div class="hstack" style="gap:4px 6px;flex-wrap:wrap;font:20px var(--display);white-space:nowrap"><span class="mute">Lv 5 Netrunner ›</span><span class="gold">Lv 6 Solo ›</span><span class="mute">Lv 7 Elite Merc › … ›</span><span>Lv 10 Night City Legend ★</span></div>
+    </div>
+    <div class="abs card" style="top:80px;left:382px;width:470px">
+      <h3>Cyberware chips · TOEIC parts</h3>
+      <div class="vstack" style="gap:6px" id="abilities"></div>
+    </div>
+    <div class="abs vstack" style="top:80px;left:876px;right:28px;bottom:28px;gap:14px">
+      <div class="card">
+        <h3 class="hstack"><canvas data-art="tower" data-scale="3"></canvas>NEXUS rating</h3>
+        <div style="position:relative;height:150px;display:flex;align-items:flex-end;gap:10px;border-bottom:2px solid var(--sh-line);padding:0 6px" id="bellchart"></div>
+        <div class="hstack xs mute mt-1" style="letter-spacing:0;justify-content:space-between"><span>Wk 1</span><span>Wk 6</span><span class="gold">goal 650</span></div>
+      </div>
+      <div class="card">
+        <h3 class="hstack"><canvas data-art="neon"></canvas>Neon sign · 7 days</h3>
+        <div class="lamps" id="lamps"></div>
+      </div>
+      <div class="card sm"><b>Next step:</b> Part 4 is your weakest part. Rook suggests the Corpo Plaza gig "Lobby Announcements".</div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 10 WORDS (SIM ROOM) ============ -->
+<section id="words">
+  <div class="frame-label">STORY 10 · Sim Room – the Memory Chip deck, reviewed like Anki (flip card, back side shown)</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas>Little Bird</div>
+      <div class="nav"><span>Map</span><span>Tower</span><span>Hero</span><span class="on">Words</span><span>Birdie</span></div>
+      <div class="spacer"></div>
+      <div class="stat"><canvas data-art="neon"></canvas>7</div>
+      <div class="stat"><canvas data-art="credit"></canvas>1,240</div>
+      <div class="me"><canvas data-person="dung" class="pbg"></canvas><span class="d" style="font-size:22px">Dung</span><span class="pill gold">Lv 6 · Solo</span></div>
+    </div>
+    <div class="abs hstack" style="top:76px;left:40px;right:40px">
+      <div><div class="xs" style="color:#ff6fae">Afterlife · Rook's Sim Room · Practice</div><div class="d d-lg">Memory Chip</div></div>
+      <span class="spacer"></span>
+      <span class="pill" id="rev-saved">48 saved</span>
+      <div class="anki-counts" title="new · learning · to review"><span class="n-new" id="n-new">0</span><span class="n-learn" id="n-learn">0</span><span class="n-due" id="n-due">9</span></div>
+      <span class="pill gold" id="rev-xp">+0 XP today</span>
+      <span class="cb sm">Back to the street</span>
+    </div>
+    <div class="flip flipped" id="flip">
+      <div class="flip-inner">
+        <div class="flip-face flip-front">
+          <span class="pill listen" id="f-src">Corpo Plaza · The Lost Booking</span>
+          <div class="anki-word" id="f-word">reservation</div>
+          <div class="hstack mute" style="justify-content:center;font-size:18px"><span id="f-pron">/ˌrez.ərˈveɪ.ʃən/ · noun</span><span class="play mini" id="f-play"></span></div>
+          <div class="sm mute" style="margin-top:26px">Say the meaning to yourself, then flip the card.</div>
+        </div>
+        <div class="flip-face flip-back">
+          <div class="anki-word small" id="b-word">reservation</div>
+          <hr>
+          <div id="b-mean" style="font-size:21px">an arrangement to keep a room, seat or table for someone</div>
+          <div class="mute" id="b-vi" style="font-size:17px;margin:4px 0 14px">sự đặt chỗ trước</div>
+          <div class="tip" id="b-quote" style="text-align:left;font-size:16px">"I'm afraid we don't have your <b class="gold">reservation</b> for the conference room."<div class="sm mute">— Grace Lee · Corpo Plaza · The Lost Booking</div></div>
+          <div class="sm mute" id="b-family" style="margin-top:12px">TOEIC family: reserve (v), reserved (adj) · Collocation: make / confirm a reservation</div>
+        </div>
+      </div>
+    </div>
+    <div class="anki-bar" id="anki-bar">
+      <div class="anki-btn"><span class="xs">&lt;10m</span><span class="cb again">Again</span><span class="xs mute">1</span></div>
+      <div class="anki-btn"><span class="xs">4d</span><span class="cb hard">Hard</span><span class="xs mute">2</span></div>
+      <div class="anki-btn"><span class="xs">8d</span><span class="cb good">Good</span><span class="xs mute">3</span></div>
+      <div class="anki-btn"><span class="xs">10d</span><span class="cb easy">Easy</span><span class="xs mute">4</span></div>
+    </div>
+    <div class="anki-done" id="anki-done" hidden>
+      <div class="d" style="font-size:44px">Congratulations!</div>
+      <div style="font-size:18px">You have finished this deck for now.</div>
+      <div class="sm mute" id="done-stats"></div>
+      <div class="sm mute">The next cards are due tomorrow. Rook says: come back before NEXUS deletes them.</div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ 11 BIRDIE ============ -->
+<section id="birdie">
+  <div class="frame-label">STORY 11 · Birdie – AI tutor chat with a battery limit</div>
+  <div class="frame"><div class="app">
+    <div class="topnav">
+      <div class="logo"><canvas data-art="bird"></canvas>Little Bird</div>
+      <div class="nav"><span>Map</span><span>Tower</span><span>Hero</span><span>Words</span><span class="on">Birdie</span></div>
+      <div class="spacer"></div>
+      <div class="stat"><canvas data-art="neon"></canvas>7</div>
+      <div class="stat"><canvas data-art="credit"></canvas>1,240</div>
+      <div class="me"><canvas data-person="dung" class="pbg"></canvas><span class="d" style="font-size:22px">Dung</span><span class="pill gold">Lv 6 · Solo</span></div>
+    </div>
+    <div class="abs vstack" style="top:80px;left:28px;width:320px;bottom:28px;gap:14px">
+      <div class="card" style="text-align:center">
+        <canvas data-art="bird" data-scale="9" style="margin:6px auto 10px"></canvas>
+        <div class="d d-md">Birdie</div>
+        <div class="sm mute">Scout drone of Operation 650. Gives clues, not answers.</div>
+        <div class="hstack sm mt-3"><span>Battery</span><span class="spacer"></span><b id="bat-val">12 / 20</b></div>
+        <div class="meter mt-1"><i id="bat-bar" style="width:60%"></i></div>
+        <div class="xs mute mt-1" style="letter-spacing:0">1 charge per question · recharging in 18 min</div>
+      </div>
+      <div class="card sm">
+        <div class="xs mute" style="margin-bottom:6px">Talking about</div>
+        <div class="hstack"><span class="pill listen">Part 3</span><b>Corpo Plaza · The Lost Booking</b></div>
+      </div>
+      <div class="card sm">
+        <div class="xs mute" style="margin-bottom:8px">Try asking</div>
+        <div class="vstack" style="gap:8px">
+          <span class="pill ask" style="text-transform:none;letter-spacing:0;font-weight:700">Explain "I'm afraid…"</span>
+          <span class="pill ask" style="text-transform:none;letter-spacing:0;font-weight:700">Give me 3 Part 3 traps</span>
+          <span class="pill ask" style="text-transform:none;letter-spacing:0;font-weight:700">Quiz me on my decaying words</span>
+        </div>
+      </div>
+    </div>
+    <div class="abs card" style="top:80px;left:372px;right:28px;bottom:28px;padding:20px 24px">
+      <div id="chat" style="position:absolute;left:24px;right:24px;top:20px;bottom:84px;overflow:auto">
+      <div class="msg me">What does "I'm afraid" mean in the conversation? Is she scared?</div>
+      <div class="hstack" style="align-items:flex-start;gap:12px">
+        <canvas data-art="bird" style="flex-shrink:0;margin-top:6px"></canvas>
+        <div class="msg">Good ear! Here <b>"I'm afraid…"</b> is a polite way to give <b>bad news</b>. Grace is not scared at all.
+          <div class="tip sm"><b class="gold">TOEIC tip:</b> after "I'm afraid", listen for a problem. The answer to "What is the man's problem?" usually comes right after it.</div></div>
+      </div>
+      <div class="msg me">So the answer is B?</div>
+      <div class="hstack" style="align-items:flex-start;gap:12px">
+        <canvas data-art="bird" style="flex-shrink:0;margin-top:6px"></canvas>
+        <div class="msg">I can't tell you during a gig, but here is a clue: what exactly can Grace <b>not find</b> on her screen?</div>
+      </div>
+      </div>
+      <div class="abs hstack" style="left:24px;right:24px;bottom:20px;gap:12px">
+        <input class="field2 spacer" id="chat-input" placeholder="Ask Birdie in English or Vietnamese…">
+        <span class="cb gold" id="chat-send">Send</span>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+</div>
+<script>
+  // Generated filler for repeated prototype parts (waveforms, grids, lists).
+  const el = id => document.getElementById(id);
+  [["wave1", 70, 28], ["wave2", 110, 41]].forEach(([id, n, on]) => {
+    if (!el(id)) return;
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement("i");
+      b.style.height = `${6 + Math.round(Math.abs(Math.sin(i * 1.7) * 18 + Math.sin(i * .45) * 6))}px`;
+      if (i < on) b.className = "on";
+      el(id).appendChild(b);
+    }
+  });
+  if (el("seg")) for (let i = 1; i <= 20; i++) {
+    const s = document.createElement("i");
+    Object.assign(s.style, { width: "18px", height: "10px", background: i < 7 ? "#fcee0a" : i === 7 ? "#fff" : "#1a1834" });
+    el("seg").appendChild(s);
+  }
+  if (el("qgrid")) for (let i = 1; i <= 100; i++) {
+    const q = document.createElement("i");
+    q.textContent = i;
+    q.className = i < 41 ? "a" : i === 41 ? "c" : "";
+    if (i === 17 || i === 33) q.className += " f";
+    el("qgrid").appendChild(q);
+  }
+  // [chip icon, chip, TOEIC part, accuracy %, meter colour, installed]
+  const ABILITIES = [
+    ["chip1", "Optic Scan", "P1 · Lv 2", 82, "cyan", true], ["chip2", "Reflex Reply", "P2 · Lv 3", 74, "cyan", true],
+    ["chip3", "Crosstalk Decoder", "P3 · Lv 6", 58, "cyan", false], ["chip4", "Signal Filter", "P4 · Lv 6", 41, "cyan", false],
+    ["chip5", "Syntax Patch", "P5 · Lv 4", 63, "purple", true], ["chip6", "Gap Filler", "P6 · Lv 6", 0, "purple", false],
+    ["chip7", "Deep Read", "P7 · Lv 5", 55, "purple", true]];
+  if (el("abilities")) ABILITIES.forEach(([icon, name, part, v, c, installed]) => {
+    el("abilities").insertAdjacentHTML("beforeend",
+      `<div class="hstack" style="gap:12px"><span class="${installed ? "" : "locked-badge"}"><canvas data-art="${icon}"></canvas></span>
+       <div class="spacer"><div class="hstack sm"><b>${name}</b><span class="mute">${part}</span><span class="spacer"></span>
+       <span class="${v ? "" : "mute"}">${v ? v + "%" : "no data yet"}${installed ? "" : " · not installed"}</span></div>
+       <div class="meter ${c} mt-1"><i style="width:${v}%"></i></div></div></div>`);
+  });
+  if (el("bellchart")) {
+    [450, 470, 495, 505, 525, 540].forEach((v, i) => el("bellchart").insertAdjacentHTML("beforeend",
+      `<div style="flex:1;text-align:center"><div class="xs" style="letter-spacing:0">${v}</div><div style="height:${(v - 300) / 350 * 130}px;background:${i === 5 ? "#fcee0a" : "#c04dff"};margin-top:4px"></div></div>`));
+    el("bellchart").insertAdjacentHTML("beforeend", `<div style="position:absolute;left:0;right:0;bottom:${(650 - 300) / 350 * 130}px;border-top:2px dashed #fcee0a"></div>`);
+  }
+  if (el("lamps")) for (let i = 0; i < 28; i++) {
+    const l = document.createElement("i");
+    if ([2, 3, 5, 6, 8, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(i)) l.className = "on";
+    el("lamps").appendChild(l);
+  }
+  // ?screen=<id> isolates one frame for PNG export; ?play turns the gallery into a click-through app (play.js).
+  // Named `only`, not `screen`: a global `screen` would shadow window.screen, which Phaser reads.
+  const only = new URLSearchParams(location.search).get("screen");
+  if (only) {
+    document.body.classList.add("single");
+    document.querySelectorAll(".gallery > section").forEach(s => { if (s.id !== only) s.remove(); });
+  }
+</script>
+<script src="game.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

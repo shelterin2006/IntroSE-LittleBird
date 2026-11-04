@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280">
+<title>Little Bird – UI Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .mode-switch { position: fixed; top: 16px; right: 16px; z-index: 10; display: flex; gap: 8px; }
+  .mode-switch a { background: #fff; padding: 8px 14px; border-radius: 999px; font: 700 13px system-ui; color: #222; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  body.single .mode-switch { display: none; }
+</style>
+</head>
+<body>
+<div class="mode-switch"><a href="?">Mockups</a><a href="?mode=wire">Wireframes</a></div>
+
+<div class="gallery">
+
+<!-- ============ 1. LANDING ============ -->
+<section id="landing">
+  <div class="frame-label">01 · Landing page</div>
+  <div class="frame">
+    <div class="topbar">
+      <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 14c0-4 3-7 7-7 2 0 3.5.8 4.5 2L20 8l-2.5 3c.3 4-2.7 7-7 7H6l-2 2z" fill="#0B7A6B"/><circle cx="14" cy="10" r="1.2" fill="#fff"/></svg></span>Little Bird</div>
+      <div class="nav"><span class="on">Home</span><span>How it works</span><span>TOEIC L&amp;R</span><span>About</span></div>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm">Log in</button>
+      <button class="btn btn-primary btn-sm">Sign up free</button>
+    </div>
+    <div class="hero">
+      <div>
+        <span class="chip chip-sun">🎯 TOEIC Listening &amp; Reading · Target 650+</span>
+        <h1>Learn English by <em>living</em> in a virtual world</h1>
+        <p>Walk into an office, a café or an airport. Talk with AI characters, solve real TOEIC-style questions, and watch your score grow — no boring lecture videos.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary">Start your journey →</button>
+          <button class="btn btn-ghost">Take the free placement test</button>
+        </div>
+        <p class="small muted" style="margin-top:16px">Free to start · No credit card</p>
+      </div>
+      <div class="hero-art art">
+        <div class="island" style="width:420px;height:150px;left:60px;top:250px"></div>
+        <div class="bldg" style="width:90px;height:90px;left:110px;top:190px">🏢</div>
+        <div class="bldg" style="width:80px;height:80px;left:240px;top:205px">☕</div>
+        <div class="bldg" style="width:84px;height:84px;left:360px;top:200px">✈️</div>
+        <div class="npc" style="left:205px;top:300px">🧑‍💼</div>
+        <div class="npc" style="left:330px;top:310px">🦜</div>
+        <div class="bubble" style="left:40px;top:60px">👋 Good morning! Your meeting is in room 3B.</div>
+        <div class="bubble" style="left:250px;top:120px">Where should I go? <b>(A)</b> <b>(B)</b> <b>(C)</b></div>
+      </div>
+    </div>
+    <div class="features">
+      <div class="feat"><div class="ico">🗺️</div><div><h4>Explore, don't watch</h4><p>Each TOEIC part is a place you visit in the world.</p></div></div>
+      <div class="feat"><div class="ico">🤖</div><div><h4>AI characters</h4><p>NPCs speak, ask and answer in real context.</p></div></div>
+      <div class="feat"><div class="ico">📈</div><div><h4>Path to 650</h4><p>Placement test and a route built for your goal.</p></div></div>
+      <div class="feat"><div class="ico">🔥</div><div><h4>Quests &amp; streaks</h4><p>Daily quests keep you coming back.</p></div></div>
+    </div>
+    <div class="annot" data-n="1" style="left:900px;top:12px">Primary CTA top-right; "Sign up" is explicit (lesson from PREP survey)</div>
+    <div class="annot" data-n="2" style="left:72px;top:470px">Two entry points: sign up, or try placement test first</div>
+  </div>
+</section>
+
+<!-- ============ 2. AUTH ============ -->
+<section id="auth">
+  <div class="frame-label">02 · Sign up / Log in</div>
+  <div class="frame">
+    <div class="auth">
+      <div class="auth-art">
+        <div class="brand" style="color:inherit"><span class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 14c0-4 3-7 7-7 2 0 3.5.8 4.5 2L20 8l-2.5 3c.3 4-2.7 7-7 7H6l-2 2z" fill="#0B7A6B"/><circle cx="14" cy="10" r="1.2" fill="#fff"/></svg></span>Little Bird</div>
+        <div>
+          <h2>Your first step into an English-speaking world.</h2>
+          <p style="margin-top:14px;opacity:.85;font-size:16px;line-height:1.5">Create an account to save your path, your quests and your progress toward TOEIC 650.</p>
+        </div>
+        <div class="art" style="height:200px;border-radius:20px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:90px"><svg viewBox="0 0 24 24" width="150" height="150"><path d="M4 14c0-4 3-7 7-7 2 0 3.5.8 4.5 2L20 8l-2.5 3c.3 4-2.7 7-7 7H6l-2 2z" fill="#FFC93C"/><circle cx="14" cy="10" r="1.2" fill="#0B7A6B"/></svg></div>
+      </div>
+      <div class="auth-form">
+        <div class="tabs"><span class="on">Sign up</span><span>Log in</span></div>
+        <button class="btn btn-ghost btn-block">G&nbsp;&nbsp;Continue with Google</button>
+        <div class="divider">or with email</div>
+        <div><div class="label">Display name</div><div class="input">e.g. Dung Ta</div></div>
+        <div><div class="label">Email</div><div class="input">you@example.com</div></div>
+        <div><div class="label">Password</div><div class="input">At least 8 characters</div></div>
+        <label class="small muted" style="display:flex;gap:8px;align-items:center"><span style="width:16px;height:16px;border:2px solid var(--line);border-radius:4px;display:inline-block"></span>I agree to the Terms and Privacy Policy</label>
+        <button class="btn btn-primary btn-block">Create account</button>
+        <p class="small muted" style="text-align:center">Already have an account? <b style="color:var(--leaf-dark)">Log in</b></p>
+      </div>
+    </div>
+    <div class="annot" data-n="1" style="left:700px;top:90px">One screen, two tabs: Sign up / Log in</div>
+    <div class="annot" data-n="2" style="left:1000px;top:560px">Inline validation under each field</div>
+  </div>
+</section>
+
+<!-- ============ 3. ONBOARDING ============ -->
+<section id="onboarding">
+  <div class="frame-label">03 · Onboarding – set a goal</div>
+  <div class="frame">
+    <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+    <div class="onb">
+      <span class="chip">Step 2 of 3</span>
+      <h2 style="margin-top:14px">What TOEIC score are you aiming for?</h2>
+      <p class="muted">We'll build your path through the world around this goal.</p>
+      <div class="goal-grid">
+        <div class="goal"><div class="score">450</div><div class="small muted">Basic communication</div></div>
+        <div class="goal"><div class="score">550</div><div class="small muted">Common graduation requirement</div></div>
+        <div class="goal sel"><div class="score">650</div><div class="small muted">Workplace ready</div><span class="chip" style="margin-top:10px">Recommended</span></div>
+        <div class="goal"><div class="score">750+</div><div class="small muted">Advanced</div></div>
+      </div>
+      <div class="card" style="width:832px">
+        <div class="row" style="align-items:center">
+          <div style="flex:1">
+            <div class="label">When is your exam?</div>
+            <div class="input">📅 &nbsp;15 / 01 / 2027</div>
+          </div>
+          <div style="flex:1">
+            <div class="label">Daily study time</div>
+            <div class="row" style="gap:8px">
+              <span class="chip chip-indigo" style="padding:12px 16px">15 min</span>
+              <span class="chip" style="padding:12px 16px;border:2px solid var(--leaf)">30 min</span>
+              <span class="chip chip-indigo" style="padding:12px 16px">60 min</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:28px">
+        <button class="btn btn-ghost">Back</button>
+        <button class="btn btn-primary">Continue to placement test →</button>
+      </div>
+    </div>
+    <div class="annot" data-n="1" style="left:980px;top:200px">Step 1: name &amp; avatar · Step 2: goal · Step 3: placement test</div>
+  </div>
+</section>
+
+<!-- ============ 4. PLACEMENT TEST ============ -->
+<section id="placement">
+  <div class="frame-label">04 · Placement test (Listening Part 1 question)</div>
+  <div class="frame">
+    <div class="test-top">
+      <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 14c0-4 3-7 7-7 2 0 3.5.8 4.5 2L20 8l-2.5 3c.3 4-2.7 7-7 7H6l-2 2z" fill="#0B7A6B"/><circle cx="14" cy="10" r="1.2" fill="#fff"/></svg></span></div>
+      <div><b>Placement test</b> <span class="muted small">· Listening Part 1 – Photographs</span></div>
+      <div class="spacer"></div>
+      <div style="width:260px"><div class="small muted" style="margin-bottom:6px">Question 3 of 20</div><div class="bar"><i style="width:15%"></i></div></div>
+      <span class="timer">⏱ 12:40</span>
+    </div>
+    <div class="qwrap">
+      <div class="photo art">
+        <div style="position:absolute;inset:0;display:grid;place-items:center;font-size:120px">👩‍💼🖨️</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <h3 style="font-size:20px">Look at the picture and choose the statement that best describes it.</h3>
+        <div class="audio"><div class="play">▶</div><div class="wave"></div><span class="small muted">0:06 / 0:15</span></div>
+        <p class="small muted">The audio plays only once, like the real test.</p>
+        <div class="option"><b>A</b>Statement A</div>
+        <div class="option sel"><b>B</b>Statement B</div>
+        <div class="option"><b>C</b>Statement C</div>
+        <div class="option"><b>D</b>Statement D</div>
+      </div>
+    </div>
+    <div class="qfoot">
+      <button class="btn btn-ghost btn-sm">I don't know</button>
+      <button class="btn btn-primary">Next question →</button>
+    </div>
+    <div class="annot" data-n="1" style="left:520px;top:70px">~20 questions covering Parts 1–7, ~15 min</div>
+    <div class="annot" data-n="2" style="left:700px;top:240px">Statements are audio-only, as in TOEIC Part 1</div>
+  </div>
+</section>
+
+<!-- ============ 5. WORLD MAP ============ -->
+<section id="world-map">
+  <div class="frame-label">05 · World map (home / learning path)</div>
+  <div class="frame">
+    <div class="topbar">
+      <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 14c0-4 3-7 7-7 2 0 3.5.8 4.5 2L20 8l-2.5 3c.3 4-2.7 7-7 7H6l-2 2z" fill="#0B7A6B"/><circle cx="14" cy="10" r="1.2" fill="#fff"/></svg></span>Little Bird</div>
+      <div class="nav"><span class="on">World</span><span>Exam Hall</span><span>Progress</span></div>
+      <div class="spacer"></div>
+      <span class="stat">🔥 7</span><span class="stat">🪶 1,240</span><span class="chip chip-sun">Est. score 540 → 650</span>
+      <div class="avatar">D</div>
+    </div>
+    <div class="app">
+      <div class="map">
+        <div class="land" style="width:560px;height:360px;left:40px;top:150px"></div>
+        <div class="land sand" style="width:430px;height:300px;left:520px;top:40px"></div>
+        <div class="land" style="width:300px;height:200px;left:640px;top:420px"></div>
+        <div class="path" style="width:170px;left:150px;top:300px;transform:rotate(-10deg)"></div>
+        <div class="path" style="width:150px;left:320px;top:270px;transform:rotate(25deg)"></div>
+        <div class="path" style="width:200px;left:440px;top:340px;transform:rotate(-40deg)"></div>
+        <div class="path" style="width:150px;left:640px;top:200px;transform:rotate(10deg)"></div>
+        <div class="path" style="width:140px;left:780px;top:230px;transform:rotate(60deg)"></div>
+
+        <div class="zone done" style="left:80px;top:240px"><div class="pin">📷</div><div class="tag">Photo Studio ✓</div><div class="part">Part 1</div></div>
+        <div class="zone done" style="left:270px;top:180px"><div class="pin">☕</div><div class="tag">Café ✓</div><div class="part">Part 2</div></div>
+        <div class="zone cur" style="left:360px;top:330px"><div class="pin">🏢</div><div class="tag">Office · 60%</div><div class="part">Part 3</div></div>
+        <div class="zone" style="left:580px;top:90px"><div class="pin">✈️</div><div class="tag">Airport</div><div class="part">Part 4</div></div>
+        <div class="zone" style="left:760px;top:120px"><div class="pin">📚</div><div class="tag">Library</div><div class="part">Part 5</div></div>
+        <div class="zone lock" style="left:830px;top:300px"><div class="pin">✉️</div><div class="tag">Post Office 🔒</div><div class="part">Part 6</div></div>
+        <div class="zone lock" style="left:700px;top:460px"><div class="pin">📰</div><div class="tag">News Center 🔒</div><div class="part">Part 7</div></div>
+
+        <div class="legend"><span>🟢 Listening (Parts 1–4)</span><span>🟣 Reading (Parts 5–7)</span><span>🔒 Unlock at next milestone</span></div>
+      </div>
+      <aside class="side">
+        <div>
+          <h3>Continue</h3>
+          <div class="card" style="margin-top:10px;padding:16px;background:var(--leaf-soft);box-shadow:none">
+            <div class="small muted">Office · Part 3 Conversations</div>
+            <b style="display:block;margin:4px 0 10px">Scene 4: The lost booking</b>
+            <div class="bar"><i style="width:60%"></i></div>
+            <button class="btn btn-primary btn-sm btn-block" style="margin-top:12px">Enter scene →</button>
+          </div>
+        </div>
+        <div>
+          <h3>Today's quests</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <div class="quest"><div class="ico">🎧</div><div style="flex:1"><b class="small">Finish 2 Office scenes</b><div class="bar sun" style="margin-top:6px"><i style="width:50%"></i></div></div></div>
+            <div class="quest"><div class="ico">💬</div><div style="flex:1"><b class="small">Talk to 3 NPCs</b><div class="bar sun" style="margin-top:6px"><i style="width:33%"></i></div></div></div>
+            <div class="quest"><div class="ico">📚</div><div style="flex:1"><b class="small">10 Part 5 questions</b><div class="bar sun" style="margin-top:6px"><i style="width:0%"></i></div></div></div>
+          </div>
+        </div>
+        <div class="card" style="padding:14px;background:var(--indigo-soft);box-shadow:none">
+          <b class="small">🏛️ Exam Hall</b>
+          <p class="small muted" style="margin:4px 0 8px">Full mock test unlocks after Part 5.</p>
+          <div class="bar indigo"><i style="width:70%"></i></div>
+        </div>
+      </aside>
+    </div>
+    <div class="annot" data-n="1" style="left:60px;top:90px">Each zone = one TOEIC part. Ring colour = status (done / current / locked)</div>
+    <div class="annot" data-n="2" style="left:990px;top:640px">"Continue" always resumes the last scene</div>
+  </div>
+</section>
+
+<!-- ============ 6. SCENE + NPC ============ -->
+<section id="scene">
+  <div class="frame-label">06 · Scene with AI NPC (Office · Part 3)</div>
+  <div class="frame">
+    <div class="topbar">
+      <button class="btn btn-ghost btn-sm">← World</button>
+      <div><b>Office</b> <span class="muted small">· Scene 4: The lost booking · Part 3</span></div>
+      <div class="spacer"></div>
+      <div style="width:220px"><div class="bar"><i style="width:60%"></i></div></div>
+      <span class="small muted">Q 2 / 3</span>
+    </div>
+    <div class="app" style="grid-template-columns:1fr 360px">
+      <div style="display:flex;flex-direction:column;min-height:0">
+        <div class="scene" style="height:330px">
+          <div class="counter"></div>
+          <div class="npc-big" style="left:150px;top:90px">👩‍💼</div>
+          <div class="npc-big" style="left:520px;top:110px;width:120px;height:120px;font-size:70px">🧑</div>
+          <div class="speech" style="left:300px;top:24px;max-width:300px">🔊 "I'm afraid we don't have your reservation for the conference room…"</div>
+          <span class="chip" style="position:absolute;left:160px;top:250px;background:#fff">Ms. Lee · Receptionist</span>
+        </div>
+        <div style="padding:20px 28px;display:flex;flex-direction:column;gap:12px">
+          <div class="audio"><div class="play">↻</div><div class="wave"></div><span class="small muted">Replay (practice mode)</span></div>
+          <h3 style="font-size:18px">What is the man's problem?</h3>
+          <div class="row" style="flex-wrap:wrap;gap:10px">
+            <div class="option" style="flex:1 1 45%"><b>A</b>His flight was delayed.</div>
+            <div class="option sel" style="flex:1 1 45%"><b>B</b>A room booking is missing.</div>
+            <div class="option" style="flex:1 1 45%"><b>C</b>He lost his ID card.</div>
+            <div class="option" style="flex:1 1 45%"><b>D</b>The meeting was cancelled.</div>
+          </div>
+          <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary">Check answer</button></div>
+        </div>
+      </div>
+      <aside class="side">
+        <div style="display:flex;align-items:center;gap:10px"><div class="avatar"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 14c0-4 3-7 7-7 2 0 3.5.8 4.5 2L20 8l-2.5 3c.3 4-2.7 7-7 7H6l-2 2z" fill="#0B7A6B"/><circle cx="14" cy="10" r="1.2" fill="#fff"/></svg></div><div><b>Birdie</b><div class="small muted">AI tutor · knows this scene</div></div></div>
+        <div class="chat">
+          <div class="msg ai">Hi! Listen for the word <b>"afraid"</b> — it usually signals a problem. 😉</div>
+          <div class="msg me">What does "reservation" mean?</div>
+          <div class="msg ai">A <b>reservation</b> is an arrangement to keep something for you, like a room or a table. Synonym: <i>booking</i>.</div>
+          <div class="msg ai" style="background:var(--sun-soft)">💡 TOEIC tip: answers often paraphrase the audio (reservation → booking).</div>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <span class="chip">Explain a word</span><span class="chip">Give me a hint</span><span class="chip">Slow replay</span>
+        </div>
+        <div class="input">Ask Birdie anything…</div>
+        <div class="quota">12 / 20 questions left this hour</div>
+      </aside>
+    </div>
+    <div class="annot" data-n="1" style="left:330px;top:120px">NPC speaks the Part 3 conversation (TTS); text hidden until answered</div>
+    <div class="annot" data-n="2" style="left:960px;top:740px">Hourly quota protects AI API budget</div>
+  </div>
+</section>
+
+<!-- ============ 7. RESULT ============ -->
+<section id="result">
+  <div class="frame-label">07 · Scene result &amp; AI feedback</div>
+  <div class="frame">
+    <div class="topbar">
+      <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 14c0-4 3-7 7-7 2 0 3.5.8 4.5 2L20 8l-2.5 3c.3 4-2.7 7-7 7H6l-2 2z" fill="#0B7A6B"/><circle cx="14" cy="10" r="1.2" fill="#fff"/></svg></span>Little Bird</div>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm">Back to world</button>
+    </div>
+    <div class="result">
+      <div class="card" style="text-align:center">
+        <span class="chip chip-sun">Scene complete 🎉</span>
+        <div class="ring"><div><div><div style="font:800 44px var(--font-head)">4/5</div><div class="small muted">correct</div></div></div></div>
+        <div class="row" style="justify-content:center;gap:10px"><span class="chip">+40 🪶 feathers</span><span class="chip chip-coral">🔥 Streak 8</span></div>
+        <div class="card" style="margin-top:18px;text-align:left;background:var(--bg);box-shadow:none;padding:14px">
+          <b class="small">Office progress</b>
+          <div class="bar" style="margin:8px 0"><i style="width:80%"></i></div>
+          <div class="small muted">1 more scene to unlock the Airport ✈️</div>
+        </div>
+        <button class="btn btn-primary btn-block" style="margin-top:18px">Next scene →</button>
+      </div>
+      <div class="card" style="overflow:hidden">
+        <h3>Answer review</h3>
+        <div class="review-item"><div class="mark ok">✓</div><div><b>Q1.</b> Where does the conversation take place? <div class="small muted">Your answer: (C) At a hotel front desk</div></div><span class="chip">Part 3</span></div>
+        <div class="review-item"><div class="mark bad">✕</div>
+          <div><b>Q3.</b> What will the woman probably do next?
+            <div class="small muted">Your answer: (A) Cancel the meeting · Correct: (D) Find another room</div>
+            <div class="explain"><b>Birdie explains:</b> She says "Let me check what's free on the 5th floor", so she will look for another room. Option (A) is a trap: "meeting" is mentioned, but nobody cancels it.<br><span style="color:var(--leaf-dark);font-weight:700">▶ Replay 0:21–0:27 · Show transcript</span></div>
+          </div><span class="chip">Part 3</span></div>
+        <div class="review-item" style="border:0"><div class="mark ok">✓</div><div><b>Q2.</b> What is the man's problem? <div class="small muted">Your answer: (B) A room booking is missing.</div></div><span class="chip">Part 3</span></div>
+        <div class="card" style="background:var(--indigo-soft);box-shadow:none;padding:14px;margin-top:6px"><b class="small">📌 Saved to your review list:</b> <span class="small">reservation, available, 5th floor</span></div>
+      </div>
+    </div>
+    <div class="annot" data-n="1" style="left:700px;top:330px">Wrong answers expand by default with AI explanation + audio timestamp</div>
+  </div>
+</section>
+
+<!-- ============ 8. MOCK TEST ============ -->
+<section id="mock-test">
+  <div class="frame-label">08 · Exam Hall – full mock test (Reading Part 5)</div>
+  <div class="frame">
+    <div class="test-top">
+      <div class="brand"><span class="logo">🏛️</span></div>
+      <div><b>Mock Test #2</b> <span class="muted small">· Reading · Part 5 – Incomplete Sentences</span></div>
+      <div class="spacer"></div>
+      <span class="timer">⏱ 01:12:08</span>
+      <button class="btn btn-ghost btn-sm">Submit test</button>
+    </div>
+    <div class="qwrap" style="grid-template-columns:1fr 340px">
+      <div class="card" style="display:flex;flex-direction:column;gap:14px">
+        <span class="chip chip-indigo">Question 112</span>
+        <h3 style="font-size:20px;line-height:1.5;font-family:var(--font-body);font-weight:600">All employees must submit their travel expense reports ______ the end of the month.</h3>
+        <div class="option"><b>A</b>until</div>
+        <div class="option sel"><b>B</b>by</div>
+        <div class="option"><b>C</b>since</div>
+        <div class="option"><b>D</b>during</div>
+        <div class="spacer"></div>
+        <div style="display:flex;justify-content:space-between">
+          <button class="btn btn-ghost btn-sm">← Previous</button>
+          <button class="btn btn-ghost btn-sm">🚩 Flag for review</button>
+          <button class="btn btn-primary btn-sm">Next →</button>
+        </div>
+      </div>
+      <div class="card">
+        <b>Answer sheet</b>
+        <p class="small muted" style="margin:4px 0 12px">Listening 1–100 · Reading 101–200</p>
+        <div class="palette">
+          <span class="a">101</span><span class="a">102</span><span class="a">103</span><span class="f">104</span><span class="a">105</span><span class="a">106</span><span class="a">107</span><span class="a">108</span><span class="f">109</span><span class="a">110</span>
+          <span class="a">111</span><span class="c">112</span><span>113</span><span>114</span><span>115</span><span>116</span><span>117</span><span>118</span><span>119</span><span>120</span>
+          <span>121</span><span>122</span><span>123</span><span>124</span><span>125</span><span>126</span><span>127</span><span>128</span><span>129</span><span>130</span>
+        </div>
+        <div class="row small muted" style="gap:14px;margin-top:14px"><span>🟩 Answered</span><span>🟨 Flagged</span><span>⬜ Empty</span></div>
+        <div class="card" style="background:var(--bg);box-shadow:none;padding:12px;margin-top:16px">
+          <div class="small"><b>Section progress</b></div>
+          <div class="small muted" style="margin:6px 0">Listening ✓ · Reading 11/100</div>
+          <div class="bar indigo"><i style="width:55%"></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="annot" data-n="1" style="left:880px;top:12px">Exam mode: no AI tutor, no replay, real 120-min timer</div>
+  </div>
+</section>
+
+<!-- ============ 9. PROGRESS ============ -->
+<section id="progress">
+  <div class="frame-label">09 · Progress dashboard</div>
+  <div class="frame">
+    <div class="topbar">
+      <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 14c0-4 3-7 7-7 2 0 3.5.8 4.5 2L20 8l-2.5 3c.3 4-2.7 7-7 7H6l-2 2z" fill="#0B7A6B"/><circle cx="14" cy="10" r="1.2" fill="#fff"/></svg></span>Little Bird</div>
+      <div class="nav"><span>World</span><span>Exam Hall</span><span class="on">Progress</span></div>
+      <div class="spacer"></div>
+      <span class="stat">🔥 8</span><span class="stat">🪶 1,280</span><div class="avatar">D</div>
+    </div>
+    <div class="dash">
+      <div class="card kpi" style="grid-column:span 3"><div class="small muted">Estimated score</div><div class="num">545</div><div class="small" style="color:var(--success)">▲ +65 since placement</div></div>
+      <div class="card kpi" style="grid-column:span 3"><div class="small muted">Goal</div><div class="num">650</div><div class="small muted">Exam on 15 Jan 2027 · 88 days</div></div>
+      <div class="card kpi" style="grid-column:span 3"><div class="small muted">Study time this week</div><div class="num">2h 40m</div><div class="small muted">Target 3h 30m</div></div>
+      <div class="card" style="grid-column:span 3">
+        <div class="small muted">Streak</div>
+        <div class="week" style="margin-top:8px"><div>M<b class="on"></b></div><div>T<b class="on"></b></div><div>W<b class="on"></b></div><div>T<b class="on"></b></div><div>F<b class="on"></b></div><div>S<b></b></div><div>S<b></b></div></div>
+      </div>
+      <div class="card" style="grid-column:span 7">
+        <b>Mock test scores</b>
+        <div class="chart">
+          <div class="col"><i style="height:96px"></i>Placement<br>480</div>
+          <div class="col"><i style="height:116px"></i>Mock 1<br>520</div>
+          <div class="col"><i style="height:126px"></i>Mock 2<br>545</div>
+          <div class="col"><i class="target" style="height:170px"></i>Goal<br>650</div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:span 5">
+        <b>Accuracy by TOEIC part</b>
+        <div style="margin-top:8px">
+          <div class="part-row"><span>📷 Part 1 Photos</span><div class="bar"><i style="width:88%"></i></div><b>88%</b></div>
+          <div class="part-row"><span>☕ Part 2 Q&amp;R</span><div class="bar"><i style="width:74%"></i></div><b>74%</b></div>
+          <div class="part-row"><span>🏢 Part 3 Convers.</span><div class="bar"><i style="width:61%"></i></div><b>61%</b></div>
+          <div class="part-row"><span>✈️ Part 4 Talks</span><div class="bar"><i style="width:52%"></i></div><b>52%</b></div>
+          <div class="part-row"><span>📚 Part 5 Sentences</span><div class="bar indigo"><i style="width:67%"></i></div><b>67%</b></div>
+          <div class="part-row"><span>✉️ Part 6 Text</span><div class="bar indigo"><i style="width:45%"></i></div><b>45%</b></div>
+          <div class="part-row"><span>📰 Part 7 Reading</span><div class="bar indigo"><i style="width:40%"></i></div><b>40%</b></div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:span 12">
+        <b>Focus next</b> <span class="small muted">· based on your weakest parts</span>
+        <div class="row" style="margin-top:12px">
+          <div class="quest" style="flex:1"><div class="ico">📰</div><div style="flex:1"><b class="small">Part 7 · News Center</b><div class="small muted">Unlock it by finishing the Library</div></div><button class="btn btn-ghost btn-sm">Go</button></div>
+          <div class="quest" style="flex:1"><div class="ico">✉️</div><div style="flex:1"><b class="small">Part 6 · Post Office</b><div class="small muted">Text completion · 3 scenes</div></div><button class="btn btn-ghost btn-sm">Go</button></div>
+          <div class="quest" style="flex:1"><div class="ico">✈️</div><div style="flex:1"><b class="small">Part 4 · Airport</b><div class="small muted">Announcements · 4 scenes</div></div><button class="btn btn-primary btn-sm">Go</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="annot" data-n="1" style="left:400px;top:560px">Weakest parts link straight to their zone on the map</div>
+  </div>
+</section>
+
+</div>
+
+<script>
+  // ?mode=wire switches to grayscale wireframes; ?screen=<id> isolates one frame for PNG export.
+  const params = new URLSearchParams(location.search);
+  if (params.get("mode") === "wire") document.body.classList.add("wire");
+  const screen = params.get("screen");
+  if (screen) {
+    document.body.classList.add("single");
+    document.querySelectorAll(".gallery > section").forEach(s => { if (s.id !== screen) s.remove(); });
+  }
+</script>
+</body>
+</html>

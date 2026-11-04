@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280">
+<title>Little Bird – Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rpg.css">
+<script src="world.js"></script>
+</head>
+<body>
+<div class="gallery">
+
+<!-- ============ TOKENS ============ -->
+<section id="tokens">
+  <div class="frame-label">DS 01 · Tokens: colour, type, spacing, frames</div>
+  <div class="frame">
+    <div class="sheet">
+      <h2>Little Bird · Design tokens</h2>
+      <div class="grid" style="grid-template-columns:350px 340px 1fr">
+        <div>
+          <h3>COLOUR ROLES</h3>
+          <div class="swatch"><i style="background:var(--ink)"></i><b>text / outline</b><span>#3E2731</span></div>
+          <div class="swatch"><i style="background:var(--ink-2)"></i><b>muted text</b><span>#7A5848</span></div>
+          <div class="swatch"><i style="background:var(--paper)"></i><b>surface</b><span>#F9E9C8 panels</span></div>
+          <div class="swatch"><i style="background:var(--paper-2)"></i><b>selected</b><span>#EFD6A8 rows</span></div>
+          <div class="swatch"><i style="background:var(--red)"></i><b>action</b><span>#C94B3C 1 per screen</span></div>
+          <div class="swatch"><i style="background:var(--green)"></i><b>listening</b><span>#3E8948 Parts 1–4</span></div>
+          <div class="swatch"><i style="background:var(--purple)"></i><b>reading</b><span>#6B4FA0 Parts 5–7</span></div>
+          <div class="swatch"><i style="background:var(--red)"></i><b>boss</b><span>#C94B3C Exam Hall</span></div>
+          <div class="swatch"><i style="background:var(--gold)"></i><b>reward</b><span>#F4B41B XP, coins</span></div>
+          <div class="swatch"><i style="background:var(--green-soft)"></i><b>correct</b><span>green + "+" mark</span></div>
+          <div class="swatch"><i style="background:var(--red-soft)"></i><b>wrong</b><span>red + "x" mark</span></div>
+          <div class="swatch"><i style="background:var(--shade)"></i><b>shade</b><span>locked, dimmed</span></div>
+          <div class="swatch"><i style="background:var(--night)"></i><b>night</b><span>#1F1A2B page bg</span></div>
+        </div>
+        <div>
+          <h3>TYPE SCALE · VT323 ONLY</h3>
+          <div class="t-xl">XL 34 · Dialogue line</div>
+          <div class="spec mb-2">dialogue, screen title, player name</div>
+          <div class="t-lg">LG 28 · Answer choice</div>
+          <div class="spec mb-2">buttons, choices, panel titles, ribbons</div>
+          <div class="t-md">MD 24 · Body text, review</div>
+          <div class="spec mb-2">default size for reading</div>
+          <div class="t-sm">SM 20 · Hint, meta, toolbar</div>
+          <div class="spec mb-2">never for questions or answers</div>
+          <div class="t-xs">XS 18 · CHIP P3</div>
+          <div class="spec mb-2">chips and icon captions only</div>
+          <div class="t-md">Tiếng Việt: Mục tiêu 650 điểm</div>
+          <div class="spec mb-2">VT323 renders Vietnamese marks</div>
+
+          <h3 class="mt-3">SPACING · MULTIPLES OF 6 PX</h3>
+          <div class="row t-sm"><i style="width:6px;height:18px;background:var(--gold)"></i>sp-1 · 6</div>
+          <div class="row t-sm mt-1"><i style="width:12px;height:18px;background:var(--gold)"></i>sp-2 · 12 (default gap)</div>
+          <div class="row t-sm mt-1"><i style="width:18px;height:18px;background:var(--gold)"></i>sp-3 · 18</div>
+          <div class="row t-sm mt-1"><i style="width:24px;height:18px;background:var(--gold)"></i>sp-4 · 24</div>
+          <div class="row t-sm mt-1"><i style="width:36px;height:18px;background:var(--gold)"></i>sp-5 · 36</div>
+        </div>
+        <div>
+          <h3>PIXEL SCALE · ×3 EVERYWHERE</h3>
+          <div class="row" style="align-items:flex-end;gap:var(--sp-4)">
+            <div><canvas data-tile="town:66" data-scale="3"></canvas><div class="spec">tile 48</div></div>
+            <div><canvas data-tile="dungeon:85" data-scale="3"></canvas><div class="spec">hero 48</div></div>
+            <div><canvas data-art="bird"></canvas><div class="spec">Birdie</div></div>
+            <div><canvas data-tile="dungeon:99" data-scale="6"></canvas><div class="spec">icon ×6</div></div>
+          </div>
+          <div class="spec mt-1">Scales allowed: ×3 (world, icons), ×6 (stars, small portraits), ×9 (dialogue portrait). Never ×2, ×4, ×5.</div>
+
+          <h3 class="mt-3">FRAMES · 9-SLICE FROM KENNEY UI PACK</h3>
+          <div class="row" style="align-items:flex-start;gap:var(--sp-3)">
+            <div><div class="panel" style="width:120px;height:84px"></div><div class="spec">.panel</div></div>
+            <div><div class="slot" style="width:84px;height:84px"></div><div class="spec">.slot</div></div>
+            <div><div class="slot-on" style="width:84px;height:84px"></div><div class="spec">.slot-on</div></div>
+            <div><div class="panel-ornate" style="width:84px;height:84px"></div><div class="spec">.panel-ornate</div></div>
+          </div>
+          <div class="mt-3"><div class="ribbon"><span>RIBBON TITLE</span></div><div class="spec">.ribbon · titles and speaker names</div></div>
+          <div class="mt-2"><div class="tag">Office <span class="chip listen">P3</span></div><div class="spec">.tag · zone name plate</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COMPONENTS ============ -->
+<section id="components">
+  <div class="frame-label">DS 02 · Reusable components and states</div>
+  <div class="frame">
+    <div class="sheet">
+      <h2>Little Bird · Components</h2>
+      <div class="grid" style="grid-template-columns:360px 330px 1fr">
+        <div>
+          <h3>BUTTON</h3>
+          <div class="row"><span class="btn-red">START</span><span class="btn">REPLAY</span><span class="btn-close"></span></div>
+          <div class="spec">primary (one per screen) · secondary · close</div>
+          <div class="row mt-2"><span class="btn is-pressed">PRESSED</span><span class="btn is-disabled">LOCKED</span></div>
+          <div class="spec">pressed: moves down 3 px · disabled: steel frame</div>
+
+          <h3 class="mt-3">TEXT FIELD</h3>
+          <div class="field-label">Email</div>
+          <div class="field">dung@student.edu.vn</div>
+          <div class="field-label mt-2">Password</div>
+          <div class="field is-error">****</div>
+          <div class="field-error">At least 8 characters.</div>
+
+          <h3 class="mt-3">CHIP · BAR · CHECK · MARK</h3>
+          <div class="row"><span class="chip listen">P1</span><span class="chip read">P5</span><span class="chip boss">BOSS</span><span class="chip done">DONE</span><span class="chip done">Lv 54</span></div>
+          <div class="row mt-2"><div class="bar grow"><i style="width:40%"></i></div><span class="t-sm">XP</span></div>
+          <div class="row mt-1"><div class="bar green grow"><i style="width:60%"></i></div><span class="t-sm">Listen</span></div>
+          <div class="row mt-1"><div class="bar purple grow"><i style="width:70%"></i></div><span class="t-sm">Read</span></div>
+          <div class="row mt-2"><span class="box"></span><span class="box on"></span><span class="mark ok">+</span><span class="mark bad">x</span><span class="tri"></span><span class="tri down"></span></div>
+        </div>
+
+        <div>
+          <h3>ANSWER CHOICE · 4 STATES</h3>
+          <div class="panel" style="padding:var(--sp-1) 10px">
+            <div class="choice"><span class="tri"></span><span class="key">A</span>Default option</div>
+            <div class="choice sel"><span class="tri"></span><span class="key">B</span>Selected (cursor)</div>
+            <div class="choice ok"><span class="tri"></span><span class="key">C</span>Correct<span class="mark ok">+</span></div>
+            <div class="choice bad"><span class="tri"></span><span class="key">D</span>Wrong<span class="mark bad">x</span></div>
+          </div>
+          <div class="spec">Keys A–D or 1–4 move the cursor, Enter locks the answer. Correct / wrong show only after locking (never in exam mode).</div>
+
+          <h3 class="mt-3">SPEECH BUBBLE · HINT</h3>
+          <div style="position:relative;height:96px"><div class="bubble panel" style="left:0;top:0;color:var(--c-text)"><b>Birdie:</b> "I'm afraid…" usually means a <b>problem</b> is coming.</div></div>
+
+          <h3 class="mt-3">INVENTORY SLOT</h3>
+          <div class="loot" style="width:330px">
+            <div><div class="slot"><canvas data-tile="town:106" data-scale="3"></canvas></div><small>word</small></div>
+            <div><div class="slot"><canvas data-tile="town:93" data-scale="3"></canvas></div><small>coins</small></div>
+            <div><div class="slot"><canvas data-tile="town:117" data-scale="3"></canvas></div><small>key</small></div>
+            <div><div class="slot"></div><small>empty</small></div>
+          </div>
+        </div>
+
+        <div>
+          <h3>TOOLBAR · GLOBAL NAVIGATION</h3>
+          <div class="panel" style="display:inline-flex;gap:var(--sp-1);padding:var(--sp-1)">
+            <div class="tool slot-on" style="width:72px;height:84px"><canvas data-tile="town:83" data-scale="3"></canvas>MAP</div>
+            <div class="tool slot" style="width:72px;height:84px"><canvas data-tile="dungeon:104" data-scale="3"></canvas>EXAM</div>
+            <div class="tool slot" style="width:72px;height:84px"><canvas data-tile="dungeon:85" data-scale="3"></canvas>HERO</div>
+            <div class="tool slot" style="width:72px;height:84px"><canvas data-tile="town:106" data-scale="3"></canvas>WORDS</div>
+            <div class="tool slot" style="width:72px;height:84px"><canvas data-art="bird"></canvas>BIRDIE</div>
+          </div>
+          <div class="spec">Current destination = cream slot. Keys 1–5. Hidden in scenes and tests.</div>
+
+          <h3 class="mt-3">CONFIRM DIALOG</h3>
+          <div style="position:relative;height:250px;background:var(--shade);display:grid;place-items:center">
+            <div class="modal panel" style="width:396px">
+              <div class="head"><div class="ribbon"><span>LEAVE SCENE?</span></div></div>
+              <span class="btn-close"></span>
+              <div class="t-md mt-2 center">Progress in this scene is saved.<br>You keep the 2 answers you gave.</div>
+              <div class="row mt-3"><span class="btn grow">STAY</span><span class="btn-red grow">LEAVE</span></div>
+            </div>
+          </div>
+          <div class="spec">Opened by Esc or the close button. Safe action on the left, primary on the right.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+  // ?screen=<id> isolates one frame for PNG export.
+  const screen = new URLSearchParams(location.search).get("screen");
+  if (screen) {
+    document.body.classList.add("single");
+    document.querySelectorAll(".gallery > section").forEach(s => { if (s.id !== screen) s.remove(); });
+  }
+</script>
+</body>
+</html>

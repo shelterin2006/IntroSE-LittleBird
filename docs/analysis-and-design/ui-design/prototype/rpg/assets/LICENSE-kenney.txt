@@ -1,0 +1,5 @@
+Assets by Kenney (www.kenney.nl), licensed CC0 1.0 (public domain):
+- tiny-town.png: Tiny Town 1.1
+- tiny-dungeon.png: Tiny Dungeon
+- ui/tile_*.png: UI Pack - Pixel Adventure (small tiles, thick outline)
+License: http://creativecommons.org/publicdomain/zero/1.0/
