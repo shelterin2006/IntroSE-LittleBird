@@ -4,6 +4,9 @@ description: "Writing, explore: mine raw fragments, no structure yet."
 disable-model-invocation: true
 ---
 
+# Writing Fragments
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
+
 <what-to-do>
 
 This is pure **explore**: widen the space of what could be written without committing to structure. Committing is _exploit_, a separate skill's job. Run a grilling session that produces fragments, interviewing the user relentlessly about whatever they want to write about. Imposing phases, outlines, or article structure is out of scope here.

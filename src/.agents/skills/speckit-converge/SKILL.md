@@ -7,6 +7,8 @@ metadata:
   source: "templates/commands/converge.md"
 ---
 
+# Spec Kit Converge
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
 
 ## User Input
 

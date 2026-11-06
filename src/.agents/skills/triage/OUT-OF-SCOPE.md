@@ -1,4 +1,5 @@
 # Out-of-Scope Knowledge Base
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
 
 The `.out-of-scope/` directory in a repo stores persistent records of rejected feature requests. It serves two purposes:
 
@@ -7,7 +8,7 @@ The `.out-of-scope/` directory in a repo stores persistent records of rejected f
 
 ## Directory structure
 
-```
+```text
 .out-of-scope/
 ├── dark-mode.md
 ├── plugin-system.md
@@ -51,7 +52,7 @@ interface ThemeConfig {
 - #42: "Add dark mode support"
 - #87: "Night theme for accessibility"
 - #134: "Dark theme option"
-```
+```text
 
 ### Naming the file
 

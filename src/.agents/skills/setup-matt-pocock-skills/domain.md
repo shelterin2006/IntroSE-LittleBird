@@ -1,4 +1,5 @@
 # Domain Docs
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
 
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
@@ -14,7 +15,7 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 
 Single-context repo (most repos):
 
-```
+```text
 /
 ├── GLOSSARY.md
 ├── docs/adr/
@@ -25,7 +26,7 @@ Single-context repo (most repos):
 
 Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
 
-```
+```text
 /
 ├── GLOSSARY-MAP.md
 ├── docs/adr/                          ← system-wide decisions

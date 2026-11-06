@@ -4,6 +4,9 @@ description: Turn a decision you can't fully answer into a questionnaire for som
 disable-model-invocation: true
 ---
 
+# To Questionnaire
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
+
 Turn something the user can't answer alone into a **questionnaire**: a Markdown document they hand to one person to fill in async, or fill out together over a meeting. The recipient holds knowledge the user lacks; the questionnaire pulls it out of them.
 
 **Grill the send, not the subject.** Interview the user only about the _send_, which they can always answer: who it goes to, and what they need back. The questions in the document then target the **gap** between what the recipient knows and what the user needs.
@@ -21,6 +24,7 @@ Frame the document as a **discovery questionnaire**: the user lacks context, the
 
 <questionnaire-template>
 
+```markdown
 # <Questionnaire title>
 
 **Purpose:** why this questionnaire exists and the decision riding on it.
@@ -50,5 +54,6 @@ _Why this matters: it decides whether we provision for burst traffic now or defe
 ## Anything else?
 
 A closing catch-all: anything we didn't ask that we should know?
+```
 
 </questionnaire-template>

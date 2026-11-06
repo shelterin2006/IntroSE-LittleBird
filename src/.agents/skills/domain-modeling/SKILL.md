@@ -4,14 +4,17 @@ description: Build and sharpen a project's domain model. Use when discussing cod
 ---
 
 # Domain Modeling
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
 
-Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. (Merely *reading* `GLOSSARY.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
+Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the
+moment they crystallise. (Merely *reading* `GLOSSARY.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just
+consuming it.)
 
 ## File structure
 
 Most repos have a single context:
 
-```
+```text
 /
 ├── GLOSSARY.md
 ├── docs/
@@ -23,7 +26,7 @@ Most repos have a single context:
 
 If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The map points to where each one lives:
 
-```
+```text
 /
 ├── GLOSSARY-MAP.md
 ├── docs/

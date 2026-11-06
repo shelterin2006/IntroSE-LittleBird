@@ -4,6 +4,7 @@ description: Set up Husky pre-commit hooks with lint-staged (Prettier), type che
 ---
 
 # Setup Pre-Commit Hooks
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
 
 ## What This Sets Up
 
@@ -22,7 +23,7 @@ Check for `package-lock.json` (npm), `pnpm-lock.yaml` (pnpm), `yarn.lock` (yarn)
 
 Install as devDependencies:
 
-```
+```text
 husky lint-staged prettier
 ```
 
@@ -38,7 +39,7 @@ This creates `.husky/` dir and adds `prepare: "husky"` to package.json.
 
 Write this file (no shebang needed for Husky v9+):
 
-```
+```sh
 npx lint-staged
 npm run typecheck
 npm run test
