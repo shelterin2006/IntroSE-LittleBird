@@ -1,0 +1,25 @@
+name: "Lint PR"
+
+on:
+  pull_request:
+
+jobs:
+  validate-pr-title:
+    name: Validate PR Title
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Verify PR Title
+        uses: amannn/action-semantic-pull-request@v6.1.1
+        with:
+          types: |
+            feat
+            fix
+            docs
+            refactor
+            test
+            chore
+          requireScope: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

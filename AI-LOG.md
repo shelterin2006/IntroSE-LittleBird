@@ -12,7 +12,8 @@ Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
   in two files. Preserve the PowerShell files and installation defaults.
 - **Changes:** Add executable Bash entry points with LF line endings, document macOS usage,
   and show platform-specific commands in all nine Spec Kit skills. Add isolated workflow tests
-  and a GitHub Actions matrix for macOS's `/bin/bash` and Linux.
+  and a GitHub Actions matrix for macOS's `/bin/bash` and Linux. Merge the current `staging`
+  into the PR branch, retaining its README updates alongside the macOS instructions.
 - **Validation:** Bash syntax checks pass. Locally, 19 behavioral tests pass under Git Bash;
   preset composition is skipped on Windows because it requires POSIX Python paths and is
   covered by both CI runners. Verify Markdown, YAML, JSON, file hashes, and whitespace before

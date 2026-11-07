@@ -20,8 +20,9 @@
 
 All team members must adhere to our standardized workflows and agreements:
 - [Contributing Guidelines & Git Workflow](CONTRIBUTING.md)
-- [Team Contract & Working Agreement](docs/management/team-contract.md)
+- [Team Contract & Working Agreement](docs/management/markdown/Team_Contract.md)
 - [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md)
+- [Development Tools and Process Setup](docs/management/markdown/Development_Tools_and_Process_Setup.md)
 
 ---
 
@@ -50,8 +51,8 @@ In strict compliance with the **Group Formation Contract (Section 5)**:
 ### Local Setup
 1. Clone the repository:
    ```bash
-   git clone https://github.com/shelterin2006/Intro_SE-PA1.git
-   cd Intro_SE-PA1
+   git clone https://github.com/shelterin2006/IntroSE-LittleBird.git
+   cd IntroSE-LittleBird
    ```
 2. Set up local configuration (secrets must never be committed):
    ```bash
@@ -114,6 +115,7 @@ these checks on macOS and Linux, including template composition with PyYAML inst
 
 ## Governance & Documentation
 
-- [Team Contract](docs/management/team-contract.md) – Working principles, sprint cadence, DoD, decision making, and grading criteria.
+- [Team Contract](docs/management/markdown/Team_Contract.md) – Working principles, sprint cadence, DoD, decision making, and grading criteria.
 - [Contributing Guidelines](CONTRIBUTING.md) – GitHub Flow, Conventional Commits, coding conventions, and review procedures.
 - [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md) – PR checklist and DoD verification.
+- [Development Tools and Process Setup](docs/management/markdown/Development_Tools_and_Process_Setup.md) – Communication, Jira setup, CI/CD, and VPS infrastructure.
