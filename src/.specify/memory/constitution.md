@@ -1,36 +1,26 @@
-<!--
-Sync Impact Report
-- Version: 1.0.0 -> 1.1.0 (expanded project and delivery guidance).
-- Principles: retained all six existing principles; clarified their project-specific checks below.
-- Added sections: Product Scope; Deployment Workflow; Spec Kit Constitution Checks.
-- Removed sections: none.
-- Reviewed every .github file: PULL_REQUEST_TEMPLATE.md, workflows/deploy-staging.yml,
-  and workflows/deploy-prod.yml. These files remain unchanged.
-- Template compatibility: plan-template.md already provides a Constitution Check gate;
-  spec-template.md and tasks-template.md retain their generic structure. Their numeric branch
-  examples do not replace this project's type/short-description convention, and optional-test
-  examples do not waive Principle III. No template edits.
-- Follow-up: TODO(RATIFICATION_DATE): record the actual adoption date after team review.
-- Follow-up: team to reconcile Team Contract section 5.2 (branches from main) with
-  CONTRIBUTING.md section 1 (branches from staging) through its existing amendment process.
-- Follow-up: reconcile Process Setup sections 3.3 and 4.2 with the checked-in workflows:
-  PR quality checks, container rebuilds, and application restarts are not implemented there.
-- Attribution: Codex prepared this draft; no team authorship or review is claimed.
-- Scope: only this constitution changed; templates, application code, and PDFs remain untouched.
--->
-
 # IntroSE-LittleBird Constitution
 Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
-## Core Principles
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
+## AI System Directive
 
-The following principles consolidate existing Little Bird agreements. MUST and MUST NOT denote
-requirements already stated in the referenced team documents. This draft does not establish a
-new technology stack, delivery scope, or approval policy.
+AI assistants working on this repository MUST strictly enforce and comply with this Constitution
+when generating specifications, plans, tasks, code, tests, documentation, and reviews. Before
+completing work, they MUST check the result against the applicable principles and review gates.
+They MUST NOT bypass requirements, invent approvals, or grant themselves policy exceptions.
+If a request cannot be fulfilled within these rules, they MUST identify the conflict and seek
+an explicit resolution rather than produce work that violates the Constitution.
+
+For conflicting project documents, AI assistants MUST use Governance's explicit precedence
+rules for branching and this document's attribution. Other unresolved policy conflicts MUST
+be reported for a team decision before proceeding with the affected work.
+
+## Core Principles
+
+The following principles consolidate existing Little Bird agreements and the explicit project
+rules recorded under Governance. MUST and MUST NOT denote mandatory requirements. This draft
+does not select a new technology stack or expand the delivery scope.
 
 ### I. Code Quality and Maintainability
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 - Code MUST follow the standard style guide of the language or framework selected by the team.
   Identifiers MUST be descriptive and written in English. Unused code, commented-out code,
@@ -51,7 +41,6 @@ These rules keep contributions readable and maintainable across all five members
 Sources: CONTRIBUTING sections 4, 5, and 7; Team Contract sections 5.3, 5.4, and 8.3; PR template.
 
 ### II. Git Branching and Pull Request Workflow
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 - `main` MUST remain stable and deployable. Direct pushes to `main` and `staging` MUST NOT be
   used; changes go through pull requests.
@@ -69,13 +58,11 @@ Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edi
 - Reviewers MUST respond within 48 hours or notify the team and name a replacement reviewer.
   Review discussions and their conclusions MUST remain recorded on the PR.
 
-The branching discrepancy with Team Contract section 5.2 is recorded under Governance below;
-this constitution does not claim that the contract has been amended.
+Governance makes this workflow authoritative for branching when project documents conflict.
 Sources: CONTRIBUTING sections 1, 2, and 7; Development Tools and Process Setup section 3;
 Team Contract section 6.1; PR template.
 
 ### III. Testing and Validation
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 - Each contributor MUST write unit tests for their business logic and integration tests for
   critical APIs and data flows.
@@ -96,13 +83,14 @@ No testing framework, coverage percentage, or test-first sequence is prescribed 
 agreements. Sources: CONTRIBUTING sections 7-9; Team Contract section 6; PR template.
 
 ### IV. Documentation Standards
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 - Project documents MUST be written in English using Markdown, with Mermaid diagrams whenever
   possible. Authors MUST use clear, concise sentences and check spelling and grammar before review.
 - The first line after each major section header MUST identify the people who performed,
   reviewed, and edited the work using
   `Performed by: <Name> | Reviewed by: <Name> | Edited by: <Name>`.
+  This Constitution MUST instead keep a single attribution block immediately below its title;
+  its section headings MUST NOT repeat that block. Other documents retain section attribution.
 - Documents MUST follow the agreed repository structure: management records in `docs/management/`,
   requirements in `docs/requirements/`, architecture, design links, and decision records in
   `docs/analysis-and-design/`, and test plans, cases, and reports in `docs/test/`.
@@ -117,7 +105,6 @@ Sources: README repository structure and governance guidance; CONTRIBUTING secti
 Team Contract sections 4.2 and 5.1-5.5.
 
 ### V. Security and Privacy
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 - API keys, passwords, private keys, and other credentials MUST NEVER be committed to Git.
 - Local development secrets MUST reside in an ignored `.env` file. Tracked `.env.example`
@@ -133,7 +120,6 @@ Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edi
 Sources: CONTRIBUTING sections 3, 5, and 7; Team Contract sections 5.1 and 5.4; PR template.
 
 ### VI. Team Collaboration and Accountability
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 - Every project task MUST be created and assigned in Jira before work starts, with exactly one
   accountable owner. Large work MUST be split into smaller tasks. Members MUST update progress
@@ -157,7 +143,6 @@ Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edi
 Sources: CONTRIBUTING sections 1, 5, and 7; Team Contract sections 2-4 and 6-9.
 
 ## Project Context and Sources
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 IntroSE-LittleBird is the Little Bird Virtual World English Learning Platform for the
 Introduction to Software Engineering course. This constitution draws on:
@@ -179,7 +164,6 @@ obligations above therefore distinguish the agreed setup responsibilities from a
 The preview and environment placeholders do not establish an agreed application stack.
 
 ### Product Scope
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 The proposal names the product **Little Bird TOEIC Journey**: a browser-based English learning
 platform for Vietnamese students and early-career learners preparing for TOEIC Listening and
@@ -211,7 +195,6 @@ that restrict answer disclosure. These are proposal constraints to carry into sp
 not evidence that these capabilities already exist.
 
 ## Deployment Workflow
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 The complete checked-in `.github/` directory contains the PR template and these two workflows:
 
@@ -237,7 +220,6 @@ must identify the gap and the necessary deployment work rather than assume autom
 Staging verification and release review follow Principle II and the review gates below.
 
 ## Spec Kit Constitution Checks
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 Spec Kit configuration resides in `src/.specify/`; this document is its constitution. Repository
 paths in this document are relative to the repository root unless expressed as Markdown links.
@@ -275,7 +257,6 @@ Tracking section records conflicts and their rationale; filling it in does not a
 exception or replace the team's decision and amendment process.
 
 ## Review Gates and Definition of Done
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
 Before opening a PR, the contributor MUST link the assigned task, perform the applicable local
 validation, run the shared formatter and linter when available, check for secrets, and update
@@ -300,34 +281,39 @@ Merging into `staging` alone does not complete a task. Sources: CONTRIBUTING sec
 Team Contract sections 4.4 and 6; PR template.
 
 ## Governance
-Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
 
-This constitution is a consolidation of the referenced agreements, not an override of them.
-Reviewers use the principles and gates above with the existing PR template. Missing tooling or
-conflicting documents MUST be reported accurately rather than presented as completed validation
-or newly approved policy.
+This Constitution defines mandatory project rules. Reviewers MUST apply its principles and
+gates with the existing PR template. The following precedence rules resolve the identified
+document conflicts for contributors and AI assistants:
 
-**Known discrepancy:** CONTRIBUTING section 1 and Development Tools and Process Setup section 3
-describe task branches from `staging`; Team Contract section 5.2 describes branches from `main`.
-Principle II records the contribution guide's two-tier workflow, which the two deployment
-workflows also support. The team still needs to reconcile the contract text through its existing
-review and amendment procedure; this draft does not establish approval history or silently
-resolve that conflict. Likewise, the Process Setup claims about PR checks and rebuild/restart
-automation must be reconciled with the workflow limitations recorded above. Local files do not
-establish the live server configuration, enabled branch protection, or configured secret values.
+- **Branching:** Principle II and CONTRIBUTING section 1 govern. Task branches MUST start from
+  the latest `staging`, task PRs MUST target `staging`, and verified releases MUST use a PR from
+  `staging` to `main`. Team Contract section 5.2's instruction to branch from `main` MUST NOT be
+  used for task work. Updating that contract text is a documentation follow-up; it does not
+  leave the operational branch choice unresolved.
+- **Constitution attribution:** Principle IV's single attribution block governs this document,
+  taking precedence over CONTRIBUTING section 6 and Team Contract section 5.5's requirement
+  for attribution under every section. That exception does not extend to other documents.
+
+These rules do not claim that the Team Contract has already been amended or ratified.
+Other policy conflicts MUST be raised for a team decision; AI assistants MUST NOT invent a
+resolution. Missing tooling MUST be reported accurately. Process Setup claims about PR checks
+and rebuild/restart automation do not establish implemented checks; use the checked-in workflows
+and actual validation evidence. Local files do not establish live server configuration, enabled
+branch protection, or configured secret values.
 
 Governance changes follow Team Contract section 10: review at Sprint Review or upon a member's
 written request; propose agreement changes by PR to the contract under `docs/management/`;
 require approval from at least four of five members before those changes take effect; record
 the change in the contract change log; and have every member confirm the updated agreement.
-Rules MUST NOT be changed to excuse a previous violation. This constitution is updated through
-the documentation PR process to reflect approved agreements, without independently creating
-new requirements or exemptions.
+Rules MUST NOT be changed to excuse a previous violation. Constitution changes MUST go through
+the documentation PR process. A draft MUST NOT be presented as evidence of team approval;
+changes to the Team Contract still require its amendment process.
 
 Document versions track governance changes: a major version denotes incompatible principle
 changes or removals, a minor version denotes added or expanded guidance, and a patch version
 denotes wording corrections without policy changes. This remains a project-specific draft;
 its version and preparation date do not establish team ratification.
 
-**Version**: 1.1.0 | **Ratified**: TODO(RATIFICATION_DATE): record actual team adoption date |
-**Last Amended**: 2026-11-05
+**Version**: 2.0.0 | **Ratified**: TODO(RATIFICATION_DATE): record actual team adoption date |
+**Last Amended**: 2026-11-07

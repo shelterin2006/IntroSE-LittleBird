@@ -1,6 +1,23 @@
 # AI Assistance Log
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
+## 2026-11-07: Enforce and simplify the project Constitution
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Apply the reviewed Constitution changes, validate CI/lint compatibility, commit,
+  and push the existing `chore/speckit` branch.
+- **Tool:** Codex.
+- **Changes:** Remove the Sync Impact Report and repeated Constitution attribution; add a strict
+  AI System Directive, an explicit branching precedence rule through `staging`, and a single
+  attribution exception for the Constitution. Update its version to 2.0.0 and amendment date.
+- **Scope:** Defer the application stack decision. Team Contract ratification and peer review
+  remain pending; this work does not claim either approval.
+- **Validation:** All 77 PR Markdown files pass markdownlint-cli 0.44.0 with the official
+  Super-Linter v7.4.0 Markdown configuration; `git diff --check` passes. GitHub Actions results
+  remain authoritative for the complete Super-Linter and PR checks after pushing.
+- **Review:** Human peer review remains pending. Application behavior is unaffected by these
+  documentation changes.
+
 ## 2026-11-06: Fix Markdown lint errors on chore/speckit
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
