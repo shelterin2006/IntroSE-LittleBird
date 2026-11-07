@@ -53,10 +53,6 @@ Version references: [Node.js releases](https://nodejs.org/en/blog/release),
   test that learners cannot perform them. Protect authenticated sessions, validate inputs, use
   parameterized database queries, and test account recovery without exposing credentials.
 - Limit data sent to the AI service to the context needed for a permitted request.
-
-Sources: CONTRIBUTING sections 3, 5, and 7; Team Contract sections 5.1 and 5.4; PR template;
-Vision Document section 6.
-
 ## Performance and Scalability
 
 The Vision Document proposes, but does not establish as measured results, an initial dashboard
@@ -66,15 +62,6 @@ response times measured separately. Before testing, record the deployment, brows
 network conditions, data volume, duration, and tools; record response-time distribution, error
 rate, and resource usage. The team must agree on the percentile, acceptable error rate, and
 baseline workload before using the concurrency target as a pass/fail gate.
-
-Source: Vision Document section 6.
-
-## Coding Standards
-
-The following principles consolidate existing Little Bird agreements and the explicit project
-rules recorded under Governance. MUST and MUST NOT denote mandatory requirements. This draft
-does not select a new technology stack or expand the delivery scope.
-
 ### Code Quality and Maintainability
 
 - Code MUST follow the standard style guide of the language or framework selected by the team.
@@ -90,7 +77,6 @@ does not select a new technology stack or expand the delivery scope.
   and instructor guidance.
 
 These rules keep contributions readable and maintainable across all five members.
-Sources: CONTRIBUTING sections 4, 5, and 7; Team Contract sections 5.3, 5.4, and 8.3; PR template.
 
 ## Git Branching and Pull Request Workflow
 
@@ -111,8 +97,6 @@ Sources: CONTRIBUTING sections 4, 5, and 7; Team Contract sections 5.3, 5.4, and
   Review discussions and their conclusions MUST remain recorded on the PR.
 
 Governance makes this workflow authoritative for branching when project documents conflict.
-Sources: CONTRIBUTING sections 1, 2, and 7; Development Tools and Process Setup section 3;
-Team Contract section 6.1; PR template.
 
 ## Testing and Validation
 
@@ -152,8 +136,6 @@ Project Plan section 4.5; Vision Document section 6.
   extension to validate, not a verified release guarantee.
 - Check that feedback, unavailable services, and save errors are understandable to participants.
 
-Source: Vision Document section 6.
-
 ## Documentation Standards
 
 - Project documents MUST be written in English using Markdown, with Mermaid diagrams whenever
@@ -172,9 +154,6 @@ Source: Vision Document section 6.
   affected documents in the same PR.
 - Each Markdown document MUST also be exported to PDF, and both formats MUST be included in the
   submission as required by the team agreement and course packaging instructions.
-
-Sources: README repository structure and governance guidance; CONTRIBUTING section 6;
-Team Contract sections 4.2 and 5.1-5.5.
 
 ## Team Collaboration and Accountability
 
@@ -196,9 +175,7 @@ Team Contract sections 4.2 and 5.1-5.5.
   the Leader / Scrum Master resolves other deadlocks. Decisions MUST be recorded in meeting minutes.
 - Contribution assessment MUST use verifiable evidence from completed work, Jira, PRs, Git
   history, and reports. Accountability and escalation follow the existing Team Contract.
-
-Sources: CONTRIBUTING sections 1, 5, and 7; Team Contract sections 2-4 and 6-9.
-
+  
 ## Project Context and Sources
 
 IntroSE-LittleBird is the Little Bird Virtual World English Learning Platform for the
