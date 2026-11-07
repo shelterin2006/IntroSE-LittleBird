@@ -37,6 +37,9 @@ Performed by: Codex (AI-assisted draft) | Reviewed by: Pending peer review | Edi
 - Include the latest Project Plan and Vision Document revisions and their PDF exports under
   `docs/management/`. Expand release criteria and Sprint 3 ownership in the plan; correct Vietnamese
   attribution text and clarify the 2D world scope in the vision.
+- Resolve all 103 document Markdown lint errors by wrapping prose, normalizing list and table
+  spacing, and representing four wide tables as HTML within Markdown. Preserve rendered content
+  and all Mermaid diagrams without changing lint rules.
 - Configure Spec Kit 1.3.0, its templates and Full SDD Cycle workflow, nine Spec Kit skills,
   and 38 shared Matt Pocock skills with source manifests and a lockfile.
 - Add Bash scripts alongside PowerShell scripts, workflow tests for macOS and Linux,
@@ -61,10 +64,11 @@ Performed by: Codex (AI-assisted draft) | Reviewed by: Pending peer review | Edi
   and `eeb1fd7`. The CI results above cover that committed revision.
 - The refreshed PR Markdown passes the cached Super-Linter Markdown rules and
   `git diff --check -- PULL_REQUEST_chore-speckit.md` locally.
-- Local Markdown lint on the latest documents reports outstanding line-length, list-spacing,
-  and table-spacing errors in the Project Plan and Vision Document. The PR description passes.
-  The earlier successful CI result does not cover these latest document revisions or PDF exports;
-  CI for the new commit remains pending.
+- Local Markdown lint passes for all 82 PR Markdown files, including both project documents,
+  this PR description, and the AI log. `git diff --check` passes.
+- Before/after rendered HTML matches after whitespace normalization for both documents;
+  fenced code and Mermaid blocks are unchanged. Existing PDFs retain the same displayed content.
+  CI for the formatting-fix commit remains pending.
 - Application build and browser tests were not rerun for this PR-description update.
 
 ## 4. Pre-Merge Self-Checklist (Definition of Done)
@@ -75,7 +79,7 @@ Performed by: Codex (AI-assisted draft) | Reviewed by: Pending peer review | Edi
 - [x] **Environment Sync:** This PR-description update introduces no environment variables.
 - [ ] **Branch & Commit Standards:** The branch is valid; address existing nonconventional
   commit subjects according to the team's merge policy.
-- [ ] **Code Hygiene:** Resolve the documented Markdown lint errors and verify CI for the new commit.
+- [ ] **Code Hygiene:** All local Markdown checks pass; verify CI for the formatting-fix commit.
 - [ ] **Documentation Attribution:** Confirm attribution across the full documentation scope.
 - [ ] **PDF Exports:** PDF exports are included; verify their rendered content against the Markdown.
 - [ ] **AI-Assisted Code Policy:** Complete human review of AI-assisted changes and their evidence.

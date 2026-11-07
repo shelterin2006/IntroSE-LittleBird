@@ -65,3 +65,16 @@ Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
   Plan and Vision Document still have line-length, list-spacing, and table-spacing lint errors.
   Preserve the submitted document content and record these outstanding formatting issues.
 - **Review:** Human review and CI for the new commit remain pending.
+
+## 2026-11-07: Fix project document Markdown formatting
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Resolve the 103 Markdown lint errors in the Project Plan and Vision Document.
+- **Changes:** Wrap long prose, normalize list spacing, and add missing blank lines around tables.
+  Represent four wide tables as HTML tables within Markdown so rows can span source lines without
+  changing their displayed contents. Keep the shared lint rules enabled and unchanged.
+- **Validation:** All 82 PR Markdown files pass the cached Super-Linter Markdown configuration;
+  `git diff --check` passes. Compare the rendered HTML before and after normalizing whitespace:
+  both documents retain identical content and structure, and all fenced blocks, including Mermaid,
+  remain byte-for-byte unchanged. Existing PDF exports retain the same displayed content.
+- **Review:** Human review remains pending. Local Markdown checks do not establish the new CI result.
