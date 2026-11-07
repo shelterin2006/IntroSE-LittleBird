@@ -8,7 +8,7 @@ metadata:
 ---
 
 # Spec Kit Tasks
-Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (formatting and platform commands)
 
 ## User Input
 
@@ -56,7 +56,9 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Outline
 
-1. **Setup**: Run `.specify/scripts/powershell/setup-tasks.ps1 -Json` from repo root and parse FEATURE_DIR, TASKS_TEMPLATE_CONTENT, TASKS_TEMPLATE, and AVAILABLE_DOCS list. `FEATURE_DIR` and
+1. **Setup**: Run `bash .specify/scripts/bash/setup-tasks.sh --json` on macOS/Linux or
+   `.specify/scripts/powershell/setup-tasks.ps1 -Json` on Windows
+   from the Spec Kit project root (`src/`) and parse FEATURE_DIR, TASKS_TEMPLATE_CONTENT, TASKS_TEMPLATE, and AVAILABLE_DOCS list. `FEATURE_DIR` and
    `TASKS_TEMPLATE` must be absolute paths when provided. `AVAILABLE_DOCS` is a list of document names/relative paths available under `FEATURE_DIR` (for example `research.md` or `contracts/`). For
    single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 

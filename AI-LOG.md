@@ -1,6 +1,26 @@
 # AI Assistance Log
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
+## 2026-11-07: Add macOS and Linux Spec Kit scripts
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Supply Bash equivalents of the Windows PowerShell scripts for macOS users.
+- **Tool:** Codex, using skill-creator guidance for the existing skills' platform command edits.
+- **Source:** Six unchanged Bash scripts and the MIT license from `github/spec-kit` v1.3.0,
+  commit `34a0d388eac671d656eb05b125ad3ed6056168ed`. Record their hashes in the core manifest.
+  The installed PowerShell scripts match that release apart from integration command hints
+  in two files. Preserve the PowerShell files and installation defaults.
+- **Changes:** Add executable Bash entry points with LF line endings, document macOS usage,
+  and show platform-specific commands in all nine Spec Kit skills. Add isolated workflow tests
+  and a GitHub Actions matrix for macOS's `/bin/bash` and Linux.
+- **Validation:** Bash syntax checks pass. Locally, 19 behavioral tests pass under Git Bash;
+  preset composition is skipped on Windows because it requires POSIX Python paths and is
+  covered by both CI runners. Verify Markdown, YAML, JSON, file hashes, and whitespace before
+  committing. The skill validator rejects the upstream `compatibility` frontmatter field;
+  preserve that existing metadata and verify all nine frontmatter blocks are unchanged.
+- **Review:** Human peer review remains pending. GitHub Actions verifies the target platforms
+  after pushing; local Windows checks alone do not establish macOS runtime compatibility.
+
 ## 2026-11-07: Enforce and simplify the project Constitution
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 

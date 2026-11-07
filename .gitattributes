@@ -1,0 +1,2 @@
+# Bash entry points must retain Unix line endings on every platform.
+src/.specify/scripts/bash/*.sh text eol=lf

@@ -8,7 +8,7 @@ metadata:
 ---
 
 # Spec Kit Implement
-Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (formatting and platform commands)
 
 ## User Input
 
@@ -56,7 +56,9 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Outline
 
-1. Run `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` from repo root and parse FEATURE_DIR and AVAILABLE_DOCS list. All paths must be absolute. For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+1. Run `bash .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks` on macOS/Linux or
+   `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` on Windows
+   from the Spec Kit project root (`src/`) and parse FEATURE_DIR and AVAILABLE_DOCS list. All paths must be absolute. For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
 2. **Check checklists status** (if FEATURE_DIR/checklists/ exists):
    - Treat checklist markers as a read-only gate: scan checkbox state, report status, and ask before proceeding when needed; do NOT modify checklist files or markers

@@ -8,7 +8,7 @@ metadata:
 ---
 
 # Spec Kit Checklist
-Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (formatting and platform commands)
 
 ## Checklist Purpose: "Unit Tests for English"
 
@@ -86,7 +86,9 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Execution Steps
 
-1. **Setup**: Run `.specify/scripts/powershell/check-prerequisites.ps1 -Json -Template checklist-template` from repo root and parse JSON for FEATURE_DIR, AVAILABLE_DOCS list, and TEMPLATE_CONTENT.
+1. **Setup**: Run `bash .specify/scripts/bash/check-prerequisites.sh --json --template checklist-template` on macOS/Linux or
+   `.specify/scripts/powershell/check-prerequisites.ps1 -Json -Template checklist-template` on Windows
+   from the Spec Kit project root (`src/`) and parse JSON for FEATURE_DIR, AVAILABLE_DOCS list, and TEMPLATE_CONTENT.
    - All file paths must be absolute.
    - For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 

@@ -8,7 +8,7 @@ metadata:
 ---
 
 # Spec Kit Converge
-Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
+Performed by: Upstream skill authors | Reviewed by: Pending peer review | Edited by: Codex (formatting and platform commands)
 
 ## User Input
 
@@ -96,7 +96,9 @@ skip constitution checks gracefully rather than failing.
 
 ### 1. Initialize Convergence Context
 
-Run `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireSpec -RequireTasks -IncludeTasks` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
+Run `bash .specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` on macOS/Linux or
+`.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireSpec -RequireTasks -IncludeTasks` on Windows
+once from the Spec Kit project root (`src/`) and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
 
 - SPEC = FEATURE_DIR/spec.md
 - PLAN = FEATURE_DIR/plan.md
