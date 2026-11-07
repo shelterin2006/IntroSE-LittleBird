@@ -14,21 +14,73 @@ For conflicting project documents, AI assistants MUST use Governance's explicit 
 rules for branching and this document's attribution. Other unresolved policy conflicts MUST
 be reported for a team decision before proceeding with the affected work.
 
-## Core Principles
+## Technology Standards
+
+- The Technical lead MUST propose the technology stack for a group decision under Team Contract
+  section 8. Important technical decisions MUST be recorded in `docs/analysis-and-design/`, with
+  context, options, the decision, and its date.
+- The Vision Document describes a React/TypeScript frontend, PostgreSQL, a backend using one of
+  Node.js, Go, or Python, an external AI API, and Firebase or custom media storage. The Project
+  Plan leaves these technology choices open. Treat them as proposed until the team resolves and
+  records its decision; do not assume they are implemented or approved.
+- Proposed version boundaries for a React/TypeScript implementation are Node.js 24 LTS
+  (`>=24.22.2 <25`), React and React DOM `>=19.3.0 <20`, and TypeScript `>=6.0.0 <7`. The existing
+  prototype is standalone HTML, CSS, and JavaScript and does not establish or test these versions;
+  verify the selected build tools and dependencies together before adopting the boundaries.
+- If Go or Python is selected, use the latest stable release available when the team establishes
+  the implementation baseline. On 2026-11-07 those releases are Go 1.27.3 and Python 3.15.2.
+  Record the actual versions used for development, CI, and deployment; update the baseline through
+  the team's technical decision process after compatibility testing.
+
+Version references: [Node.js releases](https://nodejs.org/en/blog/release),
+[React versions](https://react.dev/versions),
+[TypeScript 6.0](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html),
+[Go downloads](https://go.dev/dl/), and [Python releases](https://www.python.org/downloads/source/).
+
+## Security Requirements
+
+- API keys, passwords, private keys, and other credentials MUST NEVER be committed to Git.
+- Local development secrets MUST reside in an ignored `.env` file. Tracked `.env.example`
+  values MUST be non-sensitive placeholders only. Environment variable additions or changes
+  MUST update `.env.example` in the same commit.
+- If a secret is accidentally committed, its owner MUST revoke or replace it immediately and
+  inform the DevOps / Tester / Quality lead.
+- Secrets, API credentials, passwords, and personal private data MUST NEVER be placed in AI prompts.
+- Reviewers MUST check contributions for exposed credentials before approval.
+- Repository access follows the Team Contract's private-repository agreement, including access
+  for instructors and TAs when requested.
+- Enforce role-based authorization on the server for protected administrator operations and
+  test that learners cannot perform them. Protect authenticated sessions, validate inputs, use
+  parameterized database queries, and test account recovery without exposing credentials.
+- Limit data sent to the AI service to the context needed for a permitted request.
+
+Sources: CONTRIBUTING sections 3, 5, and 7; Team Contract sections 5.1 and 5.4; PR template;
+Vision Document section 6.
+
+## Performance and Scalability
+
+The Vision Document proposes, but does not establish as measured results, an initial dashboard
+load under 2 seconds and standard authenticated API responses under 500 ms. It also proposes a
+test with 100 concurrent users performing representative map and lesson activities, with AI
+response times measured separately. Before testing, record the deployment, browser and device,
+network conditions, data volume, duration, and tools; record response-time distribution, error
+rate, and resource usage. The team must agree on the percentile, acceptable error rate, and
+baseline workload before using the concurrency target as a pass/fail gate.
+
+Source: Vision Document section 6.
+
+## Coding Standards
 
 The following principles consolidate existing Little Bird agreements and the explicit project
 rules recorded under Governance. MUST and MUST NOT denote mandatory requirements. This draft
 does not select a new technology stack or expand the delivery scope.
 
-### I. Code Quality and Maintainability
+### Code Quality and Maintainability
 
 - Code MUST follow the standard style guide of the language or framework selected by the team.
   Identifiers MUST be descriptive and written in English. Unused code, commented-out code,
   hard-coded configuration values, and leftover debugging prints MUST NOT be submitted.
 - Comments MUST explain the reason for a decision rather than repeat what the code does.
-- The Technical lead MUST propose the technology stack for a group decision under Team Contract
-  section 8. Important technical decisions MUST be recorded in `docs/analysis-and-design/`, with
-  context, options, the decision, and its date.
 - The DevOps / Tester / Quality lead owns the shared linter and formatter configuration. Members
   MUST run those shared tools before opening a PR once the configuration is available.
 - UI design MUST be done in Figma, with design links kept in `docs/analysis-and-design/`.
@@ -40,7 +92,7 @@ does not select a new technology stack or expand the delivery scope.
 These rules keep contributions readable and maintainable across all five members.
 Sources: CONTRIBUTING sections 4, 5, and 7; Team Contract sections 5.3, 5.4, and 8.3; PR template.
 
-### II. Git Branching and Pull Request Workflow
+## Git Branching and Pull Request Workflow
 
 - `main` MUST remain stable and deployable. Direct pushes to `main` and `staging` MUST NOT be
   used; changes go through pull requests.
@@ -62,7 +114,7 @@ Governance makes this workflow authoritative for branching when project document
 Sources: CONTRIBUTING sections 1, 2, and 7; Development Tools and Process Setup section 3;
 Team Contract section 6.1; PR template.
 
-### III. Testing and Validation
+## Testing and Validation
 
 - Each contributor MUST write unit tests for their business logic and integration tests for
   critical APIs and data flows.
@@ -78,11 +130,31 @@ Team Contract section 6.1; PR template.
   component owns the fix unless the team reassigns it.
 - The DevOps / Tester / Quality lead owns the master test plan and test reports, with input
   from every member. Cross testing follows the team's round-robin assignments.
+- The Project Plan calls for a final test suite covering at least five use cases with ten test
+  cases each, including AI correctness, access control, restricted hints, and failure scenarios.
+  Record execution outcomes and link failures to bug reports, including defects already fixed.
+- Report failed saves without showing them as successful; test that retries do not duplicate
+  quest rewards and that lessons work when Birdie is unavailable where AI is not required.
+  Define and test backup and restore procedures before release.
 
 No testing framework, coverage percentage, or test-first sequence is prescribed by the current
-agreements. Sources: CONTRIBUTING sections 7-9; Team Contract section 6; PR template.
+agreements. Sources: CONTRIBUTING sections 7-9; Team Contract section 6; PR template;
+Project Plan section 4.5; Vision Document section 6.
 
-### IV. Documentation Standards
+## Usability and Compatibility
+
+- Use consistent navigation and visual components. The Vision Document proposes a desktop
+  acceptance target of at most three clicks from the main dashboard to open an available lesson
+  and to view progress; record the starting screen and click count when testing.
+- Prioritize current desktop versions of Chrome, Edge, Firefox, and Safari where available.
+  Record operating system, browser version, viewport, audio playback, and outcomes for sign-in,
+  map navigation, lessons, and progress. Android and iOS browser access remains an intended
+  extension to validate, not a verified release guarantee.
+- Check that feedback, unavailable services, and save errors are understandable to participants.
+
+Source: Vision Document section 6.
+
+## Documentation Standards
 
 - Project documents MUST be written in English using Markdown, with Mermaid diagrams whenever
   possible. Authors MUST use clear, concise sentences and check spelling and grammar before review.
@@ -104,22 +176,7 @@ agreements. Sources: CONTRIBUTING sections 7-9; Team Contract section 6; PR temp
 Sources: README repository structure and governance guidance; CONTRIBUTING section 6;
 Team Contract sections 4.2 and 5.1-5.5.
 
-### V. Security and Privacy
-
-- API keys, passwords, private keys, and other credentials MUST NEVER be committed to Git.
-- Local development secrets MUST reside in an ignored `.env` file. Tracked `.env.example`
-  values MUST be non-sensitive placeholders only. Environment variable additions or changes
-  MUST update `.env.example` in the same commit.
-- If a secret is accidentally committed, its owner MUST revoke or replace it immediately and
-  inform the DevOps / Tester / Quality lead.
-- Secrets, API credentials, passwords, and personal private data MUST NEVER be placed in AI prompts.
-- Reviewers MUST check contributions for exposed credentials before approval.
-- Repository access follows the Team Contract's private-repository agreement, including access
-  for instructors and TAs when requested.
-
-Sources: CONTRIBUTING sections 3, 5, and 7; Team Contract sections 5.1 and 5.4; PR template.
-
-### VI. Team Collaboration and Accountability
+## Team Collaboration and Accountability
 
 - Every project task MUST be created and assigned in Jira before work starts, with exactly one
   accountable owner. Large work MUST be split into smaller tasks. Members MUST update progress
@@ -155,6 +212,8 @@ Introduction to Software Engineering course. This constitution draws on:
 - [Production Deployment Workflow](../../../.github/workflows/deploy-prod.yml).
 - [Development Tools and Process Setup](../../../docs/management/markdown/Development_Tools_and_Process_Setup.md).
 - [Project Proposal](../../../docs/analysis-and-design/markdown/Project_Proposal.md).
+- [Project Plan](../../../docs/management/markdown/Project_Plan.md).
+- [Vision Document](../../../docs/management/markdown/Vision_Document.md).
 
 At drafting, the application is a minimal root-level `index.html` static preview, with no
 implemented application under `src/`. The two checked-in workflows deploy pushes to `staging`
@@ -169,26 +228,33 @@ The proposal names the product **Little Bird TOEIC Journey**: a browser-based En
 platform for Vietnamese students and early-career learners preparing for TOEIC Listening and
 Reading, with a target of 650. Learners study and track progress; administrators curate content
 and maintain quality. Featherport, the 2D world, provides the story and learning interface.
-Desktop browsers are the initial priority; the proposal does not select an implementation stack.
+Desktop browsers are the initial priority. The technology stack remains unresolved as described
+in Technology Standards.
 
-Feature specifications should trace to the proposal's functional groups:
+Feature specifications should trace to the Project Plan and Vision Document functional-group
+numbering below. The original Project Proposal uses different IDs; cross-reference it by name.
 
 | ID | Proposed capability |
 | --- | --- |
 | FG01 | Authentication and role-based access |
-| FG02 | Onboarding and diagnostic assessment |
-| FG03 | Personalized study plan and progress tracking |
-| FG04 | Story-driven virtual world exploration |
-| FG05 | TOEIC Listening and Reading lessons |
-| FG06 | Quests, scene assessments, and zone trials |
-| FG07 | Old Clock Tower mock examination |
-| FG08 | Vocabulary notebook and spaced review |
-| FG09 | Birdie AI learning assistant |
-| FG10 | Administration and learning content management |
+| FG02 | Administration and learning content management |
+| FG03 | Onboarding and diagnostic assessment |
+| FG04 | TOEIC Listening and Reading lessons |
+| FG05 | Personalized study plan and progress tracking |
+| FG06 | Story-driven virtual world exploration |
+| FG07 | Quests, scene assessments, and zone trials |
+| FG08 | Birdie AI learning assistant |
+| FG09 | Vocabulary notebook and spaced review |
+| FG10 | Tower mock examination |
 
-The proposal prioritizes one complete, testable learning journey before expansion. Its mockups
-are concepts, not implemented functionality. Google sign-in, a public preview, the number of
-zones, and a fully populated versus partial mock exam remain subject to scope decisions.
+The Project Plan defines an internal MVP as Foundation plus the MVP capabilities of FG01-FG08,
+including onboarding, basic progress, and real AI-powered Birdie assistance. Diagnostic assessment,
+advanced personalization, FG09, and FG10 are post-MVP but planned for final delivery alongside
+the other groups; post-MVP is not permission to omit them. Integration and release checks remain
+separate from MVP coding completion. Prioritize one complete, testable learning journey. Mockups
+are concepts, not implemented functionality. Google sign-in, a public preview, extra zones, and
+the full versus partial mock exam remain uncommitted; the mock's coverage needs a team decision
+and TA clarification where needed.
 Practice results must be described as internal results unless independently validated; no
 guaranteed examination outcome is claimed. Birdie's assistance must respect assessment rules
 that restrict answer disclosure. These are proposal constraints to carry into specifications,
@@ -217,7 +283,7 @@ Development Tools and Process Setup sections 3.3 and 4.2 describe PR quality che
 rebuild/restart automation beyond the checked-in implementation. Contributors MUST report
 the actual checks performed. If a feature needs deployment steps beyond a Git pull, its plan
 must identify the gap and the necessary deployment work rather than assume automation exists.
-Staging verification and release review follow Principle II and the review gates below.
+Staging verification and release review follow the Git Branching and Pull Request Workflow and the review gates below.
 
 ## Spec Kit Constitution Checks
 
@@ -226,7 +292,7 @@ paths in this document are relative to the repository root unless expressed as M
 Use the existing specification, plan, and task templates, applying the project conventions
 above when generic examples differ. In particular, `[###-feature-name]` examples do not authorize
 departing from `<type>/<short-description>` task branches or using a different integration branch.
-The task template's optional-test wording does not waive Principle III's required tests for
+The task template's optional-test wording does not waive Testing and Validation's required tests for
 business logic and critical API/data flows. Include those tests in the feature specification
 and task list when applicable. Sample test-first instructions do not establish a new team-wide
 test-first policy; use the agreed validation requirements.
@@ -237,8 +303,9 @@ research and again after Phase 1 design, as required by the plan template:
 1. **Scope and ownership:** Link the assigned Jira task, identify its owner and relevant product
    capability, and give testable acceptance scenarios. Record unresolved scope as an open question.
 2. **Technical decisions:** Use the team-approved stack and documented decisions. If these are
-   missing, mark them as unresolved and route the decision through Principle I and Team Contract
-   section 8; do not infer a stack from `.env.example` or the static preview.
+   missing, mark them as unresolved and route the decision through Technology Standards and Team
+   Contract section 8; do not infer a stack from `.env.example`, the static preview, or the Vision
+   Document's proposed choices.
 3. **Structure and documentation:** Place application work under `src/` and course documentation
    in the agreed `docs/` areas. Include affected documentation, attribution, and submission exports.
 4. **Validation:** Identify applicable unit, integration, and manual cases, where evidence will
@@ -250,6 +317,9 @@ research and again after Phase 1 design, as required by the plan template:
 6. **Delivery and review:** Use a task branch from `staging`, independent PR review, local checks,
    Staging verification, and release promotion to `main`. Identify any deployment work beyond the
    current SSH pull workflows and carry the PR template's checklist into the delivery evidence.
+7. **Product quality:** Identify applicable authorization, privacy, usability, compatibility,
+   reliability, and performance checks. Record proposed numerical targets and unresolved test
+   conditions separately from measured results and approved acceptance gates.
 
 Record each check as satisfied, unresolved, or not applicable with a reason and supporting
 evidence. Unresolved decisions must become explicit follow-up work. The plan's Complexity
@@ -269,6 +339,14 @@ response, and disagreement resolution when applicable. Approval and any configur
 quality checks MUST pass. Staging verification precedes promotion to Production under the
 contribution workflow.
 
+Before a release PR is merged, review all changes being promoted and record the tested staging
+commit and build, applicable acceptance, integration and regression results, known issues, and
+deployment and recovery procedures. Block releases with known critical-flow, data-integrity,
+authorization, or exposed-secret failures. Verify configuration, content, and migrations, then
+perform a production smoke test after deployment and record failures and follow-up work. The
+Project Plan's release schedule and proposed CI/CD tools are plans, not evidence of completed
+builds or active automation. Source: Project Plan sections 3.3 and 4.5.2.
+
 A task MUST be marked Done only when all existing DoD conditions are met:
 
 1. The output matches the Jira task and assignment requirements.
@@ -280,18 +358,18 @@ A task MUST be marked Done only when all existing DoD conditions are met:
 Merging into `staging` alone does not complete a task. Sources: CONTRIBUTING sections 7-9;
 Team Contract sections 4.4 and 6; PR template.
 
-## Governance
+## Compliance and Governance
 
 This Constitution defines mandatory project rules. Reviewers MUST apply its principles and
 gates with the existing PR template. The following precedence rules resolve the identified
 document conflicts for contributors and AI assistants:
 
-- **Branching:** Principle II and CONTRIBUTING section 1 govern. Task branches MUST start from
+- **Branching:** the Git Branching and Pull Request Workflow and CONTRIBUTING section 1 govern. Task branches MUST start from
   the latest `staging`, task PRs MUST target `staging`, and verified releases MUST use a PR from
   `staging` to `main`. Team Contract section 5.2's instruction to branch from `main` MUST NOT be
   used for task work. Updating that contract text is a documentation follow-up; it does not
   leave the operational branch choice unresolved.
-- **Constitution attribution:** Principle IV's single attribution block governs this document,
+- **Constitution attribution:** Documentation Standards' single attribution block governs this document,
   taking precedence over CONTRIBUTING section 6 and Team Contract section 5.5's requirement
   for attribution under every section. That exception does not extend to other documents.
 
