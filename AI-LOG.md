@@ -5,7 +5,7 @@ Performed by: Anti Gravity | Reviewed by: Nguyễn Diệp Thân | Edited by: Ant
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 - **Request:** Add a README under `src/` covering setup and usage on Linux, Windows, and macOS.
-- **Tool:** Codex.
+- **Tool:** Anti-Gravity.
 - **Changes:** Document the checked-in baseline, prerequisites, pinned Spec Kit CLI setup,
   agent workflows, Bash and PowerShell commands, Matt Pocock's configuration skill, optional
   installation and updates, and troubleshooting. Link the guide from the project README.
@@ -78,3 +78,30 @@ Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
   both documents retain identical content and structure, and all fenced blocks, including Mermaid,
   remain byte-for-byte unchanged. Existing PDF exports retain the same displayed content.
 - **Review:** Human review remains pending. Local Markdown checks do not establish the new CI result.
+
+## 2026-11-07: Translate Spec Kit learning evidence and attach learner images
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Translate Vietnamese Markdown in `docs/speckit-learning-evidences/` into English
+  and place each learner's matching image at the beginning of their report.
+- **Changes:** Translate Vietnamese prose and example annotations, retain the existing English
+  review, add matching images from `docs/images/speckit-learning-evidences/` below all five titles,
+  and replace the group report's placeholder image links with existing learner images. Preserve
+  student names, references, commands, and the distinction between completed and pending work.
+  Add attribution and export all five reports to PDF alongside their Markdown sources.
+- **Validation:** All five reports pass the cached Super-Linter Markdown rules. Verify the first
+  image matches its report filename, all nine image references resolve, original reference URLs
+  and Spec Kit commands remain present, and no Vietnamese prose remains outside student names.
+  Generate PDFs from local HTML with embedded images using an isolated headless browser profile.
+- **Review:** The learners must review the translations and their original learning claims;
+  no training completion, practical test result, or peer approval is newly asserted by this edit.
+
+## 2026-11-07: Commit and push Spec Kit learning evidence
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Commit and push the current learning-evidence changes on `chore/speckit`.
+- **Changes:** Add five English learning reviews and five learner images, including the video
+  notes and official command overview in Nguyen Diep Than's review. Include the current AI log.
+- **Validation:** All five reviews and this log pass the cached Super-Linter Markdown rules;
+  learner image links resolve and match each report. Check staged whitespace before committing.
+- **Review:** Student and peer review remain pending; GitHub Actions will validate the pushed commit.
