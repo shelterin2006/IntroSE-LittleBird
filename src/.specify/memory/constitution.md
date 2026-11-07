@@ -16,26 +16,26 @@ be reported for a team decision before proceeding with the affected work.
 
 ## Technology Standards
 
-- The Technical lead MUST propose the technology stack for a group decision under Team Contract
-  section 8. Important technical decisions MUST be recorded in `docs/analysis-and-design/`, with
-  context, options, the decision, and its date.
-- The Vision Document describes a React/TypeScript frontend, PostgreSQL, a backend using one of
-  Node.js, Go, or Python, an external AI API, and Firebase or custom media storage. The Project
-  Plan leaves these technology choices open. Treat them as proposed until the team resolves and
-  records its decision; do not assume they are implemented or approved.
-- Proposed version boundaries for a React/TypeScript implementation are Node.js 24 LTS
-  (`>=24.22.2 <25`), React and React DOM `>=19.3.0 <20`, and TypeScript `>=6.0.0 <7`. The existing
-  prototype is standalone HTML, CSS, and JavaScript and does not establish or test these versions;
-  verify the selected build tools and dependencies together before adopting the boundaries.
-- If Go or Python is selected, use the latest stable release available when the team establishes
-  the implementation baseline. On 2026-11-07 those releases are Go 1.27.3 and Python 3.15.2.
-  Record the actual versions used for development, CI, and deployment; update the baseline through
-  the team's technical decision process after compatibility testing.
-
-Version references: [Node.js releases](https://nodejs.org/en/blog/release),
-[React versions](https://react.dev/versions),
-[TypeScript 6.0](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html),
-[Go downloads](https://go.dev/dl/), and [Python releases](https://www.python.org/downloads/source/).
+- Contributors and AI assistants MUST read the repository-root
+  [requirements.txt](../../../requirements.txt) before writing specifications, plans, tasks,
+  implementation, dependency changes, or development/CI/deployment configuration. This file is
+  the authoritative technology-version baseline; use its values instead of assuming the latest
+  releases or reusing version suggestions from older documents.
+- The selected baseline uses **Go** for the backend, **TypeScript and React with Vite** for the
+  frontend, **Node.js** as the frontend build runtime, and **Phaser** for the 2D world.
+  PostgreSQL remains the planned database; its version and other unlisted dependencies require
+  a recorded technical decision rather than an invented version pin.
+- Follow the Go language version and toolchain separately, keep Node.js within its specified
+  release line, use the exact TypeScript, React, Vite, and Phaser versions, and enable TypeScript
+  `strict: true` as recorded in `requirements.txt`. Keep React DOM aligned with React when the
+  frontend is initialized. Upgrading TypeScript requires checking the ESLint/typescript-eslint
+  integration as well as the application build.
+- `requirements.txt` is a cross-language version reference, not a pip installation manifest.
+  Declare JavaScript dependencies in `package.json` and its lockfile, and the Go language and
+  toolchain in `go.mod` when those projects are initialized. Application development environments,
+  CI build jobs, container builds, and deployment configuration MUST agree with the recorded
+  baseline. Separate tooling environments, such as the Spec Kit Python tests and Super-Linter
+  container, retain their own dependencies; their runtimes do not select the application's stack.
 
 ## Security Requirements
 
@@ -46,13 +46,11 @@ Version references: [Node.js releases](https://nodejs.org/en/blog/release),
 - If a secret is accidentally committed, its owner MUST revoke or replace it immediately and
   inform the DevOps / Tester / Quality lead.
 - Secrets, API credentials, passwords, and personal private data MUST NEVER be placed in AI prompts.
-- Reviewers MUST check contributions for exposed credentials before approval.
-- Repository access follows the Team Contract's private-repository agreement, including access
-  for instructors and TAs when requested.
 - Enforce role-based authorization on the server for protected administrator operations and
   test that learners cannot perform them. Protect authenticated sessions, validate inputs, use
   parameterized database queries, and test account recovery without exposing credentials.
 - Limit data sent to the AI service to the context needed for a permitted request.
+
 ## Performance and Scalability
 
 The Vision Document proposes, but does not establish as measured results, an initial dashboard
@@ -62,7 +60,15 @@ response times measured separately. Before testing, record the deployment, brows
 network conditions, data volume, duration, and tools; record response-time distribution, error
 rate, and resource usage. The team must agree on the percentile, acceptable error rate, and
 baseline workload before using the concurrency target as a pass/fail gate.
-### Code Quality and Maintainability
+
+The UI/UX requirements add distinct frontend targets: an interactive landing page within
+3 seconds on a 10 Mbps connection, a map rendering at least 50 fps on a mid-range laptop with
+integrated graphics, audio starting within 2 seconds, and in-app page changes within 1 second.
+These describe different operations from the dashboard/API targets above. Use the requirements'
+measurement methods, record actual results, and resolve ambiguous acceptance conditions before
+claiming a pass. Source: `docs/requirements/vision-ui-ux-input.md`, section 3.4.
+
+## Code Quality and Maintainability
 
 - Code MUST follow the standard style guide of the language or framework selected by the team.
   Identifiers MUST be descriptive and written in English. Unused code, commented-out code,
@@ -90,7 +96,10 @@ These rules keep contributions readable and maintainable across all five members
 - Every code or documentation PR MUST be small, focused on one task, and reviewed and approved
   by at least one team member other than its author before merging.
 - PRs MUST use the repository PR template, link the Jira task, identify the deliverable lead or
-  reviewer, and explain what changed, why, and how it was tested locally.
+  assigned reviewer, and explain what changed, why, and how it was tested locally. Request review
+  from the responsible lead identified in `docs/management/markdown/Team_Contract.md` or an
+  independent reviewer under the round-robin assignment. The PR author cannot approve their own
+  contribution as the required independent reviewer.
 - Commits MUST be small and frequent, made using the contributor's personal GitHub account,
   and follow `<type>(<scope>): <short description>` using the supported types above.
 - Reviewers MUST respond within 48 hours or notify the team and name a replacement reviewer.
@@ -114,26 +123,35 @@ Governance makes this workflow authoritative for branching when project document
   component owns the fix unless the team reassigns it.
 - The DevOps / Tester / Quality lead owns the master test plan and test reports, with input
   from every member. Cross testing follows the team's round-robin assignments.
-- The Project Plan calls for a final test suite covering at least five use cases with ten test
-  cases each, including AI correctness, access control, restricted hints, and failure scenarios.
+- The Project Plan calls for a final test suite covering at least five use cases with at least
+  ten test cases each, including AI correctness, access control, restricted hints, and failure scenarios.
   Record execution outcomes and link failures to bug reports, including defects already fixed.
 - Report failed saves without showing them as successful; test that retries do not duplicate
   quest rewards and that lessons work when Birdie is unavailable where AI is not required.
   Define and test backup and restore procedures before release.
 
-No testing framework, coverage percentage, or test-first sequence is prescribed by the current
-agreements. Sources: CONTRIBUTING sections 7-9; Team Contract section 6; PR template;
-Project Plan section 4.5; Vision Document section 6.
+The current agreements do not prescribe an application testing framework, coverage percentage,
+or universal test-first sequence. The frontend decision record proposes Vitest, React Testing
+Library, and Playwright; distinguish those proposals from installed application test tooling.
+Spec Kit's existing script tests cover the shared tooling rather than application features.
+Sources: CONTRIBUTING sections 7-9; Team Contract section 6; PR template; Project Plan
+sections 2.3.1 and 4.5; Vision Document section 6; frontend technology decision record.
 
 ## Usability and Compatibility
 
 - Use consistent navigation and visual components. The Vision Document proposes a desktop
   acceptance target of at most three clicks from the main dashboard to open an available lesson
   and to view progress; record the starting screen and click count when testing.
-- Prioritize current desktop versions of Chrome, Edge, Firefox, and Safari where available.
+- The UI/UX input targets the latest two desktop versions of Chrome, Edge, Firefox, and Safari,
+  with a 1280 x 800 design frame and usability down to 1024 px width without horizontal scrolling.
   Record operating system, browser version, viewport, audio playback, and outcomes for sign-in,
-  map navigation, lessons, and progress. Android and iOS browser access remains an intended
-  extension to validate, not a verified release guarantee.
+  map navigation, lessons, and progress. Mobile layout remains an open group decision; Android
+  and iOS access must be validated before being promised as supported.
+- Apply the UI/UX accessibility targets: keyboard-reachable actions and visible focus, text
+  contrast of at least 4.5:1, question/answer text at least 24 px, and state indicators beyond
+  colour. Use Vietnamese-capable fonts for names and explanations. Provide listening transcripts
+  after answered questions without exposing them during mock tests. Source:
+  `docs/requirements/vision-ui-ux-input.md`, sections 3.2-3.3.
 - Check that feedback, unavailable services, and save errors are understandable to participants.
 
 ## Documentation Standards
@@ -160,22 +178,9 @@ Project Plan section 4.5; Vision Document section 6.
 - Every project task MUST be created and assigned in Jira before work starts, with exactly one
   accountable owner. Large work MUST be split into smaller tasks. Members MUST update progress
   through `To Do -> In Progress -> Review -> Done` as it happens rather than in bulk afterward.
-- Lead roles coordinate their areas; all members contribute to development, testing,
-  documentation, and assigned round-robin review and testing.
-- Members MUST attend the agreed sprint events, provide their weekly report contributions,
-  and follow the Team Contract's availability and absence notice rules.
-- A risk of missing a deadline MUST be reported as soon as it is known and at least 24 hours
-  before the task deadline. Members MUST help resolve blockers; any reassignment MUST be
-  recorded in Jira before the reassigned work starts.
-- Feedback MUST be specific, constructive, and about the work. After two unresolved rounds of
-  review comments, members MUST switch to a short call or face-to-face discussion and record
-  the conclusion in the PR. Remaining technical disagreements go to the Technical lead.
-- Group decisions MUST follow discussion and consensus, then majority voting if needed, with
-  at least four of five members participating. The Technical lead resolves technical deadlocks;
-  the Leader / Scrum Master resolves other deadlocks. Decisions MUST be recorded in meeting minutes.
 - Contribution assessment MUST use verifiable evidence from completed work, Jira, PRs, Git
   history, and reports. Accountability and escalation follow the existing Team Contract.
-  
+
 ## Project Context and Sources
 
 IntroSE-LittleBird is the Little Bird Virtual World English Learning Platform for the
@@ -185,19 +190,34 @@ Introduction to Software Engineering course. This constitution draws on:
 - [Contributing Guidelines](../../../CONTRIBUTING.md).
 - [Group Formation Contract](../../../docs/management/markdown/Team_Contract.md).
 - [Pull Request Template](../../../.github/PULL_REQUEST_TEMPLATE.md).
-- [Staging Deployment Workflow](../../../.github/workflows/deploy-staging.yml).
-- [Production Deployment Workflow](../../../.github/workflows/deploy-prod.yml).
+- [Technology Version Baseline](../../../requirements.txt).
+- [Frontend Technology Decision Record](../../../docs/analysis-and-design/decisions/frontend-tech-stack.md).
+- [Vision UI/UX Requirements](../../../docs/requirements/vision-ui-ux-input.md).
+- [Build and Deploy Workflow](../../../.github/workflows/deploy.yml).
+- [Super-Linter Workflow](../../../.github/workflows/lint.yml).
+- [Spec Kit Script Tests Workflow](../../../.github/workflows/speckit-scripts.yml).
+- [Branch Enforcement Workflow](../../../.github/workflows/branch-enforcement.yml).
+- [Branch Name Workflow](../../../.github/workflows/branch-name.yml).
+- [PR Title Workflow](../../../.github/workflows/lint-pr.yml).
+- [PR Labeler Workflow](../../../.github/workflows/labeler.yml).
+- [Container Build](../../../Dockerfile) and [Compose Configuration](../../../docker-compose.yml).
+- [Spec Kit Setup Guide](../../README.md) and [Script Tests](../tests/test_bash_scripts.py).
 - [Development Tools and Process Setup](../../../docs/management/markdown/Development_Tools_and_Process_Setup.md).
 - [Project Proposal](../../../docs/analysis-and-design/markdown/Project_Proposal.md).
 - [Project Plan](../../../docs/management/markdown/Project_Plan.md).
 - [Vision Document](../../../docs/management/markdown/Vision_Document.md).
 
-At drafting, the application is a minimal root-level `index.html` static preview, with no
-implemented application under `src/`. The two checked-in workflows deploy pushes to `staging`
-and `main` through SSH; they contain no formatting, linting, build, or test jobs. No shared
-linter, formatter, application dependency manifest, or automated test suite is checked in. The tooling
-obligations above therefore distinguish the agreed setup responsibilities from available checks.
-The preview and environment placeholders do not establish an agreed application stack.
+The repository contains a root-level `index.html` static preview, UI prototypes under
+`docs/analysis-and-design/ui-design/prototype/`, and shared Spec Kit scripts, skills, templates,
+and script tests under `src/`. CI includes Super-Linter, branch/PR checks, and path-filtered
+Spec Kit tests. The deployment workflow builds and publishes a container image to GHCR and
+replaces the corresponding VPS container.
+
+No application `package.json` or `go.mod` is checked in at this review. The Dockerfile serves
+copied static files with nginx; it does not build the selected Vite frontend or Go backend.
+The selected version baseline is recorded in `requirements.txt`; application implementation,
+dependency compatibility, and production readiness still require evidence. Shared tooling tests
+and a successful container build do not demonstrate completed learning features.
 
 ### Product Scope
 
@@ -205,11 +225,12 @@ The proposal names the product **Little Bird TOEIC Journey**: a browser-based En
 platform for Vietnamese students and early-career learners preparing for TOEIC Listening and
 Reading, with a target of 650. Learners study and track progress; administrators curate content
 and maintain quality. Featherport, the 2D world, provides the story and learning interface.
-Desktop browsers are the initial priority. The technology stack remains unresolved as described
-in Technology Standards.
+Desktop browsers are the initial priority. Technology Standards and `requirements.txt` define
+the selected stack/version baseline; unlisted dependencies and integration choices remain open.
 
 Feature specifications should trace to the Project Plan and Vision Document functional-group
-numbering below. The original Project Proposal uses different IDs; cross-reference it by name.
+numbering below. The original Project Proposal, UI/UX input, and frontend decision record retain
+different IDs for some capabilities; cross-reference those documents by capability name.
 
 | ID | Proposed capability |
 | --- | --- |
@@ -239,28 +260,42 @@ not evidence that these capabilities already exist.
 
 ## Deployment Workflow
 
-The complete checked-in `.github/` directory contains the PR template and these two workflows:
+`.github/workflows/deploy.yml` runs on pushes to `main` and `staging`, and supports manual
+dispatch. Its jobs build a `linux/amd64` image, publish it to GHCR, and deploy through SSH.
+For the two environment branches, the configured deployment settings are:
 
-| File | Trigger | Remote directory | Remote command |
+| Branch | Deployment image tag | Container | VPS port |
 | --- | --- | --- | --- |
-| `.github/workflows/deploy-staging.yml` | Push to `staging` | `~/Intro_SE-PA1-staging` | `git pull origin staging` |
-| `.github/workflows/deploy-prod.yml` | Push to `main` | `~/Intro_SE-PA1` | `git pull origin main` |
+| `staging` | `staging` | `app-staging` | `8401` mapped to container port `80` |
+| `main` | `latest` | `app-prod` | `8400` mapped to container port `80` |
 
-Both workflows run on `ubuntu-latest` and connect through `appleboy/ssh-action@v1.0.3` on port
-22 using GitHub Actions secrets `HOST`, `USERNAME`, and `SSH_KEY`. These are deployment secrets,
-not application `.env.example` entries; their values MUST NOT be copied into tracked files.
+The workflow connects through `appleboy/ssh-action@v1.2.5`, with the SSH port supplied by the
+`PORT` secret. It uses `HOST`, `USERNAME`, and `SSH_KEY` for remote access and `GITHUB_TOKEN`
+for registry authentication. These are workflow credentials, not application `.env.example`
+entries; their values MUST NOT be copied into tracked files. The remote script pulls the image,
+removes the old container, starts its replacement, and prunes unused images.
 
-The triggers are branch pushes, including those resulting from PR merges. Neither YAML file
-enforces PR approval or branch protection; those remain repository settings required by the
-contribution rules. Neither workflow handles pull-request events or runs a dependency install,
-formatter, linter, build, test suite, database migration, container rebuild, or application restart.
-The workflows do not verify remote runtime health.
+`Dockerfile` defines an HTTP healthcheck, but the deployment script does not wait for a healthy
+container or run a post-deployment smoke test. The current image copies static files into nginx;
+Vite compilation, Go service deployment, PostgreSQL provisioning/migrations, backup, and rollback
+procedures require additional implementation and verification before the full-stack release.
 
-Development Tools and Process Setup sections 3.3 and 4.2 describe PR quality checks and
-rebuild/restart automation beyond the checked-in implementation. Contributors MUST report
-the actual checks performed. If a feature needs deployment steps beyond a Git pull, its plan
-must identify the gap and the necessary deployment work rather than assume automation exists.
-Staging verification and release review follow the Git Branching and Pull Request Workflow and the review gates below.
+The other checked-in workflows have distinct responsibilities:
+
+| Workflow | Configured responsibility |
+| --- | --- |
+| `lint.yml` | Super-Linter on PRs and pushes to `main`/`staging`; PR file selection uses the base-to-head diff. |
+| `speckit-scripts.yml` | Bash syntax and script tests on Ubuntu/macOS for Bash script, template, test, or its own workflow changes. |
+| `branch-enforcement.yml` | Validate task PRs into `staging` and release PRs from `staging` into `main`. |
+| `branch-name.yml` | Validate branch naming when a PR is opened. |
+| `lint-pr.yml` | Validate PR titles against the configured Conventional Commit types. |
+| `labeler.yml` | Apply labels to PRs targeting `staging` or `main`. |
+
+Workflow definitions establish available automation, not its latest execution result or the
+repository's required-check settings. Verify current runs and branch protection before claiming
+enforcement. The deploy workflow runs independently of the lint/test workflows and is not itself
+gated on their success. Review and required checks MUST pass before merging; staging verification
+and release review follow the Git workflow and review gates in this Constitution.
 
 ## Spec Kit Constitution Checks
 
@@ -279,10 +314,11 @@ research and again after Phase 1 design, as required by the plan template:
 
 1. **Scope and ownership:** Link the assigned Jira task, identify its owner and relevant product
    capability, and give testable acceptance scenarios. Record unresolved scope as an open question.
-2. **Technical decisions:** Use the team-approved stack and documented decisions. If these are
-   missing, mark them as unresolved and route the decision through Technology Standards and Team
-   Contract section 8; do not infer a stack from `.env.example`, the static preview, or the Vision
-   Document's proposed choices.
+2. **Technical decisions:** Read `requirements.txt` and use its selected stack/version baseline
+   with the recorded technical decisions. Identify unresolved dependencies or integration choices
+   and route them through the Technical lead and Team Contract section 8. Check compatibility
+   through actual manifests, builds, lint, and tests; environment placeholders and prototypes do
+   not establish that verification.
 3. **Structure and documentation:** Place application work under `src/` and course documentation
    in the agreed `docs/` areas. Include affected documentation, attribution, and submission exports.
 4. **Validation:** Identify applicable unit, integration, and manual cases, where evidence will
@@ -293,7 +329,7 @@ research and again after Phase 1 design, as required by the plan template:
    agreed AI-LOG. Report a missing shared log location rather than claim evidence was recorded.
 6. **Delivery and review:** Use a task branch from `staging`, independent PR review, local checks,
    Staging verification, and release promotion to `main`. Identify any deployment work beyond the
-   current SSH pull workflows and carry the PR template's checklist into the delivery evidence.
+   current container build/deploy workflow and carry the PR template's checklist into the delivery evidence.
 7. **Product quality:** Identify applicable authorization, privacy, usability, compatibility,
    reliability, and performance checks. Record proposed numerical targets and unresolved test
    conditions separately from measured results and approved acceptance gates.
@@ -352,9 +388,9 @@ document conflicts for contributors and AI assistants:
 
 These rules do not claim that the Team Contract has already been amended or ratified.
 Other policy conflicts MUST be raised for a team decision; AI assistants MUST NOT invent a
-resolution. Missing tooling MUST be reported accurately. Process Setup claims about PR checks
-and rebuild/restart automation do not establish implemented checks; use the checked-in workflows
-and actual validation evidence. Local files do not establish live server configuration, enabled
+resolution. Missing tooling MUST be reported accurately. Process documentation MUST be checked
+against the current workflows and actual validation evidence. Local files do not establish
+live server configuration, enabled
 branch protection, or configured secret values.
 
 Governance changes follow Team Contract section 10: review at Sprint Review or upon a member's
@@ -370,5 +406,5 @@ changes or removals, a minor version denotes added or expanded guidance, and a p
 denotes wording corrections without policy changes. This remains a project-specific draft;
 its version and preparation date do not establish team ratification.
 
-**Version**: 2.0.0 | **Ratified**: TODO(RATIFICATION_DATE): record actual team adoption date |
+**Version**: 2.1.0 | **Ratified**: TODO(RATIFICATION_DATE): record actual team adoption date |
 **Last Amended**: 2026-11-07
