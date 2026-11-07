@@ -1,5 +1,4 @@
 # 6/11/2026, Sprint 2 - Scrum Meeting 2
-Performed by: Little Bird team | Reviewed by: Pending peer review | Edited by: Codex (Markdown formatting)
 
 Team members present:
 - Nguyễn Diệp Thân
