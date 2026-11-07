@@ -30,12 +30,36 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Select pull request files
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          comparison = f"{os.environ['PR_BASE_SHA']}...{os.environ['PR_HEAD_SHA']}"
+          files = subprocess.check_output([
+              'git', 'diff', '--name-only', '--diff-filter=ACMR', '-z', comparison,
+          ]).decode('utf-8').split('\0')
+          paths = [re.escape(path) for path in files if path]
+          pattern = '/(?:' + '|'.join(paths) + ')$' if paths else '^$'
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write(f'FILTER_REGEX_INCLUDE={pattern}\n')
+          PY
+
       - name: Run Super-Linter
         uses: super-linter/super-linter@v7
         env:
           DEFAULT_BRANCH: staging
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VALIDATE_ALL_CODEBASE: false
+          # Filter the complete tracked list to the actual PR diff. This avoids
+          # v7's commit-count comparison selecting unrelated files after merges.
+          # Push events retain the existing changed-file behavior.
+          VALIDATE_ALL_CODEBASE: ${{ github.event_name == 'pull_request' }}
 
           # System config
           VALIDATE_HTML: true

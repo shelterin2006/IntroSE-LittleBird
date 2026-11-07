@@ -21,6 +21,10 @@ Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
   preserve that existing metadata and verify all nine frontmatter blocks are unchanged.
 - **Review:** Human peer review remains pending. GitHub Actions verifies the target platforms
   after pushing; local Windows checks alone do not establish macOS runtime compatibility.
+- **CI follow-up:** All 20 tests passed on macOS Bash 3.2.57 and Linux, including preset
+  composition. Super-Linter v7's commit-count comparison included unchanged documents after
+  merging `staging`. Select actual PR files with the base-to-head Git diff and apply that filter
+  to the tracked file list; retain all enabled validators and the existing push-event behavior.
 
 ## 2026-11-07: Enforce and simplify the project Constitution
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
