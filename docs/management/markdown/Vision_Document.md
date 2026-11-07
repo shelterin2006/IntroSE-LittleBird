@@ -1,8 +1,8 @@
 # Vision Document: Little Bird - English Learning Through a Virtual World
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 ## 1. Introduction
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 The purpose of this document is to define the high-level scope, positioning, and foundational requirements for the "Little Bird" project, a web-based application for English learning through a virtual world. This initial draft serves as the core requirements artifact for the PA2 Sprint. It provides a unified vision for the development team and stakeholders, establishing the key features, AI integration, and non-functional constraints necessary to guide the system's architecture and design.
 
@@ -17,10 +17,10 @@ The purpose of this document is to define the high-level scope, positioning, and
 ---
 
 ## 2. Positioning
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 ### 2.1 Problem Statement
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 | Field | Description |
 | :--- | :--- |
 | **The problem of** | Low motivation, repetitive engagement, and lack of personalized feedback in traditional TOEIC test preparation. |
@@ -33,23 +33,23 @@ The purpose of this document is to define the high-level scope, positioning, and
 In a semester-long TOEIC preparation study, all three groups improved on Listening and Reading tests, including technology-assisted and teacher-led groups [R4]. Participants were not clearly randomly assigned, and the result does not establish that Little Bird causes a particular score increase or that users will reach 650. Little Bird's score target is therefore a learner goal, not a guaranteed outcome.
 
 ### 2.2 Product Position Statement
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 | Field | Description |
 | :--- | :--- |
 | **For** | Students and working professionals. |
 | **Who** | Need to systematically improve their reading and listening skills to achieve a TOEIC LR 650 score. |
 | **The Little Bird** | Is an educational web application. |
-| **That** | Combines structured TOEIC learning workflows with a 2D/3D interactive virtual world (Featherport Map) and contextual AI assistance. |
+| **That** | Combines structured TOEIC learning workflows with a 2D interactive virtual world and contextual AI assistance. |
 | **Unlike** | The alternatives surveyed by the team, including PREP, Study4, Quizlet, and Duolingo. |
 | **Our product** | Focuses strictly on TOEIC preparation using ETS data sources (2017 - 2026) while integrating a gamified quest system and AI mistake explanations directly into the virtual environment. |
 
 ---
 
 ## 3. Stakeholder and User Descriptions
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 ### 3.1 Stakeholder Summary
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 | Stakeholder | Interest and responsibility |
 | :--- | :--- |
@@ -59,7 +59,7 @@ In a semester-long TOEIC preparation study, all three groups improved on Listeni
 | **Teaching team / project reviewers** | Review the project's assignment deliverables, provide feedback, and assess the demonstrated product. |
 
 ### 3.2 User Summary & User Environment
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 | User role | Characteristics and goals | Environment |
 | :--- | :--- | :--- |
@@ -67,7 +67,7 @@ In a semester-long TOEIC preparation study, all three groups improved on Listeni
 | **Administrator** | An authorized team member or content curator who creates and maintains questions, answer keys, audio, lessons, zones, and quests. They need a clear interface for reviewing and correcting learning materials. | A protected web-based management interface, with desktop browsers prioritized for the initial release. |
 
 ### 3.3 Key Stakeholder and User Needs
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 | Stakeholder / user | Key needs | Planned response |
 | :--- | :--- | :--- |
@@ -79,7 +79,7 @@ In a semester-long TOEIC preparation study, all three groups improved on Listeni
 These needs are project assumptions informed by the proposal and survey, not findings confirmed by a Little Bird user study. The product aims to support regular learning; it does not claim to prevent burnout or guarantee an examination score.
 
 ### 3.4 Alternatives and Competition
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 The team's [Existing App Survey](Existing_App_Survey%20.md) compared four products with different approaches to language learning and exam preparation. The table summarizes the survey's observations and the resulting design direction; it does not claim a proven advantage over these products.
 
@@ -95,10 +95,10 @@ Little Bird proposes to bring these ideas together in one learning journey with 
 ---
 
 ## 4. Product Overview
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 ### 4.1 Product Perspective
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 Little Bird is an independent, full-stack web application. It utilizes a React/TypeScript frontend to render the virtual world and UI, supported by a backend (Node.js/Golang/Python) and a PostgreSQL database. The system interfaces with an external AI API (for the Birdie Assistant) and leverages Firebase or custom servers for media and audio storage.
 
 **System context.** The diagram shows external actors and services interacting with Little Bird. It describes the proposed system boundary; the AI provider and recovery delivery mechanism have not yet been selected.
@@ -116,7 +116,7 @@ flowchart LR
 ```
 
 ### 4.2 Assumptions and Dependencies
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 *   **API and Cloud Quotas:** The system's AI and hosting capabilities depend on the availability and free-tier limits of selected AI models, cloud hosting, and domain budgets.
 *   **Content Reliability:** The quality of the platform depends on the accurate extraction and formatting of ETS (2017 - 2026) learning materials.
 *   **Browser Capabilities:** The virtual world features (graphics, animations, and audio) assume users are operating on updated web browsers capable of rendering interactive environments without severe latency.
@@ -124,10 +124,10 @@ flowchart LR
 ---
 
 ## 5. Product Features
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 ### 5.1 Detailed Feature Descriptions
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 Functional-group IDs in this document follow Section 2.2 of `plan.md`. The original `Project_Proposal.md` uses a different numbering scheme, so cross-references to it should use the functional-group names.
 
@@ -155,7 +155,7 @@ Extra world zones, Google sign-in, a public preview, additional content beyond t
 
 *   **FG10 – Tower Mock Examination:** Learners take timed TOEIC-style practice sessions, navigate questions, and review results and mistakes after completion. In-exam hints are disabled so that the session can serve as an assessment rather than assisted practice. This post-MVP group helps learners prepare under exam-like conditions; the final scope of a full or clearly labeled partial mock remains to be decided.
 ### 5.2 Learner Activity Diagram
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 This workflow shows an ordinary lesson in the MVP. Birdie is optional for a particular attempt, and rewards depend on the relevant completion rules. Diagnostic assessment and mock exams are separate post-MVP workflows; restricted assessment modes do not permit answer-revealing help.
 
 ```mermaid
@@ -191,7 +191,7 @@ flowchart TD
 ```
 
 ## 6. Non-Functional Requirements
-*Performed by: L? Tr?n Nguy?n Ng?c | Reviewed by: Nguy?n Di?p Th?n | Edited by: Nguy?n Di?p Th?n*
+*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
 
 The numerical targets below are proposed acceptance targets, not measured results. Before performance testing, the team must record the target deployment, browser and device, network conditions, data volume, test duration, and measurement tools so results can be reproduced.
 

@@ -1,5 +1,5 @@
 # AI Assistance Log
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Anti Gravity | Reviewed by: Nguyễn Diệp Thân | Edited by: Anti Gravity
 
 ## 2026-11-07: Document cross-platform Spec Kit and Matt Pocock skills setup
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
@@ -41,39 +41,27 @@ Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
   composition. Super-Linter v7's commit-count comparison included unchanged documents after
   merging `staging`. Select actual PR files with the base-to-head Git diff and apply that filter
   to the tracked file list; retain all enabled validators and the existing push-event behavior.
-
-## 2026-11-07: Enforce and simplify the project Constitution
+## 2026-11-07: Refresh documentation and chore PR description
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
-- **Request:** Apply the reviewed Constitution changes, validate CI/lint compatibility, commit,
-  and push the existing `chore/speckit` branch.
-- **Tool:** Codex.
-- **Changes:** Remove the Sync Impact Report and repeated Constitution attribution; add a strict
-  AI System Directive, an explicit branching precedence rule through `staging`, and a single
-  attribution exception for the Constitution. Update its version to 2.0.0 and amendment date.
-- **Scope:** Defer the application stack decision. Team Contract ratification and peer review
-  remain pending; this work does not claim either approval.
-- **Validation:** All 77 PR Markdown files pass markdownlint-cli 0.44.0 with the official
-  Super-Linter v7.4.0 Markdown configuration; `git diff --check` passes. GitHub Actions results
-  remain authoritative for the complete Super-Linter and PR checks after pushing.
-- **Review:** Human peer review remains pending. Application behavior is unaffected by these
-  documentation changes.
+- **Request:** Write a commit message for the constitution update and the Project Plan and
+  Vision Document additions; update the pull request description and name to document and chore.
+- **Changes:** Refresh `PULL_REQUEST_chore-speckit.md` for the current branch scope and use
+  `docs(chore): document and chore` to satisfy the repository's PR-title format.
+- **Validation:** The refreshed PR Markdown passes the cached Super-Linter Markdown rules
+  and its targeted Git whitespace check. GitHub Actions passes for existing commit `eeb1fd7`.
+  Local document edits and PDF exports are not included in that CI result.
+- **Review:** Peer review remains pending. Existing document edits are preserved; no commit
+  history is rewritten and no new application tests are claimed.
 
-## 2026-11-06: Fix Markdown lint errors on chore/speckit
+## 2026-11-07: Commit and push project documentation
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
-- **Request:** Fix the supplied Super-Linter failures and commit the changes.
-- **Tool:** Codex.
-- **Input:** The supplied CI log, branch changes, and Super-Linter v7's default Markdown configuration.
-- **Changes:** Format 50 skill documents: wrap long prose, make emphasis consistent within each file,
-  add missing document titles and fenced-code languages, and fence ticket/questionnaire templates.
-  Add attribution lines identifying upstream authors and the formatting editor.
-- **Scope:** Preserve skill frontmatter, instruction wording, commands, and template content.
-  Leave CI rules enabled. Installation manifests and the skills lockfile retain their upstream provenance hashes;
-  the formatted local copies differ from the originally installed files.
-- **Validation:** Reproduce the 156 reported errors with markdownlint-cli 0.44.0's Markdown engine and
-  Super-Linter v7's unmodified rules. After formatting, check all 76 branch Markdown documents plus this log:
-  77 files pass with zero errors. Verify frontmatter and normalized instruction content against the original
-  50 documents, and run `git diff --check` before committing.
-- **Review:** Human peer review remains pending. Validation covers Markdown formatting; the Spec Kit runtime
-  workflow and application behavior were not retested for these documentation changes.
+- **Request:** Commit and push the current changes on `chore/speckit`.
+- **Changes:** Include the current Project Plan and Vision Document revisions, their PDF exports,
+  the refreshed PR description, and existing AI-LOG edits. Remove trailing whitespace in this log.
+  The constitution update is already committed in the branch history.
+- **Validation:** Run Markdown lint and Git whitespace checks. PR Markdown passes; the Project
+  Plan and Vision Document still have line-length, list-spacing, and table-spacing lint errors.
+  Preserve the submitted document content and record these outstanding formatting issues.
+- **Review:** Human review and CI for the new commit remain pending.

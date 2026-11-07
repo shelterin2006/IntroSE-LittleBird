@@ -58,6 +58,9 @@
       - [4.5.1. Proposed Staging-to-Main Release Schedule](#451-proposed-staging-to-main-release-schedule)
       - [4.5.2. Release Requirements](#452-release-requirements)
     - [4.6. Proposed FG Ownership, Review, and Jira Alignment](#46-proposed-fg-ownership-review-and-jira-alignment)
+    - [4.7. Sprint 3 Individual Work Plan](#47-sprint-3-individual-work-plan)
+      - [Scrum 1 - Foundation and first drafts (Nov 8 - 14)](#scrum-1---foundation-and-first-drafts-nov-8---14)
+      - [Scrum 2 - Integration, acceptance and PA3 submission (Nov 15-21)](#scrum-2---integration-acceptance-and-pa3-submission-nov-15-21)
 
 ---
 
@@ -316,11 +319,19 @@ The Jira lifecycle remains **`To Do → In Progress → Review → Done`**. Memb
 
 **Branching and integration workflow (team-selected).** The team has selected a two-environment workflow in which code is integrated and tested through `staging` before a release into `main`:
 
-| Branch | Purpose | Change and merge policy |
-|---|---|---|
-| `staging` | Shared integration and staging-testing branch. | No direct pushes. Task branches target `staging` through approved pull requests and passing required checks. |
-| `main` | Stable, production-ready branch. | No direct pushes. Only pull requests **from `staging` into `main`** may be merged, after staging verification and approval. |
-| Short-lived task branches | Isolated development for one Jira task. | Created from the latest `staging`, merged back into `staging` through a pull request, then deleted. |
+| Criterion | Merge into `staging` | Merge into `main` |
+|:---|:---|:---|
+| **Purpose** | Integrate individual tasks and test their combined behavior in the staging environment. | Publish a verified, production-ready release. |
+| **Source branch** | A short-lived task branch created from the latest `staging`, such as `feat/login-form` or `docs/project-plan`. | **Only `staging`**, after staging verification and release approval. |
+| **Scope** | One focused Jira task, including relevant code, tests and documentation. | The agreed release milestone, with the complete difference between `staging` and `main` reviewed. |
+| **Review** | At least one team member other than the PR author approves the changes. | At least one member other than the PR author approves the release PR and its supporting evidence. |
+| **Testing** | Run local tests and pass the configured required PR checks; verify integration after deployment to staging. | Verify the exact release candidate through applicable acceptance, integration and regression checks; resolve release blockers before merging. |
+| **PR evidence** | Jira reference, description of what changed and why, local test results and required documentation updates. | Milestone, included changes, tested commit/build, test results, known issues and recovery plan. |
+| **Direct pushes** | **Not allowed.** Changes enter through approved pull requests with passing required checks. | **Not allowed.** Changes enter through approved release pull requests from `staging`. |
+| **After merge** | Delete the task branch, deploy to staging and record integration results; track defects in Jira. | Deploy to production and run smoke tests; follow the recovery procedure if verification fails. |
+| **Deployment proposal** | Docker image published to GHCR and deployed to the staging service on VPS port **8401**. | Verified release image deployed to the production service on VPS port **8400**. |
+
+The deployment pipeline and automated checks remain planned controls until implemented and verified. Jira completion follows the Definition of Done and contract alignment described below.
 
 Task branch names follow **`<type>/<short-description>`**, where `<type>` is one of `feat`, `fix`, `docs`, `refactor`, `test`, or `chore` (for example, `feat/login-form` or `docs/project-plan`). Branch naming will be checked automatically; nonconforming branch names are intended to fail the pull-request check. Members create small, focused commits under their personal GitHub accounts, using **Conventional Commits**, for example `feat(auth): add login validation`.
 
@@ -691,27 +702,38 @@ PA2 requires a defined **number and timing of builds for testing**. The team pro
 
 *Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
 
-The following four releases are **provisional internal targets**, not claims of completion or verified course deadlines. For each release, the team must agree on the scope, criteria, and target date in Jira. The workflow override requires the features in the agreed timeline to be complete and tested before promotion; the team must confirm that these milestones satisfy that rule, especially whether a prototype may be published to `main`. Until resolved, keep the prototype as a staging preview.
+The release milestones use version labels to communicate product maturity, from an experimental preview to the final release. These are **provisional internal targets**, subject to team confirmation in Jira and the release requirements in Section 4.5.2. R1-R4 are retained below as references to the earlier milestone names. A version label alone does not establish feature completion or release readiness.
 
-| Release | Target / sprint | Proposed scope | Conditions specific to this release |
-|---|---|---|---|
-| **R1 — World preview** | **Nov 7 / PA2**, conditional | FG06 prototype, B0. | Publish only if the team accepts a preview on `main`; label or hide fixture content and unfinished links. The prototype does **not** count as completed FG06. |
-| **R2 — Core learning journey** | **Nov 20 / PA3**, after B2 | FG01, FG02, FG03 including diagnostic, FG04 and FG06 final. | Verify roles, content, saved profile and diagnostic result, real map-to-lesson navigation and feedback. All five groups must meet their agreed full acceptance criteria before being called complete. |
-| **R3 — Learning and assessment** | **Dec 4 / PA4**, after B4 | FG05 including recommendations, FG07, FG09 including spaced review, and FG10 with agreed mock coverage. | Verify progress/recommendations, quest and reward rules, vocabulary/review scheduling, and timed mock scoring and review. No partial implementation counts as a completed group. |
-| **R4 — Final release** | **Dec 17 / PA5**, after B5 and B6 | FG08 and all integrated FG01–FG10. | Verify real AI assistance, assessment restrictions, full regression, PA5 tests and demo readiness before promoting the tested release candidate. |
+- **v0.1.0-alpha (World preview)** - Target: **Nov 7, 2026** (R1 / PA2).
+  - **Scope:** Experimental world prototype containing FG06 map/navigation and interactions, demonstrated in B0.
+  - **Conditions:** Merge into `main` only if the team agrees to publish a preview. Label or hide fixture content and unfinished links. The prototype does **not** count as completed FG06; otherwise retain it as a `staging` preview.
+
+- **v0.5.0-beta (Core learning journey)** - Target: **Nov 20, 2026** (R2 / PA3), after B2.
+  - **Scope:** Core learning beta with completed FG06 and FG01, FG02, FG03 including diagnostic assessment, and FG04.
+  - **Conditions:** Verify roles, content, saved learner profile and diagnostic results, and real map-to-lesson navigation with feedback. All five functional groups must meet their agreed acceptance criteria, with reviewed full-stack evidence, before they are counted as complete and the release is promoted from `staging` to `main`.
+
+- **v0.8.0-rc (Learning and assessment)** - Target: **Dec 4, 2026** (R3 / PA4), after B4.
+  - **Scope:** Release candidate adding FG05 including recommendations, FG07 quests/trials, FG09 including spaced review, and FG10 with agreed mock-exam coverage.
+  - **Conditions:** Verify progress and recommendations, quest/reward rules, vocabulary review scheduling, and timed mock scoring and review. Each scheduled group must satisfy its agreed full acceptance criteria; partial implementations do not count as completed groups. Promote only after the applicable release gates pass.
+
+- **v1.0.0 (Final release)** - Target: **Dec 17, 2026** (R4 / PA5), after B5 and B6.
+  - **Scope:** Final version completing real AI assistance in FG08 and integrating all agreed FG01-FG10 capabilities.
+  - **Conditions:** Verify real AI support, assessment-mode restrictions, full regression testing, PA5 test evidence and demo readiness before approving the tested release candidate for merge from `staging` into `main`.
 
 #### 4.5.2. Release Requirements
 
 *Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
 
-Before a `staging → main` pull request is merged, the team checks and records the following:
+The team checks and records the following criteria for each release from `staging` to `main`:
 
-1. **Scope and readiness:** All features and tasks in the agreed release milestone satisfy their acceptance criteria and have review and testing evidence. Inspect the complete difference between `staging` and `main`, including work outside the named milestone; unfinished changes must be removed or made safe and verified before release.
-2. **Tested version:** Record the exact `staging` commit and deployed build tested. Run applicable build and configured CI checks, feature acceptance, integration, and regression tests on that version. If the release candidate changes, repeat the affected verification and confirm the tested commit is the one promoted.
-3. **Release blockers:** Do not release known failures affecting critical user flows, data integrity, authorization, or exposed secrets. Record other known defects in Jira with impact and an owner; the release decision documents any accepted remaining risk.
-4. **Deployment and recovery:** Verify required configuration, content, and database migrations; record the current production version, deployment procedure, backup and recovery steps. Review database rollback or restoration separately when migrations change data.
-5. **Review and decision:** The PR identifies the milestone, included changes, tested commit/build, test evidence, known issues, and recovery plan. At least one member other than the PR author reviews it. DevOps/Quality is proposed to confirm testing and the Technical Lead or Scrum Master to coordinate the release decision; these assignments remain subject to team agreement.
-6. **After merge:** Verify the actual production deployment with a smoke test appropriate to the release, including startup and applicable sign-in and key user flows. If verification fails, follow the documented recovery procedure and record the incident and follow-up work.
+| Criterion | Before merging | Evidence or follow-up |
+|:---|:---|:---|
+| **Scope and readiness** | Confirm that all features and tasks in the agreed milestone satisfy their acceptance criteria and have review and testing evidence. Inspect the complete difference between `staging` and `main`, including changes outside the milestone; remove unfinished work or make it safe and verify it. | Record the approved release scope and acceptance evidence. |
+| **Tested version** | Record the exact `staging` commit and deployed build. Run applicable build and configured CI checks, feature acceptance, integration and regression tests on that version. | If the candidate changes, repeat affected verification and confirm that the tested commit is the one promoted. |
+| **Release blockers** | Hold the release for known failures affecting critical user flows, data integrity, authorization or exposed secrets. | Record other known defects in Jira with their impact and owner; document any accepted remaining risk in the release decision. |
+| **Deployment and recovery** | Verify configuration, content and database migrations. Review database rollback or restoration separately when migrations change data. | Record the current production version, deployment procedure, backup and recovery steps. |
+| **Review and decision** | Obtain approval from at least one member other than the PR author. DevOps/Quality is proposed to confirm testing; the Technical Lead or Scrum Master is proposed to coordinate the release decision, subject to team agreement. | Include the milestone, changes, tested commit/build, test evidence, known issues and recovery plan in the PR. |
+| **After merge** | Verify the actual production deployment with a release-appropriate smoke test, including startup and applicable sign-in and key user flows. | If verification fails, follow the documented recovery procedure and record the incident and follow-up work. |
 
 Neither a successful build nor a green CI status alone proves functional completeness. These requirements apply to the entire version promoted, not just the features named in the release table. Until the Team Contract's Definition of Done is formally amended, its existing `main`-merge requirement for marking tasks Done remains in effect.
 
@@ -737,3 +759,44 @@ The following distribution is a **suggestion for Sprint Planning, not an already
 The **Foundation** work package (minimal project/data contracts available before PA2 early prototypes; full schema/API/CI environment completed in PA3 W1) is proposed for coordination by the Technical Lead and DevOps/Quality Lead, with individually assigned Jira issues and independent reviewers; it is **not an eleventh functional group**. Documentation, content research, architecture diagrams, test cases, training, meeting reports, demo recording and packaging likewise require Jira tasks and reviewers in addition to the FG development tasks. All owners are provisional until team approval.
 
 **Planning control:** At Sprint Planning, replace proposed FG ownership with actual Jira assignees; confirm available effort against PA3/PA4 document requirements; record specific task due dates before each build gate. At Scrum meetings, track completed full-stack FGs, outstanding integration dependencies, defect severity, and build readiness. If capacity slips, prioritize the committed MVP and essential PA deliverables, escalate any proposed removal of FG09/FG10 against the PA5 scope obligation, and update the Vision/use-case scope only through explicit team and TA-approved decisions.
+
+
+### 4.7. Sprint 3 Individual Work Plan
+*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+*Proposed assignments for Sprint Planning; owners, reviewers and dates require team confirmation in Jira.* The two Scrum periods below organize the work around the meetings, not two separate sprints. Each row describes an individually owned planning unit; split it into Jira issues as needed, each with one owner, a different reviewer, a due date and evidence. FG leads in Section 4.6 remain accountable for their groups while other members own the specific contributions assigned here. Confirm capacity and rebalance at Sprint Planning without treating the five-FG team target as the course minimum: PA3 requires at least one completed full-stack FG.
+
+#### Scrum 1 - Foundation and first drafts (Nov 8 - 14)
+
+**Checkpoint:** Scrum Meeting 1 around Nov 14; assess B1, blockers, shared contracts and the readiness of PA3 drafts. Dates below are proposed internal targets.
+
+| Owner | Individual work and expected evidence | Reviewer | Target |
+|:---|:---|:---|:---|
+| Nguyễn Diệp Thân | Run Sprint Planning and record assignments, dependencies and risks in Jira; review PA2 feedback and draft the Project Plan revisions and its section of the shared PA3 `Changes.md`. | Lê Trần Nguyên Ngọc | Nov 13 |
+| Nguyễn Diệp Thân | Run the FG08 provider feasibility spike using sample lesson context; record provider options, constraints, result and next steps without counting it as a completed FG. | Huỳnh Thanh Phúc | Nov 14 |
+| Huỳnh Thanh Phúc | Coordinate Foundation and FG01-FG04 contracts; implement the FG01 identity/role foundation and draft the FG02 content, FG03 profile/diagnostic and FG04 lesson/scoring interfaces with sample data and Spec Kit artifacts. | Sử Trường Giang | Nov 14 |
+| Sử Trường Giang | Set up or verify build, CI and test environment with the Technical Lead; prepare B1 smoke checks for authentication, content import and lesson contracts, recording results and defects. | Huỳnh Thanh Phúc | Nov 14 |
+| Sử Trường Giang | Draft use-case specifications for authentication, onboarding and diagnostic, including basic and alternative flows; prepare initial access-control and diagnostic test scenarios. | Lê Trần Nguyên Ngọc | Nov 14 |
+| Lê Trần Nguyên Ngọc | Coordinate Vision revisions from PA2 feedback, including requirements, competitors and user environments; draft its section of the shared `Changes.md` and a requirements-to-use-case coverage matrix. | Nguyễn Diệp Thân | Nov 13 |
+| Lê Trần Nguyên Ngọc | Draft Mermaid use-case model and specifications for administration/content and lessons, including actors, preconditions, postconditions and alternative flows; identify remaining use cases across all Vision requirements. | Huỳnh Thanh Phúc | Nov 14 |
+| Tạ Đức Dũng | Continue FG06 map and navigation from the PA2 preview; document fixture lesson IDs and the integration handoff for FG04. | Huỳnh Thanh Phúc | Nov 14 |
+| Tạ Đức Dũng | Prepare UI prototypes and a screen inventory for learner, admin and alternative flows; draft specifications for world exploration and remaining assigned use cases in the coverage matrix. | Lê Trần Nguyên Ngọc | Nov 14 |
+
+#### Scrum 2 - Integration, acceptance and PA3 submission (Nov 15-21)
+
+**Checkpoint:** Hold Scrum Meeting 2 by Nov 17, at least three days before the Nov 20 internal milestone, to resolve blockers and confirm the B2 scope. Freeze the B2 candidate on Nov 19; target R2 on Nov 20 only if its release gates pass. Complete submission and Sprint Review by Nov 21, subject to the official deadline.
+
+| Owner | Individual work and expected evidence | Reviewer | Target |
+|:---|:---|:---|:---|
+| Nguyễn Diệp Thân | Integrate PA2 feedback into the Project Plan, finalize its revision entries in the single `Changes.md`, and reconcile dates, risks and FG status with Jira. | Lê Trần Nguyên Ngọc | Nov 18 |
+| Nguyễn Diệp Thân | Coordinate B2 readiness, Scrum Meeting 2 and release decision; assemble the PA3 package and demo link, verify submission evidence, and record Sprint Review and follow-up actions. | Sử Trường Giang | Nov 21 |
+| Huỳnh Thanh Phúc | Lead completion and integration of FG01-FG04: protected admin/content operations, learner onboarding and persistent diagnostic results, and lesson practice with feedback; provide Spec Kit specifications, plans, tasks and reviewable PRs. | Sử Trường Giang | Nov 19 |
+| Sử Trường Giang | Run B2 build and acceptance checks for authorization, content, diagnostic scoring/persistence and the login - world - lesson flow; record tested version, results and defects, and verify fixes. | Nguyễn Diệp Thân | Nov 19 |
+| Sử Trường Giang | Complete and review authentication, onboarding and diagnostic use-case specifications and their alternative flows; expand initial test scenarios for normal and failure paths. | Lê Trần Nguyên Ngọc | Nov 18 |
+| Lê Trần Nguyên Ngọc | Finalize the Vision and its revision entries in `Changes.md`; reconcile every Vision functional requirement with the Mermaid use-case model and ensure each modeled use case has a complete specification. | Nguyễn Diệp Thân | Nov 18 |
+| Lê Trần Nguyên Ngọc | Integrate and review all use-case specifications and prototype references; check actors, relationships, basic/alternative flows and document consistency before packaging. | Sử Trường Giang | Nov 19 |
+| Tạ Đức Dũng | Connect FG06 locations to real FG04 lesson routes and verify navigation, access and relevant persistence with the FG leads; supply integration evidence and fixes. | Huỳnh Thanh Phúc | Nov 19 |
+| Tạ Đức Dũng | Complete prototype screenshots for every modeled use case, covering basic and alternative flows; link them to specifications and prepare the visual sequence for the narrated demo. | Lê Trần Nguyên Ngọc | Nov 19 |
+| Huỳnh Thanh Phúc | Prepare and narrate the end-to-end demonstration of at least one accepted full-stack FG, showing UI, business logic and persistent data; upload the video and provide its link for the PA3 package. | Nguyễn Diệp Thân | Nov 20 |
+
+At both checkpoints, the Scrum Master records completed work, next steps, blockers and decisions in the weekly report. If the five-FG internal target is at risk, protect the required PA3 documents and at least one accepted full-stack FG, make remaining work visible in Jira, and agree any schedule or scope changes with the team and TA where required. A prototype or fixture-only flow is not full-stack acceptance.
