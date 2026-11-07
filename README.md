@@ -67,6 +67,9 @@ In strict compliance with the **Group Formation Contract (Section 5)**:
 ### Spec Kit on macOS and Linux
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
+See the [source setup guide](src/README.md) for Spec Kit and Matt Pocock skills
+installation and usage on Linux, Windows, and macOS.
+
 The Spec Kit project root is `src/`. Bash equivalents of all six PowerShell scripts
 are available in `src/.specify/scripts/bash/`, using the matching
 [Spec Kit 1.3.0 scripts](https://github.com/github/spec-kit/tree/v1.3.0/scripts/bash).

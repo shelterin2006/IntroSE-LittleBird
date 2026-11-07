@@ -1,6 +1,22 @@
 # AI Assistance Log
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
+## 2026-11-07: Document cross-platform Spec Kit and Matt Pocock skills setup
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Add a README under `src/` covering setup and usage on Linux, Windows, and macOS.
+- **Tool:** Codex.
+- **Changes:** Document the checked-in baseline, prerequisites, pinned Spec Kit CLI setup,
+  agent workflows, Bash and PowerShell commands, Matt Pocock's configuration skill, optional
+  installation and updates, and troubleshooting. Link the guide from the project README.
+- **Validation:** Check commands against the installed Spec Kit 1.3.0 CLI, installed scripts,
+  and official upstream installation and skills CLI documentation. All eight local guide links
+  resolve, and the documented counts match 38 Matt Pocock and nine Spec Kit skills. The Bash
+  template-resolution smoke check passes; the local `pwsh` application alias is unavailable,
+  so PowerShell 7 runtime verification is not claimed. Check Markdown and whitespace before
+  committing. No shared setup or dependencies are changed.
+- **Review:** Human peer review remains pending.
+
 ## 2026-11-07: Add macOS and Linux Spec Kit scripts
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
