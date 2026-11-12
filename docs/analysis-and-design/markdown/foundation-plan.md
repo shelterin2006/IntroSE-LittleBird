@@ -8,7 +8,7 @@ Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: 
 
 - Scope and acceptance criteria: [Foundation specification](../../requirements/foundation-spec.md).
 - Workflow: [CONTRIBUTING.md](../../../CONTRIBUTING.md). All work starts on a task branch from current `staging`; never push directly to protected branches.
-- FG01–FG04 here identify Foundation work packages, not a renumbering of product functional groups.
+- FG01–FG04 match current canonical IDs in the Constitution/Project Plan/Vision; the older proposal has different IDs. Use the [specification index](../../requirements/foundation-spec.md) to access each feature's separate Spec Kit spec, plan and design artifacts.
 - The estimates below are provisional working-day windows for one Foundation iteration, not committed calendar dates. Thân confirms capacity and Jira scheduling with the team.
 - Preserve the existing `src/.specify/` and `src/.agents/` tooling. Use the root `requirements.txt` technology baseline and the Spec Kit Constitution; framework choices must not override the recorded Go/React/TypeScript/Vite versions or the planned PostgreSQL database.
 

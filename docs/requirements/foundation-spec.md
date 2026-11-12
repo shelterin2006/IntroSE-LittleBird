@@ -8,7 +8,16 @@ Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: 
 
 Define a shared project structure, database model, and API contracts so four developers can build the first learning journey independently.
 
-The identifiers below are **Foundation work-package IDs supplied for this assignment**. They do not replace the product functional-group IDs in the [project proposal](../analysis-and-design/markdown/Project_Proposal.md).
+The identifiers below match the **current canonical FG01–FG04 IDs in the Spec Kit Constitution, Project Plan and Vision Document**. The older [project proposal](../analysis-and-design/markdown/Project_Proposal.md) uses different numbering; its IDs are retained only for historical capability cross-reference.
+
+Detailed Spec Kit sources, created with the installed scripts/templates:
+
+- [FG01 specification](../../src/specs/001-fg01-auth-rbac/spec.md) and [plan](../../src/specs/001-fg01-auth-rbac/plan.md) — PHÚC.
+- [FG02 specification](../../src/specs/002-fg02-content-management/spec.md) and [plan](../../src/specs/002-fg02-content-management/plan.md) — DŨNG.
+- [FG03 specification](../../src/specs/003-fg03-profile-diagnostic/spec.md) and [plan](../../src/specs/003-fg03-profile-diagnostic/plan.md) — NGỌC.
+- [FG04 specification](../../src/specs/004-fg04-lessons-validation/spec.md) and [plan](../../src/specs/004-fg04-lessons-validation/plan.md) — THÂN.
+
+Each feature directory also contains research, data model, contracts, quickstart and requirements-quality checklist. These are drafts, not approved implementation instructions. The per-feature design refines this initial shared proposal; reconcile all additions into the reviewed shared schema/OpenAPI before implementation.
 
 | Package | Owner | Foundation deliverable | Proposal relationship |
 | --- | --- | --- | --- |
@@ -78,6 +87,10 @@ Proposed relational schema: UUID primary keys, UTC timestamps, foreign keys, and
 | `attempt_answers` | `attempt_id`, `question_id`, `selected_option_id`, nullable server-written `is_correct`; UNIQUE (`attempt_id`, `question_id`); composite FKs enforce attempt membership and option/question matching | FG04 |
 
 Additional invariants:
+
+- Per-feature design adds `diagnostic_settings`, `diagnostic_results` and `attempt_results` to persist deterministic current-diagnostic selection and immutable grade/placement/feedback. See the FG03/FG04 data models before preparing shared migrations.
+- Published diagnostic definitions/membership are immutable too. Archive/current-pointer changes cannot alter existing attempts. Grade, diagnostic placement, and final state commit in one transaction; serialize answer saves and submit on the same attempt row.
+- The FG02 contract adds admin-only lesson detail retrieval for draft form reload. The final shared OpenAPI must include that route and all proposed field/media bounds.
 
 - Index session expiry, lesson publication filters, and attempts by (`user_id`, `started_at`). Index foreign keys used in joins.
 - Create user/profile atomically. Creating an attempt copies its ordered question membership into `attempt_items` in a transaction.

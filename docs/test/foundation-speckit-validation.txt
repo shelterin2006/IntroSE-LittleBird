@@ -1,0 +1,57 @@
+Foundation Spec Kit design validation — 2026-11-12
+Performed by: OpenCode | Reviewed by: Pending peer review | Edited by: OpenCode
+
+Workflow evidence
+- Read the installed speckit-specify and speckit-plan SKILL.md instructions.
+- Spec Kit root: src/; no .specify/extensions.yml exists, so no before/after hooks ran.
+- Invoked bundled create-new-feature.sh --json --short-name <name> <description>
+  separately for FG01, FG02, FG03 and FG04; each created one directory/spec.
+- Invoked setup-plan.sh --json after each creation; each resolved/copied plan template.
+- Existing feature state selected the most recent feature; no new Git branch was
+  created by these scripts. Actual branch remains docs/foundation-spec-plan.
+- Populated each resolved template and generated research, data model, HTTP/service
+  contract, quickstart and quality checklist. Tasks/implementation are not generated.
+
+PASS: Four feature prerequisite checks
+From src/, for each feature directory use:
+SPECIFY_FEATURE_DIRECTORY=specs/<feature> bash
+  .specify/scripts/bash/check-prerequisites.sh --json --require-spec
+(One invocation per feature; lines split only for readability.)
+The explicit directory is required; SPECIFY_FEATURE alone does not override
+persisted .specify/feature.json directory selection.
+
+Resolved directories:
+- src/specs/001-fg01-auth-rbac
+- src/specs/002-fg02-content-management
+- src/specs/003-fg03-profile-diagnostic
+- src/specs/004-fg04-lessons-validation
+Each returned its expected FEATURE_DIR and research/data-model/contracts/quickstart.
+
+PASS: Each feature contains seven populated Markdown artifacts; mandatory spec/plan
+sections exist, major-section attribution is present, local links resolve, and no
+unfilled template or NEEDS CLARIFICATION placeholders remain. Proposed decisions
+and governance blockers remain explicitly recorded rather than silently approved.
+
+PASS: 31 changed/new Markdown files pass markdownlint-cli2 0.24.1 / markdownlint
+0.42.1 using Super-Linter v7.4.0 Markdown rules; zero issues. Repository lint
+settings were not changed. Command from repository root:
+npx --yes markdownlint-cli2 --config /tmp/opencode/foundation-markdownlint.json
+  'src/specs/**/*.md' docs/requirements/foundation-spec.md
+  docs/analysis-and-design/markdown/foundation-plan.md AI-LOG.md
+(One invocation, split for readability.)
+
+PASS: 28 new feature PDFs and three updated existing PDFs exported with WeasyPrint
+70.0; signatures and linked Markdown targets checked. Export tooling stays outside
+the repository in /tmp/opencode/foundation-export. No visual PDF approval claimed.
+Shared overview PDFs retain Mermaid source listings, not rendered diagram graphics.
+
+PASS: git diff --check; staged whitespace check repeated before commit.
+
+Limitations / gates
+- These checks prove document/tooling structure, not application implementation.
+- No API, unit, database concurrency, browser, performance or educational test pass
+  is claimed. No application manifests, dependency pins or runtime code added.
+- Requirements checklists record AI draft quality only; independent review is pending.
+- Actual assigned Jira, technical/content approvals, shared OpenAPI, application
+  tooling/compatibility, CI and staging acceptance remain unresolved gates.
+- No direct staging/main push or unreviewed merge is authorized by this report.

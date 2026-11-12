@@ -8,6 +8,23 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-12: Create separate Spec Kit designs for FG01–FG04
+Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+
+- **Request:** Use the installed Spec Kit workflow to create a separate spec and plan for each
+  assigned Foundation function, rather than only shared overview documents.
+- **Tool:** OpenCode, GPT-6.1 Sol Fast; one read-only research agent under the installed plan skill.
+- **Workflow:** Read installed specify/plan skills; no extension hook registry exists. Run
+  create-new-feature and setup-plan once per feature using the bundled template resolver.
+- **Changes:** Four feature directories under `src/specs/`, each with spec, plan, research, data
+  model, contract, quickstart and quality checklist. Preserve existing tooling and shared docs.
+  Correct mapping to canonical Constitution IDs and refine durable diagnostic results and races.
+- **Validation:** Run each feature's prerequisite check, Markdown lint, local link/attribution and
+  placeholder checks, PDF exports and Git whitespace checks; record outcomes in
+  `docs/test/foundation-speckit-validation.txt`. Application tests are not available or claimed.
+- **Review:** AI draft content checks do not constitute human review. Jira, technical/content ADR
+  approvals, independent review and runtime/staging evidence remain blocking gates.
+
 ## 2026-11-12: Draft Foundation specification and implementation plan
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
 
