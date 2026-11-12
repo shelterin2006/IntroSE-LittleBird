@@ -8,6 +8,24 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-12: Draft Foundation specification and implementation plan
+Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+
+- **Request:** Specify and plan the Foundation packages assigned to Phúc, Dũng, Ngọc, and Thân;
+  follow CONTRIBUTING and submit toward staging.
+- **Tool:** OpenCode, GPT-6.1 Sol Fast.
+- **Changes:** Add proposed scope, project structure, relational schema, API semantics, acceptance
+  criteria, package ownership, dependencies, milestones, validation strategy, and release gates.
+  Distinguish Foundation package identifiers from the proposal's product functional groups.
+- **Baseline:** Read current staging CONTRIBUTING, PR template, requirements.txt, and Constitution;
+  preserve the recorded stack, existing Spec Kit tooling, and milestone-only production releases.
+- **Validation:** Markdown lint passes for all three changed Markdown files using the Super-Linter
+  v7.4.0 Markdown rules; local document links and Git whitespace checks pass. Export both new
+  documents and this log to PDF. Mermaid diagrams remain source listings in PDFs. Evidence is in
+  `docs/test/foundation-doc-validation.txt`. No application implementation, API tests, educational
+  validation, or peer approval is claimed.
+- **Review:** Pending independent team review. Jira reference must be supplied before PR submission.
+
 ## 2026-11-07: Document cross-platform Spec Kit and Matt Pocock skills setup
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
