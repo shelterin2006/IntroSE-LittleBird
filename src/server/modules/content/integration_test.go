@@ -1,0 +1,353 @@
+package content
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const missingID = "00000000-0000-4000-8000-000000000999"
+
+func TestAccessMatrix(t *testing.T) {
+	e := newTestEnv(t)
+	routes := []struct{ method, path string }{
+		{"GET", "/api/v1/admin/lessons"},
+		{"GET", "/api/v1/admin/lessons/" + missingID},
+		{"POST", "/api/v1/admin/lessons"},
+		{"PATCH", "/api/v1/admin/lessons/" + missingID},
+		{"DELETE", "/api/v1/admin/lessons/" + missingID},
+		{"POST", "/api/v1/admin/lessons/" + missingID + "/questions"},
+		{"PATCH", "/api/v1/admin/questions/" + missingID},
+		{"DELETE", "/api/v1/admin/questions/" + missingID},
+		{"POST", "/api/v1/admin/lessons/" + missingID + "/publish"},
+		{"POST", "/api/v1/admin/lessons/" + missingID + "/archive"},
+	}
+	for _, r := range routes {
+		e.expect(e.call("", r.method, r.path, "{}"), http.StatusUnauthorized, "UNAUTHENTICATED", nil)
+		e.expect(e.call("learner", r.method, r.path, "{}"), http.StatusForbidden, "FORBIDDEN", nil)
+	}
+}
+
+func TestDraftCreateReloadEdit(t *testing.T) {
+	e := newTestEnv(t)
+	l := e.createLesson("reading-part5-basics", 5, SkillReading)
+	if l.Status != StatusDraft || l.Version != 1 || l.CreatedBy != testAdminID {
+		t.Fatalf("unexpected new lesson %+v", l)
+	}
+	q := e.addQuestion(l.ID, 1, "")
+	if len(q.Options) != 3 || q.CorrectOptionLabel != "B" || q.Options[1].ID != q.CorrectOptionID {
+		t.Fatalf("unexpected question %+v", q)
+	}
+
+	var detail LessonDetailDTO
+	e.expect(e.admin("GET", "/api/v1/admin/lessons/"+l.ID, nil), http.StatusOK, "", &detail)
+	if len(detail.Questions) != 1 || detail.Questions[0].Explanation == "" || detail.Questions[0].CorrectOptionID == "" {
+		t.Fatalf("reload lost data: %+v", detail)
+	}
+
+	edit := questionBody(1, "")
+	edit["prompt"] = "Updated prompt"
+	edit["options"] = []map[string]string{
+		{"label": "A", "text": "w"}, {"label": "B", "text": "x"}, {"label": "C", "text": "y"}, {"label": "D", "text": "z"},
+	}
+	edit["correctOptionLabel"] = "D"
+	edit["passage"] = "Read this short notice."
+	var updated AuthoringQuestionDTO
+	e.expect(e.admin("PATCH", "/api/v1/admin/questions/"+q.ID, edit), http.StatusOK, "", &updated)
+	if updated.Prompt != "Updated prompt" || len(updated.Options) != 4 || updated.CorrectOptionLabel != "D" ||
+		updated.Passage == nil {
+		t.Fatalf("update not applied: %+v", updated)
+	}
+
+	var patched LessonDTO
+	e.expect(e.admin("PATCH", "/api/v1/admin/lessons/"+l.ID, map[string]any{"title": "Renamed"}),
+		http.StatusOK, "", &patched)
+	if patched.Title != "Renamed" || patched.Slug != l.Slug {
+		t.Fatalf("patch not applied: %+v", patched)
+	}
+
+	e.expect(e.admin("GET", "/api/v1/admin/lessons/"+l.ID, nil), http.StatusOK, "", &detail)
+	if detail.Title != "Renamed" || detail.Questions[0].Prompt != "Updated prompt" || len(detail.Questions[0].Options) != 4 {
+		t.Fatalf("reload after edit: %+v", detail)
+	}
+}
+
+func TestValidationAndConflicts(t *testing.T) {
+	e := newTestEnv(t)
+	l := e.createLesson("dup-slug", 5, SkillReading)
+	e.addQuestion(l.ID, 1, "")
+
+	resp := e.admin("POST", "/api/v1/admin/lessons", map[string]any{"slug": "dup-slug", "title": "x", "toeicPart": 5, "skill": "reading"})
+	e.expect(resp, http.StatusConflict, "DUPLICATE", nil)
+	e.expectField(resp, "slug")
+
+	resp = e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/questions", questionBody(1, ""))
+	e.expect(resp, http.StatusConflict, "DUPLICATE", nil)
+	e.expectField(resp, "position")
+
+	two := questionBody(2, "")
+	two["options"] = []map[string]string{{"label": "A", "text": "a"}, {"label": "B", "text": "b"}}
+	resp = e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/questions", two)
+	e.expect(resp, http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+	e.expectField(resp, "options")
+
+	foreign := questionBody(2, "")
+	foreign["correctOptionLabel"] = "D"
+	resp = e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/questions", foreign)
+	e.expect(resp, http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+	e.expectField(resp, "correctOptionLabel")
+
+	resp = e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/questions", questionBody(2, "http://media.example.test/a.mp3"))
+	e.expect(resp, http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+	e.expectField(resp, "audioUrl")
+
+	other := questionBody(2, "")
+	other["type"] = "multiple_choice"
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/questions", other), http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+
+	resp = e.admin("POST", "/api/v1/admin/lessons", map[string]any{"slug": "x", "title": "x", "toeicPart": 5, "skill": "reading", "status": "published"})
+	e.expect(resp, http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+	e.expectField(resp, "status")
+	e.expect(e.admin("PATCH", "/api/v1/admin/lessons/"+l.ID, map[string]any{"version": 9}), http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+
+	e.expect(e.admin("POST", "/api/v1/admin/lessons", `{"slug":`), http.StatusBadRequest, "MALFORMED_JSON", nil)
+	e.expect(e.admin("GET", "/api/v1/admin/lessons/not-a-uuid", nil), http.StatusNotFound, "NOT_FOUND", nil)
+	e.expect(e.admin("GET", "/api/v1/admin/lessons/"+missingID, nil), http.StatusNotFound, "NOT_FOUND", nil)
+	e.expect(e.admin("PATCH", "/api/v1/admin/questions/"+missingID, questionBody(1, "")), http.StatusNotFound, "NOT_FOUND", nil)
+
+	// Nothing partial was saved by the rejected requests.
+	var detail LessonDetailDTO
+	e.expect(e.admin("GET", "/api/v1/admin/lessons/"+l.ID, nil), http.StatusOK, "", &detail)
+	if len(detail.Questions) != 1 {
+		t.Fatalf("expected exactly one saved question, got %d", len(detail.Questions))
+	}
+}
+
+func TestPublishRejectsInvalidMaterial(t *testing.T) {
+	e := newTestEnv(t)
+
+	empty := e.createLesson("empty-lesson", 5, SkillReading)
+	resp := e.admin("POST", "/api/v1/admin/lessons/"+empty.ID+"/publish", nil)
+	e.expect(resp, http.StatusUnprocessableEntity, "PUBLICATION_INVALID", nil)
+	e.expectField(resp, "questions")
+
+	mismatch := e.createLesson("part2-reading", 2, SkillReading)
+	e.addQuestion(mismatch.ID, 1, "/media/fixtures/q1.mp3")
+	resp = e.admin("POST", "/api/v1/admin/lessons/"+mismatch.ID+"/publish", nil)
+	e.expect(resp, http.StatusUnprocessableEntity, "PUBLICATION_INVALID", nil)
+	e.expectField(resp, "skill")
+
+	noAudio := e.createLesson("part2-no-audio", 2, SkillListening)
+	e.addQuestion(noAudio.ID, 1, "/media/fixtures/q1.mp3")
+	e.addQuestion(noAudio.ID, 2, "")
+	resp = e.admin("POST", "/api/v1/admin/lessons/"+noAudio.ID+"/publish", nil)
+	e.expect(resp, http.StatusUnprocessableEntity, "PUBLICATION_INVALID", nil)
+	e.expectField(resp, "questions[1].audioUrl")
+
+	for _, id := range []string{empty.ID, mismatch.ID, noAudio.ID} {
+		var l LessonDTO
+		e.expect(e.admin("GET", "/api/v1/admin/lessons/"+id, nil), http.StatusOK, "", &l)
+		if l.Status != StatusDraft || l.PublishedAt != nil {
+			t.Fatalf("rejected lesson %s changed: %+v", id, l)
+		}
+	}
+	var published []LessonSummaryDTO
+	e.expect(e.admin("GET", "/api/v1/admin/lessons?status=published", nil), http.StatusOK, "", &published)
+	if len(published) != 0 {
+		t.Fatalf("expected no published lessons, got %d", len(published))
+	}
+
+	// Once corrected, the listening lesson publishes.
+	fixed := questionBody(2, "/media/fixtures/q2.mp3")
+	e.expect(e.admin("PATCH", "/api/v1/admin/questions/"+mustQuestionID(t, e, noAudio.ID, 1), fixed), http.StatusOK, "", nil)
+	var l LessonDTO
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+noAudio.ID+"/publish", nil), http.StatusOK, "", &l)
+	if l.Status != StatusPublished || l.PublishedAt == nil {
+		t.Fatalf("publish failed: %+v", l)
+	}
+}
+
+func mustQuestionID(t *testing.T, e *testEnv, lessonID string, index int) string {
+	t.Helper()
+	var detail LessonDetailDTO
+	e.expect(e.admin("GET", "/api/v1/admin/lessons/"+lessonID, nil), http.StatusOK, "", &detail)
+	return detail.Questions[index].ID
+}
+
+func TestPublishedContentIsImmutable(t *testing.T) {
+	e := newTestEnv(t)
+	l, questions := e.publishedReadingLesson("immutable-lesson")
+
+	e.expect(e.admin("PATCH", "/api/v1/admin/lessons/"+l.ID, map[string]any{"title": "x"}), http.StatusConflict, "CONTENT_IMMUTABLE", nil)
+	e.expect(e.admin("DELETE", "/api/v1/admin/lessons/"+l.ID, nil), http.StatusConflict, "CONTENT_IMMUTABLE", nil)
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/questions", questionBody(3, "")), http.StatusConflict, "CONTENT_IMMUTABLE", nil)
+	e.expect(e.admin("PATCH", "/api/v1/admin/questions/"+questions[0].ID, questionBody(1, "")), http.StatusConflict, "CONTENT_IMMUTABLE", nil)
+	e.expect(e.admin("DELETE", "/api/v1/admin/questions/"+questions[0].ID, nil), http.StatusConflict, "CONTENT_IMMUTABLE", nil)
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/publish", nil), http.StatusConflict, "INVALID_LIFECYCLE", nil)
+}
+
+func TestPublicReaderNeverExposesKeys(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	l, questions := e.publishedReadingLesson("public-lesson")
+
+	public, err := PublishedLesson(ctx, e.pool, l.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(public)
+	for _, forbidden := range []string{"explanation", "correct", "answer", "isCorrect"} {
+		if strings.Contains(strings.ToLower(string(raw)), strings.ToLower(forbidden)) {
+			t.Fatalf("public lesson leaks %q: %s", forbidden, raw)
+		}
+	}
+	if len(public.Questions) != 2 || len(public.Questions[0].Options) != 3 {
+		t.Fatalf("unexpected public lesson %s", raw)
+	}
+
+	list, err := PublishedLessons(ctx, e.pool)
+	if err != nil || len(list) != 1 || list[0].QuestionCount != 2 {
+		t.Fatalf("published list = %+v, %v", list, err)
+	}
+
+	keys, err := AnswerKeys(ctx, e.pool, []string{questions[0].ID, questions[1].ID})
+	if err != nil || keys[questions[0].ID] != questions[0].CorrectOptionID || len(keys) != 2 {
+		t.Fatalf("answer keys = %v, %v", keys, err)
+	}
+
+	draft := e.createLesson("hidden-draft", 5, SkillReading)
+	if _, err := PublishedLesson(ctx, e.pool, draft.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("draft visible to learners: %v", err)
+	}
+}
+
+func TestArchiveKeepsExistingAttemptsUsable(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+
+	draft := e.createLesson("draft-not-archivable", 5, SkillReading)
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+draft.ID+"/archive", nil), http.StatusConflict, "INVALID_LIFECYCLE", nil)
+
+	l, _ := e.publishedReadingLesson("archive-lesson")
+	var archived LessonDTO
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/archive", nil), http.StatusOK, "", &archived)
+	if archived.Status != StatusArchived || archived.ArchivedAt == nil {
+		t.Fatalf("archive failed: %+v", archived)
+	}
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/archive", nil), http.StatusConflict, "INVALID_LIFECYCLE", nil)
+
+	if _, err := PublishedLesson(ctx, e.pool, l.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("archived lesson still discoverable: %v", err)
+	}
+	existing, err := LessonForExistingAttempt(ctx, e.pool, l.ID)
+	if err != nil || len(existing.Questions) != 2 {
+		t.Fatalf("existing attempt lost content: %+v, %v", existing, err)
+	}
+	err = pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
+		_, err := LockLessonForAttempt(ctx, tx, l.ID)
+		return err
+	})
+	if !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("new attempt on archived lesson: %v", err)
+	}
+}
+
+func TestArchiveWaitsForAttemptStart(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	l, _ := e.publishedReadingLesson("race-lesson")
+
+	tx, err := e.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	version, err := LockLessonForAttempt(ctx, tx, l.ID)
+	if err != nil || version != 1 {
+		t.Fatalf("lock = %d, %v", version, err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := e.svc.Archive(ctx, l.ID)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("archive did not wait for the attempt transaction: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("archive after attempt start: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("archive did not finish after the attempt committed")
+	}
+}
+
+func TestDeleteRules(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+
+	l := e.createLesson("deletable", 5, SkillReading)
+	q := e.addQuestion(l.ID, 1, "")
+	q2 := e.addQuestion(l.ID, 2, "")
+	e.expect(e.admin("DELETE", "/api/v1/admin/questions/"+q.ID, nil), http.StatusNoContent, "", nil)
+
+	// Simulate an FG04 table that references questions with ON DELETE RESTRICT.
+	if _, err := e.pool.Exec(ctx, `CREATE TABLE attempt_items_probe (
+		question_id uuid NOT NULL REFERENCES questions (id) ON DELETE RESTRICT)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(ctx, `INSERT INTO attempt_items_probe VALUES ($1)`, q2.ID); err != nil {
+		t.Fatal(err)
+	}
+	e.expect(e.admin("DELETE", "/api/v1/admin/questions/"+q2.ID, nil), http.StatusConflict, "CONTENT_REFERENCED", nil)
+	e.expect(e.admin("DELETE", "/api/v1/admin/lessons/"+l.ID, nil), http.StatusConflict, "CONTENT_REFERENCED", nil)
+
+	if _, err := e.pool.Exec(ctx, `DELETE FROM attempt_items_probe`); err != nil {
+		t.Fatal(err)
+	}
+	e.expect(e.admin("DELETE", "/api/v1/admin/lessons/"+l.ID, nil), http.StatusNoContent, "", nil)
+	e.expect(e.admin("GET", "/api/v1/admin/lessons/"+l.ID, nil), http.StatusNotFound, "NOT_FOUND", nil)
+}
+
+func TestListPaginationAndFilters(t *testing.T) {
+	e := newTestEnv(t)
+	for _, slug := range []string{"list-a", "list-b", "list-c"} {
+		e.createLesson(slug, 5, SkillReading)
+	}
+	e.publishedReadingLesson("list-published")
+
+	var page []LessonSummaryDTO
+	resp := e.admin("GET", "/api/v1/admin/lessons?page=1&pageSize=2", nil)
+	e.expect(resp, http.StatusOK, "", &page)
+	if len(page) != 2 || resp.Body.Meta == nil || resp.Body.Meta.Total != 4 || page[0].Slug != "list-a" {
+		t.Fatalf("page 1 = %+v meta %+v", page, resp.Body.Meta)
+	}
+	resp = e.admin("GET", "/api/v1/admin/lessons?page=2&pageSize=2", nil)
+	e.expect(resp, http.StatusOK, "", &page)
+	if len(page) != 2 || page[1].Slug != "list-published" || page[1].QuestionCount != 2 {
+		t.Fatalf("page 2 = %+v", page)
+	}
+	resp = e.admin("GET", "/api/v1/admin/lessons?status=draft", nil)
+	e.expect(resp, http.StatusOK, "", &page)
+	if len(page) != 3 || resp.Body.Meta.PageSize != 20 {
+		t.Fatalf("draft filter = %+v meta %+v", page, resp.Body.Meta)
+	}
+	resp = e.admin("GET", "/api/v1/admin/lessons?pageSize=101&status=deleted&page=0", nil)
+	e.expect(resp, http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+	for _, field := range []string{"pageSize", "status", "page"} {
+		e.expectField(resp, field)
+	}
+}
