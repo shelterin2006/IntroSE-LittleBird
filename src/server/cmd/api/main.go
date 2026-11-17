@@ -21,6 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"littlebird/server/app"
+	sessionauth "littlebird/server/modules/auth"
 	"littlebird/server/modules/content"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
@@ -39,10 +41,14 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	cfg, err := app.ConfigFromEnv()
+	if err != nil {
+		return err
+	}
 	appEnv := os.Getenv("APP_ENV")
 	addr := os.Getenv("API_ADDR")
 	if addr == "" {
-		addr = "127.0.0.1:8080"
+		addr = cfg.Address
 	}
 
 	devPrincipal, fixture, err := auth.DevPrincipal(appEnv, os.Getenv("DEV_PRINCIPAL"))
@@ -75,7 +81,12 @@ func run() error {
 	router.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	content.Register(router, content.NewService(pool, audio), auth.RequireAdmin)
+	guard := auth.RequireAdmin
+	if fixture == nil {
+		guard = func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, auth.RequireAdmin(next)) }
+	}
+	content.Register(router, content.NewService(pool, audio), guard)
+	router.Mount("/", app.NewRouter(pool, cfg))
 
 	// Development fixture audio referenced by seeded questions as /media/fixtures/<file>.
 	if dir := os.Getenv("MEDIA_FIXTURES_DIR"); dir != "" {
@@ -92,7 +103,8 @@ func run() error {
 
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           router,
+		Handler:           http.NewCrossOriginProtection().Handler(router),
+		MaxHeaderBytes:    16 * 1024,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
