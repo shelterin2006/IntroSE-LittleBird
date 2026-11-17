@@ -23,7 +23,7 @@ The script is idempotent: it uses fixed IDs and `ON CONFLICT DO NOTHING`, so it 
 | `listening-part2-sample` (draft) | Three Part 2 question-response items with audio, used to demonstrate publication |
 
 The Listening questions store `audio_url` values such as `/media/fixtures/part2-q1.wav`. The files live in
-`src/database/seeds/media/`; whichever layer serves the frontend must expose that folder at `/media/fixtures/`.
+`src/database/seeds/media/`; the API serves that folder at `/media/fixtures/` when `MEDIA_FIXTURES_DIR` points to it (development only).
 
 ## Content and Media Sources
 

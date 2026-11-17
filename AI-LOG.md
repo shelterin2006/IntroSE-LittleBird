@@ -8,6 +8,19 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-17: Complete FG02 API and admin UI after review (SCRUM-33)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Address the PR #6 review: use a routing library instead of the standard library and
+  complete all unticked FG02 tasks.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** Merged the content API into the PR; replaced the `net/http` mux with `chi` v5.5.0 and
+  added JSON 404/405 responses and development fixture-media serving; rebuilt the admin UI with
+  React Router 8.5.1 (lesson list, create, editor, question form, publish/archive); integration notes.
+- **Validation:** 27 Go tests against PostgreSQL 18.6, `npm run build`, and a browser walkthrough of
+  13 UI cases with agent-browser; results in `docs/test/fg02-content-management-test-results.md`.
+- **Review:** T025 and T029 remain blocked on FG04 and FG01. Owner and peer review pending.
+
 ## 2026-11-17: Implement the FG02 content database (SCRUM-33)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 
