@@ -1,5 +1,5 @@
 # Development Seeds
-Performed by: FG02 owner | Reviewed by: Pending peer review | Edited by: FG02 owner
+Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 These files are development and test fixtures only. Never load them into Production.
 

@@ -8,6 +8,23 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-17: Implement the FG02 content database (SCRUM-33)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Plan and implement the database part of FG02 from the reviewed FG02 data model and
+  contract, then prepare it for a pull request to staging.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** PostgreSQL 18 development service; `0001_users` shared baseline and `0003_content`
+  migrations with uniqueness, check and composite foreign keys; embedded SQL migration runner;
+  original seed content with synthesized fixture audio; schema tests; decision record and tasks.
+- **Correction:** The assistant first assumed FG02 also covered the API and admin UI. The owner
+  limited the task to the database; the unfinished UI was deleted and the API code was moved to a
+  separate branch for handover instead of this pull request.
+- **Validation:** `go vet` and `go test -v ./...` against PostgreSQL 18.6 in a clean checkout;
+  results in `docs/test/fg02-database-test-results.md`. The seed was also loaded twice locally.
+- **Review:** AI-generated work must be read and confirmed by the owner. Peer review, FG01 review
+  of `0001_users`, and FG03/FG04 confirmation of `ON DELETE RESTRICT` remain pending.
+
 ## 2026-11-12: Create separate Spec Kit designs for FG01–FG04
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
 
