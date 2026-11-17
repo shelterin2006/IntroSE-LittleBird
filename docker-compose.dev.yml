@@ -1,0 +1,22 @@
+# Local development database only. Deployment uses docker-compose.yml.
+# Usage: docker compose -f docker-compose.dev.yml --env-file .env up -d db
+services:
+  db:
+    image: postgres:18
+    container_name: littlebird-dev-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-littlebird}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: ${DB_NAME:-littlebird}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - littlebird-dev-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-littlebird} -d ${DB_NAME:-littlebird}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  littlebird-dev-db:
