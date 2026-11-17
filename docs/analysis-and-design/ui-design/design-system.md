@@ -12,7 +12,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 This document is the single source of truth for how every Little Bird screen looks and how learners move between screens. Designers use it to draw new screens; developers use it to build them with the same names.
 
-- **Source of truth in code:** the design lives in [`prototype/rpg/story.css`](prototype/rpg/story.css), the only stylesheet (tokens, base utilities, shell components, world-layer HUD panels), and [`prototype/rpg/city.js`](prototype/rpg/city.js) (all pixel art: map, buildings, people, icons).
+- **Source of truth in code:** the design lives in [`src/client/public/prototype/story.css`](../../../src/client/public/prototype/story.css), the only stylesheet (tokens, base utilities, shell components, world-layer HUD panels), and [`src/client/public/prototype/city.js`](../../../src/client/public/prototype/city.js) (all pixel art: map, buildings, people, icons).
 - **Scope:** colours, type, spacing, frames, components and navigation of all 11 screens in [ui-design.md](ui-design.md).
 
 Five principles guide every decision:
@@ -38,7 +38,7 @@ Five principles guide every decision:
 | Mascot with "Ask me anything" | **Birdie bar** on hub pages opens the AI tutor (Birdie, the scout drone). |
 | Top navigation bar | **Top bar**: Map · Tower · Hero · Words · Birdie (Tower = NEXUS Tower), plus neon sign streak, credits, hearts (Focus) and the player chip. |
 
-Shell tokens (in `prototype/rpg/story.css`):
+Shell tokens (in `src/client/public/prototype/story.css`):
 
 | Token | Value | Use |
 | :--- | :--- | :--- |
@@ -119,7 +119,7 @@ Questions and answer options are never smaller than `--fs-md`. Utility classes `
 ### 2.4 Pixel scale and art
 
 - Allowed scales: **×3** (world, icons, characters), **×6** (stars, small portraits), **×9** (dialogue portrait). Never ×2, ×4 or ×5, so pixels never have mixed sizes.
-- All art is drawn in code by [`prototype/rpg/city.js`](prototype/rpg/city.js), in one neon palette, with no image files. Tile = 16 art px = 48 px.
+- All art is drawn in code by [`src/client/public/prototype/city.js`](../../../src/client/public/prototype/city.js), in one neon palette, with no image files. Tile = 16 art px = 48 px.
   - **City:** the Night City map and 8 sector buildings (Night Market, Pixel Alley, Corpo Plaza, Media Tower, NEXUS Tower, Dispatch Hub, Data Archive, Net Café); data in `SECTORS`. Neon glow is a separate light pass, so dark surfaces stay readable.
   - **People** (`<canvas data-person="key">`): one 16 × 16 body + hair style + face add-on (visor, glasses, cyber-eye implant) + a palette per character.
   - **Icons** (`<canvas data-art="name">`): see the icon list in Section 3.
@@ -318,6 +318,6 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-- Change a token or component in `prototype/rpg/story.css`, and pixel art (map, sectors, people, icons) in `prototype/rpg/city.js`; all screens update together.
+- Change a token or component in `src/client/public/prototype/story.css`, and pixel art (map, sectors, people, icons) in `src/client/public/prototype/city.js`; all screens update together.
 - Add any new component to `story.css` and to the table in Section 3.
-- Re-export the screen images with `bash prototype/render-screens.sh`.
+- Re-export the screen images with `bash src/client/scripts/render-prototype-screens.sh`.
