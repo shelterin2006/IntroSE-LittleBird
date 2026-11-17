@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -93,9 +94,12 @@ func newTestEnv(t *testing.T) *testEnv {
 		t.Fatal(err)
 	}
 	svc := NewService(pool, audio)
-	mux := http.NewServeMux()
-	Register(mux, svc, auth.RequireAdmin)
-	server := httptest.NewServer(httpx.RequestID(testPrincipal(mux)))
+	router := chi.NewRouter()
+	router.Use(httpx.RequestID, testPrincipal)
+	router.NotFound(httpx.NotFound)
+	router.MethodNotAllowed(httpx.MethodNotAllowed)
+	Register(router, svc, auth.RequireAdmin)
+	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)
 
 	return &testEnv{t: t, pool: pool, svc: svc, server: server}

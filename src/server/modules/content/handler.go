@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/go-chi/chi/v5"
+
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/httpx"
 )
@@ -14,26 +16,26 @@ const (
 	maxPageSize     = 100
 )
 
-// Register mounts the admin content routes under /api/v1/admin. Every route is wrapped in
-// requireAdmin (guest 401, learner 403).
-func Register(mux *http.ServeMux, svc *Service, requireAdmin func(http.Handler) http.Handler) {
+// Register mounts the admin content routes under /api/v1/admin. Every route in the group runs
+// behind requireAdmin (guest 401, learner 403).
+func Register(r chi.Router, svc *Service, requireAdmin func(http.Handler) http.Handler) {
 	h := &handler{svc: svc}
-	routes := map[string]httpx.HandlerFunc{
-		"GET /api/v1/admin/lessons":                 h.listLessons,
-		"GET /api/v1/admin/lessons/{id}":            h.getLesson,
-		"POST /api/v1/admin/lessons":                h.createLesson,
-		"PATCH /api/v1/admin/lessons/{id}":          h.updateLesson,
-		"DELETE /api/v1/admin/lessons/{id}":         h.deleteLesson,
-		"POST /api/v1/admin/lessons/{id}/questions": h.createQuestion,
-		"PATCH /api/v1/admin/questions/{id}":        h.updateQuestion,
-		"DELETE /api/v1/admin/questions/{id}":       h.deleteQuestion,
-		"POST /api/v1/admin/lessons/{id}/publish":   h.publish,
-		"POST /api/v1/admin/lessons/{id}/archive":   h.archive,
-	}
-	for pattern, fn := range routes {
-		mux.Handle(pattern, requireAdmin(fn))
-	}
+	r.Route("/api/v1/admin", func(r chi.Router) {
+		r.Use(requireAdmin)
+		r.Method(http.MethodGet, "/lessons", httpx.HandlerFunc(h.listLessons))
+		r.Method(http.MethodPost, "/lessons", httpx.HandlerFunc(h.createLesson))
+		r.Method(http.MethodGet, "/lessons/{id}", httpx.HandlerFunc(h.getLesson))
+		r.Method(http.MethodPatch, "/lessons/{id}", httpx.HandlerFunc(h.updateLesson))
+		r.Method(http.MethodDelete, "/lessons/{id}", httpx.HandlerFunc(h.deleteLesson))
+		r.Method(http.MethodPost, "/lessons/{id}/questions", httpx.HandlerFunc(h.createQuestion))
+		r.Method(http.MethodPost, "/lessons/{id}/publish", httpx.HandlerFunc(h.publish))
+		r.Method(http.MethodPost, "/lessons/{id}/archive", httpx.HandlerFunc(h.archive))
+		r.Method(http.MethodPatch, "/questions/{id}", httpx.HandlerFunc(h.updateQuestion))
+		r.Method(http.MethodDelete, "/questions/{id}", httpx.HandlerFunc(h.deleteQuestion))
+	})
 }
+
+func pathID(r *http.Request) string { return chi.URLParam(r, "id") }
 
 type handler struct {
 	svc *Service
@@ -106,7 +108,7 @@ func (h *handler) listLessons(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) getLesson(w http.ResponseWriter, r *http.Request) error {
-	l, questions, err := h.svc.GetLesson(r.Context(), r.PathValue("id"))
+	l, questions, err := h.svc.GetLesson(r.Context(), pathID(r))
 	if err != nil {
 		return toHTTP(err)
 	}
@@ -133,7 +135,7 @@ func (h *handler) updateLesson(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	l, err := h.svc.UpdateLesson(r.Context(), r.PathValue("id"), in)
+	l, err := h.svc.UpdateLesson(r.Context(), pathID(r), in)
 	if err != nil {
 		return toHTTP(err)
 	}
@@ -142,7 +144,7 @@ func (h *handler) updateLesson(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) deleteLesson(w http.ResponseWriter, r *http.Request) error {
-	if err := h.svc.DeleteLesson(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.svc.DeleteLesson(r.Context(), pathID(r)); err != nil {
 		return toHTTP(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -154,7 +156,7 @@ func (h *handler) createQuestion(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	q, err := h.svc.CreateQuestion(r.Context(), r.PathValue("id"), in)
+	q, err := h.svc.CreateQuestion(r.Context(), pathID(r), in)
 	if err != nil {
 		return toHTTP(err)
 	}
@@ -167,7 +169,7 @@ func (h *handler) updateQuestion(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	q, err := h.svc.UpdateQuestion(r.Context(), r.PathValue("id"), in)
+	q, err := h.svc.UpdateQuestion(r.Context(), pathID(r), in)
 	if err != nil {
 		return toHTTP(err)
 	}
@@ -176,7 +178,7 @@ func (h *handler) updateQuestion(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) deleteQuestion(w http.ResponseWriter, r *http.Request) error {
-	if err := h.svc.DeleteQuestion(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.svc.DeleteQuestion(r.Context(), pathID(r)); err != nil {
 		return toHTTP(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -184,7 +186,7 @@ func (h *handler) deleteQuestion(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) publish(w http.ResponseWriter, r *http.Request) error {
-	l, err := h.svc.Publish(r.Context(), r.PathValue("id"))
+	l, err := h.svc.Publish(r.Context(), pathID(r))
 	if err != nil {
 		return toHTTP(err)
 	}
@@ -193,7 +195,7 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) archive(w http.ResponseWriter, r *http.Request) error {
-	l, err := h.svc.Archive(r.Context(), r.PathValue("id"))
+	l, err := h.svc.Archive(r.Context(), pathID(r))
 	if err != nil {
 		return toHTTP(err)
 	}

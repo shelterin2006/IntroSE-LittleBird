@@ -34,6 +34,13 @@ func TestAccessMatrix(t *testing.T) {
 	}
 }
 
+func TestRouterErrorsUseEnvelope(t *testing.T) {
+	e := newTestEnv(t)
+	e.expect(e.admin("PUT", "/api/v1/admin/lessons", "{}"), http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", nil)
+	e.expect(e.admin("GET", "/api/v1/admin/unknown", nil), http.StatusNotFound, "NOT_FOUND", nil)
+	e.expect(e.call("", "GET", "/api/v1/nothing-here", nil), http.StatusNotFound, "NOT_FOUND", nil)
+}
+
 func TestDraftCreateReloadEdit(t *testing.T) {
 	e := newTestEnv(t)
 	l := e.createLesson("reading-part5-basics", 5, SkillReading)

@@ -1,7 +1,8 @@
 // Command api serves the Little Bird JSON API.
 //
 // Configuration (environment): DATABASE_URL, APP_ENV, API_ADDR (default 127.0.0.1:8080),
-// AUDIO_ALLOWED_ORIGINS and, in development only, DEV_PRINCIPAL. Run `go run ./server/cmd/migrate`
+// AUDIO_ALLOWED_ORIGINS, MEDIA_FIXTURES_DIR (optional, serves /media/fixtures/) and, in development
+// only, DEV_PRINCIPAL. Run `go run ./server/cmd/migrate`
 // before starting the API.
 package main
 
@@ -16,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -65,16 +67,24 @@ func run() error {
 			"role", fixture.Role)
 	}
 
-	mux := http.NewServeMux()
-	content.Register(mux, content.NewService(pool, audio), auth.RequireAdmin)
-	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
+	router := chi.NewRouter()
+	router.Use(httpx.RequestID, httpx.Recover, devPrincipal)
+	router.NotFound(httpx.NotFound)
+	router.MethodNotAllowed(httpx.MethodNotAllowed)
+	router.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	mux.HandleFunc("/api/", httpx.NotFound)
+	content.Register(router, content.NewService(pool, audio), auth.RequireAdmin)
+
+	// Development fixture audio referenced by seeded questions as /media/fixtures/<file>.
+	if dir := os.Getenv("MEDIA_FIXTURES_DIR"); dir != "" {
+		router.Handle("/media/fixtures/*", http.StripPrefix("/media/fixtures/", http.FileServer(http.Dir(dir))))
+		slog.Info("serving fixture media", "dir", dir)
+	}
 
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           httpx.RequestID(httpx.Recover(devPrincipal(mux))),
+		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

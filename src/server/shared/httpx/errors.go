@@ -90,3 +90,9 @@ func (f HandlerFunc) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func NotFound(w http.ResponseWriter, r *http.Request) {
 	WriteError(w, r, NewError(http.StatusNotFound, "NOT_FOUND", "The requested resource does not exist.", nil))
 }
+
+// MethodNotAllowed answers a known path called with an unsupported method.
+func MethodNotAllowed(w http.ResponseWriter, r *http.Request) {
+	WriteError(w, r, NewError(http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED",
+		"This method is not supported for this resource.", nil))
+}
