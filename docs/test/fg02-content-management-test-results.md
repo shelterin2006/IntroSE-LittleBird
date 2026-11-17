@@ -48,8 +48,12 @@ Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review
 | API-11 | Lists | `TestListPaginationAndFilters`: page/pageSize/total, creation order, status filter, invalid query 422 | Pass |
 | API-12 | Business rules (unit) | `TestValidateLessonCreate`, `TestValidateQuestionWrite`, `TestValidatePublish`, `TestNewAudioPolicyRejectsInvalidOrigins` | Pass |
 | API-13 | Development identity is safe | `TestDevPrincipalRefusesOutsideDevelopment`, `TestDevPrincipalIgnoresRequestHeaders`, `TestRequireAdmin` | Pass |
+| API-14 | Fixture media cannot leak files | `TestFixtureHandler`: audio served with explicit type and `nosniff`; directory listing, non-audio files, directories named `.wav`, `..` and encoded `..` all 404; the API refuses `MEDIA_FIXTURES_DIR` outside `APP_ENV=development` | Pass |
 
-Command: `go test -count=1 -v ./...` from `src/` — 27 tests, all passed; `go vet ./...` clean.
+Command: `go test -count=1 -v ./...` from `src/` — 29 tests, all passed; `go vet ./...` clean.
+
+**Lint:** ESLint 8.57.1 with the Super-Linter v7.4.0 template reports 234 errors on `src/client` (React automatic
+JSX runtime and extensionless TypeScript imports). With `.github/linters/.eslintrc.yml` it reports 0.
 
 ## 4. Manual Test Cases (Admin UI)
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
@@ -69,6 +73,9 @@ Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review
 | UI-11 | Open the seeded Listening Part 2 draft | Three audio players; each `/media/fixtures/part2-q*.wav` returns 200 `audio/wav` | Pass |
 | UI-12 | Restart API with `DEV_PRINCIPAL=learner` → open `/admin/lessons` | "You do not have permission to manage learning content."; no table; API returns 403 | Pass |
 | UI-13 | `npm run build` | TypeScript strict check and Vite build succeed | Pass |
+| UI-14 | Listening lesson with questions 2 and 3 missing audio → Publish; delete question 2; Publish again; edit question 3 | Errors first on cards 2 and 3; after the delete they are cleared, not shifted; republish marks only question 3; its edit form opens with the audio error | Pass |
+| UI-15 | Change the lesson title without saving | Publish disabled with "Save or undo the lesson detail changes before publishing." | Pass |
+| UI-16 | Save details | "Lesson details saved." stays visible, the heading updates and Publish is enabled again | Pass |
 
 ## 5. Known Limitations
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
@@ -79,3 +86,8 @@ Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review
 - Local Node.js is v24.19.0; the baseline is 24.22.x (`npm` reports `EBADENGINE`). Build results should be
   confirmed on 24.22.x.
 - The Go API and admin UI are not yet in the deployment `Dockerfile`; Staging still serves the static preview.
+  The current `Dockerfile` copies all of `src/` into the nginx web root, which would also publish Go and SQL
+  sources (no secrets) — a DevOps follow-up.
+- The Super-Linter job on this PR finished in about one second with no per-language results, so its
+  `FILTER_REGEX_INCLUDE` step currently lints no files; a green check does not yet prove lint compliance.
+- Super-Linter v7.4.0 ships golangci-lint 2.1.6, which may not load Go 1.27 modules once Go linting runs.

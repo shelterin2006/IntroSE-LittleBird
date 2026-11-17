@@ -19,6 +19,10 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đứ
   React Router 8.5.1 (lesson list, create, editor, question form, publish/archive); integration notes.
 - **Validation:** 27 Go tests against PostgreSQL 18.6, `npm run build`, and a browser walkthrough of
   13 UI cases with agent-browser; results in `docs/test/fg02-content-management-test-results.md`.
+- **Independent AI review:** a separate review agent found editor defects (form remount losing input,
+  publish errors shifting after deletes, a stuck editing state, a failed reload clearing the page),
+  unrestricted fixture media serving, and ESLint template failures. All were fixed and re-verified
+  (29 Go tests, ESLint 0 errors, 3 additional browser cases); its claim was checked against real runs.
 - **Review:** T025 and T029 remain blocked on FG04 and FG01. Owner and peer review pending.
 
 ## 2026-11-17: Implement the FG02 content database (SCRUM-33)
