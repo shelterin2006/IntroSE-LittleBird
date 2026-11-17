@@ -25,6 +25,7 @@ import (
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
 	"littlebird/server/shared/httpx"
+	"littlebird/server/shared/media"
 )
 
 func main() {
@@ -78,7 +79,14 @@ func run() error {
 
 	// Development fixture audio referenced by seeded questions as /media/fixtures/<file>.
 	if dir := os.Getenv("MEDIA_FIXTURES_DIR"); dir != "" {
-		router.Handle("/media/fixtures/*", http.StripPrefix("/media/fixtures/", http.FileServer(http.Dir(dir))))
+		if appEnv != "development" {
+			return fmt.Errorf("MEDIA_FIXTURES_DIR is set but APP_ENV is %q; it is only allowed in development", appEnv)
+		}
+		fixtures, err := media.FixtureHandler(dir)
+		if err != nil {
+			return fmt.Errorf("MEDIA_FIXTURES_DIR: %w", err)
+		}
+		router.Handle("/media/fixtures/*", http.StripPrefix("/media/fixtures/", fixtures))
 		slog.Info("serving fixture media", "dir", dir)
 	}
 
