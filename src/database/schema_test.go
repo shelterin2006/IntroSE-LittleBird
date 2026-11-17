@@ -73,6 +73,50 @@ func TestMigrationsAreIdempotent(t *testing.T) {
 	}
 }
 
+func TestSessionConstraints(t *testing.T) {
+	pool := newSchema(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `INSERT INTO users (email,password_hash) VALUES ('session@db.test','hash')`); err != nil {
+		t.Fatal(err)
+	}
+	var userID string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM users WHERE email='session@db.test'`).Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	digest := make([]byte, 32)
+	if _, err := rand.Read(digest); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '1 hour')`, userID, digest); err != nil {
+		t.Fatalf("valid session rejected: %v", err)
+	}
+	for _, tc := range []struct {
+		name, sql string
+		args      []any
+		state     string
+	}{
+		{"reused digest", `INSERT INTO sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '1 hour')`, []any{userID, digest}, "23505"},
+		{"wrong digest length", `INSERT INTO sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '1 hour')`, []any{userID, []byte("short")}, "23514"},
+		{"unknown user", `INSERT INTO sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '1 hour')`, []any{"00000000-0000-4000-8000-000000000000", randomDigest(t)}, "23503"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := pool.Exec(ctx, tc.sql, tc.args...)
+			if got := sqlState(err); got != tc.state {
+				t.Fatalf("SQLSTATE=%q err=%v want=%s", got, err, tc.state)
+			}
+		})
+	}
+}
+
+func randomDigest(t *testing.T) []byte {
+	t.Helper()
+	digest := make([]byte, 32)
+	if _, err := rand.Read(digest); err != nil {
+		t.Fatal(err)
+	}
+	return digest
+}
+
 const (
 	adminID   = "00000000-0000-4000-8000-00000000aaa1"
 	lessonID  = "10000000-0000-4000-8000-00000000aaa1"
