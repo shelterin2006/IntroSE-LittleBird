@@ -1,5 +1,5 @@
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from "react-router";
-import { LessonEditorPage } from "./features/content/lesson-editor-page";
+import { LessonEditorRoute } from "./features/content/lesson-editor-page";
 import { LessonListPage } from "./features/content/lesson-list-page";
 import { NewLessonPage } from "./features/content/new-lesson-page";
 
@@ -31,7 +31,7 @@ export function App() {
           <Route path="/" element={<Navigate to="/admin/lessons" replace />} />
           <Route path="/admin/lessons" element={<LessonListPage />} />
           <Route path="/admin/lessons/new" element={<NewLessonPage />} />
-          <Route path="/admin/lessons/:id" element={<LessonEditorPage />} />
+          <Route path="/admin/lessons/:id" element={<LessonEditorRoute />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

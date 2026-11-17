@@ -84,7 +84,17 @@ export function LessonListPage() {
           </button>
         </StatusBanner>
       )}
-      {state.status === "ready" && state.items.length === 0 && (
+      {state.status === "ready" && state.items.length === 0 && state.meta.total > 0 && (
+        <div className="empty panel">
+          <p>
+            This page is past the end of the list.{" "}
+            <button type="button" className="btn btn-small" onClick={() => updateParams({ status: statusFilter, page: 1 })}>
+              Go to page 1
+            </button>
+          </p>
+        </div>
+      )}
+      {state.status === "ready" && state.meta.total === 0 && (
         <div className="empty panel">
           <p>{statusFilter ? `No ${statusFilter} lessons.` : "No lessons yet. Create the first draft lesson to get started."}</p>
         </div>

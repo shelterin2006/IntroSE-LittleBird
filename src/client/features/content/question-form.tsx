@@ -11,6 +11,8 @@ interface Props {
   /** Present when editing. */
   question?: AuthoringQuestion;
   defaultPosition: number;
+  /** Field errors to show immediately, e.g. from a rejected publication. */
+  initialErrors?: Record<string, string>;
   onSaved: (question: AuthoringQuestion) => void;
   onCancel: () => void;
 }
@@ -48,9 +50,9 @@ function initialValues(question: AuthoringQuestion | undefined, defaultPosition:
   };
 }
 
-export function QuestionForm({ lessonId, skill, question, defaultPosition, onSaved, onCancel }: Props) {
+export function QuestionForm({ lessonId, skill, question, defaultPosition, initialErrors, onSaved, onCancel }: Props) {
   const [values, setValues] = useState<FormValues>(() => initialValues(question, defaultPosition));
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>(() => initialErrors ?? {});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -93,7 +95,8 @@ export function QuestionForm({ lessonId, skill, question, defaultPosition, onSav
       correctOptionLabel: values.correctOptionLabel,
       explanation: values.explanation,
       audioUrl: values.audioUrl.trim() || undefined,
-      passage: values.passage.trim() ? values.passage : undefined,
+      // Listening questions have no passage field; never resend a hidden old value.
+      passage: !listening && values.passage.trim() ? values.passage : undefined,
     };
     setSaving(true);
     setMessage(null);
@@ -111,11 +114,25 @@ export function QuestionForm({ lessonId, skill, question, defaultPosition, onSav
   }
 
   const optionsError = errors.options ?? errors.correctOptionLabel;
+  // Errors without a dedicated field (for example "type" or an option label) are listed in the banner.
+  const shownKeys = new Set(["position", "audioUrl", "prompt", "passage", "options", "correctOptionLabel", "explanation"]);
+  const otherErrors = Object.entries(errors).filter(([key]) => !shownKeys.has(key) && !/^options\[\d+\]\.text$/.test(key));
 
   return (
     <form ref={formRef} className="panel form question-form" onSubmit={submit} noValidate aria-busy={saving}>
       <h3>{question ? `Edit question ${question.position}` : "New question"}</h3>
       {message && <StatusBanner kind="error">{message}</StatusBanner>}
+      {otherErrors.length > 0 && (
+        <StatusBanner kind="error">
+          <ul className="error-list">
+            {otherErrors.map(([key, text]) => (
+              <li key={key}>
+                {key}: {text}
+              </li>
+            ))}
+          </ul>
+        </StatusBanner>
+      )}
       <fieldset disabled={saving}>
         <div className="grid-2">
           <Field id={`${prefix}-position`} label="Position" error={errors.position}>
@@ -182,6 +199,7 @@ export function QuestionForm({ lessonId, skill, question, defaultPosition, onSav
                   checked={values.correctOptionLabel === option.label}
                   onChange={() => set("correctOptionLabel", option.label)}
                   aria-label={`Option ${option.label} is correct`}
+                  aria-invalid={index === 0 && optionsError ? true : undefined}
                 />
                 <label className="option-label" htmlFor={id}>
                   {option.label}

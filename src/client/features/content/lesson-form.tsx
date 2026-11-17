@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, describeError } from "../../shared/api";
 import { describedBy, Field, useFocusFirstError } from "../../shared/field";
 import { StatusBanner } from "../../shared/status-banner";
@@ -11,16 +11,29 @@ interface Props {
   readOnly?: boolean;
   onSaved: (lesson: Lesson) => void;
   onCancel?: () => void;
+  /** Reports whether the form holds changes that are not saved yet. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const EMPTY: LessonWrite = { slug: "", title: "", description: "", toeicPart: 5, skill: "reading" };
 
-export function LessonForm({ lesson, readOnly = false, onSaved, onCancel }: Props) {
-  const [values, setValues] = useState<LessonWrite>(
-    lesson
-      ? { slug: lesson.slug, title: lesson.title, description: lesson.description, toeicPart: lesson.toeicPart, skill: lesson.skill }
-      : EMPTY,
-  );
+function toWrite(lesson: Lesson | undefined): LessonWrite {
+  return lesson
+    ? { slug: lesson.slug, title: lesson.title, description: lesson.description, toeicPart: lesson.toeicPart, skill: lesson.skill }
+    : EMPTY;
+}
+
+function sameValues(a: LessonWrite, b: LessonWrite) {
+  return a.slug === b.slug && a.title === b.title && a.description === b.description && a.toeicPart === b.toeicPart && a.skill === b.skill;
+}
+
+export function LessonForm({ lesson, readOnly = false, onSaved, onCancel, onDirtyChange }: Props) {
+  const [values, setValues] = useState<LessonWrite>(() => toWrite(lesson));
+  const saved = toWrite(lesson);
+  const dirty = !readOnly && !sameValues(values, saved);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -38,6 +51,7 @@ export function LessonForm({ lesson, readOnly = false, onSaved, onCancel }: Prop
     setMessage(null);
     try {
       const result = lesson ? await updateLesson(lesson.id, values) : await createLesson(values);
+      setValues(toWrite(result.data));
       setErrors({});
       setMessage({ kind: "success", text: lesson ? "Lesson details saved." : "Draft lesson created." });
       onSaved(result.data);
