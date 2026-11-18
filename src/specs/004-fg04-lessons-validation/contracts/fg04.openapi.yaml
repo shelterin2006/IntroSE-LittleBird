@@ -1,0 +1,216 @@
+openapi: 3.1.0
+info:
+  title: Little Bird FG04 Lessons API
+  version: 0.1.0
+  description: Learner contract; FG01 supplies authenticated learner identity and CSRF.
+servers:
+  - url: /api/v1
+paths:
+  /lessons:
+    get:
+      operationId: listLessons
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: toeicPart, in: query, schema: { type: integer, minimum: 1, maximum: 7 } }
+      responses:
+        '200': { description: Published lesson page, content: { application/json: { schema: { $ref: '#/components/schemas/ListEnvelope' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /lessons/{lessonId}:
+    get:
+      operationId: getLesson
+      parameters: [ { $ref: '#/components/parameters/LessonId' } ]
+      responses:
+        '200': { description: Published grouped lesson, content: { application/json: { schema: { $ref: '#/components/schemas/LessonEnvelope' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /lessons/{lessonId}/attempts:
+    post:
+      operationId: startAttempt
+      parameters: [ { $ref: '#/components/parameters/LessonId' } ]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, additionalProperties: false } } } }
+      responses:
+        '201': { description: Started attempt, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptEnvelope' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /attempts/{attemptId}:
+    get:
+      operationId: getAttempt
+      parameters: [ { $ref: '#/components/parameters/AttemptId' } ]
+      responses:
+        '200': { description: Owned attempt, content: { application/json: { schema: { $ref: '#/components/schemas/AttemptEnvelope' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /attempts/{attemptId}/answers/{questionId}:
+    put:
+      operationId: saveAnswer
+      parameters: [ { $ref: '#/components/parameters/AttemptId' }, { $ref: '#/components/parameters/QuestionId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [selectedOptionId]
+              properties: { selectedOptionId: { type: string, format: uuid } }
+      responses:
+        '200': { description: Confirmed selection }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /attempts/{attemptId}/submit:
+    post:
+      operationId: submitAttempt
+      parameters: [ { $ref: '#/components/parameters/AttemptId' } ]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, additionalProperties: false } } } }
+      responses:
+        '200': { description: Immutable stored result, content: { application/json: { schema: { $ref: '#/components/schemas/ResultEnvelope' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /attempts/{attemptId}/resources/{resourceId}:
+    get:
+      operationId: getAttemptResource
+      parameters:
+        - { $ref: '#/components/parameters/AttemptId' }
+        - { name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: version, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Authorized original-version resource }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+components:
+  parameters:
+    LessonId: { name: lessonId, in: path, required: true, schema: { type: string, format: uuid } }
+    AttemptId: { name: attemptId, in: path, required: true, schema: { type: string, format: uuid } }
+    QuestionId: { name: questionId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    LessonSummary:
+      type: object
+      additionalProperties: false
+      required: [id, title, description, toeicPart, skill, version]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        toeicPart: { type: integer, minimum: 1, maximum: 7 }
+        skill: { enum: [listening, reading] }
+        version: { type: integer, minimum: 1 }
+    ResourceRef:
+      type: object
+      additionalProperties: false
+      required: [id, version]
+      properties: { id: { type: string, format: uuid }, version: { type: integer, minimum: 1 } }
+    ResourcePublic:
+      type: object
+      additionalProperties: false
+      required: [id, version, kind, role, order, accessRef]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        kind: { enum: [audio, photo, graphic, passage, document] }
+        role: { type: string, minLength: 1, maxLength: 100 }
+        order: { type: integer, minimum: 1 }
+        accessRef: { type: string, minLength: 1, maxLength: 2000 }
+        description: { type: string, maxLength: 4000 }
+    OptionPublic:
+      type: object
+      additionalProperties: false
+      required: [id, label]
+      properties:
+        id: { type: string, format: uuid }
+        label: { enum: [A, B, C, D] }
+        text: { type: string, minLength: 1, maxLength: 2000 }
+    QuestionPublic:
+      type: object
+      additionalProperties: false
+      required: [id, version, groupId, position, skill, toeicPart, format, answerType, level, levelName, topic, skillTags, options, resourceRefs]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        groupId: { type: string, format: uuid }
+        position: { type: integer, minimum: 1 }
+        skill: { enum: [listening, reading] }
+        toeicPart: { type: integer, minimum: 1, maximum: 7 }
+        format: { enum: [PHOTO_DESCRIPTION, QUESTION_RESPONSE, CONVERSATION, SHORT_TALK, SENTENCE_COMPLETION, TEXT_COMPLETION, SINGLE_PASSAGE, DOUBLE_PASSAGE, TRIPLE_PASSAGE] }
+        answerType: { const: SINGLE_CHOICE }
+        level: { type: integer, minimum: 1, maximum: 10, description: "Canonical internal Question Level; Lv10 starts at 7,500 cumulative EXP." }
+        levelName: { enum: [New Arrival, Street Kid, Mercenary, Afterlife Regular, Netrunner, Solo, Elite Merc, Legend, Corpo Elite, Night City Legend] }
+        topic: { type: string, minLength: 1, maxLength: 200 }
+        skillTags: { type: array, minItems: 1, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 100 } }
+        options: { type: array, minItems: 3, maxItems: 4, items: { $ref: '#/components/schemas/OptionPublic' } }
+        resourceRefs: { type: array, items: { $ref: '#/components/schemas/ResourceRef' } }
+        prompt: { type: string, maxLength: 20000 }
+        instructions: { type: string, maxLength: 4000 }
+        blankRef: { type: string, maxLength: 200 }
+        insertionPositions: { type: array, minItems: 4, maxItems: 4, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 200 } }
+    GroupPublic:
+      type: object
+      additionalProperties: false
+      required: [id, version, toeicPart, format, convention, position, resources, questions]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        toeicPart: { type: integer, minimum: 1, maximum: 7 }
+        format: { enum: [PHOTO_DESCRIPTION, QUESTION_RESPONSE, CONVERSATION, SHORT_TALK, SENTENCE_COMPLETION, TEXT_COMPLETION, SINGLE_PASSAGE, DOUBLE_PASSAGE, TRIPLE_PASSAGE] }
+        convention: { enum: [standard, instructional_subset] }
+        position: { type: integer, minimum: 1 }
+        instructions: { type: string, maxLength: 4000 }
+        resources: { type: array, items: { $ref: '#/components/schemas/ResourcePublic' } }
+        questions: { type: array, minItems: 1, items: { $ref: '#/components/schemas/QuestionPublic' } }
+        sourceGroup: { $ref: '#/components/schemas/ResourceRef' }
+    Lesson:
+      allOf:
+        - { $ref: '#/components/schemas/LessonSummary' }
+        - type: object
+          required: [groups]
+          properties: { groups: { type: array, minItems: 1, items: { $ref: '#/components/schemas/GroupPublic' } } }
+    Attempt:
+      type: object
+      additionalProperties: false
+      required: [id, kind, targetId, contentVersion, status, groups, answers, startedAt, submittedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { enum: [lesson, diagnostic] }
+        targetId: { type: string, format: uuid }
+        contentVersion: { type: integer, minimum: 1 }
+        status: { enum: [in_progress, submitted] }
+        groups: { type: array, minItems: 1, items: { $ref: '#/components/schemas/GroupPublic' } }
+        answers: { type: array, items: { type: object, additionalProperties: false, required: [questionId, selectedOptionId], properties: { questionId: { type: string, format: uuid }, selectedOptionId: { type: string, format: uuid } } } }
+        startedAt: { type: string, format: date-time }
+        submittedAt: { type: [string, 'null'], format: date-time }
+        result: { type: object, description: Validates against fg04-result.schema.json }
+    ListEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/LessonSummary' } }
+        meta: { type: object, additionalProperties: false, required: [page, pageSize, total], properties: { page: { type: integer }, pageSize: { type: integer }, total: { type: integer } } }
+    LessonEnvelope: { type: object, additionalProperties: false, required: [data], properties: { data: { $ref: '#/components/schemas/Lesson' } } }
+    AttemptEnvelope: { type: object, additionalProperties: false, required: [data], properties: { data: { $ref: '#/components/schemas/Attempt' } } }
+    ResultEnvelope: { type: object, additionalProperties: false, required: [data], properties: { data: { type: object, description: Validates against fg04-result.schema.json } } }
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: { type: object, additionalProperties: false, required: [code, message, requestId], properties: { code: { type: string }, message: { type: string }, fields: { type: object, additionalProperties: { type: string } }, requestId: { type: string } } }
+  responses:
+    Error: { description: Error envelope; status determines authentication, authorization, visibility, state, validation, or availability semantics, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } } }

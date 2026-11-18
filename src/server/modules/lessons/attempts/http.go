@@ -1,0 +1,259 @@
+package attempts
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"littlebird/server/shared/auth"
+	"littlebird/server/shared/httpx"
+)
+
+type Handler struct{ service *Service }
+
+func NewHandler(service *Service) *Handler { return &Handler{service: service} }
+
+func (h *Handler) Routes() http.Handler {
+	router := chi.NewRouter()
+	h.Register(router)
+	return router
+}
+
+func (h *Handler) Register(router chi.Router) {
+	router.With(requireLearner).Post("/lessons/{lessonID}/attempts", httpx.HandlerFunc(h.start).ServeHTTP)
+	router.With(requireLearner).Get("/attempts/{attemptID}", httpx.HandlerFunc(h.read).ServeHTTP)
+	router.With(requireLearner).Put("/attempts/{attemptID}/answers/{questionID}", httpx.HandlerFunc(h.save).ServeHTTP)
+	router.With(requireLearner).Post("/attempts/{attemptID}/submit", httpx.HandlerFunc(h.submit).ServeHTTP)
+	router.With(requireLearner).Get("/attempts/{attemptID}/resources/{resourceID}", httpx.HandlerFunc(h.resource).ServeHTTP)
+}
+
+type saveRequest struct {
+	SelectedOptionID string `json:"selectedOptionId"`
+}
+
+func (h *Handler) start(w http.ResponseWriter, r *http.Request) error {
+	if err := decodeEmptyBody(r); err != nil {
+		return err
+	}
+	principal, _ := auth.FromContext(r.Context())
+	attempt, err := h.service.StartLesson(r.Context(), principal.UserID, chi.URLParam(r, "lessonID"))
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusCreated, projectAttempt(attempt))
+	return nil
+}
+
+func (h *Handler) read(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
+	attempt, err := h.service.Read(r.Context(), principal.UserID, chi.URLParam(r, "attemptID"))
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, projectAttempt(attempt))
+	return nil
+}
+
+func (h *Handler) save(w http.ResponseWriter, r *http.Request) error {
+	var body saveRequest
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if strings.TrimSpace(body.SelectedOptionID) == "" {
+		return httpx.NewError(http.StatusUnprocessableEntity, "VALIDATION_ERROR", "selectedOptionId is required.", map[string]string{"selectedOptionId": "Required"})
+	}
+	principal, _ := auth.FromContext(r.Context())
+	answer, err := h.service.SaveAnswer(r.Context(), principal.UserID, chi.URLParam(r, "attemptID"), chi.URLParam(r, "questionID"), body.SelectedOptionID)
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, answer)
+	return nil
+}
+
+func (h *Handler) submit(w http.ResponseWriter, r *http.Request) error {
+	if err := decodeEmptyBody(r); err != nil {
+		return err
+	}
+	principal, _ := auth.FromContext(r.Context())
+	result, err := h.service.Submit(r.Context(), principal.UserID, chi.URLParam(r, "attemptID"))
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, result)
+	return nil
+}
+
+func decodeEmptyBody(r *http.Request) error {
+	data, err := io.ReadAll(io.LimitReader(r.Body, 1025))
+	if err != nil {
+		return err
+	}
+	if len(data) > 1024 {
+		return httpx.NewError(http.StatusBadRequest, "BODY_TOO_LARGE", "The request body is too large.", nil)
+	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return nil
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	var empty struct{}
+	if err := decoder.Decode(&empty); err != nil {
+		return httpx.NewError(http.StatusBadRequest, "MALFORMED_JSON", "The request body must be empty.", nil)
+	}
+	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return httpx.NewError(http.StatusBadRequest, "MALFORMED_JSON", "The request body must contain one empty object.", nil)
+	}
+	return nil
+}
+
+func mapDomainError(err error) error {
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested resource was not found.", nil)
+	case errors.Is(err, ErrForbidden):
+		return httpx.NewError(http.StatusForbidden, "FORBIDDEN", "This operation is not allowed.", nil)
+	case errors.Is(err, ErrConflict):
+		return httpx.NewError(http.StatusConflict, "ATTEMPT_FINALIZED", "The attempt can no longer be changed.", nil)
+	case errors.Is(err, ErrUnavailable):
+		return httpx.NewError(http.StatusServiceUnavailable, "RESOURCE_UNAVAILABLE", "Required content is temporarily unavailable.", nil)
+	case isValidationError(err):
+		return httpx.NewError(http.StatusUnprocessableEntity, "CONTENT_INVALID", "The lesson content is structurally invalid.", nil)
+	default:
+		return err
+	}
+}
+
+func isValidationError(err error) bool {
+	type validator interface{ ValidationIssuesPresent() bool }
+	var target validator
+	return errors.As(err, &target)
+}
+
+func requireLearner(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		principal, ok := auth.FromContext(r.Context())
+		if !ok {
+			httpx.WriteError(w, r, httpx.NewError(http.StatusUnauthorized, "UNAUTHENTICATED", "Please sign in to continue.", nil))
+			return
+		}
+		if principal.Role != auth.RoleLearner {
+			httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "FORBIDDEN", "Only learners can use attempts.", nil))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type attemptPublic struct {
+	ID             string        `json:"id"`
+	Kind           AttemptKind   `json:"kind"`
+	TargetID       string        `json:"targetId"`
+	ContentVersion int           `json:"contentVersion"`
+	Status         AttemptStatus `json:"status"`
+	Groups         []groupPublic `json:"groups"`
+	Answers        []Answer      `json:"answers"`
+	StartedAt      string        `json:"startedAt"`
+	SubmittedAt    *string       `json:"submittedAt"`
+	Result         *Result       `json:"result,omitempty"`
+}
+
+type groupPublic struct {
+	ID        string           `json:"id"`
+	Version   int              `json:"version"`
+	ToeicPart int              `json:"toeicPart"`
+	Format    Format           `json:"format"`
+	Position  int              `json:"position"`
+	Resources []resourcePublic `json:"resources"`
+	Questions []questionPublic `json:"questions"`
+}
+type resourcePublic struct {
+	ID        string       `json:"id"`
+	Version   int          `json:"version"`
+	Kind      ResourceKind `json:"kind"`
+	Role      string       `json:"role"`
+	Order     int          `json:"order"`
+	AccessRef string       `json:"accessRef"`
+}
+type questionPublic struct {
+	ID                 string         `json:"id"`
+	Version            int            `json:"version"`
+	Position           int            `json:"position"`
+	Skill              Skill          `json:"skill"`
+	ToeicPart          int            `json:"toeicPart"`
+	Format             Format         `json:"format"`
+	AnswerType         AnswerType     `json:"answerType"`
+	Level              QuestionLevel  `json:"level"`
+	LevelName          string         `json:"levelName"`
+	Options            []optionPublic `json:"options"`
+	Prompt             *string        `json:"prompt,omitempty"`
+	BlankRef           string         `json:"blankRef,omitempty"`
+	InsertionPositions []string       `json:"insertionPositions,omitempty"`
+	SpokenPrompt       *string        `json:"spokenPrompt,omitempty"`
+	Transcript         *string        `json:"transcript,omitempty"`
+	Evidence           *string        `json:"evidence,omitempty"`
+}
+type optionPublic struct {
+	ID    string  `json:"id"`
+	Label string  `json:"label"`
+	Text  *string `json:"text,omitempty"`
+}
+
+func projectAttempt(attempt Attempt) attemptPublic {
+	out := attemptPublic{ID: attempt.ID, Kind: attempt.Manifest.Kind, TargetID: attempt.Manifest.Target.ID, ContentVersion: attempt.Manifest.Target.Version, Status: attempt.Status, Answers: append([]Answer(nil), attempt.Answers...), StartedAt: attempt.StartedAt.UTC().Format(time.RFC3339Nano), Groups: []groupPublic{}}
+	out.Result = attempt.Result
+	if attempt.SubmittedAt != nil {
+		value := attempt.SubmittedAt.UTC().Format(time.RFC3339Nano)
+		out.SubmittedAt = &value
+	}
+	for _, group := range attempt.Manifest.Groups {
+		gp := groupPublic{ID: group.ID, Version: group.Version, ToeicPart: group.ToeicPart, Format: group.Format, Position: group.Position, Resources: []resourcePublic{}, Questions: []questionPublic{}}
+		for _, resource := range group.Resources {
+			gp.Resources = append(gp.Resources, resourcePublic{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Role: resource.Role, Order: resource.Position, AccessRef: resource.AccessRef})
+		}
+		for _, question := range group.Questions {
+			qp := questionPublic{ID: question.ID, Version: question.Version, Position: question.Position, Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType, Level: question.Level, Options: []optionPublic{}, BlankRef: question.BlankRef, InsertionPositions: append([]string(nil), question.InsertionPositions...)}
+			if definition, ok := DefinitionForLevel(question.Level); ok {
+				qp.LevelName = definition.Name
+			}
+			if question.ToeicPart >= 3 || attempt.Status == StatusSubmitted {
+				value := question.Prompt
+				if question.ToeicPart <= 2 {
+					value = question.SpokenPrompt
+				}
+				qp.Prompt = &value
+			}
+			if attempt.Status == StatusSubmitted {
+				if question.SpokenPrompt != "" {
+					value := question.SpokenPrompt
+					qp.SpokenPrompt = &value
+				}
+				if question.Transcript != "" {
+					value := question.Transcript
+					qp.Transcript = &value
+				}
+				if question.Evidence != "" {
+					value := question.Evidence
+					qp.Evidence = &value
+				}
+			}
+			for _, option := range question.Options {
+				op := optionPublic{ID: option.ID, Label: option.Label}
+				if question.ToeicPart >= 3 || attempt.Status == StatusSubmitted {
+					value := option.Text
+					op.Text = &value
+				}
+				qp.Options = append(qp.Options, op)
+			}
+			gp.Questions = append(gp.Questions, qp)
+		}
+		out.Groups = append(out.Groups, gp)
+	}
+	return out
+}

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://littlebird.local/schemas/fg04-result.schema.json",
+  "title": "FG04 immutable attempt result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "attemptId", "totalCount", "correctCount", "incorrectAnsweredCount", "unansweredCount", "accuracy", "skillResults", "partResults", "feedback", "practiceScoreEstimate"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "attemptId": { "type": "string", "format": "uuid" },
+    "totalCount": { "type": "integer", "minimum": 1 },
+    "correctCount": { "type": "integer", "minimum": 0 },
+    "incorrectAnsweredCount": { "type": "integer", "minimum": 0 },
+    "unansweredCount": { "type": "integer", "minimum": 0 },
+    "accuracy": { "type": "number", "minimum": 0, "maximum": 100 },
+    "skillResults": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/categoryResult" } },
+    "partResults": { "type": "array", "minItems": 7, "maxItems": 7, "items": { "$ref": "#/$defs/categoryResult" } },
+    "feedback": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/itemFeedback" } },
+    "practiceScoreEstimate": { "$ref": "#/$defs/practiceScoreEstimate" },
+    "startingStage": { "type": "string", "minLength": 1 },
+    "weakSkills": { "type": "array", "uniqueItems": true, "items": { "enum": ["listening", "reading"] } },
+    "scoringVersion": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "categoryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assessmentStatus", "totalCount", "correctCount", "incorrectAnsweredCount", "unansweredCount", "accuracy"],
+      "properties": {
+        "skill": { "enum": ["listening", "reading"] },
+        "toeicPart": { "type": "integer", "minimum": 1, "maximum": 7 },
+        "assessmentStatus": { "enum": ["assessed", "not_assessed"] },
+        "totalCount": { "type": "integer", "minimum": 0 },
+        "correctCount": { "type": "integer", "minimum": 0 },
+        "incorrectAnsweredCount": { "type": "integer", "minimum": 0 },
+        "unansweredCount": { "type": "integer", "minimum": 0 },
+        "accuracy": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }
+      },
+      "oneOf": [
+        { "required": ["skill"], "not": { "required": ["toeicPart"] } },
+        { "required": ["toeicPart"], "not": { "required": ["skill"] } }
+      ]
+    },
+    "resourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "itemFeedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["questionId", "questionVersion", "groupId", "groupVersion", "skill", "toeicPart", "selectedOptionId", "correctOptionId", "isCorrect", "outcome", "explanation", "reviewResourceRefs"],
+      "properties": {
+        "questionId": { "type": "string", "format": "uuid" },
+        "questionVersion": { "type": "integer", "minimum": 1 },
+        "groupId": { "type": "string", "format": "uuid" },
+        "groupVersion": { "type": "integer", "minimum": 1 },
+        "skill": { "enum": ["listening", "reading"] },
+        "toeicPart": { "type": "integer", "minimum": 1, "maximum": 7 },
+        "selectedOptionId": { "type": ["string", "null"], "format": "uuid" },
+        "correctOptionId": { "type": "string", "format": "uuid" },
+        "isCorrect": { "type": "boolean" },
+        "outcome": { "enum": ["correct", "incorrect_answered", "unanswered"] },
+        "explanation": { "type": "string", "maxLength": 10000 },
+        "reviewResourceRefs": { "type": "array", "items": { "$ref": "#/$defs/resourceRef" } },
+        "evidence": { "type": "string", "maxLength": 20000 }
+      }
+    },
+    "practiceScoreEstimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "methodVersion", "skills"],
+      "properties": {
+        "status": { "enum": ["available", "partially_available", "not_available"] },
+        "methodVersion": { "type": "string", "minLength": 1 },
+        "testFormId": { "type": "string", "minLength": 1 },
+        "conversionTableVersion": { "type": "string", "minLength": 1 },
+        "policyVersion": { "type": "string", "minLength": 1 },
+        "skills": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["skill", "status", "sampleCount", "correctCount", "extrapolated"],
+            "properties": {
+              "skill": { "enum": ["listening", "reading"] },
+              "status": { "enum": ["available", "not_available"] },
+              "sampleCount": { "type": "integer", "minimum": 0 },
+              "correctCount": { "type": "integer", "minimum": 0 },
+              "raw100": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "estimatedScore": { "type": "integer", "minimum": 5, "maximum": 495, "multipleOf": 5 },
+              "extrapolated": { "type": "boolean" },
+              "unavailableReason": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "estimatedTotalScore": { "type": "integer", "minimum": 10, "maximum": 990, "multipleOf": 5 },
+        "unavailableReason": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

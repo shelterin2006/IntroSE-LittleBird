@@ -1,68 +1,76 @@
 # Implementation Plan: FG04 Lessons, Questions, and Answer Validation
-Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-**Branch:** `docs/foundation-spec-plan` · **Date:** 2026-11-12 · **Spec:** [spec.md](spec.md)
+**Branch:** `docs/foundation-spec-plan` | **Date:** 2026-11-12 | **Revised:** 2026-11-16 | **Spec:** [spec.md](spec.md)
 
-**Owner:** Nguyễn Diệp Thân · **Status:** Draft design; implementation blocked on unresolved gates.
+**Owner:** Nguyễn Diệp Thân | **Status:** Draft proposal; upstream contracts, assigned Jira and technical review remain unresolved.
 
 ## Summary
-Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-Build published lesson delivery, learner question/audio/feedback screens, and shared attempt persistence/validation used by FG03 diagnostics. A pure grading function handles item correctness; an FG03 extension calculates placement before the same submission transaction commits.
+Deliver a reusable engine for nine TOEIC question formats across Parts 1-7, all with SINGLE_CHOICE answers and one canonical Question Level from Lv1-Lv10. The level catalog uses contiguous cumulative EXP thresholds and reaches Night City Legend at 7,500 EXP; it classifies content without defining EXP awards. Group/resource presentation is separate from one deterministic question-level grader. Start/save/submit services preserve immutable question, option, group and resource versions. Finalization stores base feedback and any FG03 diagnostic extension atomically. Follow the requested order: backend logic without a database, database integration and data loading, then learner UI.
 
 ## Technical Context
-Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-- **Language/Version:** Go 1.27/toolchain go1.27.3; TypeScript 6.0.3 strict; React/React DOM 19.3.1; Node.js 24.22.x; Vite 8.3.6 from root baseline.
-- **Primary Dependencies:** Go baseline and browser audio; PostgreSQL driver/migrations and frontend query/router/test packages require exact reviewed manifests. No Phaser needed for question UI.
-- **Storage:** Planned PostgreSQL, shared lesson/diagnostic attempts and immutable question membership; version pending.
-- **Testing:** Planned Go grading/state-transition tests, transactional database tests, response-contract and UI/E2E checks. Actual application tooling is not installed.
-- **Target Platform / Project Type:** Desktop browser learning SPA with Go JSON service, same-origin deployment proposed.
-- **Performance Goals:** Audio-start <2s, page change <1s and ordinary API <500ms are unmeasured proposals; record network/device/workload and agreed distribution before acceptance.
-- **Constraints / Scale:** Single choice; two lessons/six sample questions; no free-text validation, timed full exam, rewards or AI hint engine.
+- Baseline from repository-root `requirements.txt`: Go 1.27/toolchain go1.27.3; TypeScript 6.0.3 strict; React/React DOM 19.3.1; Node.js 24.22.x; Vite 8.3.6. Phaser is unnecessary for this DOM question interface.
+- The checked-in shared Go module is `src/go.mod` (module `littlebird`) with `go 1.27` and `toolchain go1.27.3`; FG04 packages live below `server/modules/lessons/` and reuse the existing chi/httpx/auth scaffolding. The production API currently opens PostgreSQL, while the database-free FG04 slice uses a separate local/test harness. The React browser SPA already exists under `client/`.
+- PostgreSQL remains planned; version, driver, migration runner and frontend test/query/router dependencies require reviewed decisions/manifests. No arbitrary new version pins are selected.
+- Native audio and structured DOM documents/images handle shared resources, pauses/replay, blanks and insertion. No waveform, speech recognition, automatic TTS, timer or runtime question generator is needed.
+- Unit tests exercise structural validation, projection, grading and lifecycle without database access. Contract tests exercise actual serializers. Real PostgreSQL integration tests later prove constraints, locks, rollback and restart durability; browser/manual cases cover rendering and interaction.
+- Proposed budgets: audio <2s, navigation <1s, ordinary API <500ms. Agree workload/percentile/network/device before acceptance; no measured claim.
+- Keep FG03 baseline two lessons/six questions separate from expanded FG04 fixtures: nine formats, minimum nine groups/19 items plus another complete Part 3 group for both speaker counts (ten groups/22 items), with additional negative/document/competency variants. No full mock or production bank requirement.
 
 ## Constitution Check
-Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-| Gate | Pre / post outcome | Evidence and follow-up |
+| Gate | Outcome | Evidence / follow-up |
 | --- | --- | --- |
-| Scope and ownership | Unresolved / unresolved | Canonical FG04, Thân; acceptance cases in spec; assigned Jira missing. |
-| Technical decisions | Unresolved / unresolved | Required baseline retained; database/tooling and proposed layout await approval/compatibility checks. |
-| Structure and documentation | Satisfied / satisfied for draft | Spec Kit-generated design structure, attribution, PDF exports; no application scaffold claimed. |
-| Validation | Satisfied for plan / unresolved for implementation | Grading/concurrency/access cases defined; not run against application code. |
-| Security and AI accountability | Satisfied for draft / unresolved for rollout | No client-trusted score/key, owner guards, AI log; concrete auth integration pending. |
-| Delivery and review | Unresolved / unresolved | Existing docs branch from staging; Jira, review, CI/staging acceptance pending. |
-| Product quality | Satisfied for plan / unresolved for acceptance | Keyboard/focus, 24px question text, contrast, browser/audio/reliability checks planned, not measured. |
+| Scope and ownership | Unresolved | Canonical FG04 boundary preserved; all Parts required by Project Plan; Jira and upstream educational/content decisions not evidenced |
+| Technical decisions | Unresolved | Required baseline retained; shared interfaces, PostgreSQL, dependencies, layout and build compatibility require review |
+| Structure and documentation | Satisfied for proposal only | FG04 Markdown synchronized, PDF submission exports refreshed; AI log handoff remains outside writable workspace |
+| Validation | Defined, not executed | FR-001-FR-036, SC-001-SC-009, acceptance matrix and staged test tasks; no application test results |
+| Security/accountability | Unresolved for rollout | Server projections, ownership, media/cache disclosure and atomicity planned; real auth and independent review pending |
+| Delivery/review | Unresolved | Task branches from staging, independent PR review, staging evidence and release promotion still required |
+| Product quality | Defined, unmeasured | Playback/navigation/accessibility/desktop/resource retry cases; diagnostic playback and performance protocols pending |
 
-**Gate result:** No implementation or merge clearance. Proposed locking semantics resolve design ambiguity but do not certify a database implementation.
+This proposal does not grant implementation, merge or release clearance or claim exceptions to the Constitution.
 
 ## Project Structure
-Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-### Documentation (this feature)
+Within repository `src/`: the shared module manifest is `go.mod`; FG04 uses `server/modules/lessons/{content,delivery,attempts,grading,persistence,testsupport}/`, `server/cmd/fg04dev/`, `client/features/lessons/`, `contracts/`, `database/{migrations,seeds}/` and `tests/e2e/`. References in tasks.md are relative to this source workspace. Existing feature design documents remain under `specs/004-fg04-lessons-validation/`.
 
-`src/specs/004-fg04-lessons-validation/`: spec, plan, research, data model, contracts, quickstart, and checklist. This is Phase 1 design, not a generated task list or implementation.
+## Phase A: Backend Logic and Contracts Without Database
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-### Source Code (repository root)
+1. Review FG02 content/group/resource/protected-field extensions and FG03 grouping/playback/placement integration. Finalize transport/result schemas and content enums. No FG02 authoring interface is implemented here.
+2. Define domain validators, learner-safe projections, immutable attempt manifest and one grader. Separate format from answerType; Parts 1/2 expose labels without protected option text.
+3. Define transaction-scoped content/attempt/result interfaces. Provide server-only deterministic fixtures and an atomic rollback-capable memory test adapter, injected identity/clock/IDs and no production auth bypass.
+4. Implement published list/detail and start/read/save/submit through those interfaces. Retain complete group membership or explicitly declared subsets, all original versions and one result. FG03 derives placement before the same finalization commits.
+5. Prove deterministic grades, aggregate arithmetic, disclosure, ownership, invalid content rejection, lifecycle and memory-adapter rollback. Memory serialization is not evidence of SQL concurrency/durability.
 
-Proposed: `src/server/modules/lessons/{delivery,attempts,grading}/`, `src/client/features/lessons/`, `src/contracts/`, `src/database/migrations/`, `tests/{unit,integration,contract,e2e}/`. Keep existing tooling; reconcile naming with frontend ADR before scaffolding.
+**Tasks:** T001-T025. The pure grader can start after domain/fixture types; no running database or seed prerequisite is introduced.
 
-## Phase 0 — Research
-Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+## Phase B: Database Integration and Explicit Data Loading
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-[research.md](research.md) documents authoritative grading, result durability, serialized writes, and immutable content integration. Thân and Ngọc must review the atomic grading/placement extension contract together.
+1. Review database version/tooling and actual FG01/FG02/FG03 schema ownership. Shared FG02 content changes must land separately; FG04 does not create competing content tables.
+2. Apply attempt/result migrations and constraints for versioned group/question/resource memberships and selected options. Resolve retention of immutable media/documents with FG02.
+3. Implement SQL adapters for the previously tested transaction interfaces. Start locks target and source content in deterministic order; save/submit lock the same attempt row. Persist complete base/diagnostic feedback and state in one commit.
+4. Load original/licensed expanded format fixtures through the reviewed FG02 provisioning path, explicitly separate from FG03 sample data. Refuse fixture loading in production; reruns preserve counts and learner-owned data.
+5. Run real multi-connection concurrency, rollback, schema, retention and restart tests; wire real FG01 identity/CSRF and FG03 extension. Missing upstream contracts remain blockers, not stub-based integration passes.
 
-## Phase 1 — Design and Validation
-Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+**Tasks:** T026-T040. Migration, adapters and seed are separate tasks; preserve backend service logic while replacing storage adapters.
 
-1. Freeze [data-model.md](data-model.md) and [contracts/http.md](contracts/http.md), particularly result shape, state transitions and concurrency behavior.
-2. Define pure grading tests for correct/incorrect/unanswered and malformed membership/option inputs; define contract tests proving key-free pre-submit responses.
-3. After approvals, implement transactional attempt creation, saved-answer writes, submission and stored result reads. Serialize answer saves and submission using an attempt-row lock; never grade from a client payload.
-4. Lock relevant lesson/diagnostic availability while starting; copy item membership atomically. Archive either follows a successful start or causes a clear rejection.
-5. Build learner screens, audio errors, save confirmation/retry and feedback; integrate FG01 identity, FG02 published items, and FG03 diagnostic result extension.
-6. Run [quickstart.md](quickstart.md), including concurrent save/submit and repeated submit. Record test commands/outcomes under `docs/test/` and verify on staging before full milestone release.
+## Phase C: Learner UI and Acceptance
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-## Complexity Tracking
-Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+Render shared audio/photos/graphics and structured single/multiple documents in original order. Provide Parts 1/2 label-only choices, Part 5/6 blanks, Part 7 insertion/cross-passage access, navigation, confirmed-save states, keyboard playback and resource retry. Untimed lessons permit pause/resume/replay; diagnostics obey reviewed FG03 policy. Submit coordinates pending saves; feedback shows reconciled counts/skill/Part results and post-submit review resources.
 
-No exception is requested. One shared attempt service and pure grader avoid duplicated diagnostic infrastructure; PostgreSQL transaction/lock behavior must still be proved by integration tests.
+**Tasks:** T041-T050. Record Figma/design review, browser/E2E/manual outcomes, accessibility, disclosure, performance conditions, staging/release and recovery evidence. Do not claim the complete FG01-FG08 project MVP from this FG04 increment.
+
+## Complexity and Open Decisions
+Performed by: OpenCode (original draft), Codex (design revision) | Reviewed by: Pending peer review | Edited by: Codex
+
+One content validator/projection boundary, one shared attempt service, one pure grader and interchangeable persistence adapters are proposed. No policy exception is requested. FG02 group/media contract, rights review, retained media delivery, diagnostic playback/whole-group selection, common skill breakdown naming and PostgreSQL transaction details remain explicit review items. See [research.md](research.md), [data-model.md](data-model.md), [contracts/http.md](contracts/http.md), [tasks.md](tasks.md) and [quickstart.md](quickstart.md).

@@ -1,12 +1,12 @@
 # Spec Kit and Matt Pocock Skills
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 This guide covers setup and everyday use on Linux, Windows, and macOS.
 The Spec Kit project root is this directory, `src/`; the Git repository root is
 one level above it. Unless stated otherwise, run terminal commands from `src/`.
 
 ## 1. What Is Already Installed
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 Cloning this repository provides the shared project files. You do not need to
 reinitialize Spec Kit or reinstall skills to use those checked-in files.
@@ -34,7 +34,7 @@ branches from `staging`, open task PRs into `staging`, and record AI assistance 
 the repository's [AI log](../AI-LOG.md).
 
 ## 2. Prerequisites and CLI Setup
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 | Tool | When it is needed |
 | --- | --- |
@@ -52,7 +52,7 @@ your operating system's package manager. The uv commands below follow the
 [Spec Kit installation guide](https://github.com/github/spec-kit/blob/v1.3.0/docs/install/uv.md).
 
 ### Linux and macOS
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 If uv is not installed:
 
@@ -77,7 +77,7 @@ npm --version
 ```
 
 ### Windows
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 Use a PowerShell terminal. If uv is not installed and WinGet is available:
 
@@ -109,7 +109,7 @@ PowerShell wrappers when the execution policy blocks them. This does not change
 the execution policy for the project's `.ps1` scripts.
 
 ## 3. Open the Existing Project
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 The following Git commands work in Bash and PowerShell:
 
@@ -150,7 +150,7 @@ pwsh -NoProfile -File ./.specify/scripts/powershell/resolve-template.ps1 spec-te
 Both commands should return JSON containing `TEMPLATE_NAME` and `TEMPLATE_CONTENT`.
 
 ## 4. Spec Kit Workflow in the AI Agent
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 Enter these commands in the agent's chat, not in the terminal. The examples use
 the current Antigravity integration's hyphenated skill names.
@@ -178,13 +178,13 @@ name. If discovery fails, ask it to read the relevant file explicitly, for examp
 `.agents/skills/speckit-plan/SKILL.md`.
 
 ## 5. Run the Spec Kit Scripts Manually
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 Scripts prepare files and return paths or template content. They do not replace
 the agent's work of writing a specification, implementation plan, or task list.
 
 ### Linux and macOS Commands
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 From `src/`, preview feature creation without writing files:
 
@@ -213,7 +213,7 @@ bash .specify/scripts/bash/check-prerequisites.sh --json --require-spec --requir
 ```
 
 ### Windows Commands
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 From `src/`, preview feature creation without writing files:
 
@@ -242,7 +242,7 @@ pwsh -NoProfile -File ./.specify/scripts/powershell/check-prerequisites.ps1 -Jso
 ```
 
 ### Script Behavior and Feature State
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 - `create-new-feature` creates a numbered specification directory and persists its
   path in `.specify/feature.json`. It does not create or switch Git branches;
@@ -275,7 +275,7 @@ For other script calls, `SPECIFY_FEATURE_NO_PERSIST=1` prevents pointer writes.
 `SPECIFY_INIT_DIR` can select another project root containing `.specify/`.
 
 ## 6. Set Up and Use Matt Pocock Skills
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 The 38 checked-in Matt Pocock skills are already available under `.agents/skills/`.
 They provide workflows for design, debugging, implementation, testing, and review.
@@ -314,14 +314,14 @@ Matt Pocock's `implement` and `implement-spec` are separate from Spec Kit's
 designed for explicit invocation and include their own review or confirmation steps.
 
 ## 7. Optional Installation, Recovery, and Updates
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 Use this section when adding the setup to a new project, repairing missing files,
 or deliberately updating shared tooling. For a normal clone, use the existing
 files. Work on a task branch and review generated diffs before committing them.
 
 ### Initialize a New Spec Kit Project
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 These examples create a separate project; they are not required in this repository:
 
@@ -342,7 +342,7 @@ directory is `src/`. Reinitialization can regenerate scripts, templates, and ski
 review the prompts and resulting diff, including local platform-command changes.
 
 ### Install or Add Matt Pocock Skills
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 Run from the intended project root. `--agent universal` targets the shared
 `.agents/skills/` directory; `--copy` uses real files across operating systems.
@@ -366,7 +366,7 @@ The skills installer uses a different integration name from Spec Kit:
 `--agent antigravity` versus Spec Kit's `--integration agy`.
 
 ### Inspect and Review Updates
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 ```bash
 # Linux or macOS
@@ -391,7 +391,7 @@ from the team's Git history when you need the exact reviewed versions. After an
 upstream update, review the skill files and lock-file diff and rerun lint.
 
 ## 8. Validation and Troubleshooting
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 The Bash tests use temporary projects and do not create feature state in this
 checkout. From `src/`, run on Linux or macOS:
@@ -419,7 +419,7 @@ template resolver and `-DryRun` examples above for a Windows smoke check.
 | Preset composition needs PyYAML | Use a Python 3 environment with PyYAML and set `SPECKIT_PYTHON_EXECUTABLE` to its executable. |
 
 ## 9. References
-Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh Thanh Phúc | Edited by: Nguyễn Diệp Thân (with AI assistant)
 
 - [Spec Kit 1.3.0 installation](https://github.com/github/spec-kit/blob/v1.3.0/docs/installation.md).
 - [Spec Kit Antigravity integration](https://github.com/github/spec-kit/blob/v1.3.0/docs/integrations/agy.md).
