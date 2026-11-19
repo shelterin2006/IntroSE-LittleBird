@@ -223,8 +223,9 @@
     on(rows[1], () => show("words"));
     on(rows[2], () => toast("Replaying old mistakes is not in this prototype yet."));
 
-    // The map is a walkable Phaser world: Phaser loads from the CDN the first time the map opens.
-    const PHASER = "https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js";
+    // The map is a walkable Phaser world. Phaser 4.2.1 comes from the npm package and is served at
+    // /prototype/vendor/phaser.min.js by vite.config.ts; it loads the first time the map opens.
+    const PHASER = "vendor/phaser.min.js";
     const hint = $(".birdie-bar span.spacer", s);
     let world = null, loading = null;
     enter["world-map"] = () => {

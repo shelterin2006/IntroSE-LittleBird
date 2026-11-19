@@ -14,7 +14,7 @@ Sprint 2 – Scrum Meeting 1 (agenda item 2.1) agreed on **TypeScript + React** 
 
 Inputs that constrain the choice:
 
-- **The Sprint 1 design** (v0.6) is a web app with two layers: a pixel **world** layer (a neon Night City map, scenes and characters at ×3) and a dark **app shell** (pages, lists, tests). In the prototype all world art is drawn in code by `prototype/rpg/city.js` (no image files), and the design tokens exist as CSS variables in `prototype/rpg/story.css`.
+- **The Sprint 1 design** (v0.6) is a web app with two layers: a pixel **world** layer (a neon Night City map, scenes and characters at ×3) and a dark **app shell** (pages, lists, tests). In the prototype all world art is drawn in code by `src/client/public/prototype/city.js` (no image files), and the design tokens exist as CSS variables in `src/client/public/prototype/story.css`.
 - **Screens and routes** are already defined: 11 story screens and the route table in [Design System, Section 4.5](../ui-design/design-system.md#45-routes-proposal-for-the-technical-lead).
 - **Build order** (Project Plan 2.3): Foundation → FG01 Auth → FG10 Content → FG05 Lessons → FG03 Progress → FG04 Virtual World → FG06 Quests → FG09 Birdie → … → FG10 Admin.
 - **Team:** 5 students, 5 sprints of 2–3 weeks, most members new to React.
@@ -96,9 +96,9 @@ From the build order (FG04 Virtual World: Night City map, location navigation, i
 
 | Option | Learning curve | Maintainability | Scalability | Effort | Verdict |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| A. Hand-written Canvas 2D (what `prototype/rpg/city.js` does) | Low | Poor as features grow: hand-made hit tests, animation loop, camera | Low | Low at first, high later | Rejected for production; kept as the visual reference |
+| A. Hand-written Canvas 2D (what `src/client/public/prototype/city.js` does) | Low | Poor as features grow: hand-made hit tests, animation loop, camera | Low | Low at first, high later | Rejected for production; kept as the visual reference |
 | B. PixiJS (+ `@pixi/react`) | Medium | Good | High | Medium: rendering only; tilemaps, input areas, scenes and audio must be built ourselves | Second choice |
-| **C. Phaser 4 embedded in React** | Medium; many tutorials (most for Phaser 3, whose core API is close) | Good: world code is isolated in Phaser scenes | High: tilemaps, camera, sprite animation, pointer and keyboard input built in | Medium; maps drawn in **Tiled**, not in code | **Chosen**. Proven by `prototype/rpg/game.js`: a walkable Night City on Phaser 4.2.1 |
+| **C. Phaser 4 embedded in React** | Medium; many tutorials (most for Phaser 3, whose core API is close) | Good: world code is isolated in Phaser scenes | High: tilemaps, camera, sprite animation, pointer and keyboard input built in | Medium; maps drawn in **Tiled**, not in code | **Chosen**. Proven by `src/client/public/prototype/game.js`: a walkable Night City on Phaser 4.2.1 |
 | D. Three.js / React Three Fiber (3D) | High | Medium | High | Very high; no 3D assets | Rejected: the design is 2D pixel art |
 
 ### 4.3 How React and Phaser split the work

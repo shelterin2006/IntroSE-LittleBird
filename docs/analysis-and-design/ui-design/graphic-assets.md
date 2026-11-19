@@ -17,7 +17,7 @@ This document answers Project Plan item 2.2 "Graphic assets": where the characte
 
 Rules carried over from the [Design System, Section 2.4](design-system.md#24-pixel-scale-and-art):
 
-1. **One style, one palette.** All prototype art is drawn in code in one neon palette by `prototype/rpg/city.js`, so pixel size, outline and colours match.
+1. **One style, one palette.** All prototype art is drawn in code in one neon palette by `src/client/public/prototype/city.js`, so pixel size, outline and colours match.
 2. **One pixel scale.** 16 px art shown at ×3; portraits at ×6 or ×9.
 3. **Only licences that allow free use without share-alike:** CC0 first, then CC-BY with a credit line. No "non-commercial only", no "no redistribution", no CC-BY-SA, no GPL art, because the code repository is public.
 
@@ -80,7 +80,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 ### 4.1 Already proven
 
-The story prototype (`prototype/rpg/story.html`) renders the map, scene views, avatars, NPCs, Birdie, icons, frames and HUD without image files: the art is drawn in code by `city.js` at ×3, and the frames are CSS in `story.css`. Screens: [story mockups](images/story-04-world-map.png). No new art is needed for A1–A4, A6–A8 in the prototype.
+The story prototype (`src/client/public/prototype/story.html`) renders the map, scene views, avatars, NPCs, Birdie, icons, frames and HUD without image files: the art is drawn in code by `city.js` at ×3, and the frames are CSS in `story.css`. Screens: [story mockups](images/story-04-world-map.png). No new art is needed for A1–A4, A6–A8 in the prototype.
 
 ### 4.2 NPC characters (A5)
 
@@ -111,7 +111,7 @@ The code-drawn people and Birdie have one base frame. Options:
 | B. Draw 2–4 frames per character ourselves (idle, talk), as extra pixel grids in code | ~1 h per character | Perfect if done carefully | Later, only for Birdie and the current zone host |
 | C. Switch characters to Ninja Adventure (already animated, has face portraits) | Low | Different palette and outline next to the neon art | Fallback if a **walkable** world is chosen and walk cycles are required |
 
-Done in the walkable prototype (`prototype/rpg/game.js`), all generated in code from the same body (no new files):
+Done in the walkable prototype (`src/client/public/prototype/game.js`), all generated in code from the same body (no new files):
 a 2-pose walk cycle with front and back views, breathing (1 px), blinking, looking around, a faster bob while talking, walking citizens, Birdie hovering behind the player.
 The city around them is animated too: neon signs flicker, windows switch off and on, hover cars drive, rain falls. Still missing: side views and mouth animation.
 
@@ -208,7 +208,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-1. Walkable world or map + scenes? The prototype now tests a walkable map (`prototype/rpg/game.js`, Phaser 4): the player walks the street, talks to NPCs and enters sectors through their doors. Gigs still open as separate screens.
+1. Walkable world or map + scenes? The prototype now tests a walkable map (`src/client/public/prototype/game.js`, Phaser 4): the player walks the street, talks to NPCs and enters sectors through their doors. Gigs still open as separate screens.
 2. Will the UI ever be in Vietnamese? If yes, switch titles from Jersey 10 to Handjet now to avoid redoing screens.
 3. Should background music exist at all during learning scenes, or only on the map? (Listening parts need silence.)
 4. Production art (A8b): keep drawing the city in code, or make or obtain a CC0 neon tileset for Phaser and Tiled?

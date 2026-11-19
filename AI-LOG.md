@@ -24,6 +24,18 @@ Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by
 - **Review:** Independent review and refreshed PDF export remain pending. Existing local
   uncommitted work is preserved separately and restored after the merge.
 
+## 2026-11-17: Move the Neon Night City prototype into the client app
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Bring the latest UI prototype (v0.6, Neon Night City) into `src`.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** Moved `docs/analysis-and-design/ui-design/prototype/rpg/*` to `src/client/public/prototype/`
+  with `git mv` (history kept) and the screen export script to `src/client/scripts/`; Phaser 4.2.1 now
+  comes from npm through a small Vite plugin instead of the jsDelivr CDN; the admin header links to the
+  prototype; design docs point to the new location. Prototype logic and art are unchanged.
+- **Validation:** `npm run build` emits `prototype/vendor/phaser.min.js`; in the browser the world map
+  starts Phaser 4.2.1 locally with no CDN request; ESLint with the repository rules reports 0 errors.
+- **Review:** Owner and peer review pending. Porting screens to React components remains learner FG work.
 ## 2026-11-17: Complete FG02 API and admin UI after review (SCRUM-33)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 

@@ -1,6 +1,6 @@
 # Design System – Little Bird: Operation 650 (v0.6, neon Night City)
 
-Source of truth: `docs/analysis-and-design/ui-design/prototype/rpg/story.html` + `story.css` (shell tokens and components) + `city.js` (world art, people, icons drawn in code at ×3). Full docs: `docs/analysis-and-design/ui-design/design-system.md`, story in `docs/analysis-and-design/story/story-and-world.md`.
+Source of truth: `src/client/public/prototype/story.html` + `story.css` (shell tokens and components) + `city.js` (world art, people, icons drawn in code at ×3). Full docs: `docs/analysis-and-design/ui-design/design-system.md`, story in `docs/analysis-and-design/story/story-and-world.md`.
 
 ## Product
 Web app that trains TOEIC Listening & Reading to 650 inside a virtual world. Year 209X, Night City: the NEXUS rating decides jobs; the player is a New Arrival in the secret programme Operation 650.

@@ -15,7 +15,7 @@ This document describes the UI design of Little Bird (Operation 650, neon Night 
 - **Platform:** desktop web first (1280 × 800 frames). Mobile layouts will be designed after the desktop flow is approved.
 - **Fidelity:** wireframes (grayscale, art replaced by crossed placeholder boxes) define layout and behaviour; mockups (full colour) define the visual style.
 - **Story:** names, characters and on-screen text follow [Story and World](../story/story-and-world.md).
-- **Source of the design:** the HTML/CSS prototype [`prototype/rpg/story.html`](prototype/rpg/story.html) is the "Figma-equivalent" design file. Mockups come from `story.html`, wireframes from `story.html?mode=wire`. Both are rendered from the same source, so they never drift apart.
+- **Source of the design:** the HTML/CSS prototype [`src/client/public/prototype/story.html`](../../../src/client/public/prototype/story.html) is the "Figma-equivalent" design file. Mockups come from `story.html`, wireframes from `story.html?mode=wire`. Both are rendered from the same source, so they never drift apart.
 
 ### Assumptions
 
@@ -113,7 +113,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 This design turns the story in [Story and World](../story/story-and-world.md) into screens and adopts the app-shell patterns of Codédex (see [design-system.md, Section 1.1](design-system.md#11-learning-from-codédex)).
 The pixel world is used for the map, scenes and characters; pages, lists and tests use a dark, readable shell.
-Source: [`prototype/rpg/story.html`](prototype/rpg/story.html), [`prototype/rpg/city.js`](prototype/rpg/city.js) (art) and [`prototype/rpg/story.css`](prototype/rpg/story.css) (tokens and components).
+Source: [`src/client/public/prototype/story.html`](../../../src/client/public/prototype/story.html), [`src/client/public/prototype/city.js`](../../../src/client/public/prototype/city.js) (art) and [`src/client/public/prototype/story.css`](../../../src/client/public/prototype/story.css) (tokens and components).
 
 **Visual:** the world is a neon cyberpunk Night City at night, drawn entirely in code by `city.js` at ×3, with no image files: wet streets with neon reflections, rain, hover cars, and 8 sector buildings, each with its own neon colour and sign.
 People, Birdie (a yellow scout drone) and all icons are drawn in code too.
@@ -149,7 +149,7 @@ Details: [design-system.md, Section 1.2](design-system.md#12-neon-night-city).
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-Each screen shows the wireframe and the mockup. The wireframe comes from `story.html?mode=wire` (grayscale, art replaced by crossed placeholder boxes); the mockup comes from `story.html`. Both come from the same source and are exported by `bash prototype/render-screens.sh`.
+Each screen shows the wireframe and the mockup. The wireframe comes from `story.html?mode=wire` (grayscale, art replaced by crossed placeholder boxes); the mockup comes from `story.html`. Both come from the same source and are exported by `bash src/client/scripts/render-prototype-screens.sh`.
 
 ### 01 · Landing
 "Operation 650": in Night City, NEXUS decides your future. A hero banner and one course card per act. One primary button starts the story.
@@ -263,13 +263,14 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-- **View:** open `prototype/rpg/story.html` in a browser for the mockups; add `?mode=wire` for the wireframes. Add `?screen=world-map` to the address to see one screen.
-- **Click-through prototype:** open `prototype/rpg/play.html` (same as `story.html?play`). One screen at a time; buttons navigate and the gig can be played with real rules:
+- **Run:** `cd src/client && npm ci && npm run dev`, then open <http://127.0.0.1:5173/prototype/story.html> (or the **Learner prototype** link in the admin app header). The page also opens directly from the file system.
+- **View:** open `src/client/public/prototype/story.html` in a browser for the mockups; add `?mode=wire` for the wireframes. Add `?screen=world-map` to the address to see one screen.
+- **Click-through prototype:** open `src/client/public/prototype/play.html` (same as `story.html?play`). One screen at a time; buttons navigate and the gig can be played with real rules:
   pick A–D (keys A–D, Enter to lock), Birdie's clue (+5 XP instead of +10, uses 1 battery), explanation after a wrong answer (+2 XP), gig finished (+10 XP), result computed from your answers.
   Listening audio uses the browser's speech synthesis (Replay, Replay slowly, placement statements, Memory Chip words).
   Memory Chip ratings give +8 XP per due word and +10 for the deck; Birdie chat uses 1 battery per message; the mock test has a live timer, flags and the question navigator.
-  Logic lives in `prototype/rpg/play.js`; nothing is saved between page loads.
-- **Walkable Night City (Phaser 4):** in the click-through prototype the World map is a real 2D game (`prototype/rpg/game.js`, Phaser 4.2.1 loaded from the jsDelivr CDN, so it needs internet).
+  Logic lives in `src/client/public/prototype/play.js`; nothing is saved between page loads.
+- **Walkable Night City (Phaser 4):** in the click-through prototype the World map is a real 2D game (`src/client/public/prototype/game.js`, Phaser 4.2.1 from the npm package, served at `/prototype/vendor/phaser.min.js` by the Vite dev server and build; opening the HTML file directly from disk has no Phaser, so the map stays a static picture).
   Walk with WASD or the arrow keys (physical keys, so Vietnamese input methods such as Telex do not block them), or click the street to walk there; the camera follows, buildings, vending machines and NPCs block movement.
   Press **E** near people, doors and machines, or click them to walk up and use them: Grace starts the gig, Rook explains the gig board and XP rules, Kira asks a Part 2 question and Jax a Part 1 question (+10 XP on the first try),
   Leo teaches "on special" (saved word), vending machines sell Focus for 20 credits, sector doors use the same lock rules as the map tags. Walk over data shards to save words and get credits. **B** asks Birdie for a tip.
@@ -281,6 +282,6 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
   XP: +8 per due card answered Hard / Good / Easy, Again +0, +10 when the deck is done. "Back to the street" returns to the map.
 - **One full lesson:** "The Lost Booking" (Continue on the map, Grace at Corpo Plaza, or the sector page) now runs as a lesson: Step 1 Learn 3 key phrases (tap to hear and see the meaning) → Step 2 Listen to the whole conversation (speech audio, subtitles off by default, the speaking character bobs in the scene) → Step 3 Answer 3 questions → Result.
 - **Superdesign:** the 11 screens and the click-through version ("00 Click-through prototype") are on the project canvas [Little Bird – Operation 650 (Night City UI)](https://superdesign.dev/teams/af9413cd-8af5-4799-9cfb-1ffd6ea7306e/projects/321e6622-905e-4158-80e5-60f57e6d9fce). They are imported copies: after changing the prototype, export and import again.
-- **Update:** edit `prototype/rpg/story.css` (tokens and components) and `prototype/rpg/city.js` (pixel art). Wireframe mode re-maps the same tokens to grayscale.
-- **Re-export images:** run `bash prototype/render-screens.sh` (needs Google Chrome). It exports the 11 mockups (`images/story-NN-<id>.png`) and the 11 wireframes (`images/wireframe-NN-<id>.png`), and overwrites the PNG files in `images/`.
+- **Update:** edit `src/client/public/prototype/story.css` (tokens and components) and `src/client/public/prototype/city.js` (pixel art). Wireframe mode re-maps the same tokens to grayscale.
+- **Re-export images:** run `bash src/client/scripts/render-prototype-screens.sh` (needs Google Chrome). It exports the 11 mockups (`images/story-NN-<id>.png`) and the 11 wireframes (`images/wireframe-NN-<id>.png`), and overwrites the PNG files in `images/`.
 - **Figma:** if the group decides to move to Figma, the screens can be imported with an HTML-to-Figma plugin, and the Figma link will be added here.
