@@ -1,0 +1,359 @@
+/* App-shell tokens from docs/analysis-and-design/ui-design/design-system.md. */
+:root {
+  --sh-bg: #07060f;
+  --sh-bar: #05040b;
+  --sh-card: #0f0e1d;
+  --sh-card-2: #17152b;
+  --sh-line: #2a2850;
+  --sh-text: #ebeaff;
+  --sh-muted: #a9a5cf;
+  --sh-gold: #fcee0a;
+  --sh-cyan: #00f0ff;
+  --sh-purple: #c04dff;
+  --sh-lime: #39ff9f;
+  --sh-red: #ff3b5c;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 6px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--sh-bg);
+  color: var(--sh-text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--sh-cyan);
+}
+
+:focus-visible {
+  outline: 3px solid var(--sh-gold);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+  background: var(--sh-gold);
+  color: #000;
+  padding: 8px 12px;
+  z-index: 10;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 24px;
+  background: var(--sh-bar);
+  border-bottom: 1px solid var(--sh-line);
+}
+.brand {
+  font-weight: 800;
+  color: var(--sh-gold);
+  letter-spacing: 0.02em;
+}
+.app-header nav a {
+  color: var(--sh-text);
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+}
+.app-header nav a.active {
+  background: var(--sh-card-2);
+  color: var(--sh-gold);
+}
+
+.app-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 12px;
+  line-height: 1.25;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+
+.panel {
+  background: var(--sh-card);
+  border: 1px solid var(--sh-line);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.muted {
+  color: var(--sh-muted);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.btn {
+  display: inline-block;
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  border: 2px solid var(--sh-cyan);
+  background: transparent;
+  color: var(--sh-cyan);
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--sh-gold);
+  border-color: var(--sh-gold);
+  color: #000;
+}
+.btn-danger {
+  border-color: var(--sh-red);
+  color: var(--sh-red);
+}
+.btn-small {
+  padding: 4px 10px;
+  font-size: 0.875rem;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.actions-inline {
+  margin-top: 0;
+  gap: 8px;
+}
+
+.banner {
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin: 12px 0;
+  border: 1px solid var(--sh-line);
+  background: var(--sh-card-2);
+}
+.banner-error {
+  border-color: var(--sh-red);
+}
+.banner-success {
+  border-color: var(--sh-lime);
+}
+.banner-warning {
+  border-color: var(--sh-gold);
+}
+
+.form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 20px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.field label,
+.options legend,
+.toolbar label {
+  font-weight: 700;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--sh-text);
+  background: var(--sh-bg);
+  border: 1px solid var(--sh-line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  width: 100%;
+}
+input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--sh-lime);
+}
+[aria-invalid="true"] {
+  border-color: var(--sh-red);
+}
+.field-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--sh-muted);
+}
+.field-error,
+.error-list {
+  margin: 0;
+  color: var(--sh-red);
+  font-size: 0.9375rem;
+}
+.error-list {
+  padding-left: 20px;
+}
+
+.options {
+  border: 1px solid var(--sh-line) !important;
+  border-radius: var(--radius);
+  padding: 12px 16px !important;
+  margin-bottom: 14px !important;
+}
+.option-row {
+  display: grid;
+  grid-template-columns: 24px 24px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.option-row .field-error {
+  grid-column: 3;
+}
+.option-label {
+  font-weight: 800;
+  color: var(--sh-gold);
+}
+
+.audio-preview {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 0 14px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.toolbar select {
+  width: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--sh-card);
+  border: 1px solid var(--sh-line);
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--sh-line);
+  vertical-align: top;
+}
+.table th {
+  background: var(--sh-card-2);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+.badge-draft {
+  color: var(--sh-muted);
+}
+.badge-published {
+  color: var(--sh-lime);
+}
+.badge-archived {
+  color: var(--sh-red);
+}
+.badge-listening {
+  color: var(--sh-cyan);
+}
+.badge-reading {
+  color: var(--sh-purple);
+}
+.badge-correct {
+  color: var(--sh-lime);
+  margin-left: 8px;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--sh-muted);
+}
+
+.question-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.question-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.question-invalid {
+  border-color: var(--sh-red);
+}
+.prompt {
+  font-size: 1.125rem;
+  margin: 8px 0;
+}
+.passage {
+  white-space: pre-wrap;
+  background: var(--sh-card-2);
+  padding: 12px;
+  border-radius: var(--radius);
+}
+.option-list {
+  list-style: none;
+  padding: 0;
+}
+.option-list li {
+  padding: 4px 0;
+}
+.option-list li.correct {
+  color: var(--sh-lime);
+}

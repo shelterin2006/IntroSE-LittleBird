@@ -8,6 +8,35 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-19: Merge staging (FG01) into the FG02 branch (SCRUM-33)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Resolve PR #6 conflicts after FG01 (PR #7) was merged into staging.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `src/go.mod`/`src/go.sum` take the staging dependency set (superset of FG02's); the API
+  entry point now loads FG01 `app.ConfigFromEnv` (address from `PORT`, replacing `API_ADDR`) and
+  serves `/api/v1/auth/*` through FG01's router while health, content admin routes and fixture
+  media keep FG02's middleware and `DEV_PRINCIPAL` guard; `.env.example` deduplicated.
+- **Validation:** `go build ./...`, `go vet ./...` and `go test ./...` after the merge.
+- **Review:** Content admin routes are not yet guarded by FG01 sessions (T029). Peer review pending.
+
+## 2026-11-17: Complete FG02 API and admin UI after review (SCRUM-33)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Address the PR #6 review: use a routing library instead of the standard library and
+  complete all unticked FG02 tasks.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** Merged the content API into the PR; replaced the `net/http` mux with `chi` v5.5.0 and
+  added JSON 404/405 responses and development fixture-media serving; rebuilt the admin UI with
+  React Router 8.5.1 (lesson list, create, editor, question form, publish/archive); integration notes.
+- **Validation:** 27 Go tests against PostgreSQL 18.6, `npm run build`, and a browser walkthrough of
+  13 UI cases with agent-browser; results in `docs/test/fg02-content-management-test-results.md`.
+- **Independent AI review:** a separate review agent found editor defects (form remount losing input,
+  publish errors shifting after deletes, a stuck editing state, a failed reload clearing the page),
+  unrestricted fixture media serving, and ESLint template failures. All were fixed and re-verified
+  (29 Go tests, ESLint 0 errors, 3 additional browser cases); its claim was checked against real runs.
+- **Review:** T025 and T029 remain blocked on FG04 and FG01. Owner and peer review pending.
+
 ## 2026-11-17: Implement FG01 authentication backend
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending owner and independent peer review | Edited by: OpenCode
 

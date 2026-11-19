@@ -1,49 +1,148 @@
-// Command api serves the FG01 HTTP API. Apply migrations with cmd/migrate first.
+// Command api serves the Little Bird JSON API: FG01 authentication and FG02 content management.
+//
+// Configuration (environment): DATABASE_URL, APP_ENV, PORT (default 8080), the FG01 AUTH_* settings
+// (see app.ConfigFromEnv), AUDIO_ALLOWED_ORIGINS, MEDIA_FIXTURES_DIR (optional, serves
+// /media/fixtures/) and, in development only, DEV_PRINCIPAL. Run `go run ./server/cmd/migrate`
+// before starting the API.
 package main
 
 import (
 	"context"
 	"errors"
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"littlebird/server/app"
+	"littlebird/server/modules/content"
+	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
+	"littlebird/server/shared/httpx"
+	"littlebird/server/shared/media"
 )
 
 func main() {
+	if err := run(); err != nil {
+		slog.Error("api stopped", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	appEnv := os.Getenv("APP_ENV")
 	cfg, err := app.ConfigFromEnv()
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	pool, err := db.Open(ctx, os.Getenv("DATABASE_URL"))
-	cancel()
+
+	devPrincipal, fixture, err := auth.DevPrincipal(appEnv, os.Getenv("DEV_PRINCIPAL"))
 	if err != nil {
-		log.Fatal("database connection failed")
+		return err
+	}
+	audio, err := content.NewAudioPolicy(os.Getenv("AUDIO_ALLOWED_ORIGINS"))
+	if err != nil {
+		return err
+	}
+
+	openCtx, cancelOpen := context.WithTimeout(ctx, 10*time.Second)
+	pool, err := db.Open(openCtx, os.Getenv("DATABASE_URL"))
+	cancelOpen()
+	if err != nil {
+		return err
 	}
 	defer pool.Close()
-	server := &http.Server{
-		Addr: cfg.Address, Handler: app.NewRouter(pool, cfg),
-		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
-		WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 * 1024,
-	}
-	stopping, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	go func() {
-		<-stopping.Done()
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := server.Shutdown(ctx); err != nil {
-			log.Print("HTTP shutdown failed")
+
+	if fixture != nil {
+		if err := checkFixtureUser(ctx, pool, *fixture); err != nil {
+			return err
 		}
-	}()
-	log.Printf("API listening on %s", cfg.Address)
-	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+		slog.Warn("development fixture principal active; replace with FG01 sessions before release",
+			"role", fixture.Role)
 	}
+
+	// Development fixture audio referenced by seeded questions as /media/fixtures/<file>.
+	var fixtureMedia http.Handler
+	if dir := os.Getenv("MEDIA_FIXTURES_DIR"); dir != "" {
+		if appEnv != "development" {
+			return fmt.Errorf("MEDIA_FIXTURES_DIR is set but APP_ENV is %q; it is only allowed in development", appEnv)
+		}
+		fixtures, err := media.FixtureHandler(dir)
+		if err != nil {
+			return fmt.Errorf("MEDIA_FIXTURES_DIR: %w", err)
+		}
+		fixtureMedia = http.StripPrefix("/media/fixtures/", fixtures)
+		slog.Info("serving fixture media", "dir", dir)
+	}
+
+	router := chi.NewRouter()
+	router.NotFound(httpx.NotFound)
+	router.MethodNotAllowed(httpx.MethodNotAllowed)
+	// FG01 routes keep their own middleware (request ID, cross-origin protection, rate limits).
+	router.Handle("/api/v1/auth/*", app.NewRouter(pool, cfg))
+	router.Group(func(r chi.Router) {
+		r.Use(httpx.RequestID, httpx.Recover, devPrincipal)
+		r.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
+			httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
+		})
+		content.Register(r, content.NewService(pool, audio), auth.RequireAdmin)
+		if fixtureMedia != nil {
+			r.Handle("/media/fixtures/*", fixtureMedia)
+		}
+	})
+
+	server := &http.Server{
+		Addr:              cfg.Address,
+		Handler:           router,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       time.Minute,
+		MaxHeaderBytes:    16 * 1024,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		slog.Info("api listening", "addr", cfg.Address, "env", appEnv)
+		errCh <- server.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errCh:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+		return nil
+	case <-ctx.Done():
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return server.Shutdown(shutdownCtx)
+}
+
+// checkFixtureUser makes sure the development principal exists, so content creation does not fail
+// later on the created_by foreign key.
+func checkFixtureUser(ctx context.Context, pool *pgxpool.Pool, p auth.Principal) error {
+	var role string
+	err := pool.QueryRow(ctx, `SELECT role FROM users WHERE id = $1 AND status = 'active'`, p.UserID).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("DEV_PRINCIPAL user %s is missing; load src/database/seeds/content_dev.sql", p.UserID)
+	}
+	if err != nil {
+		return err
+	}
+	if role != p.Role {
+		return fmt.Errorf("DEV_PRINCIPAL user %s has role %q, expected %q", p.UserID, role, p.Role)
+	}
+	return nil
 }

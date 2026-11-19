@@ -1,0 +1,339 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { ApiError, describeError } from "../../shared/api";
+import { StatusBanner, type BannerKind } from "../../shared/status-banner";
+import { archiveLesson, deleteLesson, deleteQuestion, getLesson, publishLesson } from "./content-api";
+import { LessonForm } from "./lesson-form";
+import { QuestionForm } from "./question-form";
+import { SkillBadge, StatusBadge } from "./status-badge";
+import type { AuthoringQuestion, LessonDetail } from "./types";
+
+type LoadState = { status: "loading" } | { status: "error"; message: string; notFound: boolean } | { status: "ready"; lesson: LessonDetail };
+
+const FIELD_NAMES: Record<string, string> = {
+  options: "Options",
+  correctOptionLabel: "Correct answer",
+  explanation: "Explanation",
+  audioUrl: "Audio",
+  skill: "Skill",
+  questions: "Questions",
+};
+
+interface PublishErrors {
+  lesson: string[];
+  /** Field errors per question id, keyed like the question form fields. */
+  byQuestion: Map<string, Record<string, string>>;
+}
+
+const NO_PUBLISH_ERRORS: PublishErrors = { lesson: [], byQuestion: new Map() };
+
+/**
+ * Maps publication errors ("questions[i].field", indexed in position order) onto the question ids of
+ * the lesson snapshot that was published, so later list changes cannot shift them onto other cards.
+ */
+function mapPublishErrors(fields: Record<string, string>, questions: AuthoringQuestion[]): PublishErrors {
+  const lesson: string[] = [];
+  const byQuestion = new Map<string, Record<string, string>>();
+  for (const [key, message] of Object.entries(fields)) {
+    const match = /^questions\[(\d+)\]\.(\w+)$/.exec(key);
+    const question = match ? questions[Number(match[1])] : undefined;
+    if (match && question) {
+      const field = match[2] ?? "";
+      byQuestion.set(question.id, { ...byQuestion.get(question.id), [field]: message });
+    } else {
+      lesson.push(`${FIELD_NAMES[key] ?? key}: ${message}`);
+    }
+  }
+  return { lesson, byQuestion };
+}
+
+/** Remounts the editor per lesson id so state never leaks between lessons. */
+export function LessonEditorRoute() {
+  const { id = "" } = useParams();
+  return <LessonEditorPage key={id} id={id} />;
+}
+
+function LessonEditorPage({ id }: { id: string }) {
+  const navigate = useNavigate();
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [editing, setEditing] = useState<string | null>(null);
+  const [publishErrors, setPublishErrors] = useState<PublishErrors>(NO_PUBLISH_ERRORS);
+  const [notice, setNotice] = useState<{ kind: BannerKind; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [lessonDirty, setLessonDirty] = useState(false);
+  const requestSeq = useRef(0);
+  const loadedOnce = useRef(false);
+  const noticeRef = useRef<HTMLDivElement>(null);
+
+  /** Loads the lesson. After the first success, a failed reload keeps the page and reports a notice. */
+  const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
+    try {
+      const result = await getLesson(id);
+      if (seq !== requestSeq.current) return;
+      loadedOnce.current = true;
+      setState({ status: "ready", lesson: result.data });
+      const ids = new Set(result.data.questions.map((q) => q.id));
+      setEditing((current) => (current && current !== "new" && !ids.has(current) ? null : current));
+    } catch (err) {
+      if (seq !== requestSeq.current) return;
+      if (loadedOnce.current) {
+        setNotice({ kind: "error", text: `Could not refresh the lesson. ${describeError(err)}` });
+      } else {
+        setState({ status: "error", message: describeError(err), notFound: err instanceof ApiError && err.status === 404 });
+      }
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    if (notice?.kind === "error" || notice?.kind === "warning") noticeRef.current?.focus();
+  }, [notice]);
+
+  async function run(action: () => Promise<unknown>, success: string, onError?: (err: unknown) => void) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await action();
+      setNotice({ kind: "success", text: success });
+      await load();
+    } catch (err) {
+      onError?.(err);
+      setNotice({ kind: "error", text: describeError(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.status === "loading") return <StatusBanner kind="info">Loading lesson…</StatusBanner>;
+  if (state.status === "error") {
+    return (
+      <section>
+        <p>
+          <Link to="/admin/lessons">← All lessons</Link>
+        </p>
+        <StatusBanner kind="error">{state.notFound ? "This lesson does not exist or was deleted." : state.message}</StatusBanner>
+        {!state.notFound && (
+          <button type="button" className="btn" onClick={() => void load()}>
+            Try again
+          </button>
+        )}
+      </section>
+    );
+  }
+
+  const lesson = state.lesson;
+  const isDraft = lesson.status === "draft";
+  const nextPosition = lesson.questions.reduce((max, q) => Math.max(max, q.position), 0) + 1;
+
+  async function onPublish() {
+    if (!window.confirm(`Publish "${lesson.title}"? Published content can no longer be edited.`)) return;
+    const snapshot = lesson.questions;
+    setPublishErrors(NO_PUBLISH_ERRORS);
+    await run(
+      () => publishLesson(lesson.id),
+      "Lesson published. Learners can now discover it.",
+      (err) => {
+        if (err instanceof ApiError && err.code === "PUBLICATION_INVALID") setPublishErrors(mapPublishErrors(err.fields, snapshot));
+      },
+    );
+  }
+
+  async function onArchive() {
+    if (!window.confirm(`Archive "${lesson.title}"? Learners cannot start it anymore; existing attempts keep working.`)) return;
+    await run(() => archiveLesson(lesson.id), "Lesson archived.");
+  }
+
+  async function onDeleteLesson() {
+    if (!window.confirm(`Delete the draft "${lesson.title}" and all its questions? This cannot be undone.`)) return;
+    setBusy(true);
+    try {
+      await deleteLesson(lesson.id);
+      navigate("/admin/lessons", { replace: true });
+    } catch (err) {
+      setNotice({ kind: "error", text: describeError(err) });
+      setBusy(false);
+    }
+  }
+
+  async function onDeleteQuestion(question: AuthoringQuestion) {
+    if (!window.confirm(`Delete question ${question.position}?`)) return;
+    setPublishErrors(NO_PUBLISH_ERRORS);
+    await run(() => deleteQuestion(question.id), "Question deleted.");
+  }
+
+  async function onQuestionSaved() {
+    setEditing(null);
+    setPublishErrors(NO_PUBLISH_ERRORS);
+    setNotice({ kind: "success", text: "Question saved." });
+    await load();
+  }
+
+  return (
+    <section aria-labelledby="lesson-heading">
+      <p>
+        <Link to="/admin/lessons">← All lessons</Link>
+      </p>
+      <div className="page-header">
+        <div>
+          <h1 id="lesson-heading">{lesson.title}</h1>
+          <p className="muted">
+            <StatusBadge status={lesson.status} /> <SkillBadge skill={lesson.skill} /> Part {lesson.toeicPart} · v{lesson.version} ·{" "}
+            <span className="mono">{lesson.slug}</span>
+          </p>
+        </div>
+        <div className="actions">
+          {isDraft && (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => void onPublish()}
+                disabled={busy || editing !== null || lessonDirty}
+                aria-describedby={lessonDirty ? "publish-blocked" : undefined}
+              >
+                Publish
+              </button>
+              <button type="button" className="btn btn-danger" onClick={() => void onDeleteLesson()} disabled={busy}>
+                Delete draft
+              </button>
+            </>
+          )}
+          {lesson.status === "published" && (
+            <button type="button" className="btn" onClick={() => void onArchive()} disabled={busy}>
+              Archive
+            </button>
+          )}
+        </div>
+      </div>
+      {isDraft && lessonDirty && (
+        <p className="field-hint" id="publish-blocked">
+          Save or undo the lesson detail changes before publishing.
+        </p>
+      )}
+
+      <div ref={noticeRef} tabIndex={-1}>
+        {notice && <StatusBanner kind={notice.kind}>{notice.text}</StatusBanner>}
+        {publishErrors.lesson.length > 0 && (
+          <StatusBanner kind="warning">
+            <ul className="error-list">
+              {publishErrors.lesson.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </StatusBanner>
+        )}
+      </div>
+      {!isDraft && (
+        <StatusBanner kind="info">
+          {lesson.status === "published"
+            ? "Published content cannot be edited. Create a new draft to replace it."
+            : "This lesson is archived. Learners cannot start it; existing attempts keep their original content."}
+        </StatusBanner>
+      )}
+
+      <LessonForm
+        lesson={lesson}
+        readOnly={!isDraft}
+        onDirtyChange={setLessonDirty}
+        onSaved={() => {
+          setPublishErrors(NO_PUBLISH_ERRORS);
+          void load();
+        }}
+      />
+
+      <div className="page-header">
+        <h2>Questions ({lesson.questions.length})</h2>
+        {isDraft && editing === null && (
+          <button type="button" className="btn btn-primary" onClick={() => setEditing("new")} disabled={busy}>
+            Add question
+          </button>
+        )}
+      </div>
+
+      {editing === "new" && (
+        <QuestionForm
+          lessonId={lesson.id}
+          skill={lesson.skill}
+          defaultPosition={nextPosition}
+          onSaved={() => void onQuestionSaved()}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+
+      {lesson.questions.length === 0 && editing !== "new" && (
+        <div className="empty panel">
+          <p>No questions yet. A lesson needs at least one question before it can be published.</p>
+        </div>
+      )}
+
+      <ol className="question-list">
+        {lesson.questions.map((question) => {
+          const problems = publishErrors.byQuestion.get(question.id);
+          if (editing === question.id) {
+            return (
+              <li key={question.id}>
+                <QuestionForm
+                  lessonId={lesson.id}
+                  skill={lesson.skill}
+                  question={question}
+                  defaultPosition={question.position}
+                  initialErrors={problems}
+                  onSaved={() => void onQuestionSaved()}
+                  onCancel={() => setEditing(null)}
+                />
+              </li>
+            );
+          }
+          return (
+            <li key={question.id} className={`panel question-card${problems ? " question-invalid" : ""}`}>
+              <div className="question-head">
+                <strong>Question {question.position}</strong>
+                {isDraft && editing === null && (
+                  <span className="actions actions-inline">
+                    <button type="button" className="btn btn-small" onClick={() => setEditing(question.id)} disabled={busy}>
+                      Edit
+                    </button>
+                    <button type="button" className="btn btn-small btn-danger" onClick={() => void onDeleteQuestion(question)} disabled={busy}>
+                      Delete
+                    </button>
+                  </span>
+                )}
+              </div>
+              {problems && (
+                <ul className="error-list">
+                  {Object.entries(problems).map(([field, message]) => (
+                    <li key={field}>
+                      {FIELD_NAMES[field] ?? field}: {message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {question.audioUrl && (
+                <audio className="audio-preview" controls preload="none" src={question.audioUrl}>
+                  Your browser cannot play this audio.
+                </audio>
+              )}
+              <p className="prompt">{question.prompt}</p>
+              {question.passage && <p className="passage">{question.passage}</p>}
+              <ul className="option-list">
+                {question.options.map((option) => (
+                  <li key={option.id} className={option.id === question.correctOptionId ? "correct" : undefined}>
+                    <span className="option-label">{option.label}</span> {option.text}
+                    {option.id === question.correctOptionId && <span className="badge badge-correct">Correct</span>}
+                  </li>
+                ))}
+              </ul>
+              <p className="muted">
+                <strong>Explanation:</strong> {question.explanation}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

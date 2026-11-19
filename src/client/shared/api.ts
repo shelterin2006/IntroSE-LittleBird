@@ -1,0 +1,86 @@
+// Thin fetch wrapper for the Little Bird JSON API envelope:
+// success {data, meta?}; error {error: {code, message, fields?, requestId}}.
+
+export interface PageMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface ApiResult<T> {
+  data: T;
+  meta?: PageMeta;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly fields: Record<string, string>;
+  readonly requestId?: string;
+
+  constructor(status: number, code: string, message: string, fields: Record<string, string> = {}, requestId?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+    this.requestId = requestId;
+  }
+
+  get isNetwork(): boolean {
+    return this.status === 0;
+  }
+}
+
+const NETWORK_MESSAGE = "Cannot reach the server. Check your connection and try again. Your input has been kept.";
+
+interface ErrorBody {
+  error?: { code?: string; message?: string; fields?: Record<string, string>; requestId?: string };
+}
+
+export async function request<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      credentials: "include",
+      headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", NETWORK_MESSAGE);
+  }
+
+  if (response.status === 204) {
+    return { data: undefined as T };
+  }
+
+  let json: unknown;
+  try {
+    json = await response.json();
+  } catch {
+    // A proxy error page (API down) or another non-JSON reply.
+    throw new ApiError(response.status >= 500 ? 0 : response.status, "NETWORK_ERROR", NETWORK_MESSAGE);
+  }
+
+  if (!response.ok) {
+    const err = (json as ErrorBody).error;
+    throw new ApiError(
+      response.status,
+      err?.code ?? `HTTP_${response.status}`,
+      err?.message ?? "The request failed.",
+      err?.fields ?? {},
+      err?.requestId,
+    );
+  }
+  return json as ApiResult<T>;
+}
+
+/** Human-readable message for any thrown value, including permission states. */
+export function describeError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 401) return "Your session has ended. Please sign in again.";
+    if (err.status === 403) return "You do not have permission to manage learning content.";
+    return err.requestId ? `${err.message} (request ${err.requestId})` : err.message;
+  }
+  return "Something unexpected happened. Please try again.";
+}
