@@ -8,6 +8,20 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-19: Merge staging (FG01) into the FG02 branch (SCRUM-33)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Resolve PR #6 conflicts after FG01 (PR #7) was merged into staging.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `src/go.mod`/`src/go.sum` take the staging dependency set (superset of FG02's); the API
+  entry point now loads FG01 `app.ConfigFromEnv` (address from `PORT`, replacing `API_ADDR`) and
+  serves `/api/v1/auth/*` through FG01's router while health, content admin routes and fixture
+  media keep FG02's middleware and `DEV_PRINCIPAL` guard; `.env.example` deduplicated.
+- **Validation:** `go build ./...`, `go vet ./...` and the Go tests that do not need a database pass
+  after the merge; a router check confirmed auth, content, 404 and 405 responses. PostgreSQL
+  integration tests were not run (no database available) and must be re-run.
+- **Review:** Content admin routes are not yet guarded by FG01 sessions (T029). Peer review pending.
+
 ## 2026-11-17: Move the Neon Night City prototype into the client app
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 
@@ -37,6 +51,18 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đứ
   unrestricted fixture media serving, and ESLint template failures. All were fixed and re-verified
   (29 Go tests, ESLint 0 errors, 3 additional browser cases); its claim was checked against real runs.
 - **Review:** T025 and T029 remain blocked on FG04 and FG01. Owner and peer review pending.
+
+## 2026-11-17: Implement FG01 authentication backend
+Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending owner and independent peer review | Edited by: OpenCode
+
+- **Owner:** Huỳnh Thanh Phúc (confirmed in chat).
+- **Request:** Use Spec Kit and existing FG01 requirements to implement backend registration, sign-in/out, current identity, session authorization, and continue by using maintained libraries rather than hand-writing infrastructure.
+- **Tool:** OpenCode, GPT-6.1 Sol.
+- **Changes:** Add Spec Kit tasks; session/profile migrations; Go auth handlers, chi routing, Argon2id password hashing, httprate middleware, standard-library cross-origin protection, principal/role/ownership guards, API server composition, and deployment configuration. Added a minimal FG03 transaction-aware initial profile persistence boundary; profile/onboarding APIs remain out of scope.
+- **Dependencies:** `github.com/go-chi/chi/v5`, `github.com/go-chi/httprate`, and `github.com/alexedwards/argon2id`; exact versions are in `src/go.mod` and `src/go.sum`. Technical choices are recorded in `docs/analysis-and-design/decisions/fg01-auth-runtime.md`.
+- **Validation:** `TEST_DATABASE_URL=postgres://... go test -count=1 ./...`, `go vet ./...`, and `git diff --check` pass against disposable PostgreSQL 18. Integration coverage exercises registration transaction rollback, duplicate normalized emails, login/session lifecycle, disabled/expired/revoked sessions, role enforcement, logout failure, rate limiting, and migrations.
+- **Review and limitations:** Owner stated the Jira/review/security approval gates were complete, but supporting references were not shared in this session. Independent code review, deployment configuration, trusted reverse-proxy policy, and browser UI validation remain pending. No production database was used.
+- **Follow-up verification:** Race-detector tests cover concurrent duplicate registration; session-cookie parsing rejects malformed tokens. A compiled API process passed the registration/login/current-user/logout HTTP smoke sequence against a separate disposable database.
 
 ## 2026-11-17: Implement the FG02 content database (SCRUM-33)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
