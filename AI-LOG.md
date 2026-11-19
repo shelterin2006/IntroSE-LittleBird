@@ -8,6 +8,70 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-17: Implement FG01 authentication backend
+Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending owner and independent peer review | Edited by: OpenCode
+
+- **Owner:** Huỳnh Thanh Phúc (confirmed in chat).
+- **Request:** Use Spec Kit and existing FG01 requirements to implement backend registration, sign-in/out, current identity, session authorization, and continue by using maintained libraries rather than hand-writing infrastructure.
+- **Tool:** OpenCode, GPT-6.1 Sol.
+- **Changes:** Add Spec Kit tasks; session/profile migrations; Go auth handlers, chi routing, Argon2id password hashing, httprate middleware, standard-library cross-origin protection, principal/role/ownership guards, API server composition, and deployment configuration. Added a minimal FG03 transaction-aware initial profile persistence boundary; profile/onboarding APIs remain out of scope.
+- **Dependencies:** `github.com/go-chi/chi/v5`, `github.com/go-chi/httprate`, and `github.com/alexedwards/argon2id`; exact versions are in `src/go.mod` and `src/go.sum`. Technical choices are recorded in `docs/analysis-and-design/decisions/fg01-auth-runtime.md`.
+- **Validation:** `TEST_DATABASE_URL=postgres://... go test -count=1 ./...`, `go vet ./...`, and `git diff --check` pass against disposable PostgreSQL 18. Integration coverage exercises registration transaction rollback, duplicate normalized emails, login/session lifecycle, disabled/expired/revoked sessions, role enforcement, logout failure, rate limiting, and migrations.
+- **Review and limitations:** Owner stated the Jira/review/security approval gates were complete, but supporting references were not shared in this session. Independent code review, deployment configuration, trusted reverse-proxy policy, and browser UI validation remain pending. No production database was used.
+- **Follow-up verification:** Race-detector tests cover concurrent duplicate registration; session-cookie parsing rejects malformed tokens. A compiled API process passed the registration/login/current-user/logout HTTP smoke sequence against a separate disposable database.
+
+## 2026-11-17: Implement the FG02 content database (SCRUM-33)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Plan and implement the database part of FG02 from the reviewed FG02 data model and
+  contract, then prepare it for a pull request to staging.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** PostgreSQL 18 development service; `0001_users` shared baseline and `0003_content`
+  migrations with uniqueness, check and composite foreign keys; embedded SQL migration runner;
+  original seed content with synthesized fixture audio; schema tests; decision record and tasks.
+- **Correction:** The assistant first assumed FG02 also covered the API and admin UI. The owner
+  limited the task to the database; the unfinished UI was deleted and the API code was moved to a
+  separate branch for handover instead of this pull request.
+- **Validation:** `go vet` and `go test -v ./...` against PostgreSQL 18.6 in a clean checkout;
+  results in `docs/test/fg02-database-test-results.md`. The seed was also loaded twice locally.
+- **Review:** AI-generated work must be read and confirmed by the owner. Peer review, FG01 review
+  of `0001_users`, and FG03/FG04 confirmation of `ON DELETE RESTRICT` remain pending.
+
+## 2026-11-12: Create separate Spec Kit designs for FG01–FG04
+Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+
+- **Request:** Use the installed Spec Kit workflow to create a separate spec and plan for each
+  assigned Foundation function, rather than only shared overview documents.
+- **Tool:** OpenCode, GPT-6.1 Sol Fast; one read-only research agent under the installed plan skill.
+- **Workflow:** Read installed specify/plan skills; no extension hook registry exists. Run
+  create-new-feature and setup-plan once per feature using the bundled template resolver.
+- **Changes:** Four feature directories under `src/specs/`, each with spec, plan, research, data
+  model, contract, quickstart and quality checklist. Preserve existing tooling and shared docs.
+  Correct mapping to canonical Constitution IDs and refine durable diagnostic results and races.
+- **Validation:** Run each feature's prerequisite check, Markdown lint, local link/attribution and
+  placeholder checks, PDF exports and Git whitespace checks; record outcomes in
+  `docs/test/foundation-speckit-validation.txt`. Application tests are not available or claimed.
+- **Review:** AI draft content checks do not constitute human review. Jira, technical/content ADR
+  approvals, independent review and runtime/staging evidence remain blocking gates.
+
+## 2026-11-12: Draft Foundation specification and implementation plan
+Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
+
+- **Request:** Specify and plan the Foundation packages assigned to Phúc, Dũng, Ngọc, and Thân;
+  follow CONTRIBUTING and submit toward staging.
+- **Tool:** OpenCode, GPT-6.1 Sol Fast.
+- **Changes:** Add proposed scope, project structure, relational schema, API semantics, acceptance
+  criteria, package ownership, dependencies, milestones, validation strategy, and release gates.
+  Distinguish Foundation package identifiers from the proposal's product functional groups.
+- **Baseline:** Read current staging CONTRIBUTING, PR template, requirements.txt, and Constitution;
+  preserve the recorded stack, existing Spec Kit tooling, and milestone-only production releases.
+- **Validation:** Markdown lint passes for all three changed Markdown files using the Super-Linter
+  v7.4.0 Markdown rules; local document links and Git whitespace checks pass. Export both new
+  documents and this log to PDF. Mermaid diagrams remain source listings in PDFs. Evidence is in
+  `docs/test/foundation-doc-validation.txt`. No application implementation, API tests, educational
+  validation, or peer approval is claimed.
+- **Review:** Pending independent team review. Jira reference must be supplied before PR submission.
+
 ## 2026-11-07: Document cross-platform Spec Kit and Matt Pocock skills setup
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
