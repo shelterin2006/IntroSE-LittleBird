@@ -50,3 +50,19 @@ Performed by: Nguyễn Diệp Thân (with AI assistant) | Reviewed by: Huỳnh T
 The implementation reuses the checked-in `src/go.mod`, chi router, shared `httpx` envelopes and FG01 principal contract. FG04 code is isolated under `server/modules/lessons/`; `server/cmd/fg04dev` is the only memory/persona entrypoint and production `server/cmd/api` does not import it. This resolves the local layout/toolchain choice without approving deployment architecture.
 
 R1-R5 are represented in executable types, validators and fixtures: format is separate from SINGLE_CHOICE, database-free services use transaction ports, learner projections are group/resource aware, FG02/FG03 ownership stays explicit, and the FG03 six-question fixture remains separate from the FG04 ten-group/22-question fixture. FG02's currently implemented flat content schema still cannot supply these richer descriptors, so its adapter/history/rights contract remains a Milestone 2 gate. FG03 still owns the final placement thresholds and approved diagnostic playback policy. No Jira issue identifier, cross-feature owner approval, educational approval or independent review was supplied in this implementation session.
+
+## PostgreSQL Integration Decision (2026-11-19)
+Performed by: Codex (AI-assisted implementation) | Reviewed by: Pending FG01/FG02/FG03 owner review | Edited by: Codex
+
+The repository already pins PostgreSQL 18 through `docker-compose.dev.yml`, pgx v5.13.0 in
+`go.mod`, and the embedded ordered migration runner in `server/shared/db`. FG04 reuses those
+decisions rather than adding a second driver or migration framework. Migration ownership is
+users/sessions (FG01), content (FG02), profiles/diagnostic extension (FG03), then attempt
+membership/answers/results (FG04). The initial FG04 migration is `0005_fg04_attempts`.
+
+Start transactions lock published lesson rows in ascending UUID order before inserting immutable
+membership. Save and submit lock `lesson_attempts` first; answers and result rows follow. This
+common order avoids save/submit deadlocks and preserves archive/start ordering. Attempt manifests
+and results retain complete versioned JSON snapshots while normalized group/item/resource and
+answer rows provide uniqueness, membership, option and deletion constraints. Human approval of
+the richer FG02 authoring model and the final FG03 placement policy remains pending.

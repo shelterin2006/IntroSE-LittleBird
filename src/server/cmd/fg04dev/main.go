@@ -45,7 +45,9 @@ func run() error {
 	ids := &testsupport.SequenceIDs{Prefix: "fg04-attempt"}
 	clock := systemClock{}
 	store := testsupport.NewMemory(append([]attempts.Lesson{testsupport.ExpandedLesson()}, testsupport.DiagnosticBaseline()...), ids, clock)
-	attemptService := attempts.NewService(store, ids, clock, attempts.WithGrader(grading.Grade))
+	attemptService := attempts.NewService(store, ids, clock,
+		attempts.WithGrader(grading.Grade),
+		attempts.WithDiagnosticExtension(attempts.NewFoundationDiagnosticAdapter()))
 
 	api := chi.NewRouter()
 	delivery.NewHandler(delivery.NewService(store)).Register(api)

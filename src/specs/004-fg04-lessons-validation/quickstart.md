@@ -1,7 +1,7 @@
 # FG04 Quickstart and Validation Guide
 Performed by: OpenCode (original draft), Codex (revision) | Reviewed by: Pending peer review | Edited by: Codex
 
-**Revised:** 2026-11-16. Design/test runbook, not evidence that an application exists or tests passed. Current preview/shared Spec Kit tests do not validate this engine.
+**Revised:** 2026-11-19. This runbook now records the automated implementation checks listed under “Executed implementation evidence”. It is not browser/manual, educational-review, independent-review, staging or release acceptance evidence.
 
 ## Current Design Validation
 Performed by: OpenCode (original draft), Codex (revision) | Reviewed by: Pending peer review | Edited by: Codex
@@ -48,7 +48,7 @@ Agree PostgreSQL/driver/migration versions and actual FG01/FG02/FG03 source sche
 
 Keep FG03 baseline two lessons/six items separate from expanded FG04 fixtures. Every expanded positive fixture has original/licensed media, rights/review records, supported classifications, exact option counts, complete standard groups or declared resource-complete subsets and valid version references. The minimum full speaker-count set is ten groups/22 questions plus negative/document/competency variants, as described in spec.md; this is not a production-bank target.
 
-Use independent real database connections and deterministic barriers for concurrency. Close/reopen the service and database connections to prove confirmed answer/result/resource history survives restart. Wire real FG01 guards and FG03 placement; missing integrations cannot pass by replacing them with stubs. Fill in actual migration/start/seed/integration commands after tooling is approved; none is invented here.
+Use independent real database connections and deterministic barriers for concurrency. Close/reopen the service and database connections to prove confirmed answer/result/resource history survives restart. The implemented PostgreSQL tests cover these FG04-owned behaviors. The `foundation-v1` FG03 placement adapter and the FG01 session/ownership/origin matrix now run through the real PostgreSQL transaction and production route composition; the full browser E2E and human acceptance gates remain separate.
 
 ## Stage C: UI and Acceptance Matrix (T041-T050)
 Performed by: OpenCode (original draft), Codex (revision) | Reviewed by: Pending peer review | Edited by: Codex
@@ -82,3 +82,112 @@ Performed by: OpenCode (original draft), Codex (revision) | Reviewed by: Pending
 Record commands, tested commit/build, environment, fixture IDs/versions, OS/browser/viewport, expected/actual outcomes, concurrency ordering and failures in the agreed `docs/test/` area. Link all FR-001-FR-036/SC-001-SC-009 through spec.md's traceability; include human content review references. Do not mark keyboard/cross-browser/performance results from documentation inspection.
 
 T049 covers AI-log/document/export handoff; writing repository-root AI log or docs outside this source workspace requires authorized access. Task branches/independent review/staging checks, backup/restore, migrations and production seed policy follow the Constitution. No release clearance or completed Jira task is inferred here.
+
+## Disposable PostgreSQL Commands (2026-11-19)
+Performed by: Codex (AI-assisted implementation) | Reviewed by: Pending peer review | Edited by: Codex
+
+The local integration baseline uses PostgreSQL 18 and pgx v5.13.0. From `src/`:
+
+```powershell
+$env:FG04_DB_PASSWORD = '<local-only-password>'
+docker compose -f database/compose.yaml up -d
+$env:DATABASE_URL = 'postgres://littlebird_fg04:<local-only-password>@127.0.0.1:55432/littlebird_fg04?sslmode=disable'
+go run ./server/cmd/migrate
+$env:APP_ENV = 'development'
+go run ./server/cmd/seedfg04
+```
+
+Set `TEST_DATABASE_URL` only to a disposable database before PostgreSQL integration tests. Tests
+create and drop isolated schemas. Never use staging, production or a shared developer database.
+Stop and discard this tmpfs-backed service with `docker compose -f database/compose.yaml down`.
+There is intentionally no automatic production seed path.
+
+## Executed Implementation Evidence (2026-11-19)
+Performed by: Codex (AI-assisted implementation) | Reviewed by: Pending peer review | Edited by: Codex
+
+Environment: Windows/amd64, Go 1.27.3, PostgreSQL 18 disposable Docker container and Node.js 24.11.0. The installed Node version is below the repository's required 24.22.x line, so npm emitted an engine warning; the checks nevertheless completed successfully and must be rerun on the approved Node baseline before release.
+
+From `src/`, the following completed successfully against the disposable database:
+
+```powershell
+go run ./server/cmd/migrate
+$env:APP_ENV = 'development'
+go run ./server/cmd/seedfg04
+go run ./server/cmd/seedfg04  # idempotent rerun
+$env:TEST_DATABASE_URL = 'postgres://...disposable...'
+go test -race ./...
+```
+
+The race-enabled suite passed all packages, including migration constraints, SQL content delivery, start/archive races, answer replacement/restart recovery, simultaneous submissions, save/submit locking, injected result/placement rollback and immutable result/estimate replay. The database container and its tmpfs data were removed afterward.
+
+The FG04 branch was then merged with `origin/staging` at `bec1ae5` (merge commit `dc975b7`). The
+production API composition now mounts FG04 delivery/attempt routes behind FG01's database-backed
+session middleware while retaining FG02's admin role guard. A SQL-backed router integration test
+passes for real learner sessions, admin denial on learner routes, owner/non-owner attempt access,
+cross-origin mutation denial, identity header/body spoofing, expired/revoked sessions and disabled
+accounts. This is concrete T039 and partial T054 evidence; it does not complete T040/T054 because
+the all-format HTTP journey, approved FG03 diagnostic adapter/playback contract and full resource
+matrix remain pending.
+
+From `src/client/`:
+
+```powershell
+npm.cmd test
+npm.cmd run build
+```
+
+Vitest passed 21/21 component cases across three files. These cover nine format renderers, label-only Parts 1/2, document/insertion structure, keyboard selection, protected resource retry, database/storage-ready audio URL loading, play/pause/resume/replay keyboard logic, restricted-mode replay suppression, browser media retry, confirmed reload, failed-save retry, stale response suppression, foreign-attempt denial, post-submit refusal, immutable feedback, not-assessed categories, diagnostic placement, reference-only estimates and unavailable/short-sample disclosures. TypeScript strict checking and the Vite production build passed. T041-T046 and T057 are implemented using the established in-client design rather than Figma. Full browser E2E with real codecs/devices and cross-browser/viewport/contrast measurement remain pending under T047-T050.
+
+The follow-up database run used `go test -count=1 ./...` with `TEST_DATABASE_URL` set to the disposable PostgreSQL 18 instance. All packages passed, including `TestPostgresAllFormatJourneySurvivesReloadArchiveAndReplay`, atomic FG03 placement persistence/replay, and the real FG01 session/role/ownership/origin matrix. This completes the automated implementation evidence for T037, T040 and T054; it is not independent review, staging, deployment, human educational review or release approval.
+
+## Automated Requirement Traceability (2026-11-19)
+
+`Automated` means the cited local suite passed against the disposable database where applicable. `Partial` means the machine-verifiable slice passed but a named human/browser/release gate remains.
+
+| Requirement | Evidence | Status |
+| --- | --- | --- |
+| FR-001 | delivery service/HTTP tests; all-format SQL journey | Automated |
+| FR-002 | projection, submit HTTP and resource authorization tests | Automated |
+| FR-003 | SQL start/save/reload and immutable manifest tests | Automated |
+| FR-004 | save validation, owner denial and foreign-option SQL constraints | Automated |
+| FR-005 | deterministic grader tables and all-format journey | Automated |
+| FR-006 | concurrent submit/save plus rollback/retry/replay tests | Automated |
+| FR-007 | grading aggregates, feedback serialization and UI feedback tests | Automated |
+| FR-008 | lesson/diagnostic grade parity and atomic `foundation-v1` placement tests | Automated |
+| FR-009 | archive/start race and archived-attempt reload tests | Automated |
+| FR-010 | component loading/error/retry/save/submitted/keyboard states | Partial: manual accessibility pending |
+| FR-011 | content classifier/level validation and catalog tests | Automated |
+| FR-012 | all nine single-choice formats and invalid answer-type validation | Automated |
+| FR-013 | option-count/order validation tests | Automated |
+| FR-014 | Part 1 label-only projection and UI renderer tests | Automated |
+| FR-015 | Part 2 label-only projection and UI renderer tests | Automated |
+| FR-016 | conversation group/resource/speaker fixture tests | Automated |
+| FR-017 | short-talk group/resource fixture tests | Automated |
+| FR-018 | Part 5 blank/predefined-option renderer and validation tests | Automated |
+| FR-019 | Part 6 mapping, isolated save and SQL reload tests | Automated |
+| FR-020 | single/double/triple passage and insertion renderer tests | Automated |
+| FR-021 | grouped immutable manifest/resource reference tests | Automated |
+| FR-022 | FG02 SQL content adapter/import and structural metadata tests | Automated |
+| FR-023 | structural review-record enforcement | Partial: human educational/rights approval pending |
+| FR-024 | invalid/unavailable descriptor and no-partial-membership tests | Automated |
+| FR-025 | audio keyboard playback/replay component tests | Automated |
+| FR-026 | restricted diagnostic playback suppression test | Automated |
+| FR-027 | navigation, retained selection and save-state tests | Automated |
+| FR-028 | document/blank/insertion structure and order tests | Automated |
+| FR-029 | public/nested/resource disclosure and cache-header tests | Automated |
+| FR-030 | archived original manifest/result/resource persistence tests | Automated |
+| FR-031 | full/short/missing/single/absent estimate tests plus UI disclosure | Automated with synthetic tables |
+| FR-032 | mutually exclusive count reconciliation tests | Automated |
+| FR-033 | skill/Part assessed and not-assessed category tests | Automated |
+| FR-034 | owner-only stored feedback/review resource tests | Automated |
+| FR-035 | standard/subset membership validation tests | Automated |
+| FR-036 | positive/negative project-authored fixture suites | Partial: human content acceptance pending |
+| SC-001 | all-format PostgreSQL journey plus component renderers | Automated; browser E2E pending |
+| SC-002 | exact grader and diagnostic placement boundary tests | Automated |
+| SC-003 | concurrency, rollback, retry and immutable replay tests | Automated |
+| SC-004 | access/disclosure/resource matrix tests | Automated; browser cache inspection pending |
+| SC-005 | format/group fixture and renderer coverage | Automated |
+| SC-006 | SQL constraints, restart and race tests | Automated |
+| SC-007 | grade parity, placement and estimate disclosure tests | Automated |
+| SC-008 | keyboard/status/component behavior | Partial: cross-browser/viewport audit pending |
+| SC-009 | fixture provenance/review-record checks | Partial: authorized human review pending |

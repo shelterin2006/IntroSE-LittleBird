@@ -15,13 +15,15 @@ interface GoalSelectionProps {
     targetScore: number,
     dailyStudyMinutes?: DailyStudyMinutes,
     learningMotivation?: LearningMotivation,
-  ) => void;
+  ) => void | Promise<void>;
+  isSaving?: boolean;
 }
 
 export function GoalSelection({
   profileDraft,
   result,
   onConfirm,
+  isSaving = false,
 }: GoalSelectionProps) {
   const [selectedTarget, setSelectedTarget] = useState<number>(
     result.recommendedTargetScore,
@@ -244,11 +246,12 @@ export function GoalSelection({
         <button
           type="button"
           className="cb gold wide"
+          disabled={isSaving}
           onClick={() =>
             onConfirm(selectedTarget, selectedMinutes, selectedMotivation)
           }
         >
-          Confirm Target &amp; Save Profile
+          {isSaving ? 'Saving Profile…' : 'Confirm Target & Save Profile'}
         </button>
       </section>
     </div>

@@ -1,5 +1,50 @@
+<!--
+Sync Impact Report (temporary review material; remove before committing)
+Version change: 2.1.0 -> 2.2.0 (MINOR: expanded security and unit-test obligations)
+Modified principles:
+- Security Requirements -> Security Requirements (Security-First enforcement)
+- Testing and Validation -> Testing and Validation (mandatory companion unit-test files)
+Added sections:
+- Core Principles: I. Security-First; II. Mandatory Unit Tests for Business Logic
+Renamed sections: Compliance and Governance -> Governance
+Removed sections: None
+Related sections synchronized: Spec Kit Constitution Checks; Review Gates and Definition of Done
+Template review: plan, spec, and tasks templates remain unchanged; the constitution supplies
+runtime gates and explicitly overrides optional-test wording for mandatory tests.
+Deferred TODOs: TODO(RATIFICATION_DATE) retained; actual team adoption date is unknown.
+-->
 # IntroSE-LittleBird Constitution
 Performed by: Codex (AI-assisted draft) | Reviewed by: Pending team review | Edited by: Codex
+
+## Core Principles
+
+### I. Security-First
+
+Security MUST be a design constraint from specification through release. Every feature MUST
+identify protected data, trust boundaries, applicable threats, and security acceptance checks
+before implementation. Designs and implementations MUST apply least privilege, deny access by
+default, validate untrusted input at system boundaries, and enforce authorization on the server.
+Security-sensitive failures MUST deny the protected operation without exposing secrets or private
+data. Reviewers MUST block changes with unresolved security requirements or failing security
+checks. These rules prevent security from being deferred until after feature delivery; the
+Security Requirements section supplies the detailed obligations.
+
+### II. Mandatory Unit Tests for Business Logic
+
+ALL business logic, whether in the backend or frontend, MUST have an accompanying unit-test file.
+Business logic includes validation rules, calculations, authorization decisions, scoring,
+progression, rewards, and other domain decisions or state transitions, regardless of file type.
+Every new or modified business rule MUST include a new or updated unit-test file in the same PR.
+The file MUST be traceable to the implementation through the project's test naming convention
+or an explicit mapping in the PR. Existing business logic MUST receive missing companion tests
+when it is modified.
+
+Tests MUST assert observable business outcomes for normal cases, boundaries, and applicable
+invalid-input, failure, and access-denial cases. Empty test files, skipped tests, and assertions
+that do not verify business outcomes do not satisfy this requirement. Integration or manual
+tests supplement unit tests and MUST NOT replace them. A business-logic change MUST NOT merge
+without its companion unit-test file and passing results. This keeps domain behavior verifiable
+and protects it against regressions.
 
 ## AI System Directive
 
@@ -39,6 +84,9 @@ be reported for a team decision before proceeding with the affected work.
 
 ## Security Requirements
 
+- Specifications and plans MUST record the feature's security risks, required controls, and
+  acceptance checks; task lists MUST include their implementation and verification. A check
+  marked not applicable MUST include a reason for review.
 - API keys, passwords, private keys, and other credentials MUST NEVER be committed to Git.
 - Local development secrets MUST reside in an ignored `.env` file. Tracked `.env.example`
   values MUST be non-sensitive placeholders only. Environment variable additions or changes
@@ -109,8 +157,13 @@ Governance makes this workflow authoritative for branching when project document
 
 ## Testing and Validation
 
-- Each contributor MUST write unit tests for their business logic and integration tests for
-  critical APIs and data flows.
+- Each contributor MUST provide companion unit-test files for ALL business logic under Core
+  Principle II, including new or changed rules in frontend code. Critical APIs and data flows
+  MUST additionally have integration tests.
+- Unit tests MUST run deterministically without live external services; isolate network,
+  database, clock, and AI-service dependencies as needed. The PR MUST identify the business
+  rules covered, companion test-file paths, execution command, and actual results. Missing
+  test tooling MUST be resolved before merging a business-logic change.
 - Core use cases MUST have manual test cases in `docs/test/`, with step-by-step procedures
   and expected outcomes.
 - Before opening a PR, contributors MUST run the related tests locally and verify that the
@@ -304,9 +357,11 @@ paths in this document are relative to the repository root unless expressed as M
 Use the existing specification, plan, and task templates, applying the project conventions
 above when generic examples differ. In particular, `[###-feature-name]` examples do not authorize
 departing from `<type>/<short-description>` task branches or using a different integration branch.
-The task template's optional-test wording does not waive Testing and Validation's required tests for
-business logic and critical API/data flows. Include those tests in the feature specification
-and task list when applicable. Sample test-first instructions do not establish a new team-wide
+The task template's optional-test wording MUST NOT waive mandatory companion unit-test files for
+ALL business logic or integration tests for critical API/data flows, even when a feature request
+does not explicitly mention tests. Specifications MUST identify the business rules to verify;
+plans and task lists MUST identify the corresponding unit-test file paths and execution commands.
+Sample test-first instructions do not establish a new team-wide
 test-first policy; use the agreed validation requirements.
 
 For the implementation plan's **Constitution Check**, evaluate the following before Phase 0
@@ -321,12 +376,17 @@ research and again after Phase 1 design, as required by the plan template:
    not establish that verification.
 3. **Structure and documentation:** Place application work under `src/` and course documentation
    in the agreed `docs/` areas. Include affected documentation, attribution, and submission exports.
-4. **Validation:** Identify applicable unit, integration, and manual cases, where evidence will
-   be recorded, and the commands actually available. Explain missing tooling explicitly; a green
-   deployment run does not satisfy a quality check.
-5. **Security and AI accountability:** Keep credentials out of tracked files and prompts, plan
-   `.env.example` updates when application variables change, and record AI assistance in the
-   agreed AI-LOG. Report a missing shared log location rather than claim evidence was recorded.
+4. **Validation:** Map every new or modified business rule to a companion unit-test file and
+   normal, boundary, and applicable rejection/failure cases. Identify additional integration
+   and manual cases, where evidence will be recorded, and the commands actually available.
+   Explain missing tooling explicitly and plan its resolution before merge; a green deployment
+   run does not satisfy a quality check.
+5. **Security and AI accountability:** Identify protected data, trust boundaries, threats,
+   controls, and security acceptance checks before implementation. Verify least privilege,
+   default-deny access, server authorization, and safe failure handling where applicable.
+   Keep credentials out of tracked files and prompts, plan `.env.example` updates when
+   application variables change, and record AI assistance in the agreed AI-LOG. Report a
+   missing shared log location rather than claim evidence was recorded.
 6. **Delivery and review:** Use a task branch from `staging`, independent PR review, local checks,
    Staging verification, and release promotion to `main`. Identify any deployment work beyond the
    current container build/deploy workflow and carry the PR template's checklist into the delivery evidence.
@@ -347,7 +407,11 @@ affected documentation and environment placeholders. The PR template records thi
 
 Before merging, an independent reviewer MUST confirm that the task requirements are met, the
 contribution is readable, relevant tests pass, secrets are absent, and related documentation is
-updated. The reviewer records the PR template's requirements check, clarity check, 48-hour
+updated. For every business-logic change, the reviewer MUST verify the companion unit-test files,
+rule-to-test mapping, meaningful assertions, and passing execution evidence. The reviewer MUST
+also verify the planned security controls and acceptance checks. Missing mandatory unit tests
+or unresolved security requirements block merging. The reviewer records the PR template's
+requirements check, clarity check, 48-hour
 response, and disagreement resolution when applicable. Approval and any configured automated
 quality checks MUST pass. Staging verification precedes promotion to Production under the
 contribution workflow.
@@ -364,14 +428,15 @@ A task MUST be marked Done only when all existing DoD conditions are met:
 
 1. The output matches the Jira task and assignment requirements.
 2. At least one other member, including the deliverable lead when acting as reviewer, has approved it.
-3. Related automated or manual tests pass and associated documentation is updated.
+3. Mandatory companion unit tests for all affected business logic, applicable security checks,
+   and other required automated or manual tests pass; associated documentation is updated.
 4. The changes are merged into `main`.
 5. The corresponding Jira task is updated and marked completed.
 
 Merging into `staging` alone does not complete a task. Sources: CONTRIBUTING sections 7-9;
 Team Contract sections 4.4 and 6; PR template.
 
-## Compliance and Governance
+## Governance
 
 This Constitution defines mandatory project rules. Reviewers MUST apply its principles and
 gates with the existing PR template. The following precedence rules resolve the identified
@@ -406,5 +471,5 @@ changes or removals, a minor version denotes added or expanded guidance, and a p
 denotes wording corrections without policy changes. This remains a project-specific draft;
 its version and preparation date do not establish team ratification.
 
-**Version**: 2.1.0 | **Ratified**: TODO(RATIFICATION_DATE): record actual team adoption date |
-**Last Amended**: 2026-11-07
+**Version**: 2.2.0 | **Ratified**: TODO(RATIFICATION_DATE): record actual team adoption date |
+**Last Amended**: 2026-11-17

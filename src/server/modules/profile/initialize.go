@@ -1,5 +1,4 @@
-// Package profile owns the initial profile persistence boundary used by registration.
-// Profile editing, onboarding and diagnostics remain separate FG03 work.
+// Package profile owns FG03 profile and onboarding persistence.
 package profile
 
 import (

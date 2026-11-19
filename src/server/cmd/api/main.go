@@ -25,6 +25,11 @@ import (
 	"littlebird/server/app"
 	sessionauth "littlebird/server/modules/auth"
 	"littlebird/server/modules/content"
+	lessonattempts "littlebird/server/modules/lessons/attempts"
+	lessondelivery "littlebird/server/modules/lessons/delivery"
+	"littlebird/server/modules/lessons/grading"
+	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
+	"littlebird/server/modules/profile"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
 	"littlebird/server/shared/httpx"
@@ -84,30 +89,8 @@ func run() error {
 		slog.Info("serving fixture media", "dir", dir)
 	}
 
-	router := chi.NewRouter()
-	router.NotFound(httpx.NotFound)
-	router.MethodNotAllowed(httpx.MethodNotAllowed)
-	// FG01 keeps its own request middleware, rate limits and cross-origin protection.
-	router.Handle("/api/v1/auth/*", app.NewRouter(pool, cfg))
-	router.Group(func(r chi.Router) {
-		r.Use(httpx.RequestID, httpx.Recover, devPrincipal)
-		r.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
-			httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
-		})
-		adminGuard := auth.RequireAdmin
-		if fixture == nil {
-			adminGuard = func(next http.Handler) http.Handler {
-				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
-			}
-		}
-		content.Register(r, content.NewService(pool, audio), adminGuard)
-		if fixtureMedia != nil {
-			r.Handle("/media/fixtures/*", fixtureMedia)
-		}
-	})
-
 	server := &http.Server{
-		Addr: cfg.Address, Handler: http.NewCrossOriginProtection().Handler(router), MaxHeaderBytes: 16 * 1024,
+		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia), MaxHeaderBytes: 16 * 1024,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute,
 	}
@@ -128,6 +111,53 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return server.Shutdown(shutdownCtx)
+}
+
+// newAPIHandler composes the feature routers behind the staging authentication boundary. Keeping
+// composition separate from process startup lets integration tests exercise the same middleware
+// and route tree that production serves.
+func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Handler) http.Handler,
+	fixture *auth.Principal, audio content.AudioPolicy, fixtureMedia http.Handler) http.Handler {
+	router := chi.NewRouter()
+	router.NotFound(httpx.NotFound)
+	router.MethodNotAllowed(httpx.MethodNotAllowed)
+	// FG01 keeps its own request middleware and rate limits. The outer protection applies the same
+	// origin policy to every mutation, including FG02 and FG04 routes.
+	router.Handle("/api/v1/auth/*", app.NewRouter(pool, cfg))
+	router.Group(func(r chi.Router) {
+		r.Use(httpx.RequestID, httpx.Recover, devPrincipal)
+		r.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
+			httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
+		})
+		adminGuard := auth.RequireAdmin
+		if fixture == nil {
+			adminGuard = func(next http.Handler) http.Handler {
+				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
+			}
+		}
+		content.Register(r, content.NewService(pool, audio), adminGuard)
+
+		lessonStore := lessonpostgres.NewStore(pool)
+		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
+			lessonattempts.WithGrader(grading.Grade),
+			lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()))
+		r.Route("/api/v1", func(api chi.Router) {
+			if fixture == nil {
+				api.Use(func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, next) })
+			}
+			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool))).Register(api)
+			lessonattempts.NewHandler(lessonService).Register(api)
+			profile.NewHandler(pool).Register(api)
+		})
+		if fixtureMedia != nil {
+			r.Handle("/media/fixtures/*", fixtureMedia)
+		}
+	})
+	protection := http.NewCrossOriginProtection()
+	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "ORIGIN_DENIED", "Request origin is not allowed.", nil))
+	}))
+	return protection.Handler(router)
 }
 
 // checkFixtureUser makes sure the development principal exists, so content creation does not fail

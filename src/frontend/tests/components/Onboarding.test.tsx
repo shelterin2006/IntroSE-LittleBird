@@ -10,10 +10,25 @@ import {
 describe('Onboarding flow (FG03)', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    vi.stubGlobal('fetch', vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const request = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            ...request,
+            isNewUser: false,
+            completedAt: '2026-11-19T00:00:00Z',
+          },
+        }),
+      } as Response;
+    }));
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('blocks progression when Display Name is empty and shows a validation alert (US1)', async () => {
@@ -135,7 +150,7 @@ describe('Onboarding flow (FG03)', () => {
 
     // Completed state & simulated DB save verification
     expect(
-      screen.getByRole('heading', { name: /welcome to night city, nguyễn minh anh/i }),
+      await screen.findByRole('heading', { name: /welcome to night city, nguyễn minh anh/i }),
     ).toBeInTheDocument();
     expect(screen.getByTestId('saved-profile-payload')).toHaveTextContent(
       '"is_new_user": false',
@@ -150,7 +165,7 @@ describe('Onboarding flow (FG03)', () => {
       '"learning_motivation": "job_application"',
     );
     expect(consoleInfoSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[FG03 Mock DB Save]'),
+      expect.stringContaining('[FG03 Backend Save]'),
       expect.objectContaining({
         displayName: 'Nguyễn Minh Anh',
         occupation: 'University Student',
@@ -318,7 +333,7 @@ describe('Onboarding flow (FG03)', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: /welcome to night city, trần bình/i }),
+      await screen.findByRole('heading', { name: /welcome to night city, trần bình/i }),
     ).toBeInTheDocument();
 
     const payload = screen.getByTestId('saved-profile-payload');
@@ -329,7 +344,7 @@ describe('Onboarding flow (FG03)', () => {
     expect(payload).toHaveTextContent('"learning_motivation": "self_improvement"');
 
     expect(consoleInfoSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[FG03 Mock DB Save]'),
+      expect.stringContaining('[FG03 Backend Save]'),
       expect.objectContaining({
         displayName: 'Trần Bình',
         occupation: 'Job Seeker',

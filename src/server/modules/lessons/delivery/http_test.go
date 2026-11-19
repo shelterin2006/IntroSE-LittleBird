@@ -52,9 +52,33 @@ func TestHTTPGuardStatusAndSerializerDisclosure(t *testing.T) {
 						t.Fatalf("protected value %q leaked in %s", protected, body)
 					}
 				}
-				var envelope map[string]any
+				var envelope struct {
+					Data map[string]any `json:"data"`
+				}
 				if err := json.Unmarshal(res.Body.Bytes(), &envelope); err != nil {
 					t.Fatal(err)
+				}
+				for _, required := range []string{"id", "title", "description", "toeicPart", "skill", "version", "groups"} {
+					if _, ok := envelope.Data[required]; !ok {
+						t.Errorf("OpenAPI field %q missing from lesson response", required)
+					}
+				}
+				for _, unexpected := range []string{"toeicParts", "skills"} {
+					if _, ok := envelope.Data[unexpected]; ok {
+						t.Errorf("non-OpenAPI field %q present in lesson response", unexpected)
+					}
+				}
+				allowed := map[string]bool{"id": true, "title": true, "description": true, "toeicPart": true, "skill": true, "version": true, "groups": true}
+				for field := range envelope.Data {
+					if !allowed[field] {
+						t.Errorf("additional OpenAPI-disallowed field %q present in lesson response", field)
+					}
+				}
+				if _, ok := envelope.Data["toeicPart"].(float64); !ok {
+					t.Errorf("toeicPart type=%T, want JSON number", envelope.Data["toeicPart"])
+				}
+				if _, ok := envelope.Data["skill"].(string); !ok {
+					t.Errorf("skill type=%T, want JSON string", envelope.Data["skill"])
 				}
 			}
 		})

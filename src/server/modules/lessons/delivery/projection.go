@@ -3,12 +3,12 @@ package delivery
 import "littlebird/server/modules/lessons/attempts"
 
 type LessonSummary struct {
-	ID          string           `json:"id"`
-	Title       string           `json:"title"`
-	Description string           `json:"description"`
-	ToeicParts  []int            `json:"toeicParts"`
-	Skills      []attempts.Skill `json:"skills"`
-	Version     int              `json:"version"`
+	ID          string         `json:"id"`
+	Title       string         `json:"title"`
+	Description string         `json:"description"`
+	ToeicPart   int            `json:"toeicPart"`
+	Skill       attempts.Skill `json:"skill"`
+	Version     int            `json:"version"`
 }
 
 type LessonPublic struct {
@@ -67,21 +67,15 @@ type GroupPublic struct {
 }
 
 func projectSummary(lesson attempts.Lesson) LessonSummary {
-	parts, skills := []int{}, []attempts.Skill{}
-	partSeen, skillSeen := map[int]bool{}, map[attempts.Skill]bool{}
-	for _, group := range lesson.Groups {
-		if !partSeen[group.ToeicPart] {
-			parts = append(parts, group.ToeicPart)
-			partSeen[group.ToeicPart] = true
-		}
-		for _, question := range group.Questions {
-			if !skillSeen[question.Skill] {
-				skills = append(skills, question.Skill)
-				skillSeen[question.Skill] = true
-			}
-		}
+	summary := LessonSummary{ID: lesson.ID, Title: lesson.Title, Description: lesson.Description, Version: lesson.Version}
+	if len(lesson.Groups) == 0 {
+		return summary
 	}
-	return LessonSummary{ID: lesson.ID, Title: lesson.Title, Description: lesson.Description, ToeicParts: parts, Skills: skills, Version: lesson.Version}
+	summary.ToeicPart = lesson.Groups[0].ToeicPart
+	if len(lesson.Groups[0].Questions) > 0 {
+		summary.Skill = lesson.Groups[0].Questions[0].Skill
+	}
+	return summary
 }
 
 func ProjectLesson(lesson attempts.Lesson) LessonPublic {
@@ -103,8 +97,8 @@ func ProjectLesson(lesson attempts.Lesson) LessonPublic {
 			qp := QuestionPublic{
 				ID: question.ID, Version: question.Version, GroupID: question.GroupID, Position: question.Position,
 				Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType,
-				Level: question.Level, Topic: question.Topic, SkillTags: append([]string(nil), question.SkillTags...),
-				Options: make([]OptionPublic, 0, len(question.Options)), ResourceRefs: append([]attempts.VersionRef(nil), question.ResourceRefs...),
+				Level: question.Level, Topic: question.Topic, SkillTags: append([]string{}, question.SkillTags...),
+				Options: make([]OptionPublic, 0, len(question.Options)), ResourceRefs: append([]attempts.VersionRef{}, question.ResourceRefs...),
 				Instructions: question.Instructions, BlankRef: question.BlankRef,
 				InsertionPositions: append([]string(nil), question.InsertionPositions...),
 			}

@@ -184,12 +184,13 @@ components:
     Attempt:
       type: object
       additionalProperties: false
-      required: [id, kind, targetId, contentVersion, status, groups, answers, startedAt, submittedAt]
+      required: [id, kind, targetId, contentVersion, playbackPolicy, status, groups, answers, startedAt, submittedAt]
       properties:
         id: { type: string, format: uuid }
         kind: { enum: [lesson, diagnostic] }
         targetId: { type: string, format: uuid }
         contentVersion: { type: integer, minimum: 1 }
+        playbackPolicy: { enum: [unlimited, restricted] }
         status: { enum: [in_progress, submitted] }
         groups: { type: array, minItems: 1, items: { $ref: '#/components/schemas/GroupPublic' } }
         answers: { type: array, items: { type: object, additionalProperties: false, required: [questionId, selectedOptionId], properties: { questionId: { type: string, format: uuid }, selectedOptionId: { type: string, format: uuid } } } }

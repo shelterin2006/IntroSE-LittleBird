@@ -1,0 +1,132 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QuestionGroup } from "./QuestionGroup";
+import type { AnswerState, QuestionFormat, QuestionGroup as Group } from "./types";
+
+const formats: QuestionFormat[] = [
+  "PHOTO_DESCRIPTION", "QUESTION_RESPONSE", "CONVERSATION", "SHORT_TALK", "SENTENCE_COMPLETION",
+  "TEXT_COMPLETION", "SINGLE_PASSAGE", "DOUBLE_PASSAGE", "TRIPLE_PASSAGE",
+];
+
+function group(format: QuestionFormat, part = format === "PHOTO_DESCRIPTION" ? 1 : format === "QUESTION_RESPONSE" ? 2 : 7): Group {
+  const questionId = `question-${format}`;
+  const resources: Group["resources"] = [];
+  if (part <= 4) resources.push({ id: `audio-${format}`, version: 1, kind: "audio", role: "prompt audio", order: 1, accessRef: `/attempts/{attemptId}/resources/audio-${format}`, description: "Practice audio" });
+  if (format === "PHOTO_DESCRIPTION") resources.push({ id: "photo", version: 1, kind: "photo", role: "photo", order: 2, accessRef: "/photo", description: "Office photo" });
+  const docs = format === "TRIPLE_PASSAGE" ? 3 : format === "DOUBLE_PASSAGE" ? 2 : ["SINGLE_PASSAGE", "TEXT_COMPLETION"].includes(format) ? 1 : 0;
+  for (let index = 0; index < docs; index++) resources.push({ id: `doc-${index}`, version: 1, kind: "document", role: `document ${index + 1}`, order: resources.length + 1, accessRef: `/doc-${index}`, description: `Document ${index + 1}` });
+  return {
+    id: `group-${format}`, version: 1, toeicPart: part, format, convention: "standard", position: 1,
+    instructions: "Choose the best answer.", resources,
+    questions: [{
+      id: questionId, version: 1, groupId: `group-${format}`, position: 1,
+      skill: part <= 4 ? "listening" : "reading", toeicPart: part, format, answerType: "SINGLE_CHOICE",
+      level: 2, levelName: "Street Kid", topic: "work", skillTags: ["detail"],
+      prompt: part >= 3 ? "Which answer is correct?" : undefined,
+      blankRef: part === 5 || part === 6 ? "blank-1" : undefined,
+      insertionPositions: part === 7 ? ["I", "II", "III", "IV"] : undefined,
+      options: [
+        { id: `${questionId}-a`, label: "A", text: part >= 3 ? "First visible answer" : undefined },
+        { id: `${questionId}-b`, label: "B", text: part >= 3 ? "Second visible answer" : undefined },
+        { id: `${questionId}-c`, label: "C", text: part >= 3 ? "Third visible answer" : undefined },
+      ],
+      resourceRefs: resources.map(({ id, version }) => ({ id, version })),
+    }],
+  };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("Lesson format renderers", () => {
+  it.each(formats)("renders %s with ordered format structure", (format) => {
+    const fixture = group(format);
+    render(<QuestionGroup group={fixture} disabled />);
+    expect(screen.getByRole("heading", { name: format.replaceAll("_", " ") })).toBeTruthy();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    if (fixture.toeicPart <= 2) {
+      expect(screen.queryByText("First visible answer")).toBeNull();
+      expect(screen.getByText("Listen, then choose the best answer.")).toBeTruthy();
+    }
+    if (format === "TRIPLE_PASSAGE") expect(screen.getAllByText("Document 3")).toHaveLength(2);
+    if (fixture.toeicPart === 7) expect(screen.getByLabelText("Available sentence insertion positions")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("transcript");
+    expect(document.body.textContent).not.toContain("correctOptionId");
+  });
+
+  it("supports keyboard answer selection and confirmed status", async () => {
+    const fixture = group("SENTENCE_COMPLETION", 5);
+    const questionId = fixture.questions[0]!.id;
+    const optionId = fixture.questions[0]!.options[0]!.id;
+    const answers: Record<string, AnswerState> = { [questionId]: { selectedOptionId: optionId, confirmedOptionId: optionId, status: "confirmed" } };
+    const onAnswer = vi.fn();
+    render(<QuestionGroup group={fixture} answers={answers} onAnswer={onAnswer} />);
+    const second = screen.getAllByRole("radio")[1]!;
+    second.focus();
+    await userEvent.keyboard(" ");
+    expect(onAnswer).toHaveBeenCalledWith(questionId, fixture.questions[0]!.options[1]!.id);
+    expect(screen.getByText("Saved")).toBeTruthy();
+  });
+
+  it("reports a resource failure and retries successfully", async () => {
+    const fixture = group("SINGLE_PASSAGE", 7);
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 503, json: vi.fn() })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ data: { id: "doc-0", version: 1, kind: "document", content: "Recovered passage" } }) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<QuestionGroup group={fixture} attemptId="attempt-1" disabled />);
+    await screen.findByText(/Could not load document 1/);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByText("Recovered passage")).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads an audio URL from the protected resource API and supports keyboard playback", async () => {
+    const fixture = group("CONVERSATION", 3);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { id: `audio-CONVERSATION`, version: 1, kind: "audio", content: "/media/audio/conversation-1.mp3" } }),
+    }));
+    const { container } = render(<QuestionGroup group={fixture} attemptId="attempt-1" />);
+
+    const player = await screen.findByRole("group", { name: "Practice audio" });
+    const audio = container.querySelector("audio");
+    expect(audio?.getAttribute("src")).toBe("/media/audio/conversation-1.mp3");
+    await userEvent.click(screen.getByRole("button", { name: "Play audio" }));
+    expect(play).toHaveBeenCalledOnce();
+    expect(screen.getByText("Playing")).toBeTruthy();
+
+    fireEvent.keyDown(player, { key: " " });
+    expect(pause).toHaveBeenCalledOnce();
+    expect(screen.getByText("Paused")).toBeTruthy();
+    fireEvent.keyDown(player, { key: "r" });
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+  });
+
+  it("preserves restricted playback and retries a browser media failure", async () => {
+    const fixture = group("SHORT_TALK", 4);
+    const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { id: `audio-SHORT_TALK`, version: 1, kind: "audio", content: "https://media.example.org/talk.mp3" } }),
+    }));
+    const { container } = render(<QuestionGroup group={fixture} attemptId="attempt-1" playbackPolicy="restricted" />);
+    await screen.findByRole("group", { name: "Practice audio" });
+    const audio = container.querySelector("audio");
+    if (!audio) throw new Error("audio element was not rendered");
+    fireEvent.error(audio);
+    expect(screen.getByText("Audio could not be played")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Retry audio" }));
+    expect(load).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
+    expect(screen.getByText(/Replay is unavailable/)).toBeTruthy();
+  });
+});

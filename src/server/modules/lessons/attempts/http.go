@@ -156,6 +156,7 @@ type attemptPublic struct {
 	Kind           AttemptKind   `json:"kind"`
 	TargetID       string        `json:"targetId"`
 	ContentVersion int           `json:"contentVersion"`
+	PlaybackPolicy string        `json:"playbackPolicy"`
 	Status         AttemptStatus `json:"status"`
 	Groups         []groupPublic `json:"groups"`
 	Answers        []Answer      `json:"answers"`
@@ -165,25 +166,30 @@ type attemptPublic struct {
 }
 
 type groupPublic struct {
-	ID        string           `json:"id"`
-	Version   int              `json:"version"`
-	ToeicPart int              `json:"toeicPart"`
-	Format    Format           `json:"format"`
-	Position  int              `json:"position"`
-	Resources []resourcePublic `json:"resources"`
-	Questions []questionPublic `json:"questions"`
+	ID           string           `json:"id"`
+	Version      int              `json:"version"`
+	ToeicPart    int              `json:"toeicPart"`
+	Format       Format           `json:"format"`
+	Convention   GroupConvention  `json:"convention"`
+	Position     int              `json:"position"`
+	Instructions string           `json:"instructions,omitempty"`
+	Resources    []resourcePublic `json:"resources"`
+	Questions    []questionPublic `json:"questions"`
+	SourceGroup  *VersionRef      `json:"sourceGroup,omitempty"`
 }
 type resourcePublic struct {
-	ID        string       `json:"id"`
-	Version   int          `json:"version"`
-	Kind      ResourceKind `json:"kind"`
-	Role      string       `json:"role"`
-	Order     int          `json:"order"`
-	AccessRef string       `json:"accessRef"`
+	ID          string       `json:"id"`
+	Version     int          `json:"version"`
+	Kind        ResourceKind `json:"kind"`
+	Role        string       `json:"role"`
+	Order       int          `json:"order"`
+	AccessRef   string       `json:"accessRef"`
+	Description string       `json:"description,omitempty"`
 }
 type questionPublic struct {
 	ID                 string         `json:"id"`
 	Version            int            `json:"version"`
+	GroupID            string         `json:"groupId"`
 	Position           int            `json:"position"`
 	Skill              Skill          `json:"skill"`
 	ToeicPart          int            `json:"toeicPart"`
@@ -191,13 +197,14 @@ type questionPublic struct {
 	AnswerType         AnswerType     `json:"answerType"`
 	Level              QuestionLevel  `json:"level"`
 	LevelName          string         `json:"levelName"`
+	Topic              string         `json:"topic"`
+	SkillTags          []string       `json:"skillTags"`
 	Options            []optionPublic `json:"options"`
+	ResourceRefs       []VersionRef   `json:"resourceRefs"`
 	Prompt             *string        `json:"prompt,omitempty"`
+	Instructions       string         `json:"instructions,omitempty"`
 	BlankRef           string         `json:"blankRef,omitempty"`
 	InsertionPositions []string       `json:"insertionPositions,omitempty"`
-	SpokenPrompt       *string        `json:"spokenPrompt,omitempty"`
-	Transcript         *string        `json:"transcript,omitempty"`
-	Evidence           *string        `json:"evidence,omitempty"`
 }
 type optionPublic struct {
 	ID    string  `json:"id"`
@@ -206,46 +213,44 @@ type optionPublic struct {
 }
 
 func projectAttempt(attempt Attempt) attemptPublic {
-	out := attemptPublic{ID: attempt.ID, Kind: attempt.Manifest.Kind, TargetID: attempt.Manifest.Target.ID, ContentVersion: attempt.Manifest.Target.Version, Status: attempt.Status, Answers: append([]Answer(nil), attempt.Answers...), StartedAt: attempt.StartedAt.UTC().Format(time.RFC3339Nano), Groups: []groupPublic{}}
+	out := attemptPublic{ID: attempt.ID, Kind: attempt.Manifest.Kind, TargetID: attempt.Manifest.Target.ID, ContentVersion: attempt.Manifest.Target.Version, PlaybackPolicy: attempt.Manifest.PlaybackPolicy, Status: attempt.Status, Answers: append([]Answer{}, attempt.Answers...), StartedAt: attempt.StartedAt.UTC().Format(time.RFC3339Nano), Groups: []groupPublic{}}
 	out.Result = attempt.Result
 	if attempt.SubmittedAt != nil {
 		value := attempt.SubmittedAt.UTC().Format(time.RFC3339Nano)
 		out.SubmittedAt = &value
 	}
 	for _, group := range attempt.Manifest.Groups {
-		gp := groupPublic{ID: group.ID, Version: group.Version, ToeicPart: group.ToeicPart, Format: group.Format, Position: group.Position, Resources: []resourcePublic{}, Questions: []questionPublic{}}
+		gp := groupPublic{
+			ID: group.ID, Version: group.Version, ToeicPart: group.ToeicPart, Format: group.Format,
+			Convention: group.Convention, Position: group.Position, Instructions: group.Instructions,
+			Resources: []resourcePublic{}, Questions: []questionPublic{},
+		}
+		if group.SourceGroup != nil {
+			value := *group.SourceGroup
+			gp.SourceGroup = &value
+		}
 		for _, resource := range group.Resources {
-			gp.Resources = append(gp.Resources, resourcePublic{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Role: resource.Role, Order: resource.Position, AccessRef: resource.AccessRef})
+			gp.Resources = append(gp.Resources, resourcePublic{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Role: resource.Role, Order: resource.Position, AccessRef: resource.AccessRef, Description: resource.Description})
 		}
 		for _, question := range group.Questions {
-			qp := questionPublic{ID: question.ID, Version: question.Version, Position: question.Position, Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType, Level: question.Level, Options: []optionPublic{}, BlankRef: question.BlankRef, InsertionPositions: append([]string(nil), question.InsertionPositions...)}
+			qp := questionPublic{
+				ID: question.ID, Version: question.Version, GroupID: question.GroupID, Position: question.Position,
+				Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType,
+				Level: question.Level, Topic: question.Topic, SkillTags: append([]string{}, question.SkillTags...),
+				Options: []optionPublic{}, ResourceRefs: append([]VersionRef{}, question.ResourceRefs...),
+				Instructions: question.Instructions, BlankRef: question.BlankRef,
+				InsertionPositions: append([]string(nil), question.InsertionPositions...),
+			}
 			if definition, ok := DefinitionForLevel(question.Level); ok {
 				qp.LevelName = definition.Name
 			}
-			if question.ToeicPart >= 3 || attempt.Status == StatusSubmitted {
+			if question.ToeicPart >= 3 {
 				value := question.Prompt
-				if question.ToeicPart <= 2 {
-					value = question.SpokenPrompt
-				}
 				qp.Prompt = &value
-			}
-			if attempt.Status == StatusSubmitted {
-				if question.SpokenPrompt != "" {
-					value := question.SpokenPrompt
-					qp.SpokenPrompt = &value
-				}
-				if question.Transcript != "" {
-					value := question.Transcript
-					qp.Transcript = &value
-				}
-				if question.Evidence != "" {
-					value := question.Evidence
-					qp.Evidence = &value
-				}
 			}
 			for _, option := range question.Options {
 				op := optionPublic{ID: option.ID, Label: option.Label}
-				if question.ToeicPart >= 3 || attempt.Status == StatusSubmitted {
+				if question.ToeicPart >= 3 {
 					value := option.Text
 					op.Text = &value
 				}

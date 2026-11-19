@@ -8,6 +8,63 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-19: Integrate FG03 placement and complete FG04 automated journeys
+Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Stay on FG04, fetch/merge the latest `feat/fg03-onboarding-profile`, then use the
+  current specification and codebase to complete unfinished tasks.
+- **Merge result:** Fetch confirmed `origin/feat/fg03-onboarding-profile` at `349db0c`; it was already
+  contained in FG04 merge commit `81baa8d`, so no second merge or worktree rewrite was needed.
+- **Changes:** Add deterministic `foundation-v1` FG03 placement from immutable exact counts, persist
+  placement with the base result in one PostgreSQL transaction, wire it into production/local
+  composition, add the nine-format SQL journey, and complete submitted feedback/not-assessed/
+  reference-only estimate UI behavior and tests. Update task, plan, quickstart and test evidence
+  while leaving browser E2E, human review, exports and deployment gates open.
+- **Validation:** Disposable PostgreSQL 18: `go test -count=1 ./...` passed every package, including
+  real FG01 database sessions, ownership/origin/role checks, FG02 content integration, all-format
+  save/reload/submit/archive/replay, atomic diagnostic placement, concurrency and rollback.
+  Client: 21/21 Vitest cases and `npm.cmd run build` passed.
+- **Review:** T047-T050 still require browser/manual/human/reviewer/staging/release evidence. No
+  independent approval, educational/rights acceptance, PDF refresh or release clearance is claimed.
+
+## 2026-11-17: Process ETS source after user confirmation
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Authorization:** User instructed continued use of the supplied Drive for educational,
+  noncommercial development without another permission question. Record user_authorized scope;
+  do not claim a verified rights-holder redistribution license or content-review approval.
+- **Execution:** Download all 38 files (868,126,958 bytes) via authenticated connector references;
+  verify sizes and SHA-256; keep all source/derived content inside ignored datasets directories.
+  Extract 36 TXT files and 1,392 image objects; inspect two MP3s; detect 924 textless PDF pages
+  and 127 suspect-encoding explanation pages. Run Tesseract on textless pages with review flags.
+- **Final OCR:** 924/924 textless pages processed with zero command failures; all remain
+  unreviewed. Conservative Part 5 parsing recognized 168 candidates; all are rejected pending
+  OCR/blank/explanation/source verification. 132 expected Part 5 IDs are unrecognized by the
+  parser, not proven absent from the sources. No ETS database write was attempted.
+- **Keys:** Parse 2,000 unique answers using explicit test headers, question numbers and PDF
+  geometry. Preserve OCR candidates separately; no ETS lesson is imported or published yet.
+- **Defect:** Fix Windows ffprobe metadata decoding with explicit UTF-8; add original MP3 regression.
+- **Validation:** Python suite extended to 19 passing tests. OCR/content review and grouped-schema
+  compatibility remain separate from development-use confirmation. Exact OCR completion is in
+  the private OCR report and updated data-quality report.
+
+## 2026-11-17: Build and execute the private dataset ingestion pilot
+Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Re-scan ETS 2024, implement reusable extraction/validation/import tooling and execute
+  an authorized development pilot without overriding revised FG04 contracts.
+- **Sources:** Connected Google Drive plugin metadata listing; 38 files found. ETS usage rights
+  unverified, so no restricted files were downloaded, extracted or imported.
+- **Changes:** Private Python PDF/DOCX/audio extraction, reviewed JSON validation, resumable runner,
+  original fixture generator, schema and inventory; server-only FG02 transactional Part 5 draft
+  import and loopback development/test CLI. No new migrations or learner HTTP routes.
+- **Validation:** 11 Python tests pass; PostgreSQL-backed Go regression has 137 named test/subtest
+  passes, zero failures/skips; go vet and targeted race tests pass. SQL pilot counts 0/0/0/0 to
+  1/1/4/1 (lessons/questions/options/keys); second import returns the same ID and counts.
+- **Limitations:** ETS licensing, complex layout curation/OCR, grouped formats/protected transcript
+  schema, independent content review and production integration remain blocked or deferred.
+  Reports are in docs/data/ and docs/test/dataset-ingestion-test-results.md.
+
 ## 2026-11-17: Merge FG02 content and FG01 authentication into FG04
 Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
 

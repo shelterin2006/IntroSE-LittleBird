@@ -51,6 +51,10 @@ func (s *Service) Submit(ctx context.Context, ownerID, attemptID string) (Result
 			if deriveErr != nil {
 				return deriveErr
 			}
+			weakSkills := append([]Skill(nil), derived.WeakSkills...)
+			result.StartingStage = derived.StartingStage
+			result.WeakSkills = &weakSkills
+			result.ScoringVersion = derived.ScoringVersion
 			diagnosticResult = &derived
 		}
 		if err := tx.PutResult(ctx, result); err != nil {

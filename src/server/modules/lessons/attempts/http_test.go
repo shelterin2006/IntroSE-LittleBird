@@ -2,6 +2,7 @@ package attempts_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -61,6 +62,80 @@ func TestAttemptHTTPGuardsStrictBodiesAndOwnership(t *testing.T) {
 	}
 }
 
+func TestAttemptResponseMatchesOpenAPIFields(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{Value: time.Now()}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
+	service := attempts.NewService(store, ids, clock)
+	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).Routes())
+	started, err := service.StartLesson(context.Background(), "00000000-0000-0000-0000-0000000000a1", lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/attempts/"+started.ID, nil)
+	req.Header.Set(testsupport.PersonaHeader, "learnerA")
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if res.Code != http.StatusOK {
+		t.Fatalf("read=%d %s", res.Code, res.Body.String())
+	}
+
+	var envelope struct {
+		Data map[string]any `json:"data"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &envelope); err != nil {
+		t.Fatal(err)
+	}
+	assertJSONFields(t, envelope.Data,
+		[]string{"id", "kind", "targetId", "contentVersion", "playbackPolicy", "status", "groups", "answers", "startedAt", "submittedAt"},
+		[]string{"id", "kind", "targetId", "contentVersion", "playbackPolicy", "status", "groups", "answers", "startedAt", "submittedAt", "result"},
+	)
+	groups, ok := envelope.Data["groups"].([]any)
+	if !ok || len(groups) == 0 {
+		t.Fatalf("groups=%T %#v", envelope.Data["groups"], envelope.Data["groups"])
+	}
+	group, ok := groups[0].(map[string]any)
+	if !ok {
+		t.Fatalf("group type=%T", groups[0])
+	}
+	assertJSONFields(t, group,
+		[]string{"id", "version", "toeicPart", "format", "convention", "position", "resources", "questions"},
+		[]string{"id", "version", "toeicPart", "format", "convention", "position", "instructions", "resources", "questions", "sourceGroup"},
+	)
+	questions, ok := group["questions"].([]any)
+	if !ok || len(questions) == 0 {
+		t.Fatalf("questions=%T %#v", group["questions"], group["questions"])
+	}
+	question, ok := questions[0].(map[string]any)
+	if !ok {
+		t.Fatalf("question type=%T", questions[0])
+	}
+	assertJSONFields(t, question,
+		[]string{"id", "version", "groupId", "position", "skill", "toeicPart", "format", "answerType", "level", "levelName", "topic", "skillTags", "options", "resourceRefs"},
+		[]string{"id", "version", "groupId", "position", "skill", "toeicPart", "format", "answerType", "level", "levelName", "topic", "skillTags", "options", "resourceRefs", "prompt", "instructions", "blankRef", "insertionPositions"},
+	)
+}
+
+func assertJSONFields(t *testing.T, object map[string]any, required, allowed []string) {
+	t.Helper()
+	for _, field := range required {
+		if _, ok := object[field]; !ok {
+			t.Errorf("OpenAPI field %q missing from %#v", field, object)
+		}
+	}
+	allowedSet := make(map[string]bool, len(allowed))
+	for _, field := range allowed {
+		allowedSet[field] = true
+	}
+	for field := range object {
+		if !allowedSet[field] {
+			t.Errorf("additional OpenAPI-disallowed field %q present in %#v", field, object)
+		}
+	}
+}
+
 func TestSubmitHTTPReturnsOwnerOnlyStableFeedbackAndRejectsProtectedBody(t *testing.T) {
 	lesson := testsupport.ExpandedLesson()
 	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
@@ -106,8 +181,8 @@ func TestSubmitHTTPReturnsOwnerOnlyStableFeedbackAndRejectsProtectedBody(t *test
 	readReq.Header.Set(testsupport.PersonaHeader, "learnerA")
 	readRes := httptest.NewRecorder()
 	handler.ServeHTTP(readRes, readReq)
-	if readRes.Code != http.StatusOK || !strings.Contains(readRes.Body.String(), "Protected project-authored transcript") || !strings.Contains(readRes.Body.String(), "Original protected or visible choice") {
-		t.Fatalf("submitted review missing protected text: %d %s", readRes.Code, readRes.Body.String())
+	if readRes.Code != http.StatusOK || strings.Contains(readRes.Body.String(), "Protected project-authored transcript") {
+		t.Fatalf("submitted attempt must retain the OpenAPI GroupPublic projection: %d %s", readRes.Code, readRes.Body.String())
 	}
 	req := httptest.NewRequest(http.MethodPut, "/attempts/"+started.ID+"/answers/"+q.ID, strings.NewReader(`{"selectedOptionId":"`+q.Options[0].ID+`"}`))
 	req.Header.Set(testsupport.PersonaHeader, "learnerA")

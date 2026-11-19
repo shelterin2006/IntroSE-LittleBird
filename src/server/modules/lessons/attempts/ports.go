@@ -74,6 +74,9 @@ type Result struct {
 	PartResults            []CategoryResult       `json:"partResults"`
 	Feedback               []ItemFeedback         `json:"feedback"`
 	PracticeScoreEstimate  *PracticeScoreEstimate `json:"practiceScoreEstimate,omitempty"`
+	StartingStage          string                 `json:"startingStage,omitempty"`
+	WeakSkills             *[]Skill               `json:"weakSkills,omitempty"`
+	ScoringVersion         string                 `json:"scoringVersion,omitempty"`
 }
 
 type PracticeScoreEstimate struct {
