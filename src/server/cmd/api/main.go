@@ -1,8 +1,8 @@
-// Command api serves the Little Bird JSON API.
+// Command api serves the Little Bird JSON API: FG01 authentication and FG02 content management.
 //
-// Configuration (environment): DATABASE_URL, APP_ENV, API_ADDR (default 127.0.0.1:8080),
-// AUDIO_ALLOWED_ORIGINS, MEDIA_FIXTURES_DIR (optional, serves /media/fixtures/) and, in development
-// only, DEV_PRINCIPAL. Run `go run ./server/cmd/migrate`
+// Configuration (environment): DATABASE_URL, APP_ENV, PORT (default 8080), the FG01 AUTH_* settings
+// (see app.ConfigFromEnv), AUDIO_ALLOWED_ORIGINS, MEDIA_FIXTURES_DIR (optional, serves
+// /media/fixtures/) and, in development only, DEV_PRINCIPAL. Run `go run ./server/cmd/migrate`
 // before starting the API.
 package main
 
@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"littlebird/server/app"
 	"littlebird/server/modules/content"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
@@ -40,9 +41,9 @@ func run() error {
 	defer stop()
 
 	appEnv := os.Getenv("APP_ENV")
-	addr := os.Getenv("API_ADDR")
-	if addr == "" {
-		addr = "127.0.0.1:8080"
+	cfg, err := app.ConfigFromEnv()
+	if err != nil {
+		return err
 	}
 
 	devPrincipal, fixture, err := auth.DevPrincipal(appEnv, os.Getenv("DEV_PRINCIPAL"))
@@ -54,7 +55,9 @@ func run() error {
 		return err
 	}
 
-	pool, err := db.Open(ctx, os.Getenv("DATABASE_URL"))
+	openCtx, cancelOpen := context.WithTimeout(ctx, 10*time.Second)
+	pool, err := db.Open(openCtx, os.Getenv("DATABASE_URL"))
+	cancelOpen()
 	if err != nil {
 		return err
 	}
@@ -68,16 +71,8 @@ func run() error {
 			"role", fixture.Role)
 	}
 
-	router := chi.NewRouter()
-	router.Use(httpx.RequestID, httpx.Recover, devPrincipal)
-	router.NotFound(httpx.NotFound)
-	router.MethodNotAllowed(httpx.MethodNotAllowed)
-	router.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
-		httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
-	})
-	content.Register(router, content.NewService(pool, audio), auth.RequireAdmin)
-
 	// Development fixture audio referenced by seeded questions as /media/fixtures/<file>.
+	var fixtureMedia http.Handler
 	if dir := os.Getenv("MEDIA_FIXTURES_DIR"); dir != "" {
 		if appEnv != "development" {
 			return fmt.Errorf("MEDIA_FIXTURES_DIR is set but APP_ENV is %q; it is only allowed in development", appEnv)
@@ -86,22 +81,39 @@ func run() error {
 		if err != nil {
 			return fmt.Errorf("MEDIA_FIXTURES_DIR: %w", err)
 		}
-		router.Handle("/media/fixtures/*", http.StripPrefix("/media/fixtures/", fixtures))
+		fixtureMedia = http.StripPrefix("/media/fixtures/", fixtures)
 		slog.Info("serving fixture media", "dir", dir)
 	}
 
+	router := chi.NewRouter()
+	router.NotFound(httpx.NotFound)
+	router.MethodNotAllowed(httpx.MethodNotAllowed)
+	// FG01 routes keep their own middleware (request ID, cross-origin protection, rate limits).
+	router.Handle("/api/v1/auth/*", app.NewRouter(pool, cfg))
+	router.Group(func(r chi.Router) {
+		r.Use(httpx.RequestID, httpx.Recover, devPrincipal)
+		r.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
+			httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
+		})
+		content.Register(r, content.NewService(pool, audio), auth.RequireAdmin)
+		if fixtureMedia != nil {
+			r.Handle("/media/fixtures/*", fixtureMedia)
+		}
+	})
+
 	server := &http.Server{
-		Addr:              addr,
+		Addr:              cfg.Address,
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       60 * time.Second,
+		IdleTimeout:       time.Minute,
+		MaxHeaderBytes:    16 * 1024,
 	}
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("api listening", "addr", addr, "env", appEnv)
+		slog.Info("api listening", "addr", cfg.Address, "env", appEnv)
 		errCh <- server.ListenAndServe()
 	}()
 

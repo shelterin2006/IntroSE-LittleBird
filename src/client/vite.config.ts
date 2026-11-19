@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// The Go API runs on 127.0.0.1:8080 (API_ADDR). The dev server proxies /api (JSON) and /media
+// The Go API listens on port 8080 (PORT). The dev server proxies /api (JSON) and /media
 // (fixture audio) so the browser sends same-origin, credentialed requests.
 export default defineConfig({
   plugins: [react()],
