@@ -42,12 +42,12 @@ export function LessonStudy() {
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>;
   return (
     <section>
-      <Link to="/learn/lessons">← Training board</Link>
+      <Link to="/learn/lessons">Back to Gig Board</Link>
       <div className="lesson-study-header">
-        <div><p className="eyebrow">Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1>{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
+        <div><p className="xs gold">Gig briefing · Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1 className="d d-lg">{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
         <div className="actions lesson-start-actions">
           {activeAttempt && <Link className="btn" to={`/learn/attempts/${activeAttempt}`}>Resume active attempt</Link>}
-          <button className="btn btn-primary" disabled={starting} onClick={() => void begin()}>{starting ? "Starting…" : "Start new attempt"}</button>
+          <button className="cb gold" disabled={starting} onClick={() => void begin()}>{starting ? "Starting…" : "Accept gig"}</button>
         </div>
       </div>
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}

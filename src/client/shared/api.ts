@@ -37,6 +37,13 @@ interface ErrorBody {
   error?: { code?: string; message?: string; fields?: Record<string, string>; requestId?: string };
 }
 
+/** Emitted after a protected API answers 401 so the app can discard stale identity state. */
+export const AUTH_UNAUTHORIZED_EVENT = "littlebird:auth-unauthorized";
+
+function announceUnauthorized() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+}
+
 export async function request<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
   let response: Response;
   try {
@@ -64,6 +71,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
 
   if (!response.ok) {
     const err = (json as ErrorBody).error;
+    if (response.status === 401) announceUnauthorized();
     throw new ApiError(
       response.status,
       err?.code ?? `HTTP_${response.status}`,

@@ -60,7 +60,7 @@ function StudyReady({ initial, onReload }: { initial: AttemptPublic; onReload: (
   return (
     <section>
       <div className="attempt-toolbar">
-        <div><p className="eyebrow">Active attempt</p><h1 tabIndex={-1} ref={headingRef}>Group {groupIndex + 1} of {groups.length}</h1></div>
+        <div><p className="xs gold">Active gig · autosaved evidence</p><h1 className="d d-md" tabIndex={-1} ref={headingRef}>Scene {groupIndex + 1} of {groups.length}</h1></div>
         <div className="attempt-progress" aria-live="polite"><strong>{answered}/{questionTotal}</strong> saved {pendingCount > 0 && <span>· {pendingCount} saving</span>}</div>
       </div>
       <nav className="group-navigation" aria-label="Question groups">
@@ -75,7 +75,7 @@ function StudyReady({ initial, onReload }: { initial: AttemptPublic; onReload: (
         <button className="btn" disabled={groupIndex === 0} onClick={() => setGroupIndex((value) => Math.max(0, value - 1))}>Previous group</button>
         {groupIndex < groups.length - 1
           ? <button className="btn btn-primary" onClick={() => setGroupIndex((value) => Math.min(groups.length - 1, value + 1))}>Next group</button>
-          : <button className="btn btn-primary" disabled={submitState === "submitting" || pendingCount > 0} onClick={() => void submit()}>{submitState === "submitting" ? "Submitting…" : "Submit attempt"}</button>}
+          : <button className="cb gold" disabled={submitState === "submitting" || pendingCount > 0} onClick={() => void submit()}>{submitState === "submitting" ? "Submitting…" : "Complete gig"}</button>}
       </div>
     </section>
   );

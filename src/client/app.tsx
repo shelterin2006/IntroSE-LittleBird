@@ -1,48 +1,84 @@
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from "react-router";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
+import { AuthProvider, useAuth } from "./features/auth/auth-context";
+import { defaultPathForRole } from "./features/auth/auth-validation";
+import { LoginPage } from "./features/auth/LoginPage";
+import { RegisterPage } from "./features/auth/RegisterPage";
 import { LessonEditorRoute } from "./features/content/lesson-editor-page";
 import { LessonListPage } from "./features/content/lesson-list-page";
 import { NewLessonPage } from "./features/content/new-lesson-page";
 import { AttemptStudy } from "./features/lessons/AttemptStudy";
 import { LessonList } from "./features/lessons/LessonList";
 import { LessonStudy } from "./features/lessons/LessonStudy";
+import { AppShell } from "./features/shell/AppShell";
+import { ProfilePage } from "./features/profile/ProfilePage";
+import { DiagnosisPage } from "./features/diagnostic/DiagnosisPage";
+import { PrototypeLanding } from "./features/prototype/PrototypeLanding";
+import { OnboardingPage } from "./features/onboarding/OnboardingPage";
+import { PublicOnly, RequireRole } from "./shared/route-guards";
+import { StatusBanner } from "./shared/status-banner";
+
+function HomeRoute() {
+  const auth = useAuth();
+  if (auth.status === "loading") return <main className="auth-page" id="main"><StatusBanner kind="info">Restoring your session…</StatusBanner></main>;
+  if (auth.status === "error") {
+    return (
+      <main className="auth-page" id="main">
+        <StatusBanner kind="error">
+          <p>{auth.error}</p>
+          <button className="btn" type="button" onClick={() => void auth.refresh()}>Retry</button>
+        </StatusBanner>
+      </main>
+    );
+  }
+  if (auth.status === "authenticated" && auth.user) return <Navigate to={defaultPathForRole(auth.user.role)} replace />;
+  return <PrototypeLanding />;
+}
 
 function NotFoundPage() {
+  const auth = useAuth();
+  const destination = auth.user ? defaultPathForRole(auth.user.role) : "/";
   return (
     <section>
       <h1>Page not found</h1>
-      <p>
-        <Link to="/admin/lessons">Go to lessons</Link>
-      </p>
+      <p><Link to={destination}>Return to Little Bird</Link></p>
     </section>
+  );
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomeRoute />} />
+      <Route element={<PublicOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+      <Route element={<RequireRole role="learner" />}>
+        <Route element={<AppShell />}>
+          <Route path="/learn/lessons" element={<LessonList />} />
+          <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
+          <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />
+          <Route path="/learn/profile" element={<ProfilePage />} />
+          <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
+          <Route path="/learn/onboarding" element={<OnboardingPage />} />
+        </Route>
+      </Route>
+      <Route element={<RequireRole role="admin" />}>
+        <Route element={<AppShell />}>
+          <Route path="/admin/lessons" element={<LessonListPage />} />
+          <Route path="/admin/lessons/new" element={<NewLessonPage />} />
+          <Route path="/admin/lessons/:id" element={<LessonEditorRoute />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<main id="main" className="app-main"><NotFoundPage /></main>} />
+    </Routes>
   );
 }
 
 export function App() {
   return (
     <BrowserRouter>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <header className="app-header">
-        <span className="brand">Little Bird</span>
-        <nav aria-label="Main">
-          <NavLink to="/learn/lessons">Learn</NavLink>
-          <NavLink to="/admin/lessons">Admin</NavLink>
-          <a href="/prototype/story.html?play#landing">Design prototype</a>
-        </nav>
-      </header>
-      <main id="main" className="app-main">
-        <Routes>
-          <Route path="/" element={<Navigate to="/learn/lessons" replace />} />
-          <Route path="/learn/lessons" element={<LessonList />} />
-          <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
-          <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />
-          <Route path="/admin/lessons" element={<LessonListPage />} />
-          <Route path="/admin/lessons/new" element={<NewLessonPage />} />
-          <Route path="/admin/lessons/:id" element={<LessonEditorRoute />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </main>
+      <AuthProvider><AppRoutes /></AuthProvider>
     </BrowserRouter>
   );
 }

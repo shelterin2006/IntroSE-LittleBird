@@ -24,6 +24,7 @@ import (
 
 	"littlebird/server/app"
 	sessionauth "littlebird/server/modules/auth"
+	"littlebird/server/modules/characters"
 	"littlebird/server/modules/content"
 	lessonattempts "littlebird/server/modules/lessons/attempts"
 	lessondelivery "littlebird/server/modules/lessons/delivery"
@@ -148,6 +149,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool))).Register(api)
 			lessonattempts.NewHandler(lessonService).Register(api)
 			profile.NewHandler(pool).Register(api)
+			characters.NewHandler(pool).Register(api)
 		})
 		if fixtureMedia != nil {
 			r.Handle("/media/fixtures/*", fixtureMedia)

@@ -122,12 +122,16 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 
 	learnerA := registerAndLogin(t, handler, "learner-a@example.com", "Learner A")
 	learnerB := registerAndLogin(t, handler, "learner-b@example.com", "Learner B")
-	onboardingBody := `{"displayName":"Nguyen Minh Anh","occupation":"Student","dailyStudyMinutes":45,"learningMotivation":"job_application","currentLevel":"Lv 2 - Signal Scout","evaluatedBand":"400-500","targetScore":750,"assessmentSkipped":false,"assessmentResult":{"correctCount":2,"totalQuestions":4,"skippedCount":1,"listeningCorrect":1,"listeningTotal":2,"readingCorrect":1,"readingTotal":2}}`
+	onboardingBody := `{"dailyStudyMinutes":45,"learningMotivation":"job_application","targetScore":750,"assessmentSkipped":false}`
 	if res := apiRequest(handler, http.MethodPut, "/api/v1/onboarding/me", onboardingBody, "http://example.com", learnerA); res.Code != http.StatusOK || !strings.Contains(res.Body.String(), `"targetScore":750`) {
 		t.Fatalf("save onboarding: %d %s", res.Code, res.Body.String())
 	}
-	if res := apiRequest(handler, http.MethodGet, "/api/v1/onboarding/me", "", "", learnerA); res.Code != http.StatusOK || !strings.Contains(res.Body.String(), `"displayName":"Nguyen Minh Anh"`) {
+	if res := apiRequest(handler, http.MethodGet, "/api/v1/onboarding/me", "", "", learnerA); res.Code != http.StatusOK || !strings.Contains(res.Body.String(), `"dailyStudyMinutes":45`) || strings.Contains(res.Body.String(), "diagnosticCorrect") {
 		t.Fatalf("read onboarding: %d %s", res.Code, res.Body.String())
+	}
+	forgedOnboarding := strings.TrimSuffix(onboardingBody, "}") + `,"assessmentResult":{"correctCount":99}}`
+	if res := apiRequest(handler, http.MethodPut, "/api/v1/onboarding/me", forgedOnboarding, "http://example.com", learnerA); res.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("forged diagnostic accepted: %d %s", res.Code, res.Body.String())
 	}
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/onboarding/me", "", "", learnerB); res.Code != http.StatusOK || !strings.Contains(res.Body.String(), `"data":null`) {
 		t.Fatalf("foreign onboarding leaked: %d %s", res.Code, res.Body.String())
@@ -141,6 +145,9 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 	}
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/lessons", "", "", learnerA); res.Code != http.StatusOK {
 		t.Fatalf("learner list: %d %s", res.Code, res.Body.String())
+	}
+	if res := apiRequest(handler, http.MethodGet, "/api/v1/character-assets", "", "", learnerA); res.Code != http.StatusOK || !strings.Contains(res.Body.String(), `"data":[]`) {
+		t.Fatalf("character catalog: %d %s", res.Code, res.Body.String())
 	}
 
 	var learnerAID, learnerBID string
@@ -181,6 +188,9 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 	}
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/lessons", "", "", learnerB); res.Code != http.StatusForbidden {
 		t.Fatalf("admin used learner route: %d %s", res.Code, res.Body.String())
+	}
+	if res := apiRequest(handler, http.MethodGet, "/api/v1/character-assets", "", "", learnerB); res.Code != http.StatusForbidden {
+		t.Fatalf("admin used learner character route: %d %s", res.Code, res.Body.String())
 	}
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/admin/lessons", "", "", learnerB); res.Code != http.StatusOK {
 		t.Fatalf("admin content route: %d %s", res.Code, res.Body.String())

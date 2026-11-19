@@ -4,6 +4,7 @@ import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { listLessons } from "./lesson-api";
 import type { LessonSummary } from "./types";
+import { usePrototypeArt } from "../prototype/use-prototype-art";
 
 type State =
   | { status: "loading" }
@@ -11,6 +12,7 @@ type State =
   | { status: "ready"; lessons: LessonSummary[]; total: number };
 
 export function LessonList() {
+  usePrototypeArt();
   const [part, setPart] = useState(0);
   const [state, setState] = useState<State>({ status: "loading" });
   const load = useCallback(async () => {
@@ -26,11 +28,11 @@ export function LessonList() {
   useEffect(() => void load(), [load]);
 
   return (
-    <section aria-labelledby="learner-lessons-heading">
-      <div className="learner-hero">
-        <p className="eyebrow">Night City training board</p>
-        <h1 id="learner-lessons-heading">Choose your next lesson</h1>
-        <p>Practice every TOEIC Listening and Reading format. Your answers are saved only after the server confirms them.</p>
+    <section className="gig-board" aria-labelledby="learner-lessons-heading">
+      <div className="gig-board-hero">
+        <canvas data-world="map" aria-hidden="true" />
+        <div className="banner-shade" />
+        <div className="gig-board-copy"><p className="xs gold">Night City · Training sectors</p><h1 className="d d-lg" id="learner-lessons-heading">Gig Board</h1><p>Each published FG04 lesson is a mission. Server-confirmed answers survive reloads and every submitted gig returns exact feedback.</p></div>
       </div>
       <div className="toolbar panel">
         <label htmlFor="lesson-part">TOEIC part</label>
@@ -48,16 +50,17 @@ export function LessonList() {
       {state.status === "ready" && (
         <div className="lesson-grid">
           {state.lessons.map((lesson) => (
-            <article className="lesson-card" key={lesson.id}>
+            <article className="lesson-card gig-card" key={lesson.id}>
               <div className="lesson-card-tags">
-                <span className={`badge badge-${lesson.skill}`}>{lesson.skill}</span>
+                <span className={`pill ${lesson.skill === "listening" ? "listen" : "read"}`}>{lesson.skill}</span>
                 <span className="pill">Part {lesson.toeicPart}</span>
               </div>
-              <h2>{lesson.title}</h2>
+              <p className="xs mute">Available gig · server version {lesson.version}</p>
+              <h2 className="d d-md">{lesson.title}</h2>
               <p>{lesson.description}</p>
               <div className="lesson-card-footer">
-                <span className="mono">v{lesson.version}</span>
-                <Link className="btn btn-primary" to={`/learn/lessons/${lesson.id}`}>Open lesson</Link>
+                <span className="mono">+ evidence · saved progress</span>
+                <Link className="cb gold" to={`/learn/lessons/${lesson.id}`}>Open gig</Link>
               </div>
             </article>
           ))}
