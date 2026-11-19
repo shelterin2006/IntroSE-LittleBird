@@ -24,6 +24,20 @@ Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by
 - **Review:** Independent review and refreshed PDF export remain pending. Existing local
   uncommitted work is preserved separately and restored after the merge.
 
+## 2026-11-19: Merge staging (FG01) into the FG02 branch (SCRUM-33)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Resolve PR #6 conflicts after FG01 (PR #7) was merged into staging.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `src/go.mod`/`src/go.sum` take the staging dependency set (superset of FG02's); the API
+  entry point now loads FG01 `app.ConfigFromEnv` (address from `PORT`, replacing `API_ADDR`) and
+  serves `/api/v1/auth/*` through FG01's router while health, content admin routes and fixture
+  media keep FG02's middleware and `DEV_PRINCIPAL` guard; `.env.example` deduplicated.
+- **Validation:** `go build ./...`, `go vet ./...` and the Go tests that do not need a database pass
+  after the merge; a router check confirmed auth, content, 404 and 405 responses. PostgreSQL
+  integration tests were not run (no database available) and must be re-run.
+- **Review:** Content admin routes are not yet guarded by FG01 sessions (T029). Peer review pending.
+
 ## 2026-11-17: Move the Neon Night City prototype into the client app
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 

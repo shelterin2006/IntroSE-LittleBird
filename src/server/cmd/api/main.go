@@ -1,8 +1,9 @@
-// Command api serves the Little Bird JSON API.
+// Command api serves the Little Bird JSON API: FG01 authentication, FG02 content management and
+// the protected feature modules composed by this branch.
 //
-// Configuration (environment): DATABASE_URL, APP_ENV, API_ADDR (default 127.0.0.1:8080),
-// AUDIO_ALLOWED_ORIGINS, MEDIA_FIXTURES_DIR (optional, serves /media/fixtures/) and, in development
-// only, DEV_PRINCIPAL. Run `go run ./server/cmd/migrate`
+// Configuration (environment): DATABASE_URL, APP_ENV, PORT (default 8080), the FG01 AUTH_* settings
+// (see app.ConfigFromEnv), AUDIO_ALLOWED_ORIGINS, MEDIA_FIXTURES_DIR (optional, serves
+// /media/fixtures/) and, in development only, DEV_PRINCIPAL. Run `go run ./server/cmd/migrate`
 // before starting the API.
 package main
 
@@ -41,16 +42,11 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	appEnv := os.Getenv("APP_ENV")
 	cfg, err := app.ConfigFromEnv()
 	if err != nil {
 		return err
 	}
-	appEnv := os.Getenv("APP_ENV")
-	addr := os.Getenv("API_ADDR")
-	if addr == "" {
-		addr = cfg.Address
-	}
-
 	devPrincipal, fixture, err := auth.DevPrincipal(appEnv, os.Getenv("DEV_PRINCIPAL"))
 	if err != nil {
 		return err
@@ -60,7 +56,9 @@ func run() error {
 		return err
 	}
 
-	pool, err := db.Open(ctx, os.Getenv("DATABASE_URL"))
+	openCtx, cancelOpen := context.WithTimeout(ctx, 10*time.Second)
+	pool, err := db.Open(openCtx, os.Getenv("DATABASE_URL"))
+	cancelOpen()
 	if err != nil {
 		return err
 	}
@@ -70,25 +68,10 @@ func run() error {
 		if err := checkFixtureUser(ctx, pool, *fixture); err != nil {
 			return err
 		}
-		slog.Warn("development fixture principal active; replace with FG01 sessions before release",
-			"role", fixture.Role)
+		slog.Warn("development fixture principal active; replace with FG01 sessions before release", "role", fixture.Role)
 	}
 
-	router := chi.NewRouter()
-	router.Use(httpx.RequestID, httpx.Recover, devPrincipal)
-	router.NotFound(httpx.NotFound)
-	router.MethodNotAllowed(httpx.MethodNotAllowed)
-	router.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
-		httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
-	})
-	guard := auth.RequireAdmin
-	if fixture == nil {
-		guard = func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, auth.RequireAdmin(next)) }
-	}
-	content.Register(router, content.NewService(pool, audio), guard)
-	router.Mount("/", app.NewRouter(pool, cfg))
-
-	// Development fixture audio referenced by seeded questions as /media/fixtures/<file>.
+	var fixtureMedia http.Handler
 	if dir := os.Getenv("MEDIA_FIXTURES_DIR"); dir != "" {
 		if appEnv != "development" {
 			return fmt.Errorf("MEDIA_FIXTURES_DIR is set but APP_ENV is %q; it is only allowed in development", appEnv)
@@ -97,23 +80,40 @@ func run() error {
 		if err != nil {
 			return fmt.Errorf("MEDIA_FIXTURES_DIR: %w", err)
 		}
-		router.Handle("/media/fixtures/*", http.StripPrefix("/media/fixtures/", fixtures))
+		fixtureMedia = http.StripPrefix("/media/fixtures/", fixtures)
 		slog.Info("serving fixture media", "dir", dir)
 	}
 
-	server := &http.Server{
-		Addr:              addr,
-		Handler:           http.NewCrossOriginProtection().Handler(router),
-		MaxHeaderBytes:    16 * 1024,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
+	router := chi.NewRouter()
+	router.NotFound(httpx.NotFound)
+	router.MethodNotAllowed(httpx.MethodNotAllowed)
+	// FG01 keeps its own request middleware, rate limits and cross-origin protection.
+	router.Handle("/api/v1/auth/*", app.NewRouter(pool, cfg))
+	router.Group(func(r chi.Router) {
+		r.Use(httpx.RequestID, httpx.Recover, devPrincipal)
+		r.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
+			httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
+		})
+		adminGuard := auth.RequireAdmin
+		if fixture == nil {
+			adminGuard = func(next http.Handler) http.Handler {
+				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
+			}
+		}
+		content.Register(r, content.NewService(pool, audio), adminGuard)
+		if fixtureMedia != nil {
+			r.Handle("/media/fixtures/*", fixtureMedia)
+		}
+	})
 
+	server := &http.Server{
+		Addr: cfg.Address, Handler: http.NewCrossOriginProtection().Handler(router), MaxHeaderBytes: 16 * 1024,
+		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
+		WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute,
+	}
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("api listening", "addr", addr, "env", appEnv)
+		slog.Info("api listening", "addr", cfg.Address, "env", appEnv)
 		errCh <- server.ListenAndServe()
 	}()
 
