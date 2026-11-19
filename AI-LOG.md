@@ -17,8 +17,23 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đứ
   entry point now loads FG01 `app.ConfigFromEnv` (address from `PORT`, replacing `API_ADDR`) and
   serves `/api/v1/auth/*` through FG01's router while health, content admin routes and fixture
   media keep FG02's middleware and `DEV_PRINCIPAL` guard; `.env.example` deduplicated.
-- **Validation:** `go build ./...`, `go vet ./...` and `go test ./...` after the merge.
+- **Validation:** `go build ./...`, `go vet ./...` and the Go tests that do not need a database pass
+  after the merge; a router check confirmed auth, content, 404 and 405 responses. PostgreSQL
+  integration tests were not run (no database available) and must be re-run.
 - **Review:** Content admin routes are not yet guarded by FG01 sessions (T029). Peer review pending.
+
+## 2026-11-17: Move the Neon Night City prototype into the client app
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Bring the latest UI prototype (v0.6, Neon Night City) into `src`.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** Moved `docs/analysis-and-design/ui-design/prototype/rpg/*` to `src/client/public/prototype/`
+  with `git mv` (history kept) and the screen export script to `src/client/scripts/`; Phaser 4.2.1 now
+  comes from npm through a small Vite plugin instead of the jsDelivr CDN; the admin header links to the
+  prototype; design docs point to the new location. Prototype logic and art are unchanged.
+- **Validation:** `npm run build` emits `prototype/vendor/phaser.min.js`; in the browser the world map
+  starts Phaser 4.2.1 locally with no CDN request; ESLint with the repository rules reports 0 errors.
+- **Review:** Owner and peer review pending. Porting screens to React components remains learner FG work.
 
 ## 2026-11-17: Complete FG02 API and admin UI after review (SCRUM-33)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code

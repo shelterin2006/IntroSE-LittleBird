@@ -24,6 +24,8 @@ export function App() {
         <span className="brand">Little Bird Admin</span>
         <nav aria-label="Main">
           <NavLink to="/admin/lessons">Lessons</NavLink>
+          {/* Static learner prototype (public/prototype), outside the React router. */}
+          <a href="/prototype/story.html?play#landing">Learner prototype</a>
         </nav>
       </header>
       <main id="main" className="app-main">
