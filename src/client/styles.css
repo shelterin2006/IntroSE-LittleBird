@@ -722,6 +722,17 @@ a.cb { text-decoration: none; }
 .world-map { position: relative; margin: -24px calc(50% - 50vw); height: calc(100vh - 56px); min-height: 620px; overflow: hidden; background: #05040b; }
 .world-map-viewport { position: absolute; inset: 0; overflow: auto; }
 .world-map-world { position: relative; margin: -46px 0 0 -8px; }
+/* Walkable Night City (prototype game.js): Phaser draws into the stage; tags, prompt and dialogue sit on top. */
+.world-map-stage { position: absolute; inset: 0; overflow: hidden; }
+.world-map-loading { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); color: var(--sh-muted); font: 24px var(--font); }
+.world-map .game-dialog { margin: 0; border-radius: 0; color: var(--sh-text); border: 1px solid rgba(0, 240, 255, .6);
+  box-shadow: 0 0 0 1px #000, 0 0 18px rgba(0, 240, 255, .18);
+  background: rgba(6, 8, 20, .92) repeating-linear-gradient(0deg, rgba(0, 240, 255, .04) 0 1px, transparent 1px 3px); }
+.world-map .game-dialog .panel-ornate { border: 2px solid var(--sh-cyan); background: #0c1830; box-shadow: 0 0 12px rgba(0, 240, 255, .35); }
+.world-map .game-dialog .ribbon { height: 34px; padding: 0 16px; background: var(--sh-gold); color: #0b0a00; font: 24px var(--font);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.world-map .game-dialog .opt { color: var(--sh-text); cursor: pointer; }
+.world-map .toasts { z-index: 20; }
 .world-map-world > canvas { position: absolute; left: 0; top: 0; }
 .sector-link { text-decoration: none; }
 .sector-link .sector-tag { transition: transform .15s, filter .15s; }
@@ -813,7 +824,7 @@ a.cb { text-decoration: none; }
 }
 @media (max-width: 960px) {
   .world-map { height: auto; overflow: visible; }
-  .world-map-viewport { position: relative; height: 520px; }
+  .world-map-viewport, .world-map-stage { position: relative; height: 520px; }
   .world-map-hud { position: static; width: auto; padding: 16px; }
   .sector-layout { grid-template-columns: 1fr; padding: 16px; }
   .sector-banner-copy { left: 18px; right: 18px; }

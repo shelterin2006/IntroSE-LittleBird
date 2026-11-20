@@ -3,6 +3,9 @@
 // objects and animation (neon flicker, windows, cars, rain, idle / walking people). The Sim Room door opens the Words screen.
 // World units are screen pixels of the ×3 city canvas (1 art px = 3 px).
 // play.js calls startNightCity(container, api) the first time the World map screen opens.
+// The React client reuses it with optional hooks: api.tagLayer (the element whose tags follow the
+// camera), api.npcs({ talk }) (replaces the story NPCs), api.birdie({ talk }), api.extras = false (no
+// vending machines or data shards) and api.width/api.height; destroy() removes listeners and the game.
 
 function startNightCity(container, api) {
   const A = SCALE;                       // art pixel → world pixel
@@ -47,7 +50,7 @@ function startNightCity(container, api) {
   // ---------- DOM layers: tags follow the camera; prompt, dialogue, flashcard and HUD stay in screen space ----------
   container.classList.add("game");
   container.tabIndex = -1;
-  const cityTags = $("[data-sectors]");
+  const cityTags = api.tagLayer || $("[data-sectors]");
   const prompt = document.createElement("div");
   prompt.className = "game-prompt"; prompt.hidden = true;
   const dialog = document.createElement("div");
@@ -63,14 +66,17 @@ function startNightCity(container, api) {
   let active = true, goal = null, here = null;   // `here` = the city scene once Phaser has created it
   const held = new Set(), tapped = new Set();
   const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-  addEventListener("keydown", e => {
+  const onKeyDown = e => {
     if (!active || typing(e)) return;
     if (!held.has(e.code)) tapped.add(e.code);
     held.add(e.code);
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
-  });
-  addEventListener("keyup", e => held.delete(e.code));
-  addEventListener("blur", () => held.clear());
+  };
+  const onKeyUp = e => held.delete(e.code);
+  const onBlur = () => held.clear();
+  addEventListener("keydown", onKeyDown);
+  addEventListener("keyup", onKeyUp);
+  addEventListener("blur", onBlur);
   const down = (...codes) => codes.some(c => held.has(c));
   const pressed = (...codes) => codes.some(c => tapped.has(c));
   const DIGITS = [["Digit1", "Numpad1"], ["Digit2", "Numpad2"], ["Digit3", "Numpad3"], ["Digit4", "Numpad4"]];
@@ -208,7 +214,7 @@ function startNightCity(container, api) {
 
   const done = new Set();
   const levelName = () => api.LEVELS[api.levelIndex(api.state.xp)][1];
-  const NPCS = [
+  const NPCS = api.npcs ? api.npcs({ talk }) : [
     { key: "grace", name: "Grace Lee", at: [236, 111], async act() {
       const k = await talk("Grace Lee", "grace", ["Oh, thank goodness – you're from Operation 650, right?", "A visitor's booking vanished from our system, and his clients arrive in twenty minutes. Can you help me?"],
         ["Start the lesson: The Lost Booking (Part 3)", "Not now"]);
@@ -259,7 +265,8 @@ function startNightCity(container, api) {
     const label = z.kind === "tower" ? "NEXUS Tower" : z.kind === "simroom" ? "Enter the Sim Room (Practice)" : `Enter ${z.name}`;
     return { label, at: [p.x, p.y], r: 12, act: () => api.sectorAction(z.name) };
   });
-  const vending = [[149, 109], [67, 205], [261, 109]].map(at => ({ label: "Use the vending machine", at, r: 9, async act() {
+  const extras = api.extras !== false;
+  const vending = (extras ? [[149, 109], [67, 205], [261, 109]] : []).map(at => ({ label: "Use the vending machine", at, r: 9, async act() {
     const k = await talk("Vending machine", null, ["<b>NEURO-COFFEE</b> · 20 credits · +1 Focus <span class=\"mute\">(Focus hearts: your energy for today)</span>"], ["Buy one (20 credits)", "Leave"]);
     if (k !== 0) return;
     if (api.state.focus >= 5) { api.toast("Focus is already full (5 / 5)."); return; }
@@ -267,7 +274,7 @@ function startNightCity(container, api) {
     api.state.credits -= 20; api.state.focus++; api.syncHud();
     api.toast(`−20 credits · Focus ${api.state.focus} / 5`, "gold");
   } }));
-  const SHARDS = [[100, 216, "deadline"], [300, 122, "budget"], [176, 40, "schedule"]];
+  const SHARDS = extras ? [[100, 216, "deadline"], [300, 122, "budget"], [176, 40, "schedule"]] : [];
   const CARS = [[124, 1, PAL.magenta, 55], [124, 1, PAL.yellow, 48], [113, -1, PAL.cyan, 60], [113, -1, PAL.purple, 42], [216, 1, PAL.orange, 52], [207, -1, PAL.lime, 46]];
 
   const cityScene = {
@@ -397,18 +404,27 @@ function startNightCity(container, api) {
   };
 
   async function birdie(scene, fx, fy) {
+    if (api.birdie) { await api.birdie({ talk }); return; }
     const tips = [Math.hypot(fx - 236, fy - 111) > 40 ? "Grace is waiting at <b>Corpo Plaza</b> – that's your current lesson (Part 3)." : "Talk to Grace to start the lesson.",
       "The pink <b>AFTERLIFE</b> sign at the east end is Rook's sim room: review your word cards there."];
     const k = await talk("Birdie", null, [tips[Math.floor(Math.random() * tips.length)]], ["Open the chat with Birdie", "Thanks, Birdie"]);
     if (k === 0) api.show("birdie");
   }
 
-  new Phaser.Game({
-    type: Phaser.AUTO, parent: container, width: 1280, height: 744, backgroundColor: "#07060f",
+  const game = new Phaser.Game({
+    type: Phaser.AUTO, parent: container, width: api.width || 1280, height: api.height || 744, backgroundColor: "#07060f",
     pixelArt: true, roundPixels: true, input: { keyboard: false }, scene: cityScene,
   });
   return {
     pause() { active = false; held.clear(); goal = null; },
     resume() { active = true; container.focus({ preventScroll: true }); },
+    destroy() {
+      active = false;
+      removeEventListener("keydown", onKeyDown);
+      removeEventListener("keyup", onKeyUp);
+      removeEventListener("blur", onBlur);
+      game.destroy(true);
+      prompt.remove(); dialog.remove(); help.remove();
+    },
   };
 }
