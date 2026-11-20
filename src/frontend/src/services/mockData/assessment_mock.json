@@ -1,0 +1,68 @@
+{
+  "assessment_id": "fg03-mock-diagnostic-v1",
+  "title": "City Gate NEXUS Intake Scan",
+  "total_questions": 4,
+  "questions": [
+    {
+      "id": "q1",
+      "skill": "listening",
+      "part": 2,
+      "part_label": "Part 2 · Question-Response",
+      "audio_url": "/assets/audio/mock-toeic-q1.mp3",
+      "text": "When is the regional sales briefing scheduled to begin?",
+      "options": {
+        "A": "In the third-floor conference room.",
+        "B": "At ten thirty tomorrow morning.",
+        "C": "Ms. Rivera prepared the presentation slides.",
+        "D": "Yes, the regional office confirmed the count."
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "q2",
+      "skill": "listening",
+      "part": 3,
+      "part_label": "Part 3 · Short Conversations",
+      "audio_url": null,
+      "text": "Why does the speaker say the equipment shipment will be delayed?",
+      "options": {
+        "A": "The central warehouse is closed for inventory.",
+        "B": "A supplier attached the wrong billing invoice.",
+        "C": "Severe weather disrupted the coastal delivery route.",
+        "D": "The client requested a later installation date."
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "q3",
+      "skill": "reading",
+      "part": 5,
+      "part_label": "Part 5 · Incomplete Sentences",
+      "audio_url": null,
+      "text": "All applicants must submit their revised project proposals _____ Friday at 5:00 P.M.",
+      "options": {
+        "A": "by",
+        "B": "until",
+        "C": "during",
+        "D": "among"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "q4",
+      "skill": "reading",
+      "part": 6,
+      "part_label": "Part 6 · Text Completion",
+      "audio_url": null,
+      "text": "Because the main elevator is undergoing routine maintenance, staff members are advised to use the east stairwell until repairs are _____.",
+      "options": {
+        "A": "complete",
+        "B": "completely",
+        "C": "completing",
+        "D": "completion"
+      },
+      "correct_answer": "A"
+    }
+  ]
+}
+

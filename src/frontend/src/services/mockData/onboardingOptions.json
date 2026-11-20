@@ -1,0 +1,62 @@
+{
+  "dailyStudyOptions": [
+    {
+      "minutes": 15,
+      "label": "15 mins",
+      "cadenceLabel": "15 mins/day",
+      "description": "Casual pace · 1 lesson daily",
+      "recommended": false
+    },
+    {
+      "minutes": 30,
+      "label": "30 mins",
+      "cadenceLabel": "30 mins/day",
+      "description": "Standard pace · 2 lessons + review",
+      "recommended": true
+    },
+    {
+      "minutes": 45,
+      "label": "45 mins",
+      "cadenceLabel": "45 mins/day",
+      "description": "Accelerated pace · 3 lessons + drills",
+      "recommended": false
+    },
+    {
+      "minutes": 60,
+      "label": "60+ mins",
+      "cadenceLabel": "60+ mins/day",
+      "description": "Intensive mastery · Comprehensive study",
+      "recommended": false
+    }
+  ],
+  "learningMotivationOptions": [
+    {
+      "id": "graduation",
+      "label": "University Graduation",
+      "icon": "🎓",
+      "description": "Satisfy university exit requirements",
+      "birdieEncouragementContext": "Academic milestones, graduation countdown cheer, and steady habit encouragement"
+    },
+    {
+      "id": "job_application",
+      "label": "Job Application",
+      "icon": "💼",
+      "description": "Meet corporate and recruitment hiring standards",
+      "birdieEncouragementContext": "CV score qualification targets and career advancement encouragement"
+    },
+    {
+      "id": "career_promotion",
+      "label": "Career Promotion",
+      "icon": "🚀",
+      "description": "Qualify for overseas assignment or workplace promotion",
+      "birdieEncouragementContext": "Professional business English confidence and workplace scenario praise"
+    },
+    {
+      "id": "self_improvement",
+      "label": "Self-Improvement",
+      "icon": "🌱",
+      "description": "Boost personal English fluency and confidence",
+      "birdieEncouragementContext": "Daily streak pride, language curiosity, and personal growth cheer"
+    }
+  ]
+}
