@@ -1,14 +1,38 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { CharacterPicker } from "./CharacterPicker";
 import { listCharacters, readProfile, updateProfile, type CharacterAsset, type ProfileOverview } from "./profile-api";
 import { formatAccuracy, validateEditableProfile } from "./profile-validation";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { readProgress, type PartProgress } from "../world/progress-api";
+import { SECTORS, sectorPath } from "../world/sectors";
+
+function ChipRow({ part }: { part: PartProgress }) {
+  const sector = SECTORS.find((item) => item.part === part.toeicPart)!;
+  const installed = part.accuracy !== null;
+  return (
+    <li className="chip-row">
+      <span className={installed ? "" : "locked-badge"}><canvas data-art={sector.chipArt} aria-hidden="true" /></span>
+      <div className="chip-row-body">
+        <div className="hstack sm">
+          <b>{sector.chip}</b><span className="mute">P{part.toeicPart}</span>
+          <span className="spacer" />
+          <span className={installed ? "" : "mute"}>{installed ? `${part.accuracy}% · ${part.correctCount}/${part.totalCount}` : "no data yet"}</span>
+        </div>
+        <div className={`meter ${part.skill === "listening" ? "cyan" : "purple"} mt-1`} role="meter" aria-label={`Part ${part.toeicPart} accuracy`}
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={part.accuracy ?? 0}><i style={{ width: `${part.accuracy ?? 0}%` }} /></div>
+        <Link className="chip-row-link" to={sectorPath(part.toeicPart)}>{sector.name} · {sector.focus}</Link>
+      </div>
+    </li>
+  );
+}
 
 export function ProfilePage() {
   usePrototypeArt();
   const [profile, setProfile] = useState<ProfileOverview | null>(null);
+  const [parts, setParts] = useState<PartProgress[]>([]);
   const [characters, setCharacters] = useState<CharacterAsset[]>([]);
   const [displayName, setDisplayName] = useState("");
   const [occupation, setOccupation] = useState("");
@@ -23,9 +47,10 @@ export function ProfilePage() {
     setLoading(true);
     setFailure(null);
     try {
-      const [nextProfile, catalog] = await Promise.all([readProfile(), listCharacters()]);
+      const [nextProfile, catalog, progress] = await Promise.all([readProfile(), listCharacters(), readProgress()]);
       setProfile(nextProfile);
       setCharacters(catalog);
+      setParts(progress.parts);
       setDisplayName(nextProfile.displayName);
       setOccupation(nextProfile.occupation);
       setCharacterID(nextProfile.character?.id ?? null);
@@ -62,23 +87,46 @@ export function ProfilePage() {
   if (loading) return <StatusBanner kind="info">Loading profile…</StatusBanner>;
   if (!profile) return <StatusBanner kind="error"><p>{failure ?? "Profile is unavailable."}</p><button className="btn" onClick={() => void load()}>Retry</button></StatusBanner>;
   const diagnostic = profile.diagnostic;
+  const graded = parts.reduce((sum, part) => sum + part.totalCount, 0);
+  const correct = parts.reduce((sum, part) => sum + part.correctCount, 0);
+  const installed = parts.filter((part) => part.accuracy !== null).length;
 
   return (
-    <section className="profile-page">
-      <header className="hero-sheet-header"><div className="panel-ornate"><canvas data-person="dung" data-scale="7" /></div><div><p className="xs gold">Hero sheet · server profile</p><h1 className="d d-lg">{profile.displayName || "Your profile"}</h1><p>Your goals and diagnostic evidence come from their authoritative Little Bird records.</p></div></header>
+    <section className="hero-sheet" aria-labelledby="hero-heading">
       {failure && <StatusBanner kind="error">{failure}</StatusBanner>}
       {saved && <StatusBanner kind="success">Profile saved.</StatusBanner>}
-      <div className="profile-layout">
-        <form className="panel form" onSubmit={(event) => void save(event)}>
-          <h2>Profile details</h2>
-          <div className="field"><label htmlFor="display-name">Display name</label><input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} aria-invalid={Boolean(errors.displayName)} />{errors.displayName && <p className="field-error">{errors.displayName}</p>}</div>
-          <div className="field"><label htmlFor="occupation">Occupation</label><input id="occupation" value={occupation} onChange={(e) => setOccupation(e.target.value)} aria-invalid={Boolean(errors.occupation)} />{errors.occupation && <p className="field-error">{errors.occupation}</p>}</div>
-          <CharacterPicker assets={characters} selectedId={characterID} onSelect={setCharacterID} />
-          <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
-        </form>
-        <div>
-          <section className="panel"><h2>Study goals</h2>{profile.goals ? <dl className="profile-stats"><div><dt>Target score</dt><dd>{profile.goals.targetScore}</dd></div><div><dt>Daily study</dt><dd>{profile.goals.dailyStudyMinutes} min</dd></div><div><dt>Motivation</dt><dd>{profile.goals.learningMotivation.replaceAll("_", " ")}</dd></div></dl> : <p className="muted">Onboarding goals have not been set.</p>}</section>
-          <section className="panel"><h2>Diagnostic result</h2>{diagnostic.status === "submitted" ? <><dl className="profile-stats"><div><dt>Accuracy</dt><dd>{formatAccuracy(diagnostic.accuracy)}</dd></div><div><dt>Correct</dt><dd>{diagnostic.correctCount}/{diagnostic.totalCount}</dd></div><div><dt>Starting stage</dt><dd>{diagnostic.startingStage}</dd></div></dl><h3>By skill</h3><ul>{diagnostic.skillResults.map((skill) => <li key={skill.skill}><strong>{skill.skill}</strong>: {skill.correctCount}/{skill.totalCount} ({formatAccuracy(skill.accuracy)})</li>)}</ul><p className="mono muted">Scoring: {diagnostic.scoringVersion}</p></> : <p className="muted">No completed diagnostic test yet.</p>}</section>
+      <div className="hero-grid">
+        <article className="card hero-identity">
+          <div className="hero-portrait"><canvas data-person="dung" data-scale="7" aria-hidden="true" /></div>
+          <h1 className="d d-lg center" id="hero-heading">{profile.displayName || "New Arrival"}</h1>
+          <p className="center"><span className="pill gold">{profile.goals ? `Target ${profile.goals.targetScore}` : "Pact not signed"}</span></p>
+          <dl className="hero-stats">
+            <div><dt>Graded answers</dt><dd>{graded}</dd></div>
+            <div><dt>Overall accuracy</dt><dd>{graded ? `${Math.round((correct / graded) * 10000) / 100}%` : "—"}</dd></div>
+            <div><dt>Chips installed</dt><dd>{installed} / 7</dd></div>
+            {profile.goals && <div><dt>Daily study</dt><dd>{profile.goals.dailyStudyMinutes} min</dd></div>}
+          </dl>
+          {!profile.goals && <Link className="cb gold wide mt-2" to="/learn/onboarding">Sign the pact</Link>}
+        </article>
+        <article className="card hero-chips" aria-labelledby="chips-heading">
+          <h2 className="hud-h" id="chips-heading">Cyberware chips · TOEIC parts</h2>
+          <p className="sm mute">Each chip tracks every graded answer for its part across your gigs and scans.</p>
+          <ul className="chip-list">{parts.map((part) => <ChipRow key={part.toeicPart} part={part} />)}</ul>
+        </article>
+        <div className="vstack hero-side">
+          <section className="card" aria-labelledby="diagnostic-heading">
+            <h2 className="hud-h" id="diagnostic-heading"><canvas data-art="tower" aria-hidden="true" />NEXUS rating</h2>
+            {diagnostic.status === "submitted"
+              ? <><dl className="profile-stats"><div><dt>Accuracy</dt><dd>{formatAccuracy(diagnostic.accuracy)}</dd></div><div><dt>Correct</dt><dd>{diagnostic.correctCount}/{diagnostic.totalCount}</dd></div><div><dt>Starting stage</dt><dd>{diagnostic.startingStage}</dd></div></dl><ul>{diagnostic.skillResults.map((skill) => <li key={skill.skill}><strong>{skill.skill}</strong>: {skill.correctCount}/{skill.totalCount} ({formatAccuracy(skill.accuracy)})</li>)}</ul><p className="mono muted">Scoring: {diagnostic.scoringVersion}</p></>
+              : <><p className="muted">No completed diagnostic test yet.</p><Link className="cb sm" to="/learn/diagnosis">Open NEXUS Scan</Link></>}
+          </section>
+          <form className="card form" onSubmit={(event) => void save(event)} aria-labelledby="profile-form-heading">
+            <h2 className="hud-h" id="profile-form-heading">Profile details</h2>
+            <div className="field"><label htmlFor="display-name">Display name</label><input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} aria-invalid={Boolean(errors.displayName)} />{errors.displayName && <p className="field-error">{errors.displayName}</p>}</div>
+            <div className="field"><label htmlFor="occupation">Occupation</label><input id="occupation" value={occupation} onChange={(e) => setOccupation(e.target.value)} aria-invalid={Boolean(errors.occupation)} />{errors.occupation && <p className="field-error">{errors.occupation}</p>}</div>
+            <CharacterPicker assets={characters} selectedId={characterID} onSelect={setCharacterID} />
+            <button className="cb gold" type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
+          </form>
         </div>
       </div>
     </section>

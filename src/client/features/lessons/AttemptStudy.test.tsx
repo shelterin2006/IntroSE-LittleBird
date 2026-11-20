@@ -9,7 +9,7 @@ import { useAttempt } from "./useAttempt";
 
 vi.mock("./lesson-api", async () => {
   const actual = await vi.importActual<typeof import("./lesson-api")>("./lesson-api");
-  return { ...actual, saveAnswer: vi.fn() };
+  return { ...actual, saveAnswer: vi.fn(), getAttempt: vi.fn(), getLesson: vi.fn(), submitAttempt: vi.fn() };
 });
 
 const attempt: AttemptPublic = {
@@ -76,5 +76,37 @@ describe("attempt save state", () => {
     vi.spyOn(lessonApi, "getAttempt").mockRejectedValueOnce(new ApiError(404, "NOT_FOUND", "not found"));
     render(<MemoryRouter initialEntries={["/learn/attempts/foreign"]}><Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes></MemoryRouter>);
     expect(await screen.findByText("This attempt does not exist or belongs to another learner.", { exact: false })).toBeTruthy();
+  });
+
+  it("locks one question at a time and submits after the last answer", async () => {
+    const question = (id: string, position: number) => ({
+      id, version: 1, groupId: "g1", position, skill: "reading" as const, toeicPart: 5, format: "SENTENCE_COMPLETION" as const,
+      answerType: "SINGLE_CHOICE" as const, level: 1, levelName: "Street Kid", topic: "grammar", skillTags: [], resourceRefs: [],
+      prompt: `Prompt ${position} ___.`, options: [{ id: `${id}-a`, label: "A" as const, text: "is" }, { id: `${id}-b`, label: "B" as const, text: "are" }],
+    });
+    const gig: AttemptPublic = { ...attempt, groups: [{ id: "g1", version: 1, toeicPart: 5, format: "SENTENCE_COMPLETION", convention: "standard", position: 1, resources: [], questions: [question("q2", 2), question("q1", 1)] }] };
+    vi.mocked(lessonApi.getAttempt).mockResolvedValue({ data: gig });
+    vi.mocked(lessonApi.getLesson).mockRejectedValue(new ApiError(404, "NOT_FOUND", "archived"));
+    vi.mocked(lessonApi.saveAnswer).mockImplementation(async (_, questionId, selectedOptionId) => ({ data: { questionId, selectedOptionId } }));
+    vi.mocked(lessonApi.submitAttempt).mockResolvedValue({ data: {
+      schemaVersion: 1, attemptId: "attempt-1", totalCount: 2, correctCount: 1, incorrectAnsweredCount: 1, unansweredCount: 0, accuracy: 50,
+      skillResults: [], partResults: [], feedback: [],
+    } });
+    render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}><Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes></MemoryRouter>);
+
+    expect(await screen.findByText("Prompt 1 ___.")).toBeTruthy();
+    const lock = screen.getByRole("button", { name: "Lock answer" }) as HTMLButtonElement;
+    expect(lock.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /are/ }));
+    expect(lessonApi.saveAnswer).not.toHaveBeenCalled();
+    fireEvent.click(lock);
+    expect(lessonApi.saveAnswer).toHaveBeenCalledWith("attempt-1", "q1", "q1-b");
+    expect(await screen.findByText("Prompt 2 ___.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Submit gig/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /is/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Lock answer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Submit gig" }));
+    expect(await screen.findByRole("heading", { name: "Gig complete!" })).toBeTruthy();
+    expect(lessonApi.saveAnswer).toHaveBeenLastCalledWith("attempt-1", "q2", "q2-a");
   });
 });

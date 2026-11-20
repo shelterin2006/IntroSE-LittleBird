@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AttemptFeedback } from "./AttemptFeedback";
 import type { AttemptPublic } from "./types";
@@ -57,6 +57,8 @@ describe("submitted attempt feedback", () => {
     render(<AttemptFeedback attempt={submittedAttempt()} />);
     expect(screen.getByText("A singular subject uses is.")).toBeTruthy();
     expect(screen.getByText("The report is singular.")).toBeTruthy();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Show materials" }));
     expect((screen.getByRole("radio", { name: /AisCorrect/i }).closest("fieldset") as HTMLFieldSetElement).disabled).toBe(true);
   });
 

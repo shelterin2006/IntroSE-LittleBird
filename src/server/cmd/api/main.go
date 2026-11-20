@@ -30,6 +30,7 @@ import (
 	lessondelivery "littlebird/server/modules/lessons/delivery"
 	"littlebird/server/modules/lessons/grading"
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
+	lessonprogress "littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/profile"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
@@ -148,6 +149,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			}
 			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool))).Register(api)
 			lessonattempts.NewHandler(lessonService).Register(api)
+			lessonprogress.NewHandler(lessonStore).Register(api)
 			profile.NewHandler(pool).Register(api)
 			characters.NewHandler(pool).Register(api)
 		})

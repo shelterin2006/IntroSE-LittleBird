@@ -7,13 +7,14 @@ import { LessonEditorRoute } from "./features/content/lesson-editor-page";
 import { LessonListPage } from "./features/content/lesson-list-page";
 import { NewLessonPage } from "./features/content/new-lesson-page";
 import { AttemptStudy } from "./features/lessons/AttemptStudy";
-import { LessonList } from "./features/lessons/LessonList";
 import { LessonStudy } from "./features/lessons/LessonStudy";
 import { AppShell } from "./features/shell/AppShell";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { DiagnosisPage } from "./features/diagnostic/DiagnosisPage";
 import { PrototypeLanding } from "./features/prototype/PrototypeLanding";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
+import { SectorPage } from "./features/world/SectorPage";
+import { WorldMap } from "./features/world/WorldMap";
 import { PublicOnly, RequireRole } from "./shared/route-guards";
 import { StatusBanner } from "./shared/status-banner";
 
@@ -55,13 +56,15 @@ function AppRoutes() {
       </Route>
       <Route element={<RequireRole role="learner" />}>
         <Route element={<AppShell />}>
-          <Route path="/learn/lessons" element={<LessonList />} />
+          <Route path="/learn/map" element={<WorldMap />} />
+          <Route path="/learn/sectors/:part" element={<SectorPage />} />
           <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
-          <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />
           <Route path="/learn/profile" element={<ProfilePage />} />
           <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
         </Route>
+        {/* The gig scene is immersive: it brings its own top bar instead of the app shell. */}
+        <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />
       </Route>
       <Route element={<RequireRole role="admin" />}>
         <Route element={<AppShell />}>

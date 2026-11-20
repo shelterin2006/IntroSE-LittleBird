@@ -30,9 +30,9 @@ export function AppShell() {
     <>
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="topnav prototype-topnav">
-        <NavLink className="logo" to={user?.role === "admin" ? "/admin/lessons" : "/learn/lessons"}><canvas data-art="bird" />Little Bird</NavLink>
+        <NavLink className="logo" to={user?.role === "admin" ? "/admin/lessons" : "/learn/map"}><canvas data-art="bird" />Little Bird</NavLink>
         <nav className="nav" aria-label="Main">
-          {user?.role === "learner" && <NavLink to="/learn/lessons">Map</NavLink>}
+          {user?.role === "learner" && <NavLink to="/learn/map">Map</NavLink>}
           {user?.role === "learner" && <NavLink to="/learn/diagnosis">NEXUS Scan</NavLink>}
           {user?.role === "learner" && <NavLink to="/learn/profile">Hero</NavLink>}
           {user?.role === "admin" && <NavLink to="/admin/lessons">Gig Editor</NavLink>}

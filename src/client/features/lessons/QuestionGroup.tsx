@@ -13,7 +13,7 @@ function resourceURL(resource: ResourcePublic, attemptId?: string): string {
   return `${resolved}${separator}version=${resource.version}`;
 }
 
-function ResourceView({ resource, attemptId, playbackPolicy }: { resource: ResourcePublic; attemptId?: string; playbackPolicy: PlaybackPolicy }) {
+export function ResourceView({ resource, attemptId, playbackPolicy }: { resource: ResourcePublic; attemptId?: string; playbackPolicy: PlaybackPolicy }) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ status: "loading" } | { status: "error" } | { status: "ready"; content: string }>({ status: "loading" });
   useEffect(() => {

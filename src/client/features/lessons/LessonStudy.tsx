@@ -5,6 +5,7 @@ import { StatusBanner } from "../../shared/status-banner";
 import { getLesson, startAttempt } from "./lesson-api";
 import { QuestionGroup } from "./QuestionGroup";
 import type { Lesson } from "./types";
+import { sectorForPart, sectorPath } from "../world/sectors";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; lesson: Lesson };
 
@@ -42,7 +43,7 @@ export function LessonStudy() {
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>;
   return (
     <section>
-      <Link to="/learn/lessons">Back to Gig Board</Link>
+      <Link to={sectorPath(state.lesson.toeicPart)}>Back to {sectorForPart(state.lesson.toeicPart)?.name ?? "the map"}</Link>
       <div className="lesson-study-header">
         <div><p className="xs gold">Gig briefing · Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1 className="d d-lg">{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
         <div className="actions lesson-start-actions">

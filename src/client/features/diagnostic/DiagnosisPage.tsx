@@ -39,7 +39,7 @@ export function DiagnosisPage() {
           <p className="xs gold">SCAN REQUIRED</p><h2 className="d d-md">Your first NEXUS rating</h2>
           <p>The UI is connected to your durable FG03 result. A current reviewed diagnostic definition must be published before an attempt can start.</p>
           <StatusBanner kind="warning">No completed diagnostic attempt was found. Existing FG04 lesson gigs remain available while the diagnostic definition is prepared.</StatusBanner>
-          <Link className="cb gold" to="/learn/lessons">Enter the training sectors</Link>
+          <Link className="cb gold" to="/learn/map">Enter the training sectors</Link>
         </>}
       </div>
     </section>

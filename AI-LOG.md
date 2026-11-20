@@ -8,6 +8,27 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-20: Build the prototype learner screens on the integrated client (PR #11)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** On top of PR #11, make the learner UI follow the Operation 650 prototype (world map,
+  sector page, gig scene, gig result, Hero sheet) and load the available data for a demo.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** New learner-only `GET /api/v1/progress/me` (per-lesson best/last/active attempt and
+  per-part accuracy read from stored results) with a PostgreSQL integration test; React world map with
+  the seven Part sectors and NEXUS Tower drawn on the prototype city; sector page with gig timeline;
+  one-question-at-a-time gig scene with "Lock answer" and submit; "Gig complete" result with stars and
+  answer review; Hero sheet with per-Part cyberware chips. `/learn/lessons` was replaced by
+  `/learn/map` and `/learn/sectors/:part`; the obsolete gig-board list was removed.
+- **Data:** Only the existing development fixtures (`seedfg04`, `content_dev.sql`) were loaded into
+  a local database. No ETS content was imported; real exam data still needs the private source files.
+- **Not built:** XP, levels, credits, Sim Room vocabulary and Birdie tutor have no backend, so the
+  screens show no invented values for them.
+- **Validation:** `go test -count=1 ./...` against PostgreSQL 18 (all packages), `npm run typecheck`,
+  42 Vitest cases, `npm run build`, and a browser walkthrough (register, map, sector, Part 6 and
+  Part 1 gigs, submit, result, Hero sheet, 390 px map).
+- **Review:** Owner and peer review pending; PDF export of this log not refreshed.
+
 ## 2026-11-19: Integrate FG03 placement and complete FG04 automated journeys
 Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
 

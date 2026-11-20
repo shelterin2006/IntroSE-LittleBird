@@ -231,6 +231,38 @@ Existing endpoints remain:
 | `POST /attempts/{attemptId}/submit` | Owner learner | Atomic/idempotent finalization |
 | `GET /attempts/{attemptId}/resources/{resourceId}` | Owner learner | State/owner-scoped resource |
 
+### `GET /progress/me`
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: Claude Code
+
+**Role:** learner owner only. Feeds the world map, sector pages and Hero sheet chips.
+
+```json
+{
+  "data": {
+    "lessons": [
+      {
+        "lessonId": "uuid",
+        "submittedCount": 2,
+        "bestCorrectCount": 2,
+        "bestTotalCount": 2,
+        "lastSubmittedAttemptId": "uuid",
+        "activeAttemptId": "uuid"
+      }
+    ],
+    "parts": [
+      {"toeicPart": 1, "skill": "listening", "attemptCount": 0, "totalCount": 0, "correctCount": 0, "accuracy": null}
+    ]
+  }
+}
+```
+
+- `lessons` lists only lessons the caller has started. `best*` is the stored result with the highest
+  accuracy (earliest wins a tie) and is `null` before the first submission; `activeAttemptId` is the
+  newest `in_progress` attempt, if any.
+- `parts` always has Parts 1–7 in order. Totals sum the stored `partResults` of every submitted lesson
+  and diagnostic attempt the caller owns; `accuracy` is a percentage (two decimals) or `null` when
+  nothing was assessed. The endpoint never grades, awards points or exposes keys or explanations.
+
 ## FG02 Administrator Contract
 Performed by: Codex (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: Codex
 
