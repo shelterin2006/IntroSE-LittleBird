@@ -8,6 +8,22 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-20: Import ETS 2024 Test 1 from the Kaggle export
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** Load Phúc's ETS 2024 Test 1 export (Kaggle) into the database.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `server/cmd/importexam` maps the export (manifest schema 2.0) to seven FG04 lessons,
+  one per Part, validates them and writes them in one idempotent transaction; the development media
+  handler now also serves raster images (PNG/JPEG/WebP, never SVG/HTML) for photos and source pages.
+- **Decisions:** placeholder explanations naming the official answer key (no generated explanation);
+  published only in the local development database; Part 7 stored as one passage plus page images.
+  Details and limits are in `docs/data/IMPORT_REPORT.md`.
+- **Validation:** importer unit tests, media handler test, full `go test -count=1 ./...` against
+  PostgreSQL 18; local import of 200 questions run twice with unchanged counts; browser check of
+  Part 1 photo/audio playback and Part 7 passage/page image.
+- **Review:** OCR/audio proofreading, explanations, server import and media hosting remain open.
+
 ## 2026-11-20: Build the prototype learner screens on the integrated client (PR #11)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 

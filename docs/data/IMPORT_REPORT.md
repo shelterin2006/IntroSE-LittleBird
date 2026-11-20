@@ -40,3 +40,34 @@ The parser recognized 168 Part 5 candidates, none import-eligible. The 132 unrec
 IDs reflect OCR/layout/parser limitations. Missing verified explanations, blank mappings and
 source review block those candidates; unsupported group/resource formats remain schema-blocked.
 No ETS import was run, and the original pilot counts above must not be described as ETS counts.
+
+## ETS 2024 Test 1 (Kaggle export) import
+Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
+
+Source: output of Kaggle notebook `fazeisfaze/toeic-ets2024-t01-full-export-20261119` (export
+manifest schema 2.0, 200 questions, 103 groups, 54 audio clips, 33 pictures). The export stays outside
+Git. `server/cmd/importexam` maps it to seven FG04 lessons, one per Part (`ets2024-t01-part-1` to
+`-part-7`), validates every lesson with the FG04 content validator, then writes lessons, questions,
+options, answer keys and FG04 manifests in one transaction. Re-running updates the same rows.
+
+```powershell
+# from src/, with DATABASE_URL set; the export unpacked under D:/data/ets2024-t01-full
+go run ./server/cmd/importexam -dir D:/data/ets2024-t01-full -media-base /media/fixtures/ets2024-t01-full/ `
+  -database littlebird -admin-email dev-admin@littlebird.invalid -publish
+# serve the media locally: APP_ENV=development, MEDIA_FIXTURES_DIR=D:/data
+```
+
+Decisions and limits (team decision, 2026-11-20):
+
+- Explanations: the export has none. Each question stores "Correct answer: (X), from the official
+  answer key. A reviewed explanation has not been added yet." No explanation is generated.
+- Publication: imported as published into the local development database only, for the demo.
+  Question text is unreviewed OCR and audio clips are automatic cuts (`needs_ocr_review`).
+- Part 1/2 choices are spoken. Their stored option text comes from the machine transcript, or
+  "Spoken choice (X)" when the transcript is ambiguous; learners never see it.
+- Part 6 has no printed stem, so the prompt only names the numbered blank.
+- Part 7 groups keep documents per source page, not per document, so double/triple passages cannot be
+  split; all Part 7 groups are stored as one OCR passage plus the original page images.
+- Not imported to any server: no server database URL or media host (R2) was provided.
+
+Local result: 7 lessons, 200 questions, 200 answer keys; a second run left the same counts.

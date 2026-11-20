@@ -1,0 +1,128 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"littlebird/server/modules/lessons/attempts"
+)
+
+func writeExportFile(t *testing.T, dir, name string, value any) {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+type choice struct {
+	Label string  `json:"label"`
+	Text  *string `json:"text"`
+}
+
+// smallExport is a two-part export in manifest schema 2.0: one Part 1 photo item whose choices are
+// spoken, and one Part 7 group with two source pages.
+func smallExport(t *testing.T) string {
+	dir := t.TempDir()
+	ref := func(id, role string, position int) map[string]any {
+		return map[string]any{"asset_id": id, "role": role, "position": position}
+	}
+	writeExportFile(t, dir, "manifest.json", map[string]any{
+		"schema_version": "2.0",
+		"exam":           map[string]any{"id": "demo-t01", "title": "Demo — Test 1 (Listening + Reading)"},
+		"groups": []any{
+			map[string]any{"id": "demo-p7-g001", "part": 7, "first": 147, "last": 148, "asset_refs": []any{
+				ref("p7-img01", "stimulus", 0), ref("p7-img02", "stimulus", 1), ref("p7-passage", "passage", 2)}},
+			map[string]any{"id": "demo-p1-g001", "part": 1, "first": 1, "last": 1, "asset_refs": []any{
+				ref("p1-img", "stimulus", 0), ref("p1-audio", "listening", 1), ref("p1-transcript", "transcript", 2)}},
+		},
+		"questions": []any{
+			map[string]any{"id": "demo-q001", "number": 1, "part": 1, "group_id": "demo-p1-g001"},
+			map[string]any{"id": "demo-q148", "number": 148, "part": 7, "group_id": "demo-p7-g001"},
+			map[string]any{"id": "demo-q147", "number": 147, "part": 7, "group_id": "demo-p7-g001"},
+		},
+		"assets": []any{
+			map[string]any{"id": "p1-img", "kind": "picture", "path": "picture/p1.png", "review_status": "source_crop"},
+			map[string]any{"id": "p1-audio", "kind": "audio", "path": "audio/p1.mp3", "review_status": "asr_cut"},
+			map[string]any{"id": "p1-transcript", "kind": "text", "path": "text/p1-transcript.json", "review_status": "machine"},
+			map[string]any{"id": "p7-img01", "kind": "picture", "path": "picture/p7-1.png", "review_status": "source_crop"},
+			map[string]any{"id": "p7-img02", "kind": "picture", "path": "picture/p7-2.png", "review_status": "source_crop"},
+			map[string]any{"id": "p7-passage", "kind": "text", "path": "text/p7-passage.json", "review_status": "ocr"},
+		},
+	})
+	writeExportFile(t, dir, "text/p1-transcript.json", map[string]any{"segments": []any{
+		map[string]any{"text": "Number 1. Look at the picture marked Number 1 in your test book."},
+		map[string]any{"text": "A. She's eating in a picnic area."},
+		map[string]any{"text": "B. She's waiting in line."},
+		map[string]any{"text": "D. She's throwing away a plate."},
+	}})
+	writeExportFile(t, dir, "text/p7-passage.json", map[string]any{"sections": []any{
+		map[string]any{"position": 2, "text": "Second page."}, map[string]any{"position": 1, "text": "First page."}}})
+	writeExportFile(t, dir, "text/demo-q001.json", map[string]any{"presentation": "audio_only", "answer": "A",
+		"choices": []choice{{"A", nil}, {"B", nil}, {"C", nil}, {"D", nil}}})
+	for _, id := range []string{"demo-q147", "demo-q148"} {
+		writeExportFile(t, dir, "text/"+id+".json", map[string]any{"presentation": "printed", "answer": "C",
+			"stem":    "Where is the information found?" + id,
+			"choices": []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}}})
+	}
+	return dir
+}
+
+func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
+	lessons, err := buildLessons(smallExport(t), "/media/demo/", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lessons) != 2 || lessons[0].part != 1 || lessons[1].part != 7 || lessons[0].published {
+		t.Fatalf("lessons=%+v", lessons)
+	}
+	part1 := lessons[0].Groups[0]
+	if len(part1.Resources) != 2 || part1.Resources[0].Kind != attempts.ResourcePhoto || part1.Resources[0].Body != "/media/demo/picture/p1.png" ||
+		part1.Resources[1].Kind != attempts.ResourceAudio {
+		t.Fatalf("part 1 resources=%+v", part1.Resources)
+	}
+	q1 := part1.Questions[0]
+	if q1.Options[0].Text != "She's eating in a picnic area." || q1.Options[2].Text != "Spoken choice (C)" ||
+		q1.CorrectOptionID != q1.Options[0].ID || !strings.Contains(q1.Transcript, "Look at the picture") {
+		t.Fatalf("part 1 question=%+v", q1)
+	}
+	if lessons[0].audioURLs[q1.ID] != "/media/demo/audio/p1.mp3" {
+		t.Fatalf("audio url=%q", lessons[0].audioURLs[q1.ID])
+	}
+
+	part7 := lessons[1].Groups[0]
+	if part7.Format != attempts.FormatSinglePassage || part7.Instructions != "Questions 147–148 refer to the following document(s)." {
+		t.Fatalf("part 7 group=%+v", part7)
+	}
+	if len(part7.Questions) != 2 || !strings.HasSuffix(part7.Questions[0].Prompt, "demo-q147") ||
+		part7.Questions[0].Options[2].ID != part7.Questions[0].CorrectOptionID {
+		t.Fatalf("part 7 questions out of order or wrong key: %+v", part7.Questions)
+	}
+	passage := part7.Resources[2]
+	if passage.Kind != attempts.ResourcePassage || passage.Body != "First page.\n\nSecond page." {
+		t.Fatalf("passage=%+v", passage)
+	}
+
+	again, err := buildLessons(smallExport(t), "/media/demo/", false)
+	if err != nil || again[1].Groups[0].Questions[1].ID != part7.Questions[1].ID {
+		t.Fatalf("re-import changed identities: err=%v", err)
+	}
+}
+
+func TestRunRefusesMismatchedDatabaseBeforeConnecting(t *testing.T) {
+	err := run(options{dir: smallExport(t), mediaBase: "/m/", database: "littlebird", adminEmail: "a@b.c"},
+		"postgres://user@must-not-connect.invalid/production")
+	if err == nil || !strings.Contains(err.Error(), "does not match") {
+		t.Fatalf("err=%v", err)
+	}
+}

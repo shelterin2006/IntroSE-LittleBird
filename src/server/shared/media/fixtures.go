@@ -1,4 +1,4 @@
-// Package media serves development fixture audio referenced by seeded questions.
+// Package media serves development fixture audio and images referenced by seeded questions.
 package media
 
 import (
@@ -11,17 +11,23 @@ import (
 	"littlebird/server/shared/httpx"
 )
 
-// audioTypes are the only file extensions served, with explicit content types.
-var audioTypes = map[string]string{
-	".wav": "audio/wav",
-	".mp3": "audio/mpeg",
-	".ogg": "audio/ogg",
-	".m4a": "audio/mp4",
+// mediaTypes are the only file extensions served, with explicit content types. Raster images only:
+// SVG and HTML can carry script and are never served.
+var mediaTypes = map[string]string{
+	".wav":  "audio/wav",
+	".mp3":  "audio/mpeg",
+	".ogg":  "audio/ogg",
+	".m4a":  "audio/mp4",
+	".png":  "image/png",
+	".jpg":  "image/jpeg",
+	".jpeg": "image/jpeg",
+	".webp": "image/webp",
 }
 
-// Fixtures serves regular audio files from one directory. Request paths are relative to the mount
-// point (strip the prefix first). It never lists directories, never serves non-audio files and,
-// through os.Root, cannot follow symlinks or ".." out of the directory. Anything else answers 404.
+// Fixtures serves regular audio and image files from one directory. Request paths are relative to
+// the mount point (strip the prefix first). It never lists directories, never serves other file
+// types and, through os.Root, cannot follow symlinks or ".." out of the directory. Anything else
+// answers 404.
 type Fixtures struct {
 	root *os.Root
 	fsys fs.FS
@@ -41,7 +47,7 @@ func (f *Fixtures) Close() error { return f.root.Close() }
 
 func (f *Fixtures) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, "/")
-	contentType, ok := audioTypes[strings.ToLower(path.Ext(name))]
+	contentType, ok := mediaTypes[strings.ToLower(path.Ext(name))]
 	if !ok || !fs.ValidPath(name) {
 		httpx.NotFound(w, r)
 		return
