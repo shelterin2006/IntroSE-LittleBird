@@ -1,22 +1,39 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { readProfile, type ProfileOverview } from "../profile/profile-api";
 import { formatAccuracy } from "../profile/profile-validation";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { listLessons, startSampleDiagnostic } from "../lessons/lesson-api";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; profile: ProfileOverview };
 
 export function DiagnosisPage() {
   usePrototypeArt();
+  const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
+  const [startState, setStartState] = useState<{ pending: boolean; error: string | null }>({ pending: false, error: null });
   const load = useCallback(async () => {
     setState({ status: "loading" });
     try { setState({ status: "ready", profile: await readProfile() }); }
     catch (error) { setState({ status: "error", message: describeError(error) }); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  const startScan = useCallback(async () => {
+    setStartState({ pending: true, error: null });
+    try {
+      const lessons = (await listLessons(1, 100)).data;
+      const listening = lessons.find((lesson) => lesson.skill === "listening");
+      const reading = lessons.find((lesson) => lesson.skill === "reading");
+      if (!listening || !reading) throw new Error("The sample scan needs one published Listening lesson and one published Reading lesson.");
+      const attempt = (await startSampleDiagnostic(listening.id, reading.id)).data;
+      navigate(`/learn/attempts/${attempt.id}`);
+    } catch (error) {
+      setStartState({ pending: false, error: describeError(error) });
+    }
+  }, [navigate]);
 
   if (state.status === "loading") return <StatusBanner kind="info">Connecting to the City Gate…</StatusBanner>;
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="cb sm" onClick={() => void load()}>Retry</button></StatusBanner>;
@@ -37,9 +54,13 @@ export function DiagnosisPage() {
           <Link className="cb gold" to="/learn/profile">Open Hero sheet</Link>
         </> : <>
           <p className="xs gold">SCAN REQUIRED</p><h2 className="d d-md">Your first NEXUS rating</h2>
-          <p>The UI is connected to your durable FG03 result. A current reviewed diagnostic definition must be published before an attempt can start.</p>
-          <StatusBanner kind="warning">No completed diagnostic attempt was found. Existing FG04 lesson gigs remain available while the diagnostic definition is prepared.</StatusBanner>
-          <Link className="cb gold" to="/learn/map">Enter the training sectors</Link>
+          <p>This sample composes published Listening and Reading lessons into a real diagnostic attempt. FG03 calculates the placement after submission.</p>
+          <StatusBanner kind="warning">No completed diagnostic attempt was found. Start the sample scan to create a real FG03 diagnostic attempt.</StatusBanner>
+          {startState.error && <StatusBanner kind="error">{startState.error}</StatusBanner>}
+          <button className="cb gold" type="button" disabled={startState.pending} onClick={() => void startScan()}>
+            {startState.pending ? "Preparing NEXUS scan..." : "Enter the training sectors"}
+          </button>
+          <Link className="cb" to="/learn/map">Return to map</Link>
         </>}
       </div>
     </section>

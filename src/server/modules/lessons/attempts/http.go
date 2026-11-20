@@ -27,10 +27,35 @@ func (h *Handler) Routes() http.Handler {
 
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Post("/lessons/{lessonID}/attempts", httpx.HandlerFunc(h.start).ServeHTTP)
+	router.With(requireLearner).Post("/diagnostics/sample/attempts", httpx.HandlerFunc(h.startSampleDiagnostic).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}", httpx.HandlerFunc(h.read).ServeHTTP)
 	router.With(requireLearner).Put("/attempts/{attemptID}/answers/{questionID}", httpx.HandlerFunc(h.save).ServeHTTP)
 	router.With(requireLearner).Post("/attempts/{attemptID}/submit", httpx.HandlerFunc(h.submit).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}/resources/{resourceID}", httpx.HandlerFunc(h.resource).ServeHTTP)
+}
+
+type startSampleDiagnosticRequest struct {
+	ListeningLessonID string `json:"listeningLessonId"`
+	ReadingLessonID   string `json:"readingLessonId"`
+}
+
+func (h *Handler) startSampleDiagnostic(w http.ResponseWriter, r *http.Request) error {
+	var body startSampleDiagnosticRequest
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if strings.TrimSpace(body.ListeningLessonID) == "" || strings.TrimSpace(body.ReadingLessonID) == "" {
+		return httpx.NewError(http.StatusUnprocessableEntity, "VALIDATION_ERROR", "Both sample lesson IDs are required.", map[string]string{
+			"listeningLessonId": "Required", "readingLessonId": "Required",
+		})
+	}
+	principal, _ := auth.FromContext(r.Context())
+	attempt, err := h.service.StartSampleDiagnostic(r.Context(), principal.UserID, body.ListeningLessonID, body.ReadingLessonID)
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusCreated, projectAttempt(attempt))
+	return nil
 }
 
 type saveRequest struct {

@@ -11,6 +11,8 @@ export function listLessons(page = 1, pageSize = 20, toeicPart?: number) {
 
 export const getLesson = (lessonId: string) => request<Lesson>("GET", `/lessons/${enc(lessonId)}`);
 export const startAttempt = (lessonId: string) => request<AttemptPublic>("POST", `/lessons/${enc(lessonId)}/attempts`, {});
+export const startSampleDiagnostic = (listeningLessonId: string, readingLessonId: string) =>
+  request<AttemptPublic>("POST", "/diagnostics/sample/attempts", { listeningLessonId, readingLessonId });
 export const getAttempt = (attemptId: string) => request<AttemptPublic>("GET", `/attempts/${enc(attemptId)}`);
 export const saveAnswer = (attemptId: string, questionId: string, selectedOptionId: string) =>
   request<SavedAnswer>("PUT", `/attempts/${enc(attemptId)}/answers/${enc(questionId)}`, { selectedOptionId });
