@@ -8,6 +8,30 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-20: Fix PR #12 CI, walkable map and missing learner profiles
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** Team feedback on PR #12: the CI check failed, the map no longer let the player walk
+  like the prototype, and NEXUS Scan showed "The learner profile was not found".
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **CI:** only "Check Branches" failed: branch policy allows `feat/*` → `staging`, and PR #12 targeted
+  the PR #11 branch. Retargeted PR #12 to `staging` and merged `origin/staging` (PR #10) without
+  conflicts; PR #12 now contains the PR #11 commits.
+- **Map:** `/learn/map` runs the prototype Phaser world (`public/prototype/game.js`): keyboard/click
+  walking, NPCs, sector doors (E) leading to the real sector pages, NEXUS Tower to the scan.
+  `game.js` gained optional hooks (tag layer, NPC list, Birdie, extras off, size) and `destroy()`;
+  the click-through prototype is unchanged. NPCs only mention real gigs and progress; the prototype's
+  XP, credits, vending machines and data shards are left out. Falls back to the static map if Phaser
+  cannot load.
+- **Profiles:** accounts created before migration 0004 (and the inserted fixture learner) had no
+  `profiles` row, so profile reads returned 404. Migration `0008_backfill_learner_profiles` creates
+  them with the e-mail local part as display name.
+- **Validation:** reproduced the 404 locally (learner without a profile) and confirmed 200 after
+  migration; browser check of walking, door entry, NPC dialogue, repeated SPA navigation (one Phaser
+  canvas, no console errors) and the original prototype; typecheck, 42 Vitest cases, build, full
+  `go test -count=1 ./...` on PostgreSQL 18; PR #12 CI all green.
+- **Review:** Peer review pending. Existing databases must run `go run ./server/cmd/migrate`.
+
 ## 2026-11-20: Import ETS 2024 Test 1 from the Kaggle export
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
