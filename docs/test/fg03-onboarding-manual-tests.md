@@ -10,11 +10,13 @@ This document provides step-by-step manual verification procedures for **FG03 (L
 
 1. Ensure Node.js `24.22.x` is installed.
 2. Start the frontend development server:
+
    ```bash
    cd src/frontend
    npm install
    npm run dev
    ```
+
 3. Open the local URL shown by Vite (default `http://localhost:5173`) in Chrome, Edge, Firefox, or Safari at `1280 x 800` viewport.
 4. Open Browser DevTools (`Console` and `Application -> Local Storage`).
 

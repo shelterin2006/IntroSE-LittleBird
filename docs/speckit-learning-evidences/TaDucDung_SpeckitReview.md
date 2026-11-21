@@ -1,4 +1,5 @@
 # Review: Implement Spec-Driven Development Using the GitHub Spec Kit
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ![Tạ Đức Dũng — Spec Kit learning completion evidence](../images/speckit-learning-evidences/TaDucDung_SpeckitCerti.png)
@@ -10,6 +11,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 ---
 
 ## 1. Overview
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The course teaches **Spec-Driven Development (SDD)** with **GitHub Spec Kit** and **GitHub Copilot in VS Code**, focusing on **brownfield** development: adding features to an existing enterprise system rather than building from scratch.
@@ -27,9 +29,11 @@ The course teaches **Spec-Driven Development (SDD)** with **GitHub Spec Kit** an
 ---
 
 ## 2. Content by Unit
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ### Unit 2 — Review of SDD
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **Core idea:** Traditional development treats *code as the source of truth*, while specifications serve the code and quickly become outdated. SDD reverses this relationship: **the specification is the primary artifact, and code is its expression** in a particular language or framework.
@@ -37,7 +41,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 **Four principles:**
 
 | Principle | Meaning |
-|---|---|
+| --- | --- |
 | Specifications as the primary artifact | Maintaining software means updating specifications, not just patching code. |
 | Executable specifications | Specifications must be precise, complete, and unambiguous enough to generate a working system. |
 | Living documentation | Debugging means correcting the specification that produced incorrect code; refactoring means restructuring the specification. |
@@ -50,6 +54,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 **Brownfield development:** The constitution records existing architectural patterns, the specification identifies current infrastructure and integration points, and the plan explains how to fit into the existing architecture instead of proposing an isolated solution.
 
 ### Unit 3 — GitHub Spec Kit: Workflow and Optional Commands
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **The problem Spec Kit addresses:** Preserving context and consistency across multiple AI interactions, avoiding *context fragmentation*.
@@ -94,7 +99,7 @@ Each feature has a numbered directory (001, 002, and so on), allowing multiple f
 **Optional quality commands:**
 
 | Command | When to use it | Example output |
-|---|---|---|
+| --- | --- | --- |
 | `/speckit.clarify` | After the initial specification | “Is there a limit on concurrent uploads?”, often with multiple-choice options. |
 | `/speckit.analyze` | After planning and tasks, **before** implementation | “The plan uses PostgreSQL, but the constitution requires Azure SQL.” |
 | `/speckit.checklist` | During specification self-review | A checklist like “unit tests for English prose”: does every user story have acceptance criteria? |
@@ -102,6 +107,7 @@ Each feature has a numbered directory (001, 002, and so on), allowing multiple f
 **Applicable scenarios:** Greenfield development (the main use case), brownfield development, refactoring (treat the target state as the specification), and exploration (one specification with several plans, such as Blob Storage versus Azure Files, then prototype both and compare).
 
 ### Unit 4 — Constitution (`constitution.md`)
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **Role:** Record **nonnegotiable** principles, constraints, and standards that act as **guardrails** for AI. For example, if the constitution requires encryption at rest, AI incorporates encryption into the plan and code.
@@ -123,6 +129,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 **Use throughout the workflow:** Specify identifies conflicts; Plan includes a compliance check; Analyze compares specifications, plans, and tasks against the constitution; Implement produces compliant code. *Write it once, and AI applies it at every stage.*
 
 ### Unit 5 — Writing Effective Specifications (`spec.md`)
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **The specification is the single source of truth:** A feature absent from the specification should not appear in the product unless the specification is updated and downstream artifacts are regenerated.
@@ -148,6 +155,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 - Check the constitution before finalizing the specification.
 
 ### Unit 6 — Technical Plan (`plan.md`)
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **Separate responsibilities:** The specification remains stable (what), while the plan can change (how). Switching from Blob Storage to Azure Files only requires updating the plan.
@@ -179,6 +187,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 **Pitfalls:** Skipping planning, accepting AI plans without review, overconstraining the solution, ignoring constitution conflicts, and failing to update plans when code changes.
 
 ### Unit 7 — Tasks and Implementation (`tasks.md`)
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **Good tasks are:** Actionable, testable, independent, and time-bounded, taking a few hours to one day.
@@ -210,6 +219,7 @@ AI processes tasks sequentially and may request permission to build or run the a
 **Handling problems:** Split expanding tasks; record blocked tasks as `BLOCKED: <reason / ticket>`; reorder tasks when priorities change; and pause unclear tasks to reread the specification and plan before rewriting them.
 
 ### Unit 8 — Development Environment
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **Components:**
@@ -231,11 +241,13 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 **Enterprise considerations:** Proxies and internal CA certificates, extension approval processes, Python version conflicts, PATH configuration, and managed development VMs.
 
 ### Unit 9 — Lab (75 Minutes)
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Practice with a sample GitHub repository in eight steps: import the repository and run `specify init`; inspect the code and Spec Kit files; generate the constitution from the repository; create `spec.md` from stakeholder requirements; clarify; generate `plan.md`; generate `tasks.md`; and implement the MVP tasks. A GitHub account (Copilot Free is sufficient) and VS Code are required.
 
 ### Unit 10 — Extending the Workflow to Teams
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Shared constitution:** Include technology, security, performance, and **process** requirements, such as two PR reviewers and version bumps for breaking changes.
@@ -249,6 +261,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 - **Multiple teams:** Use hierarchical constitutions (organization, then team), explicit API contracts in specifications, and potentially a centralized specification repository.
 
 ### Unit 11 — CI/CD and DevOps Integration
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Specification checks in CI:** Every acceptance criterion should have a corresponding test, and specifications should contain all required sections. The course includes an Azure Pipelines PowerShell task example.
@@ -264,9 +277,11 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 ---
 
 ## 3. Assessment
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ### Strengths
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **A consistent running example** (Document Upload) shows how the same requirement moves through constitution → specification → plan → tasks → code.
@@ -276,6 +291,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 - Units 10–11 extend SDD from an individual productivity tool to an **organization-wide process**.
 
 ### Weaknesses and Considerations
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Microsoft/Azure emphasis:** Most examples use Azure, Entra ID, .NET, and Azure DevOps. Spec Kit itself is platform-neutral, so AWS/GCP users must adapt the examples.
@@ -285,6 +301,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by
 - Theory is lengthy and repetitive, particularly units 6–7. The lab is the most valuable part, but its content is hosted on an external GitHub page.
 
 ### Overall Assessment
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The course suits **developers already using Copilot or another AI coding agent** who want to move from individual prompts to a structured, traceable workflow. Units 2–8 establish
@@ -294,10 +311,11 @@ specification first, regenerate downstream artifacts, and treat the constitution
 ---
 
 ## 4. Cheat Sheet
+
 Performed by: Tạ Đức Dũng | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 | Stage | Command | Input | Output |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Installation | `uv tool install …` / `specify check` | — | Ready-to-use CLI |
 | Initialization | `specify init --ai copilot` | — | `.github/prompts`, `.specify/` |
 | Rules | `/speckit.constitution` | Principles / codebase | `constitution.md` |

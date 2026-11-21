@@ -1,4 +1,5 @@
 # Training Completion Report: Spec-Driven Development (SDD)
+
 Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ![Lê Trần Nguyên Ngọc — Spec Kit learning completion evidence](../images/speckit-learning-evidences/LeTranNguyenNgoc_SpeckitCerti.png)
@@ -17,6 +18,7 @@ Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | E
 ---
 
 ## 1. Evidence of Completion
+
 Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The following Microsoft Learn profile and badge evidence records completion of the module:
@@ -35,6 +37,7 @@ The following Microsoft Learn profile and badge evidence records completion of t
 ---
 
 ## 2. Training Summary: What We Learned
+
 Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Through this module, our team explored how to use **Spec-Driven Development (SDD)** alongside AI coding assistants such as GitHub Copilot to build software more consistently and effectively.

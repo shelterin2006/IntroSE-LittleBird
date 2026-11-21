@@ -1,10 +1,12 @@
 # FG02 Content Management – API and Admin UI Test Cases and Results
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 **Jira:** SCRUM-33 · **Scope:** admin content API (`src/server/modules/content/`) and admin UI (`src/client/`).
 Schema-only checks are in [fg02-database-test-results.md](fg02-database-test-results.md).
 
 ## 1. Environment
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 | Item | Value |
@@ -18,6 +20,7 @@ Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review
 | Identity | `DEV_PRINCIPAL=admin` or `learner` with `APP_ENV=development` (FG01 sessions not yet merged) |
 
 ## 2. How to Run
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 ```bash
@@ -31,6 +34,7 @@ MEDIA_FIXTURES_DIR="$PWD/src/database/seeds/media" go -C src run ./server/cmd/ap
 ```
 
 ## 3. Automated Test Cases (API)
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 | ID | Requirement | Test | Result |
@@ -56,6 +60,7 @@ Command: `go test -count=1 -v ./...` from `src/` — 29 tests, all passed; `go v
 JSX runtime and extensionless TypeScript imports). With `.github/linters/.eslintrc.yml` it reports 0.
 
 ## 4. Manual Test Cases (Admin UI)
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 | ID | Steps | Expected | Result |
@@ -78,6 +83,7 @@ Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review
 | UI-16 | Save details | "Lesson details saved." stays visible, the heading updates and Publish is enabled again | Pass |
 
 ## 5. Known Limitations
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 - **T025:** archive during a real FG04 attempt needs FG04's attempt start; API-08 and API-09 cover the FG02 side.

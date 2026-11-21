@@ -1,7 +1,9 @@
 # Dataset Ingestion Plan
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 ## Scope and gates
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 Baseline: feat/fg04-lessons-validation. Preserve revised FG04 artifacts and unrelated edits.
@@ -11,6 +13,7 @@ continue private processing without asking again. Retain the original pilot as i
 No publication, production target, public extracted assets, or guessed answers.
 
 ## Source mapping
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 | Intermediate content | Current destination | Gate |
@@ -30,6 +33,7 @@ Part 5 import is an authoring pilot, not complete FG04 acceptance. FG03 consumes
 content; this pipeline never changes diagnostic definitions or placement.
 
 ## Sequence and verification
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 1. Re-scan Drive folder metadata recursively; keep restricted bytes remote.

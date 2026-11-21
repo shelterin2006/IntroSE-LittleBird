@@ -57,7 +57,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 **One-line pitch:** *Train in secret, beat the NEXUS rating, and reach TOEIC 650 to change your life in Night City.*
 
-**Why this premise fits TOEIC**
+### Why this premise fits TOEIC
 
 - TOEIC is English for **work and daily international life**. A city where English decides who gets a job makes the learner's real reason for the test the story's reason.
 - The learner's real situation (a score is needed for graduation or a job) is the player's situation (NEXUS needs a score before it opens a door). No extra motivation layer is needed.
@@ -391,7 +391,7 @@ The story changes words on the screen, not the layout. Examples for the screens 
 | Review reminder | "12 words due for review" | "12 saved words are decaying. Repair them in the sim room." |
 | Mock test start | "Start full test" | "NEXUS Tower. No Birdie, no replays. Ready?" |
 
-**Writing rules**
+### Writing rules
 
 1. **Story text must never hide the learning fact.** Always show the TOEIC part, the score, the XP and the real reason for a wrong answer.
 2. **English level of UI and story text: CEFR A2–B1**, short sentences. Learning content follows real TOEIC level. Avoid heavy slang; a few setting words (gig, fixer, corpo) are explained the first time they appear.

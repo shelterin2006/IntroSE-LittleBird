@@ -184,13 +184,13 @@ The measurable targets (browsers, screen sizes, load time, frame rate, accessibi
 
 Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
-**Consequences**
+### Consequences
 
 - Members learn React, TypeScript and TanStack Query first; only the world owner needs Phaser.
 - A build step is added: `npm run build` produces static files in `dist/`.
 - The pixel world and the learning UI can be built in parallel because they only meet at the event bus.
 
-**Needs from other members**
+### Needs from other members
 
 | Item | Owner | Why |
 | :--- | :--- | :--- |

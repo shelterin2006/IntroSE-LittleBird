@@ -1,4 +1,5 @@
 # Learning Review Report: Develop Agents and Applications Using Agentic Programming Tools
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 ![Nguyễn Diệp Thân — Spec Kit learning completion evidence](../images/speckit-learning-evidences/NguyenDiepThan_SpeckitCerti.png)
@@ -11,6 +12,7 @@ Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | E
 **Purpose:** Personal knowledge review and reflection
 
 ## 1\. Introduction
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The learning path introduces a more structured way to work with AI in software development. Rather than treating AI as a tool that only answers questions or generates code, it
@@ -23,9 +25,11 @@ The additional tutorial notes show how this approach works in a concrete project
 connect those materials to the four-module learning path without treating a demonstration as evidence that I have completed the same implementation myself.
 
 ## 2\. Review of the Four Modules
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 ### 2.1. Configure GitHub Copilot Instructions and Create Custom Agents
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The first module explains how to adapt GitHub Copilot to the needs of a particular repository or development team. General-purpose AI suggestions may not follow a team's architectural decisions, naming conventions, preferred libraries, or security rules. Customization helps provide this missing context.
@@ -42,6 +46,7 @@ Another important concept is **agent handoff**. A planner can produce an impleme
 **My reflection:** The most useful principle here is to keep instructions specific and concise. Instructions can influence AI behavior, but they do not guarantee compliance. Tests, code review, and explicit tool permissions remain necessary.
 
 ### 2.2. Get Started with Spec-Driven Development and GitHub Spec Kit
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The second module introduces **Spec-Driven Development (SDD)**, which starts by describing *what the software should accomplish* before deciding *how to implement it*. This reduces the risk of generating large amounts of code from incomplete or ambiguous prompts.
@@ -68,6 +73,7 @@ I also learned the term **greenfield project**, which means developing a new app
 **My reflection:** A specification is not merely documentation written after coding. In SDD, it actively guides development and becomes a reference for deciding whether an implementation is correct.
 
 ### 2.3. Implement Spec-Driven Development Using the GitHub Spec Kit
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The third module applies SDD to **brownfield projects**, which already have source code, architecture, dependencies, and existing users or workflows. Adding a feature to an existing system requires understanding these constraints before generating changes.
@@ -81,6 +87,7 @@ The team-development sections connect SDD with version control and CI/CD. Develo
 **My reflection:** SDD can support Scrum rather than replace it. Scrum organizes work into iterations and team events; specifications, plans, and tasks make the content of each feature clearer within those iterations.
 
 ### 2.4. Develop AI-Enabled Apps Using the GitHub Copilot SDK
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The final module shifts from **using AI to develop software** to **building AI-powered functionality into software**. Its stated learning objectives include explaining what makes an AI agent different from a conventional chatbot or fixed automation script, understanding the GitHub Copilot SDK, and designing agents with tools, memory, and guardrails.
@@ -94,6 +101,7 @@ integrated through an SDK is part of the application's functionality. I should n
 behavior, permissions, reliability, and deployment still require implementation and testing.
 
 ## 3. Additional Learning: The Spec Kit Video Walkthrough
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The supplied summary of a maintainer-led video introduces GitHub Spec Kit as a structured approach to AI-assisted development. Its central lesson is to replace loosely directed
@@ -101,6 +109,7 @@ The supplied summary of a maintainer-led video introduces GitHub Spec Kit as a s
 working application. This section summarizes the supplied notes rather than claiming a separate hands-on implementation.
 
 ### 3.1. The Six-Step Demonstration
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 1. **Bootstrap the project.** Use the Specify CLI, available through installation or `uvx`, to initialize the project and select an AI agent and script type. The notes also describe
@@ -129,6 +138,7 @@ These are learning examples for a new workspace. Little Bird already contains a 
 reinitializing it just to follow the video.
 
 ### 3.2. Reconciling Tutorial Conventions with Little Bird
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The video notes use abbreviated commands and simplified artifact paths. I should map those examples to the checked-in configuration described in
@@ -146,6 +156,7 @@ The setup guide identifies `src/` as the Spec Kit project root. Its paths are th
 workflow through `staging`; a demonstration's automatic branch creation does not replace that policy.
 
 ### 3.3. What This Adds to My Understanding of SDD
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 - **Separate intent from implementation.** Keeping expected behavior in the specification lets the team reconsider a framework or AI model without rewriting the underlying
@@ -159,6 +170,7 @@ For me, the difference from an unstructured coding session is the explicit chain
 perform manageable tasks, and verify the result. AI accelerates parts of this chain, while the developer remains responsible for its accuracy.
 
 ## 4. Official Agentic SDD Command Reference
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The [official Command Overview](https://github.github.io/spec-kit/reference/agentic-sdd.html#command-overview) lists nine commands in reference notation:
@@ -187,6 +199,7 @@ constitution → specify → clarify → plan → checklist → tasks → analyz
 Implement appended tasks, then rerun convergence.
 
 ## 5. Application to the Little Bird TOEIC Journey Project
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 Our team's Little Bird project is a web-based, story-driven environment for practicing TOEIC Listening and Reading. The course suggests a useful way to organize its development. The following are **proposed applications**, not claims that these activities have already been completed.
@@ -208,6 +221,7 @@ responsible team member should inspect the result, run appropriate tests, and ob
 satisfies the rubric.
 
 ## 6. Benefits, Limitations, and Challenges
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The most significant benefit I see is **traceability**. When requirements are connected to plans, tasks, implementation, and tests, it becomes easier to explain why a feature exists and whether it is complete. Explicit project instructions and specialized agents may also improve consistency between developers.
@@ -219,6 +233,7 @@ artifacts also adds effort, so the documentation should stay proportional to the
 I therefore consider AI-generated output a **draft requiring human verification**, not a replacement for software engineering judgment. In practice, I would judge the process by observable results: clear acceptance criteria, reviewable code changes, passing tests, and documents that remain consistent with the application.
 
 ## 7. Personal Learning Outcomes and Next Steps
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 After reviewing this learning path, the concepts I can explain are: how custom instructions differ from reusable prompts and custom agents; why an agent's tool permissions matter; how the SDD stages connect; what the four major Spec Kit artifacts represent; and why greenfield and brownfield development need different preparation.
@@ -234,6 +249,7 @@ To turn this understanding into verifiable practical skills, my next steps would
 These steps would provide concrete evidence of practical application. A written review alone does not prove that I completed the Microsoft Learn assessments or hands-on exercises. If this document is submitted as training evidence, the relevant account progress, screenshots, exercise outputs, or a separate training log should be attached where required.
 
 ## 8. Conclusion
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 The learning path helped me organize AI-assisted software development into a clear progression: **customize the assistant, define the intended behavior, plan the implementation,
@@ -246,6 +262,7 @@ The video notes make the workflow concrete, and the command reference shows wher
 stages. My next practical exercise should preserve that traceable sequence and record actual results at each step.
 
 ## References
+
 Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 1. Microsoft Learn. [Develop agents and applications using agentic programming tools](https://learn.microsoft.com/en-us/training/paths/create-embed-custom-code-agents/).

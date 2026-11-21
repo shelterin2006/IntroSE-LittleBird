@@ -4,5 +4,34 @@ docs/
 .env
 .env.*
 node_modules/
+src/client/node_modules/
+src/client/dist/
+src/frontend/
 .DS_Store
 *.md
+*.pdf
+
+# Exclude legacy root placeholder HTML so only built src/client is packaged
+/index.html
+
+# Exclude canonical and local Spec Kit artifacts and IDE configs from container images
+src/.specify/
+src/.agents/
+src/specs/
+src/skills-lock.json
+src/README.md
+src/GLOSSARY.md
+.specify/
+.agents/
+specs/
+LittleBird.code-workspace
+.markdownlint.json
+
+# Exclude local build leftovers, prototypes, caches, and audit scripts
+.next/
+out/
+.superdesign/
+__pycache__/
+*.tsbuildinfo
+scripts/
+GIT_LOG.html

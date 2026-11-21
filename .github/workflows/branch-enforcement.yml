@@ -2,14 +2,15 @@ name: Branch Enforcement
 
 on:
   pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  statuses: write
 
 jobs:
   check-branch:
     name: Check Branches
     runs-on: ubuntu-latest
-
-    permissions:
-      statuses: write
 
     env:
       # The branch being merged.
@@ -29,6 +30,7 @@ jobs:
             refactor/*:staging
             test/*:staging
             chore/*:staging
+            ci/*:staging
             staging:main
           head_ref: ${{ env.HEAD_REF }}
           base_ref: ${{ env.BASE_REF }}

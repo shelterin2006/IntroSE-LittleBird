@@ -1,154 +1,149 @@
 # Contributing Guidelines & Git Workflow
 
 > **Group:** Little Bird
-> **Course:** Introduction to Software Engineering (Intro SE)  
-> **Document Reference:** Based strictly on the Group Formation Contract (Sections 4, 5, 6, 8, and 9)
+> **Course:** Introduction to Software Engineering (Intro SE)
+> **Authority:** Aligned with [Constitution](src/.specify/memory/constitution.md) and Group Formation Contract (Sections 4, 5, 6, 8, and 9)
 
-Welcome to the **Little Bird** repository. All members must adhere to the engineering standards and collaboration workflows defined in our Group Formation Contract.
+Welcome to the **Little Bird** repository. All members and AI assistants must follow these engineering standards, naming conventions, and verification gates.
 
 ---
 
 ## 1. Git Workflow & Branching Strategy
 
-We follow a two-tier branching and deployment workflow:
-- **`main` (Production):** Always deployable and in a stable working state, representing the **Production environment**. Direct pushes are strictly prohibited. Merges into `main` require a Pull Request with at least one approval.
-- **`staging` (Staging & Integration):** The primary integration branch, representing the **Staging environment**. Direct pushes are disabled. All features and bug fixes are integrated and verified here before reaching Production.
-- **Task Branches:** One short-lived branch per Jira task, created from the latest `staging`, named in the format:
-  ```text
-  <type>/<short-description>
-  ```
-  - `feat/<short-description>`: New feature or capability (e.g., `feat/login-form`, `feat/virtual-classroom`)
-  - `fix/<short-description>`: Bug patch or fix (e.g., `fix/search-filter`, `fix/token-refresh`)
-  - `docs/<short-description>`: Documentation additions or updates (e.g., `docs/team-contract`, `docs/srs-spec`)
-  - `refactor/<short-description>`: Restructuring code without changing functionality
-  - `test/<short-description>`: Adding or updating automated test suites
-  - `chore/<short-description>`: Tooling, dependencies, or configuration updates
-- **Deployment Lifecycle:**
-  1. Members submit a PR from their task branch targeting `staging` for peer review.
-  2. Once merged into `staging`, CI/CD automatically deploys code to the Staging environment for testing.
-  3. **Milestone Release Criteria:** Code from `staging` is **ONLY** merged into `main` when the full set of features scheduled for that milestone/sprint timeline is completely implemented, verified, and accepted on Staging. Piecemeal or partial feature merges directly into Production are strictly prohibited.
-  4. Task branches are deleted immediately after merging.
-- **Small and frequent commits:** Each member commits using their own personal GitHub account so that Git history reflects real individual contributions.
+We follow a two-tier branching and deployment workflow (`staging` → `main`):
+
+- **`main` (Production):** Always stable and deployable. Direct pushes are blocked. Only verified milestone release PRs from `staging` may merge into `main`.
+- **`staging` (Staging & Integration):** Primary integration branch deployed automatically to Coolify staging (`https://staging-littlebird.shel.id.vn`). Direct pushes are blocked.
+- **Task Branches:** One short-lived branch per Jira task, created from the latest `staging`, named `<type>/<short-description>`:
+  - `feat/<short-description>`: New feature or capability (e.g., `feat/fg01-auth-login`)
+  - `fix/<short-description>`: Bug fix (e.g., `fix/quest-duplicate-reward`)
+  - `docs/<short-description>`: Documentation updates (e.g., `docs/srs-update`)
+  - `refactor/<short-description>`: Restructuring code without changing behavior
+  - `test/<short-description>`: Adding or updating automated/manual tests
+  - `chore/<short-description>`: Maintenance, dependencies, or tooling updates
+  - `ci/<short-description>`: CI/CD workflows, Docker, or Coolify deployment updates
+- **Deployment Lifecycle (Coolify):**
+  1. Open a PR from your task branch targeting `staging` for peer review.
+  2. Once merged into `staging`, `.github/workflows/deploy.yml` verifies tests/builds, pushes the prebuilt `staging` image to GHCR, triggers Coolify redeployment via webhook secret, and runs a `/health` smoke check.
+  3. **Milestone Release Criteria:** Promote `staging` → `main` only when all scheduled milestone features are verified on Staging.
+  4. Delete merged task branches immediately.
+- **Small, frequent commits:** Commit using your personal GitHub account so Git history reflects real individual contributions.
 
 ---
 
-## 2. Commit Message Standards (Conventional Commits)
+## 2. Commit Message & PR Title Standards (Conventional Commits)
 
-Commit messages follow the Conventional Commits specification:
+Commit messages and task-branch PR titles into `staging` follow Conventional Commits (`requireScope: false`, scope recommended when clear). Release PRs from `staging` → `main` may use any free-form title without prefix restrictions:
 
-### Format
 ```text
 <type>(<scope>): <short description>
 ```
 
 ### Supported Types
+
 - `feat`: A new feature
 - `fix`: A bug fix
 - `docs`: Documentation changes
 - `refactor`: Code change that neither fixes a bug nor adds a feature
 - `test`: Adding or correcting tests
-- `chore`: Maintenance, dependencies, or tool configuration
+- `chore`: Maintenance, dependencies, or tooling
+- `ci`: CI/CD workflow or deployment changes
+- `build`: Build system or container changes (PR titles)
 
 ### Example
+
 ```text
-docs(contract): add conflict resolution section
+feat(fg01): implement session login endpoint [SE-12]
 ```
 
 ---
 
-## 3. Secret Management & Environment Variables
+## 3. Naming Conventions
 
-- **Zero credential leaks:** API keys, passwords, private keys, and credentials must **NEVER** be committed to Git.
-- **Local Secrets:** Local development secrets reside in a local `.env` file that is ignored by `.gitignore`.
-- **`.env.example` Synchronization:** The repository only contains `.env.example` with non-sensitive placeholder values. If you add or modify environment variables, update `.env.example` in the same commit.
-- **Emergency Secret Leak Response:** If a secret is committed by mistake, the owner revokes or replaces it immediately and informs the **DevOps / Tester / Quality lead** (Section 5).
+Follow one consistent naming convention across all 5 members so any feature or test can be located immediately:
 
----
-
-## 4. Coding Conventions and Tools
-
-- **Technology Stack:** The Technical lead proposes the technology stack, and the group decides it using Section 8. The choice is recorded in a decision record in `/docs/analysis-and-design/`.
-- **Linter & Formatter:** The DevOps / Tester / Quality lead sets up one shared linter and formatter configuration. Every member runs it before opening a pull request.
-- **Code Style:** Code follows the standard style guide of the chosen language or framework. Identifiers are in English and descriptive. No unused code, no commented-out code, and no hard-coded configuration values.
-- **Comments:** Comments explain *why*, not *what* the code does.
-- **UI Design:** UI design is done in Figma, and links to the designs are kept in `/docs/analysis-and-design/`.
+| Target | Convention | Example |
+| --- | --- | --- |
+| **Git Branch** | `<type>/<short-description>` (from `staging`) | `feat/fg01-auth-login`, `ci/coolify-deploy` |
+| **Commit & PR Title** | `<type>(<scope>): <short description>` | `feat(auth): enforce server RBAC checks` |
+| **Spec Kit Directory** | `src/specs/<NNN>-<slug>/` | `src/specs/001-fg01-auth-rbac/` |
+| **Go Backend (`src/server/`)** | `modules/<feature>/` split by handler, service, repository | `modules/auth/handler.go`, `modules/auth/service_test.go` |
+| **React Client (`src/client/`)** | Feature folders under `features/<fg>/`; `kebab-case` file names, `PascalCase` exported component names | `features/auth/login-form.tsx`, `features/auth/login-form.test.tsx` |
+| **Companion Unit Tests** | Colocated next to source file | `service_test.go`, `login-form.test.tsx` |
 
 ---
 
-## 5. AI-Assisted Development Rules
+## 4. When to Use Full Spec Kit vs. Standard PR
 
-- **Platform & Skills:** Every member registers an account on the agreed AI coding platform. The group agrees on shared main AI skills and maintains an `AI-LOG` to ensure consistent output.
-- **Review & Accountability:** AI output is treated as a draft. The member using AI assistance must thoroughly read, understand, test, and take full responsibility for the code. It undergoes the standard code review process.
-- **Privacy & Security:** Secrets, API credentials, passwords, and personal private data must **never** be placed into AI prompts.
-- **Spec Kit:** Spec Kit will be configured according to instructor guidelines and maintained throughout the project.
+Canonical Spec Kit artifacts live under `src/` (`src/.specify/`, `src/.agents/`, `src/specs/`). Always read [Constitution](src/.specify/memory/constitution.md) and [requirements.txt](requirements.txt) first.
 
----
-
-## 6. Documentation Standards
-
-- **Language & Format:** All project documents are written in **English** using **Markdown**. Diagrams must use **Mermaid** syntax whenever possible.
-- **Mandatory Attribution Header:** The first line immediately following each major section header in all documentation must specify:
-  ```markdown
-  Performed by: <Name> | Reviewed by: <Name> | Edited by: <Name>
-  ```
-- **PDF Export:** Every Markdown file must also be exported to PDF. Both Markdown and PDF formats are submitted.
-- **Version Control:** Documents are updated through Pull Requests just like source code. Any code modification affecting documentation must include documentation updates in the same PR.
-- **Clarity:** Writing must be clear and composed of concise sentences. Authors must check spelling and grammar before requesting a review.
+- **Use Full Spec Kit (`/speckit-specify` → `clarify` → `plan` → `tasks` → `implement`)**:
+  - New functional groups or major features (FG01–FG10)
+  - Database schema changes or new API contracts
+  - Major architectural or deployment-pipeline changes
+- **Use Standard PR (no new spec folder required)**:
+  - Small bug fixes (must include a regression unit test)
+  - Minor CSS/copy adjustments
+  - Routine documentation or CI maintenance
 
 ---
 
-## 7. Pull Request & Code Review Procedures
+## 5. Secret Management & Environment Variables
 
-### Pre-Merge Developer Self-Checklist
-Before submitting a Pull Request, the author must complete:
-1. **Task-Specific Local Testing:**
-   - **UI / Frontend Tasks:** Manual verification of screen responsiveness (desktop & mobile) and smooth user flow with zero console errors.
-   - **Backend / Logic Tasks:** Mandatory unit tests for business logic and integration tests for modified API endpoints.
-2. **Code Hygiene & Cleanliness:** Run linters and formatters. Remove unused imports, dead code, and leftover debugging print statements.
-3. **No Secret Leaks:** Verify that no private keys, passwords, or tokens are committed.
-4. **Documentation & Attribution:** Ensure any associated Markdown documentation is updated and includes proper attribution headers.
+- **Zero credential leaks:** API keys, passwords, Coolify webhook URLs/tokens, private keys, and credentials must **NEVER** be committed to Git or placed in AI prompts.
+- **Local Secrets:** Keep local secrets in an ignored `.env` file. Update `.env.example` with non-sensitive placeholders in the same commit whenever application environment variables change.
+- **Emergency Response:** If a secret is committed by mistake, revoke/rotate it immediately and notify the DevOps / Tester / Quality lead.
 
-### PR Submission Checklist
-- Pull requests must be small and focused on one specific task.
-- Link the corresponding task (Jira / project board) in the PR description.
-- Provide a clear explanation of what changed, why, and how it was tested locally (attach screenshots or terminal output).
+---
+
+## 6. Coding Conventions & AI-Assisted Development
+
+- **Locked Stack Baseline:** Follow exact versions in [requirements.txt](requirements.txt) (Go `1.27` / `go1.27.3`, Node `24.22.x`, TypeScript `6.0.3` strict, React `19.3.1`, Vite `8.3.6`, Phaser `4.2.1`). Do not introduce unlisted frameworks without a recorded decision.
+- **Code Style:** Use descriptive English identifiers. Remove unused code, commented-out code, hard-coded URLs/secrets, and leftover debug prints before opening a PR. Comments explain *why*, not *what*.
+- **AI Accountability & Practical AI Disclosure:** Treat AI output as a draft; the author must understand, test, and own every line. Record concise AI disclosure directly in the PR description (compatible with automated PR log export) rather than causing merge conflicts in a shared file on every small commit.
+- **GitHub Agentic Workflows Policy (Deferred / Non-Blocking):** Deterministic CI checks (`.github/workflows/lint.yml`, branch/PR checks) and human peer review are the sole merge gates. Heavy compiled agentic workflow suites (`gh aw` lockfiles) and quota-dependent blocking AI reviewers are intentionally not used. Any future AI PR review workflow must be strictly opt-in (manual label trigger), read-only (comment-only), and non-blocking.
+
+---
+
+## 7. Documentation Standards
+
+- **Language & Format:** Project documents in `docs/` are written in **English** using **Markdown** (with Mermaid diagrams where helpful).
+- **Scoped Attribution Header & PDF Export:**
+  - **Required for `docs/` course deliverables:** Place `Performed by: <Name> | Reviewed by: <Name> | Edited by: <Name>` below major section headers and export corresponding PDFs for submission.
+  - **Exempt (do NOT add attribution headers or PDF exports):** Source code (`src/client/`, `src/frontend/`, `src/server/`, `src/database/`), CI/CD workflows (`.github/`), `README.md`, `CONTRIBUTING.md`, and upstream Spec Kit skills/templates (`src/.agents/skills/`, `src/.specify/templates/`).
+
+---
+
+## 8. Pull Request Evidence Gate & Code Review
+
+### Pre-Merge Evidence Gate (Mandatory)
+
+Before opening a PR, complete and attach verifiable evidence in `.github/PULL_REQUEST_TEMPLATE.md`:
+
+1. **Business Logic / API PRs:** Include companion unit-test files covering **positive** (normal), **boundary**, and **negative** (invalid input, unauthorized access, failure) cases, plus local command output (`go test -race ./...` / `npm test`).
+2. **UI / Frontend PRs:** Verify on desktop browsers (**`>= 1024px` width, target `1280×800`** per Constitution — no horizontal scroll), confirm zero browser console errors, and attach a screenshot or short recording.
+3. **Major Feature PRs (FG01–FG10):** Link the corresponding `src/specs/<NNN>-.../` folder and Jira ticket (`[SE-XX]`).
+4. **Hygiene & Secrets:** Confirm linters/typechecks pass locally and zero secrets or debug prints are present.
 
 ### Review Responsibilities
-- Every PR (code or documentation) must be reviewed and approved by at least one member other than the author before merging.
-- **48-Hour Response SLA:** Reviewers must respond within 48 hours. If unavailable, they must notify the team and designate a replacement reviewer.
-- **Review Criteria:**
-  1. Verified to work as described in the task specification.
-  2. Code is clean, readable, well-structured, and adheres to conventions.
-  3. Includes relevant unit, integration, or manual test evidence.
-  4. Contains no secrets, hardcoded URLs, or credentials.
-  5. Related documentation in `/docs` is updated.
-- **Constructive Feedback:** Feedback must focus objectively on the code or text, never the person. Review discussions are resolved directly on the PR thread.
 
-### Merge Conflict & CI Failure Resolution
-- **Merge Conflicts:** If a PR has conflicts with the target branch (`staging`), the author must merge or rebase the latest `staging` into their task branch locally, resolve conflicts, verify tests, and push the updated branch.
-- **Failed CI Checks:** If automated workflows (`verify-branch-name.yml` or `verify-pr-target.yml`) fail, merging is blocked until the author fixes the branch name or target flow.
-- **Resolving Review Disagreements (Section 9):** If a review discussion is not settled after **two rounds of comments**:
-  1. Switch to a short call or face-to-face talk.
-  2. Write the conclusion in the pull request comments.
-  3. If members still disagree, the **Technical lead** decides, as defined in Section 8.
+- Every PR requires at least **1 independent approval** (the author cannot approve their own PR).
+- **48-Hour SLA:** Reviewers respond within 48 hours or arrange a replacement reviewer.
+- **Merge Conflicts & CI:** Rebase/merge latest `staging` locally and ensure all required CI checks pass green before merging.
+- **Disagreements (Section 9):** After 2 comment rounds without consensus, hold a brief call, record the conclusion on the PR, and escalate to the **Technical lead** if unresolved.
 
 ---
 
-## 8. Testing Standards
+## 9. Testing Standards & Definition of Done (DoD)
 
-- **Unit & Integration Tests:** Each member writes unit tests for their business logic and integration tests for critical APIs and data flows.
-- **Manual Test Cases:** Core use cases are documented as manual test cases with step-by-step procedures and expected outcomes under `/docs/test/`.
-- **Pre-Merge Validation:** All tests must pass locally before opening a PR. Automated GitHub Actions checks must pass green before merging.
-- **Bug Reporting:** Bugs are logged as Jira tickets with reproduction steps and are resolved by the author of the affected component unless reassigned.
-- **Test Ownership:** The DevOps / Tester / Quality lead owns the master test plan and test reports, with continuous input from all team members.
+- **Tier 1 (Unit Tests — Mandatory per PR):** Companion unit tests for all new/modified business logic (Go `*_test.go` and frontend `*.test.ts(x)`), running deterministically without live external services.
+- **Tier 2 (Integration & Tooling Tests):** Go `httptest` integration tests for critical API flows, plus `src/.specify/tests/test_bash_scripts.py` for Spec Kit scripts.
+- **Tier 3 (Manual / E2E):** Core use-case test cases in `docs/test/` and Staging verification before promoting to `main`.
 
----
+A Jira task is marked **Done** only when:
 
-## 9. Definition of Done (DoD)
-
-A task is officially marked as **Done** on Jira only when:
-- [x] Output strictly matches the task description and assignment requirements.
-- [x] Reviewed and approved by at least one other team member (or the deliverable lead).
-- [x] Related automated/manual tests pass and associated documents are updated.
-- [x] Changes are cleanly merged into the `main` branch.
-- [x] The corresponding Jira task is updated and marked completed.
+- [x] Output matches the Jira task and specification requirements.
+- [x] Approved by at least one independent reviewer (or deliverable lead).
+- [x] Mandatory companion unit tests, security checks, CI checks, and affected docs pass.
+- [x] Changes are verified on Staging and merged into `main`.
+- [x] The Jira task status is updated to `Done`.

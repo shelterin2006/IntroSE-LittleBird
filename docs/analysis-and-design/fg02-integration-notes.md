@@ -1,4 +1,5 @@
 # FG02 Integration Notes for FG03 and FG04
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 **Jira:** SCRUM-33 · **Code:** `src/server/modules/content/` · **Schema:** `src/database/migrations/0003_content.up.sql`
@@ -7,6 +8,7 @@ FG02 owns lesson and question authoring and publication. FG04 owns learner deliv
 same content for the diagnostic. This page lists what the other packages can rely on and what they must do.
 
 ## 1. Server-Side Content API (Go)
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 These are Go functions in package `littlebird/server/modules/content`, not HTTP routes. `q` is a
@@ -24,6 +26,7 @@ These are Go functions in package `littlebird/server/modules/content`, not HTTP 
 shown only after submission; read them from the authoring data on the server when building feedback.
 
 ## 2. Rules FG03 and FG04 Must Follow
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 1. **Foreign keys use `ON DELETE RESTRICT`.** `attempt_items`, `attempt_answers` and `diagnostic_questions` must
@@ -39,6 +42,7 @@ Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review
    diagnostics and attempts take the next numbers.
 
 ## 3. Admin HTTP Routes (FG02)
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 All routes are under `/api/v1/admin` and follow `src/specs/002-fg02-content-management/contracts/http.md`. The
@@ -48,6 +52,7 @@ Until FG01 session middleware is merged, development uses `DEV_PRINCIPAL`, which
 `auth.WithPrincipal`.
 
 ## 4. Open Items
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 - End-to-end archive-during-attempt check with real FG04 attempts (tasks T025).

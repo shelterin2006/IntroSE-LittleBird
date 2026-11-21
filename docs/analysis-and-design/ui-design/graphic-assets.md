@@ -63,7 +63,7 @@ Licences were checked on the publishers' pages on 2026-10-27. Before each new as
 | [Nunito](https://fonts.google.com/specimen/Nunito) | Vernon Adams et al. | SIL OFL 1.1 | No | Web font, Vietnamese subset ✔ | Body text, questions, passages | **Use** |
 | [VT323](https://fonts.google.com/specimen/VT323) | Peter Hull | SIL OFL 1.1 | No | Web font, Vietnamese subset ✔ | Text inside the world (dialogue, tags) | **Use** |
 
-**Rejected sources**
+### Rejected sources
 
 | Source type | Reason |
 | :--- | :--- |

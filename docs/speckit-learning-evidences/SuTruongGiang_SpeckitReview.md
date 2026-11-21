@@ -1,4 +1,5 @@
 # GitHub Spec Kit
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ![Sử Trường Giang — Spec Kit learning completion evidence](../images/speckit-learning-evidences/SuTruongGiang_SpeckitCerti.png)
@@ -8,6 +9,7 @@ Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited
 ---
 
 ## Resources
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 [https://github.com/github/spec-kit](https://github.com/github/spec-kit)
@@ -19,6 +21,7 @@ Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited
 [Spec Kit command overview](https://github.github.io/spec-kit/reference/agentic-sdd.html#command-overview)
 
 ## Installation
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ```text
@@ -54,6 +57,7 @@ This flexibility supports real development, where requirements continually evolv
 ```
 
 ## Step 0: Set Up the Constitution
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The constitution records nonnegotiable principles, constraints, and standards that keep the repository consistent. It also provides guardrails for AI-assisted development. When AI generates specifications, plans, tasks, or code, it must reference the constitution to keep proposals aligned with the project's standards.
@@ -79,7 +83,7 @@ The constitution records nonnegotiable principles, constraints, and standards th
 - Secret management exclusively via Azure Key Vault.
 ```
 
-2. Security requirements.
+1. Security requirements.
 
 ```markdown
 ## Security Requirements
@@ -92,7 +96,7 @@ The constitution records nonnegotiable principles, constraints, and standards th
 - Implement role-based access control (RBAC) for all features.
 ```
 
-3. Performance and scalability.
+1. Performance and scalability.
 
 ```markdown
 ## Performance and Scalability
@@ -104,7 +108,7 @@ The constitution records nonnegotiable principles, constraints, and standards th
 - Design for horizontal scalability using Azure App Service or Container Apps.
 ```
 
-4. Coding standards.
+1. Coding standards.
 
 ```markdown
 ## Coding Standards
@@ -116,7 +120,7 @@ The constitution records nonnegotiable principles, constraints, and standards th
 - Implement structured logging using ILogger interface.
 ```
 
-5. Compliance and governance.
+1. Compliance and governance.
 
 ```markdown
 ## Compliance and Governance
@@ -128,7 +132,7 @@ The constitution records nonnegotiable principles, constraints, and standards th
 - Retain logs for minimum 90 days for compliance audits.
 ```
 
-6. Process expectations.
+1. Process expectations.
 
 ```text
 "All code changes require pull request reviews from at least two team members."
@@ -137,6 +141,7 @@ The constitution records nonnegotiable principles, constraints, and standards th
 ```
 
 ### Creating a Constitution with GitHub Spec Kit
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Open the project with **GitHub Spec Kit** already installed, then open Antigravity chat and enter the following command to generate an initial constitution:
@@ -148,6 +153,7 @@ Open the project with **GitHub Spec Kit** already installed, then open Antigravi
 ```
 
 ### The Constitution in the Workflow
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Specification stage:** When running `/speckit.specify`, ensure feature requirements do not violate established principles.
@@ -156,6 +162,7 @@ Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited
 - **Implementation stage:** `/speckit.implement` generates implementations that respect the constitution's constraints.
 
 ## Step 1: Specify — Define the Specification
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The specification should describe the following precisely:
@@ -184,7 +191,7 @@ The specification is especially important as the **single source of truth**:
 This feature enables employees to upload PDF and DOCX documents to their personal dashboard. Files are stored securely in Azure Blob Storage and appear in the user's document list immediately after upload.
 ```
 
-2. User stories.
+1. User stories.
 
 ```markdown
 ## User Stories
@@ -196,7 +203,7 @@ As an employee, I want to see upload progress for large files so that I know the
 As a system administrator, I want uploads to be logged so that we can audit file activity for compliance purposes.
 ```
 
-3. Acceptance criteria.
+1. Acceptance criteria.
 
 ```markdown
 ## Acceptance Criteria
@@ -211,7 +218,7 @@ As a system administrator, I want uploads to be logged so that we can audit file
 - Uploaded files are stored in user-specific folders in Azure Blob Storage
 ```
 
-4. Functional requirements.
+1. Functional requirements.
 
 ```markdown
 ## Functional Requirements
@@ -240,7 +247,7 @@ As a system administrator, I want uploads to be logged so that we can audit file
 - Error messages display for: file too large, unsupported type, network error, server error
 ```
 
-5. Non-functional requirements.
+1. Non-functional requirements.
 
 ```markdown
 ## Non-Functional Requirements
@@ -266,7 +273,7 @@ As a system administrator, I want uploads to be logged so that we can audit file
 - Support data deletion requests within the specified timeline
 ```
 
-6. Edge cases.
+1. Edge cases.
 
 ```markdown
 ## Edge Cases
@@ -297,6 +304,7 @@ As a system administrator, I want uploads to be logged so that we can audit file
 ```
 
 ### Creating a Specification
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ```text
@@ -322,6 +330,7 @@ Review the generated specification against these criteria:
 - **Missing or inferred details:** What did Copilot omit or assume? Check whether generated requirements contain assumptions you do not accept.
 
 ### Effective Specification-Writing Practices
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Be specific and measurable:** Replace vague terms with exact limits, such as maximum file size and response times under stated bandwidth conditions, so AI can implement the expected behavior.
@@ -332,6 +341,7 @@ Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited
 - **Check the project constitution:** Review security, logging, and technical constraints before finalizing the specification to avoid expensive architectural conflicts later.
 
 ## Step 2: Identify Gaps and Clarify Requirements
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Use `/speckit.clarify` to identify ambiguity, gaps, and assumptions that require clarification.
@@ -379,6 +389,7 @@ Example answers:
 After receiving the answers, AI updates `spec.md` accordingly. Repeat this step as needed until the result is suitable.
 
 ## Step 3: Plan — Create the Technical Plan
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **Structure of `plan.md`:**
@@ -397,6 +408,7 @@ I am going to use Next.js with static site configuration, no databases - data is
 Provide context before generation. Tell AI which technologies the current project already uses.
 
 ## Step 4: Validate Specification Quality
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Generate a quality checklist for the feature. Rather than testing whether code runs correctly, it evaluates whether `spec.md` itself is complete, clear, and free of gaps.
@@ -414,6 +426,7 @@ Generate a quality checklist for the feature. Rather than testing whether code r
 If the checklist exposes gaps, return to `/speckit.clarify` or edit `spec.md` directly to strengthen the requirements before generating tasks.
 
 ### Reviewing the Generated `plan.md`
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Check coverage:** Does the plan address every specification requirement?
@@ -422,6 +435,7 @@ Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited
 - Regenerate the plan with new context, or **edit the Markdown manually** when that is faster.
 
 ## Step 5: Tasks — Create the Task List
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The `speckit-tasks` command converts high-level architectural decisions into concrete work items in `tasks.md`. Each task is a distinct unit that can be implemented, tested, and verified independently.
@@ -447,6 +461,7 @@ The `speckit-tasks` command converts high-level architectural decisions into con
 **Verify plan coverage:** Compare [tasks.md](http://tasks.md/) with [plan.md](http://plan.md/). Every architectural decision should correspond to one or more tasks.
 
 ### Checking Logical Gaps
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Error handling:** Are there tasks for network and storage failures?
@@ -460,6 +475,7 @@ Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited
 **Validate granularity:** Keep task scope appropriate. Split tasks that are too large and combine tasks that are too small.
 
 ## Step 6: Verify Consistency
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 After `plan.md` and `spec.md` are generated, technical solutions may diverge from requirements. `/speckit.analyze` acts as an independent reviewer, cross-checking the documents against one another and against `constitution.md`.
@@ -476,6 +492,7 @@ After `plan.md` and `spec.md` are generated, technical solutions may diverge fro
 Use the analysis to revise `plan.md`, or ask AI: *“Update plan.md to resolve the issues above.”*
 
 ## Step 7: Implement Incrementally
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Instead of generating an entire feature at once, AI processes tasks sequentially, producing more focused and accurate code.
@@ -495,6 +512,7 @@ You can invoke the command with a specific task number or a range of tasks:
 - **Ambiguity during coding:** Stop implementation and clarify requirements. Reread [spec.md](http://spec.md/) and update the task description clearly before continuing.
 
 ## Step 8: Acceptance Review
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 After implementation, ask AI to act as QA and assess its output by comparing the actual code with the original documents.
@@ -509,6 +527,7 @@ After implementation, ask AI to act as QA and assess its output by comparing the
 - **Append-only tasks:** Compare code with `spec.md`, `plan.md`, and `tasks.md`. If requirements are not fully met, append new tasks under *Convergence* in `tasks.md`, then run `/speckit.implement` again for those tasks.
 
 ## Where Can GitHub Spec Kit Be Applied?
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 1. **Greenfield development:** Entirely new projects.
@@ -517,6 +536,7 @@ Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited
 4. **Exploratory development.**
 
 ## Workflow
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Follow this process for each feature:
@@ -534,6 +554,7 @@ Follow this process for each feature:
 This structured process commits specifications before coding begins. It creates a clear audit trail showing requirements, architectural decisions, and implementation in chronological order.
 
 ## Code Review Process
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Compare against the specification (`spec.md`):** Confirm that code satisfies acceptance criteria, constraints, and edge cases. The assessment is binary: the requirement is met, or there is a defect.
@@ -541,6 +562,7 @@ Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited
 - **Check constitution compliance (`constitution.md`):** Confirm compliance with shared project rules, such as API response formats and architectural standards. This is the most serious type of violation because it undermines consistency and integration.
 
 ## Conflict Resolution
+
 Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **Step 1. Classify the conflict and involve the right decision-maker:**

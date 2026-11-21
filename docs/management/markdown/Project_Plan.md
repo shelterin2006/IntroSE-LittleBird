@@ -1,11 +1,11 @@
 # LITTLE BIRD TOEIC JOURNEY
 
-**Project Plan — Initial Draft (PA2-2026)**
+> **Project Plan — Initial Draft (PA2-2026)**
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 | Document information | Details |
-|:---|:---|
+| :--- | :--- |
 | **Project** | Little Bird TOEIC Journey — A Story-Driven Virtual World for TOEIC Listening and Reading Preparation |
 | **Team** | Little Bird |
 | **Course** | CS300 / CSC13002 — Introduction to Software Engineering |
@@ -20,7 +20,7 @@ plan. Official deadlines and approved Jira tasks take precedence over provisiona
 
 ## Table of Contents
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 - [LITTLE BIRD TOEIC JOURNEY](#little-bird-toeic-journey)
   - [Table of Contents](#table-of-contents)
@@ -68,7 +68,7 @@ plan. Official deadlines and approved Jira tasks take precedence over provisiona
 
 ## 1. Introduction
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Little Bird TOEIC Journey** is a browser-based English learning application designed to support Vietnamese university students and early-career learners preparing for a target score of 650 in the TOEIC Listening & Reading test. Rather than presenting practice questions as unrelated exercises, the application connects learning activities through a story-driven, two-dimensional world.
 
@@ -80,7 +80,7 @@ The project is developed by a five-member student team using Scrum and the worki
 
 ### 1.1. Project Background
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 Learners preparing for TOEIC Listening & Reading may struggle to identify their starting level, choose suitable exercises, and maintain a regular study routine. Existing practice
 formats provide useful content, but a collection of questions does not necessarily offer an engaging or clearly connected learning path. These are needs identified in the project
@@ -92,7 +92,7 @@ evaluated; they are not assumed to be proven advantages. The long-term objective
 
 ### 1.2. Project Purpose
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 The project aims to build a usable web application in which learning activities are presented as purposeful steps in a story. The two primary user roles are **Learners**, who complete activities and track their development, and **Administrators**, who curate learning content and maintain its quality.
 
@@ -100,7 +100,7 @@ The 2D virtual world is a learning interface, not a standalone entertainment gam
 
 ### 1.3. Document Purpose and Revision Status
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 This document establishes the project's initial goals, boundaries, expected outputs, organization, and working practices. It provides a common planning reference for the team and a basis for the more detailed sprint roadmap, task assignments, build schedule, and risk register to be developed in subsequent sections.
 
@@ -111,13 +111,13 @@ This document establishes the project's initial goals, boundaries, expected outp
 
 ## 2. Project Overview
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 Little Bird is planned as a web-based application with a story-oriented learning environment. Its design connects assessment and progress tracking with TOEIC Listening and Reading lessons, vocabulary review, mock practice, and AI-supported explanations. The team plans to develop the experience incrementally, beginning with one complete learning path rather than building every world location at once.
 
 ### 2.1. Project Goals
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 The project has the following goals:
 
@@ -133,7 +133,7 @@ These are **project intentions and evaluation targets**, not claims that the sys
 
 ### 2.2. Project Scope
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Product scope.** The current proposal contains ten functional groups. They describe the planned product capabilities; the exact amount of content implemented for each group will be refined through feasibility assessment and sprint planning.
 
@@ -143,7 +143,7 @@ an additional functional group. Broader capabilities within an MVP group remain 
 use functional-group names when cross-referencing source documents that retain the original IDs.
 
 | ID | Functional group | Priority / MVP boundary | Planned capability |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | FG01 | Authentication and Role-Based Access | Must — authentication and roles | Learner registration, login/logout, account recovery, and protected administrator functions. |
 | FG02 | Administration and Learning Content Management | Must — content foundation | Management of users, questions, answer keys, audio, lessons, zones, and quest materials. |
 | FG03 | Onboarding and Diagnostic Assessment | MVP — onboarding; diagnostic post-MVP, planned for final delivery | Learner goals, available study time, newcomer profile, and an initial Listening/Reading assessment. |
@@ -172,13 +172,13 @@ these coding work packages; integration and release checks remain separate quali
 
 ### 2.3. Project Deliverables
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 The following deliverables are derived from **PA2-2026, PA3-2026, PA4-2026, and PA5-2026**, together with the team's PA1 proposal and survey. This is a **planned delivery inventory**, not a claim that the artifacts have already been completed. The detailed sprint allocations, owners, due dates, and build schedule will be maintained in **Section 4** and Jira.
 
 #### 2.3.1. Deliverables by Project Assignment
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 <table>
 <thead>
@@ -308,7 +308,7 @@ tasks and generated tests), test documents/results/bug reports, and project-wide
 
 #### 2.3.2. Recurring Evidence and Submission Requirements
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 Across the relevant PA submissions, the team must maintain:
 
@@ -321,7 +321,7 @@ Across the relevant PA submissions, the team must maintain:
 
 #### 2.3.3. MVP Milestone and Final-Scope Dependency
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Team-defined MVP milestone:** Prioritize **Foundation plus the MVP capabilities of FG01–FG08** (nine implementation work packages), including real AI-powered Birdie assistance. This is an internal milestone and does not replace the final course delivery obligation.
 
@@ -339,7 +339,7 @@ implementation, the team must record the actual content quantities, detailed acc
 B-numbers refer to Section 4.5; B5 is the target for final integration and B6 for release verification.
 
 | FG | Minimum behavior to demonstrate and verify | Representative content / data to prepare | Planned build |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **FG01** | Register, log in/out, recover access, and enforce learner/admin permissions. | Learner and admin test accounts; recovery delivery configuration. | B2, regression B6 |
 | **FG02** | Authorized administrator manages users and learning content; unauthorized changes are rejected. | Reviewed questions, keys, audio, lessons, and world/quest records. | B2, regression B6 |
 | **FG03** | Save profile and study goals; run diagnostic and present an initial result. | Reviewed Listening and Reading diagnostic items; quantity to be agreed. | B2, regression B6 |
@@ -357,10 +357,9 @@ Passing a representative scenario alone is not proof that an entire FG meets its
 
 All deliverables above remain **planned** until verified by actual files, repository history, reviewed Jira tasks, test execution evidence, and relevant demonstration records.
 
-
 ### 2.4. Assumptions and Constraints
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Planning assumptions** (to be checked during development):
 
@@ -386,12 +385,12 @@ decision-making process rather than treated as established facts.
 
 ### 2.5. External Dependencies
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 The following dependencies influence planning. They are requirements or potential dependencies identified from the sources, **not assertions that external integrations are already available**.
 
 | Dependency | Why it matters | Current handling |
-|---|---|---|
+| --- | --- | --- |
 | Course announcements and TA feedback | Determine assignment deadlines, required outputs, and revisions. | Check official Moodle instructions. |
 | Learning content and audio assets | TOEIC-focused lessons and diagnostic/mock activities require accurate questions, explanations, and sound materials. | Research sources and usage rights; confirm content availability before scheduling large-scale content work. |
 | Visual and narrative assets | Featherport scenes, interfaces, and quests depend on suitable designs and graphics. | Coordinate with the Survey/UI/UX lead; confirm the source and rights for chosen assets. |
@@ -403,18 +402,18 @@ The following dependencies influence planning. They are requirements or potentia
 
 ## 3. Project Organization
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 The project is managed by five students with defined coordination responsibilities and shared implementation responsibilities. Lead titles indicate ownership of coordination within an area; they do **not** excuse any member from coding, testing, or documentation. Work ownership and progress are recorded in Jira, and approved changes are maintained in the team's GitHub repository.
 
 ### 3.1. Team Structure
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 The roster below follows the Group Formation Contract. The student-ID discrepancy for Tạ Đức Dũng between the contract (24127171) and the proposal (24127347) requires confirmation before submission.
 
 | Member | Student ID | Team role | Shared responsibility |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Nguyễn Diệp Thân | 24127120 | Group Leader / Scrum Master | Full-stack development, testing, documentation, and coordination. |
 | Sử Trường Giang | 24127005 | DevOps / Tester / Quality Lead | Full-stack development, testing, documentation, and quality coordination. |
 | Lê Trần Nguyên Ngọc | 24127090 | Proposal / Documentation Lead | Full-stack development, testing, documentation, and document coordination. |
@@ -425,10 +424,10 @@ All members are expected to work across frontend and backend activities. The con
 
 ### 3.2. Roles and Responsibilities
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 | Role | Coordination responsibilities |
-|---|---|
+| --- | --- |
 | **Group Leader / Scrum Master — Nguyễn Diệp Thân** | Coordinate Scrum events and assignment planning; monitor sprint progress and communication; compile contribution evidence; facilitate decisions, risk escalation, and recovery when work is delayed. |
 | **DevOps / Tester / Quality Lead — Sử Trường Giang** | Coordinate repository/tooling quality practices, shared linting/formatting and automated checks when established; maintain the test plan and test reports with input from the team; support integration and quality reviews. |
 | **Proposal / Documentation Lead — Lê Trần Nguyên Ngọc** | Coordinate the completeness, clarity, consistency, and review of project documents and submissions; ensure documentation follows agreed English Markdown standards. |
@@ -443,7 +442,7 @@ technical deadlocks; the Leader/Scrum Master resolves other deadlocks, as provid
 
 ### 3.3. Task Assignment and Peer Review
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Task ownership and Jira tracking.** All project activities—including implementation, testing, documentation, design, DevOps configuration, and self-training—must be registered in
 Jira before work begins. Each task has exactly one owner, a different member assigned to review it, a due date, and traceable completion evidence. Large activities are divided into
@@ -454,7 +453,7 @@ The Jira lifecycle remains **`To Do → In Progress → Review → Done`**. Memb
 **Branching and integration workflow (team-selected).** The team has selected a two-environment workflow in which code is integrated and tested through `staging` before a release into `main`:
 
 | Criterion | Merge into `staging` | Merge into `main` |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **Purpose** | Integrate individual tasks and test their combined behavior in the staging environment. | Publish a verified, production-ready release. |
 | **Source branch** | A short-lived task branch created from the latest `staging`, such as `feat/login-form` or `docs/project-plan`. | **Only `staging`**, after staging verification and release approval. |
 | **Scope** | One focused Jira task, including relevant code, tests and documentation. | The agreed release milestone, with the complete difference between `staging` and `main` reviewed. |
@@ -502,7 +501,7 @@ decision-making rules.
 **Automated quality and security gates (planned CI/CD).** The DevOps/Testing team proposes the following checks as pull-request gates once the corresponding GitHub workflows are implemented and enabled:
 
 | Check | Purpose | Intended result |
-|---|---|---|
+| --- | --- | --- |
 | Branch-name validation | Verify the required task-branch prefixes. | Block a nonconforming task branch from merging. |
 | PR-title lint | Enforce Conventional Commits titles. | Block an invalid PR title from merging. |
 | Super-Linter and project linters | Detect supported syntax, formatting, and style issues. | Report actionable failures for correction before merge. |
@@ -534,12 +533,12 @@ Contribution is assessed through completed, reviewed work and verifiable Jira, G
 
 ### 3.4. Communication and Collaboration
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Regular communication.** The Group Formation Contract establishes two online meetings each week:
 
 | Arrangement | Agreed rule |
-|---|---|
+| --- | --- |
 | Weekly meeting frequency | **Twice per week** |
 | Wednesday meeting | **20:00–22:00** |
 | Sunday meeting | **20:00–22:00** |
@@ -555,7 +554,7 @@ Members who cannot attend post a notice in the group chat, explain the reason, a
 **Scrum collaboration.** The weekly meeting slots are used for the following events as each PA/sprint progresses:
 
 | Event | Timing | Expected outcome |
-|---|---|---|
+| --- | --- | --- |
 | Scrum Meeting 1 | Approximately one week into the sprint | Report completed work, next steps, obstacles, and any needed reprioritization. |
 | Scrum Meeting 2 | At least three days before the internal deadline | Recheck status and blockers; decide whether optional content must be reduced to protect required deliverables. |
 | Sprint Review | After deliverables are ready and before the official deadline | Check assignment requirements, perform a brief retrospective, compile contribution evidence, and review the contract. |
@@ -577,12 +576,11 @@ submission activities, with the final 24 hours dedicated to review, PDF export, 
 **Must / Should / Could** priorities while keeping mandatory assignment deliverables and submission requirements intact. Unresolved conflicts follow the contract's
 direct-discussion, mediation, group-decision, and TA/instructor escalation process.
 
-
 ---
 
 ### 3.5. Risk Management
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 The Little Bird team manages project risks with the immediate objective of delivering its **agreed Minimum Viable Product (MVP)** before expanding toward the full
 ten-functional-group product vision. This section uses the MVP boundaries confirmed by the team, the dependencies in its implementation order, and the delivery process in
@@ -590,7 +588,7 @@ ten-functional-group product vision. This section uses the MVP boundaries confir
 
 #### 3.5.1. Risk Management Approach
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 Risk management follows **Identify → Assess → Prioritize → Mitigate → Monitor → Respond → Review**. Risks may be raised by any team member during Sprint Planning, Scrum meetings,
 pull-request review, testing, or Sprint Review. The proposed risk owner monitors warning signs and coordinates a response; **each resulting Jira task is assigned to one performer
@@ -602,7 +600,7 @@ learner score improvements. Integration and release tests verify product quality
 implemented.
 
 | Order | Mandatory MVP work package | Required coded capabilities | Dependencies |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **1** | **Foundation** | Database schema, API contracts, project structure, CI/CD | None |
 | **2** | **FG01 — Authentication** | Register, Login, Logout, Role-Based Access (**delayed**) | Foundation |
 | **3** | **FG02 — Content Foundation** | Question Bank, Lesson Model, Audio/Media Storage, Content Import | Foundation; FG01 for protected administrator integration |
@@ -632,12 +630,12 @@ main**. The team does not treat a green CI status as proof of functional complet
 
 #### 3.5.2. Risk Identification and Assessment
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 The team considers **people and schedule**, **dependency and architecture**, **educational content**, **virtual-world and quest integration**, **AI reliability and correctness**, **security and quality**, and **delivery/compliance**.
 
 | Rating | Likelihood | Impact |
-|---|---|---|
+| --- | --- | --- |
 | **Low (1)** | Unlikely under current assumptions | Limited rework, no meaningful impact on required functionality |
 | **Medium (2)** | Plausible because of an existing dependency or technical uncertainty | May delay an activity, cause rework, or reduce optional polish |
 | **High (3)** | Likely without preventive action or supported by a strong warning sign | May block a Must package, compromise correctness/security, or threaten a release or PA submission |
@@ -651,7 +649,7 @@ implementation must be validated in Jira and the repository rather than assumed 
 
 #### 3.5.3. Risk Register
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 <table>
 <thead>
@@ -845,7 +843,7 @@ separately.</td>
 
 #### 3.5.4. Mitigation and Contingency Plans
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 The table above gives a preventive action, response action, responsible lead and activation trigger for **every** risk. The following operational rules address the most important dependencies.
 
@@ -884,10 +882,10 @@ rollback path. The specific test framework and pass thresholds remain implementa
 
 #### 3.5.5. Risk Monitoring and Review
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 | Event / Checkpoint | What to monitor | Evidence / Decision |
-|---|---|---|
+| --- | --- | --- |
 | **Sprint Planning** | Agree on the nine Must implementation packages, assignments, dependency dates and critical-risk owners. | Jira package checklist and risk register; each task has one performer, a separate reviewer and due date. |
 | **Scrum Meeting 1** | Track **completed MVP packages / 9**, the PA2 W2 FG06/FG02 early-start handoff, FG01 delay, FG02/FG04 content readiness, and Birdie AI proof-of-concept status. | Updated Jira progress and risk triggers recorded in meeting minutes. |
 | **Scrum Meeting 2** | Review threatened MVP and final-delivery dates and activate recovery before the submission buffer. | Reassignments, revised schedules for final-scope work, deferred uncommitted extensions, and an updated risk register. |
@@ -901,7 +899,7 @@ The Scrum Master maintains the register and coordinates escalation. A risk owner
 
 ## 4. Project Plan
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 This section defines the development process, sprint-level roadmap, five-week implementation schedule, functional dependencies, proposed task ownership, and build/testing
 checkpoints for **Little Bird TOEIC Journey**. The plan uses the same five Project Assignments (PA1–PA5), with **early independent implementation of FG06 and, if feasible, FG02
@@ -916,12 +914,12 @@ Jira, Spec Kit, the Vision Document, and diagrams.
 
 ### 4.1. Development Process (Scrum)
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 The team adopts **Scrum** as the delivery process and uses **Specification-Driven Development (SDD)** with GitHub Spec Kit for each implemented functional group. Five approximately two-week sprints correspond to PA1–PA5. Each sprint produces verifiable documentation, software, testing evidence, or a combination of these artifacts.
 
 | Scrum activity | Practice | Expected evidence |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **Scrum Meeting 1** | Check progress, blockers, dependent tasks, and emerging risks approximately one week into the sprint. | Weekly report, updated Jira board, decisions/actions. |
 | **Scrum Meeting 2** | Resolve blockers and reduce nonessential scope before the submission buffer. | Updated task priorities, risk responses, integration status. |
 | **Sprint Review and Retrospective** | Demonstrate actual output, review assignment deliverables, and improve team processes. | Demo/build evidence, acceptance notes, retrospective and contribution summary. |
@@ -936,14 +934,14 @@ All five members participate in full-stack coding, testing, documentation, and r
 
 ### 4.2. Project Roadmap and Milestones
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 #### 4.2.1. Overall Sprint Roadmap
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 | Sprint | Proposed duration | Primary focus | Planned milestone and assignment deliverables |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | **Sprint 1 — PA1** | **Oct 12–24, 2026** | Project Initiation & Feasibility | Project proposal, existing application survey, team contract, development tools and workflow setup. |
 | **Sprint 2 — PA2** | **Oct 25–Nov 7, 2026** | Project Planning & Requirements Definition | Required PA2 deliverables unchanged: initial Project Plan, Vision Document, Spec Kit initialization and training. Parallel early implementation in Week 2 (Nov 1–7): FG06 interactive map/navigation prototype; FG02 content data contracts, sample import and admin UI scaffold if capacity permits. |
 | **Sprint 3 — PA3** | **Nov 8–21, 2026** | Detailed Requirements & First Working Features | Target full acceptance of FG01, FG02, FG03 including diagnostic, FG04, and FG06 integrated with lessons; prepare the PA3 requirements, prototypes, Spec Kit artifacts, and narrated demo. At least one full-stack FG is the course milestone. |
@@ -952,7 +950,7 @@ All five members participate in full-stack coding, testing, documentation, and r
 
 #### 4.2.2. Five-Week Functional Group Development Window
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 **Early-start prerequisite (Sprint 2, Week 2 — Nov 1–7):** Begin **FG06 — Story-Driven Virtual World Exploration** ahead of Sprint 3 by implementing the Featherport map, basic
 location navigation, clickable/interactive objects, and a standalone browser preview against fixture lesson IDs. In parallel, start **FG02 — Administration and Learning Content
@@ -965,7 +963,7 @@ The early-start work does **not** add a sixth week to the five-week Sprint 3–5
 Each row is one development week. The groups **on the same row can be developed in parallel** if their contracts are ready. A group may begin as a scaffold or service in an earlier week and reach full-stack acceptance in a later week; the schedule distinguishes these cases.
 
 | Development week | Sprint / dates | Functional groups and parallel activities | Target outcome at the end of the week |
-|:---:|:---|:---|:---|
+| :---: | :--- | :--- | :--- |
 | **Week 1** | **Sprint 3 — Nov 8–14** | FG01/FG02/FG04 foundations and shared contracts; start FG03 onboarding and diagnostic against reviewed sample content and fixture scoring; run the FG08 provider feasibility spike. | Auth and content contracts, diagnostic rules/content draft, lesson practice skeleton and prototype map ready for integration; begin PA3 specifications and test design. |
 | **Week 2** | **Sprint 3 — Nov 15–21** | Complete and integrate FG01, FG02, FG03 including diagnostic, FG04, and FG06 with real lesson routes. Freeze the R2 candidate for B2 on Nov 19 and target release on Nov 20 if gates pass. | Five FG acceptance targets including saved diagnostic results; at least one full-stack FG and required PA3 documents, Spec Kit evidence and narrated demo. |
 | **Week 3** | **Sprint 4 — Nov 22–28** | Develop FG05 progress and recommendations, FG09 notebook and spaced-review scheduling; begin FG07 and FG10 against agreed contracts; develop FG08 in parallel. | B3 verifies progress, saved words and initial review scheduling; draft PA4 architecture and begin reviewing PA5 test cases. |
@@ -980,10 +978,10 @@ remains subject to team decision and TA clarification where needed; do not adver
 
 #### 4.2.4. Key Project Milestones
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 | Milestone | Proposed target date | Acceptance condition |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **M1 — Project Foundation Established** | **Oct 24, 2026** | PA1 project scope, product direction, team agreement, and development workflow established. **Unchanged.** |
 | **M2 — Requirements Baseline Established** | **Nov 7, 2026** | **Mandatory PA2 milestone unchanged:** initial Project Plan and Vision Document prepared; Spec Kit initialized. **Optional early engineering evidence:** FG06 interactive map/navigation preview; FG02 data model/sample content import if feasible. |
 | **M3 — PA3 Functional Demonstration** | **Nov 20, 2026** | Team target: FG01–FG04 and FG06 accepted, including FG03 diagnostic; course milestone: at least **one** full-stack FG with PA3 documentation, Spec Kit and narrated demo. |
@@ -993,7 +991,7 @@ remains subject to team decision and TA clarification where needed; do not adver
 
 ### 4.3. Weekly Implementation and Acceptance Plan
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 Implementation tasks listed below are **planning units**, not substitutes for Jira issues. Each must be split into measurable, individually owned tasks with a separate reviewer and due date. The FG acceptance targets cover meaningful frontend UI, backend/business rules, persistent data where applicable, and basic tests.
 
@@ -1057,12 +1055,12 @@ recommendations by the Sprint 4 target. All completion targets remain contingent
 
 ### 4.4. Functional Dependencies and Parallel Work
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 The following dependencies explain why groups share some development weeks but should not be integrated in arbitrary order.
 
 | Functional group | Needed before full integration | Parallel implementation guidance |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **FG01 — Authentication** | Foundation user/role schema | Can progress beside FG02 content modeling and FG06 visual work. |
 | **FG02 — Administration/Content** | Agreed data contracts (PA2 W2); FG01 roles for protected administration | **Start PA2 W2** with schema/content samples/import tooling where feasible; complete backend and protected UI in PA3 W1–W2 after FG01 integration. |
 | **FG03 — Onboarding/Diagnostic** | FG01 for learner identity; FG02/FG04 question and scoring services for diagnostic | Start profile and diagnostic against fixtures in Sprint 3 W1; integrate real identity, content and scoring by B2. |
@@ -1103,14 +1101,14 @@ affected owners should coordinate changes in Jira and PR review instead of makin
 
 ### 4.5. Planned Builds, Testing, and Release Gates
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 PA2 requires a defined **number and timing of builds for testing**. The team proposes **seven testing checkpoints (B0–B6)**: one **early PA2 prototype preview (B0)** and six
 subsequent integration/release-candidate builds, one per remaining development/testing week. B0 is a **prototype smoke build, not evidence of a completed full-stack FG**. These are
 **planned dates**, not evidence of existing builds or deployments.
 
 | Build | Target date | Planned coverage | Verification gate |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | **B0 — PA2 Early Prototype Preview** | **Nov 7** | **FG06** standalone navigable map, interactive objects, placeholder lesson links; **FG02** sample content schema/import where feasible. | Browser interaction smoke test, fixture navigation, optional import checks; PA2 mandatory documentation remains the release priority. |
 | **B1 — Foundation Build** | **Nov 14** | Core schema/auth contracts, seed content and FG02 content API from early PA2 work; FG04 fixture-based lesson player; retained FG06 map shell. | Build/lint checks, auth smoke test, question/media import and practice-contract tests. |
 | **B2 — PA3 Release Candidate** | **Nov 19** | FG01, FG02, FG03 including diagnostic, FG04, and FG06 connected to real lesson routes. | Acceptance, authorization, diagnostic scoring/persistence, login → world → lesson feedback; candidate for R2 after review. |
@@ -1131,7 +1129,7 @@ criteria—not broaden scope.
 
 #### 4.5.1. Proposed Staging-to-Main Release Schedule
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 The release milestones use version labels to communicate product maturity, from an experimental preview to the final release. These are **provisional internal targets**, subject to team confirmation in Jira and the release requirements in Section 4.5.2. R1-R4 are retained below as references to the earlier milestone names. A version label alone does not establish feature completion or release readiness.
 
@@ -1153,12 +1151,12 @@ The release milestones use version labels to communicate product maturity, from 
 
 #### 4.5.2. Release Requirements
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Sử Trường Giang | Edited by: Nguyễn Diệp Thân
 
 The team checks and records the following criteria for each release from `staging` to `main`:
 
 | Criterion | Before merging | Evidence or follow-up |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **Scope and readiness** | Confirm that all features and tasks in the agreed milestone satisfy their acceptance criteria and have review and testing evidence. Inspect the complete difference between `staging` and `main`, including changes outside the milestone; remove unfinished work or make it safe and verify it. | Record the approved release scope and acceptance evidence. |
 | **Tested version** | Record the exact `staging` commit and deployed build. Run applicable build and configured CI checks, feature acceptance, integration and regression tests on that version. | If the candidate changes, repeat affected verification and confirm that the tested commit is the one promoted. |
 | **Release blockers** | Hold the release for known failures affecting critical user flows, data integrity, authorization or exposed secrets. | Record other known defects in Jira with their impact and owner; document any accepted remaining risk in the release decision. |
@@ -1170,7 +1168,7 @@ Neither a successful build nor a green CI status alone proves functional complet
 
 ### 4.6. Proposed FG Ownership, Review, and Jira Alignment
 
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 The following distribution is a **suggestion for Sprint Planning, not an already approved assignment**. Moving FG06/FG02 into PA2 Week 2 requires assigning their individual Jira
 tasks and reviewers during PA2, without compromising mandatory PA2 deliverables. Each proposed primary reviewer differs from the lead. The current proposed leads are unevenly
@@ -1179,7 +1177,7 @@ must review capacity, rebalance or formally agree ownership under the contract, 
 frontend, backend, content, data, tests and documentation tasks while retaining an accountable lead.
 
 | FG | Proposed lead | Proposed primary reviewer | Primary completion target |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | **FG01 — Authentication/RBAC** | Huỳnh Thanh Phúc | Sử Trường Giang | **Nov 19 — B2 full acceptance**; auth contract target Nov 14 |
 | **FG02 — Administration/Content** | Huỳnh Thanh Phúc | Nguyễn Diệp Thân | **Nov 19 — B2 full acceptance**; Nov 7 prototype if feasible |
 | **FG03 — Onboarding/Diagnostic** | Huỳnh Thanh Phúc | Nguyễn Diệp Thân | **Nov 19 — B2 full acceptance including diagnostic** |
@@ -1201,9 +1199,9 @@ task due dates before each build gate. At Scrum meetings, track completed full-s
 slips, prioritize the committed MVP and essential PA deliverables, escalate any proposed removal of FG09/FG10 against the PA5 scope obligation, and update the Vision/use-case scope
 only through explicit team and TA-approved decisions.
 
-
 ### 4.7. Sprint 3 Individual Work Plan
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 *Proposed assignments for Sprint Planning; owners, reviewers and dates require team confirmation in Jira.* The two Scrum periods below organize the work around the meetings, not
 two separate sprints. Each row describes an individually owned planning unit; split it into Jira issues as needed, each with one owner, a different reviewer, a due date and
@@ -1215,7 +1213,7 @@ Planning without treating the five-FG team target as the course minimum: PA3 req
 **Checkpoint:** Scrum Meeting 1 around Nov 14; assess B1, blockers, shared contracts and the readiness of PA3 drafts. Dates below are proposed internal targets.
 
 | Owner | Individual work and expected evidence | Reviewer | Target |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | Nguyễn Diệp Thân | Run Sprint Planning and record assignments, dependencies and risks in Jira; review PA2 feedback and draft the Project Plan revisions and its section of the shared PA3 `Changes.md`. | Lê Trần Nguyên Ngọc | Nov 13 |
 | Nguyễn Diệp Thân | Run the FG08 provider feasibility spike using sample lesson context; record provider options, constraints, result and next steps without counting it as a completed FG. | Huỳnh Thanh Phúc | Nov 14 |
 | Huỳnh Thanh Phúc | Coordinate Foundation and FG01-FG04 contracts; implement the FG01 identity/role foundation and draft the FG02 content, FG03 profile/diagnostic and FG04 lesson/scoring interfaces with sample data and Spec Kit artifacts. | Sử Trường Giang | Nov 14 |
@@ -1231,7 +1229,7 @@ Planning without treating the five-FG team target as the course minimum: PA3 req
 **Checkpoint:** Hold Scrum Meeting 2 by Nov 17, at least three days before the Nov 20 internal milestone, to resolve blockers and confirm the B2 scope. Freeze the B2 candidate on Nov 19; target R2 on Nov 20 only if its release gates pass. Complete submission and Sprint Review by Nov 21, subject to the official deadline.
 
 | Owner | Individual work and expected evidence | Reviewer | Target |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | Nguyễn Diệp Thân | Integrate PA2 feedback into the Project Plan, finalize its revision entries in the single `Changes.md`, and reconcile dates, risks and FG status with Jira. | Lê Trần Nguyên Ngọc | Nov 18 |
 | Nguyễn Diệp Thân | Coordinate B2 readiness, Scrum Meeting 2 and release decision; assemble the PA3 package and demo link, verify submission evidence, and record Sprint Review and follow-up actions. | Sử Trường Giang | Nov 21 |
 | Huỳnh Thanh Phúc | Lead completion and integration of FG01-FG04: protected admin/content operations, learner onboarding and persistent diagnostic results, and lesson practice with feedback; provide Spec Kit specifications, plans, tasks and reviewable PRs. | Sử Trường Giang | Nov 19 |

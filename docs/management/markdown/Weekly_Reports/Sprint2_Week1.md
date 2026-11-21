@@ -1,6 +1,7 @@
 ========== 26/10/2026, Sprint 2 - Scrum Meeting 1 ==========
 
 Team members present:
+
 - Nguyễn Diệp Thân
 - Lê Trần Nguyên Ngọc
 - Huỳnh Thanh Phúc
@@ -8,9 +9,11 @@ Team members present:
 - Sử Trường Giang
 
 Team members absent:
+
 - None
 
 Status reports:
+
 - Nguyễn Diệp Thân
   - Completed tasks
     - Survey task: Researched how to build an educational product, learning paths, and methods to develop reading and listening skills for TOEIC LR 650.
@@ -20,7 +23,6 @@ Status reports:
     - Determine feature prioritization and build order
   - Issues/Obstacles
     - None
-    
 
 - Lê Trần Nguyên Ngọc
   - Completed tasks
@@ -60,8 +62,10 @@ Status reports:
     - None
 
 Actions
+
 - Finalize the technology stack and verify sources for data and graphic assets (e.g., ETS 2017 - 2026).
 - Create Jira tasks for any missing workflow and testing configurations.
 
 Summary of the meeting
+
 - Reviewed Sprint 2 progress for the Little Bird project, resolved technical and workflow decisions, and aligned the Project Plan and Vision Document.

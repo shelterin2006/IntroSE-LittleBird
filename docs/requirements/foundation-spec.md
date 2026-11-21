@@ -1,9 +1,11 @@
 # Foundation Specification
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 Status: Proposed; not implemented or approved. Human owners must review and take responsibility before merge.
 
 ## 1. Purpose and Scope
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 Define a shared project structure, database model, and API contracts so four developers can build the first learning journey independently.
@@ -29,6 +31,7 @@ Each feature directory also contains research, data model, contracts, quickstart
 Foundation includes a small working vertical slice, not the entire proposed product. World exploration, quests, XP/streaks, adaptive study plans, full mock exams, AI assistance, OAuth, and production media uploads are out of scope. Password recovery is part of the broader product but deferred from this Foundation slice; the UI must not imply that it is available.
 
 ## 2. Architecture and Shared Boundaries
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 The repository contains a static preview and Spec Kit tooling under `src/`, but no Foundation application implementation. Preserve the existing tooling. The following application structure is a proposal, not a description of existing code:
@@ -66,6 +69,7 @@ docs/
 - FG02 owns authoring/publishing. FG04 owns learner delivery and the shared answer validator. FG03 calls that validator for diagnostic grading rather than implementing a second grading algorithm.
 
 ## 3. Database Contract
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 Proposed relational schema: UUID primary keys, UTC timestamps, foreign keys, and explicit migration files. All tables have `id`, `created_at`, and `updated_at` unless a composite key is specified below.
@@ -119,6 +123,7 @@ erDiagram
 ```
 
 ## 4. HTTP API Contract
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 All routes use `/api/v1`, JSON, UUID IDs, and ISO-8601 UTC timestamps. Below, paths omit the common prefix.
@@ -170,6 +175,7 @@ Reject untrusted origins on state-changing requests and enforce CSRF protection;
 - Authoring DTOs may contain keys and explanations but are exposed only through admin routes. Generated client bundles, mock learner fixtures, logs, and error messages must not expose answer keys.
 
 ## 5. Functional Acceptance Criteria
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 ### FG01 — Authentication and RBAC
@@ -205,6 +211,7 @@ Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: 
 - AC-L5: Lesson and diagnostic attempts use the same validation interface: `grade(attemptItems, savedAnswers, serverAnswerKeys) -> {correctCount,totalCount,itemResults}`. Placement is a separate FG03 service.
 
 ## 6. Approval and Completion Gates
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 - Approve scope, ADRs, schema/ERD, OpenAPI schemas/examples, fixture content, and diagnostic thresholds before dependent implementation.

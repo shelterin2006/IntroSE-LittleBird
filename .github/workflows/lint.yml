@@ -1,4 +1,4 @@
-name: Super-Linter
+name: CI Quality & Lint
 
 on:
   push:
@@ -7,75 +7,113 @@ on:
       - staging
   pull_request:
 
-jobs:
-  super-linter:
-    name: Super-Linter
-    runs-on: ubuntu-latest
-    permissions:
-      # contents permission to clone the repository
-      contents: read
-      packages: read
-      # issues and pull-requests permissions to write results as pull
-      # request comments. Omit them if you don't need summary comments
-      issues: write
-      pull-requests: write
-      # To report GitHub Actions status checks. Omit if you don't need
-      # to update commit status
-      statuses: write
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  lint-docs-and-security:
+    name: Docs Lint, Secrets & ShellCheck
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Select pull request files
-        if: github.event_name == 'pull_request'
+      - name: Scan for leaked secrets (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          python3 - <<'PY'
-          import os
-          import re
-          import subprocess
-
-          comparison = f"{os.environ['PR_BASE_SHA']}...{os.environ['PR_HEAD_SHA']}"
-          files = subprocess.check_output([
-              'git', 'diff', '--name-only', '--diff-filter=ACMR', '-z', comparison,
-          ]).decode('utf-8').split('\0')
-          paths = [re.escape(path) for path in files if path]
-          pattern = '/(?:' + '|'.join(paths) + ')$' if paths else '^$'
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
-              output.write(f'FILTER_REGEX_INCLUDE={pattern}\n')
-          PY
-
-      - name: Run Super-Linter
-        uses: super-linter/super-linter@v7
-        env:
-          DEFAULT_BRANCH: staging
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Filter the complete tracked list to the actual PR diff. This avoids
-          # v7's commit-count comparison selecting unrelated files after merges.
-          # Push events retain the existing changed-file behavior.
-          VALIDATE_ALL_CODEBASE: ${{ github.event_name == 'pull_request' }}
 
-          # System config
-          VALIDATE_HTML: true
-          VALIDATE_YAML: true
-          VALIDATE_MARKDOWN: true
-          VALIDATE_GITHUB_ACTIONS: true
-          VALIDATE_GITLEAKS: true
-          VALIDATE_TRIVY: true
+      - name: Lint human-authored Markdown docs
+        run: |
+          npx --yes markdownlint-cli2 \
+            "docs/**/*.md" \
+            "README.md" \
+            "CONTRIBUTING.md" \
+            "!src/.agents/skills/**" \
+            "!src/.specify/templates/**"
 
-          # Frontend
-          VALIDATE_TYPESCRIPT_ES: true
-          VALIDATE_TSX: true
+      - name: Validate Spec Kit Bash scripts with ShellCheck
+        run: shellcheck -S warning -e SC2155 src/.specify/scripts/bash/*.sh
 
-          # Backend
-          VALIDATE_GO: true
+  frontend:
+    name: Frontend Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-          # Database
-          VALIDATE_JSON: true
-          VALIDATE_SQL: true
+      - name: Detect frontend changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            client:
+              - 'src/client/**'
+              - '.github/workflows/lint.yml'
+
+      - name: Set up Node.js
+        if: steps.filter.outputs.client == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
+
+      - name: Verify src/client (typecheck, test, build)
+        if: steps.filter.outputs.client == 'true'
+        working-directory: src/client
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Report skip on docs-only changes
+        if: steps.filter.outputs.client != 'true'
+        run: echo "No frontend changes detected; check passed cleanly."
+
+  backend:
+    name: Backend Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Detect backend changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'src/go.mod'
+              - 'src/go.sum'
+              - 'src/server/**'
+              - 'src/database/**'
+              - '.github/workflows/lint.yml'
+
+      - name: Set up Go
+        if: steps.filter.outputs.backend == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: Verify Go backend (vet, test -race, build)
+        if: steps.filter.outputs.backend == 'true'
+        working-directory: src
+        run: |
+          go vet ./...
+          go test -race ./...
+          go build ./...
+
+      - name: Report skip on docs-only changes
+        if: steps.filter.outputs.backend != 'true'
+        run: echo "No backend changes detected; check passed cleanly."

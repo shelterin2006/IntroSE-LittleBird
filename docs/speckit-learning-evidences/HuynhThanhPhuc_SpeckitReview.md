@@ -1,4 +1,5 @@
 # Learning and Applying Spec Kit Through the Online Chess Project
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ![Huỳnh Thanh Phúc — Spec Kit learning completion evidence](../images/speckit-learning-evidences/HuynhThanhPhuc_SpeckitCerti.png)
@@ -10,6 +11,7 @@ Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited 
 **Status:** The main gameplay flow and two UI improvement iterations have been implemented; usability research with real users is still pending.
 
 ## 1. The Product I Built
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The application allows two guest players to create and join a chess game through an invitation link. The server is the authoritative source for chess rules, moves, game state, and clocks. Players can choose 3+2, 5+0, or 10+0 time controls; games recover after a page reload or disconnection. The application also supports resignation, draw offers, and claimable draws.
@@ -21,9 +23,11 @@ After implementing the main gameplay flow, I added:
 - **An invitation-link interface** with a copy button and success/failure feedback, along with checks that White/Black piece colors remain consistent with each player's side and board orientation.
 
 ## 2. The Spec Kit Workflow I Applied
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ### Step 1 — Establish Project Principles
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 I used the constitution to define the working approach before implementation: start with a failing test, prioritize correct chess rules, test integration between components, keep the design simple, and ensure the interface communicates state clearly. These principles gave technical decisions and test criteria a consistent reference throughout development.
@@ -31,6 +35,7 @@ I used the constitution to define the working approach before implementation: st
 File: [Constitution](https://github.com/fazeisfaze/chess-clone-speckit/blob/main/.specify/memory/constitution.md).
 
 ### Step 2 — Turn Requirements into Specifications (Specify)
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Starting from the initial request, I identified users, goals, and usage scenarios; divided requirements into prioritized user stories; and wrote verifiable Given/When/Then conditions, functional requirements, and success criteria. I also documented assumptions and scope boundaries instead of allowing ambiguity to carry over into coding.
@@ -42,11 +47,13 @@ Specifications:
 - [003 — Chess UI Polish](https://github.com/fazeisfaze/chess-clone-speckit/blob/main/specs/003-chess-ui-polish/spec.md).
 
 ### Step 3 — Clarify the Scope (Clarify)
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 When an invitation-link token requirement appeared alongside UI requirements, I clarified that it was a separate security change and should not be included in the move-history feature. I recorded this decision in specification 002 to prevent unintended scope growth and give each change its own acceptance criteria.
 
 ### Step 4 — Research and Plan (Plan)
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 During planning, I defined the stack and each component's responsibilities: Go manages authoritative rules and state; PostgreSQL stores state and moves; React/TypeScript presents the interface; and WebSocket synchronizes live events. The design documents clarify the data model, communication contracts, and end-to-end feature validation.
@@ -54,6 +61,7 @@ During planning, I defined the stack and each component's responsibilities: Go m
 Examples: [Online Chess Plan](https://github.com/fazeisfaze/chess-clone-speckit/blob/main/specs/001-online-chess/plan.md), [Data Model](https://github.com/fazeisfaze/chess-clone-speckit/blob/main/specs/001-online-chess/data-model.md), [HTTP Contract](https://github.com/fazeisfaze/chess-clone-speckit/blob/main/specs/001-online-chess/contracts/http-api.md), and [WebSocket Contract](https://github.com/fazeisfaze/chess-clone-speckit/blob/main/specs/001-online-chess/contracts/websocket-events.md).
 
 ### Step 5 — Turn the Design into Tasks (Tasks)
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 I organized work by user story rather than creating a generic technical checklist. Each task has an ID, file path, story label, dependency order, and a `[P]` marker when it can run in parallel. This makes it possible to assign or complete individual parts independently and test them before moving to the next story.
@@ -63,6 +71,7 @@ I organized work by user story rather than creating a generic technical checklis
 - [UI Polish Task List](https://github.com/fazeisfaze/chess-clone-speckit/blob/main/specs/003-chess-ui-polish/tasks.md).
 
 ### Step 6 — Implement with TDD and Validate
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 I wrote tests first and ran them to observe failures caused by missing behavior (RED), implemented the minimum change needed to pass (GREEN), and then ran regression tests. For changes spanning multiple layers, I added integration tests and used two browsers to check actual behavior rather than only internal structure.
@@ -74,6 +83,7 @@ Evidence is recorded in:
 - [UI Polish Test Evidence](https://github.com/fazeisfaze/chess-clone-speckit/blob/main/specs/003-chess-ui-polish/test-evidence.md).
 
 ## 3. What I Learned from Spec Kit
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **A good specification must be testable:** A request to “display a nice move history” became explicit requirements for move order, move numbers, piece colors, notation, empty states, and small-screen behavior.
@@ -85,6 +95,7 @@ Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited 
 - **User-study results must not be invented:** Automated tests cannot replace usability research with real people; results that have not been collected must remain pending.
 
 ## 4. Current Test Results
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 In the latest validation run:
@@ -97,6 +108,7 @@ In the latest validation run:
 Commands and feature-specific evidence are available in the linked `test-evidence.md` files above.
 
 ## 5. Remaining Work and Improvements
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Usability research:** Task T059 in the Online Chess feature is awaiting sessions with 10 first-time users. It should only be marked complete after all sessions have taken place and actual results are recorded in the [protocol/results](http://specs/001-online-chess/usability-validation.md).
@@ -104,6 +116,7 @@ Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited 
 - **Invitation-link security:** Handle this separately through an independent security specification; it is not a completed part of the UI features above.
 
 ## 6. GitHub Repository
+
 Performed by: Huỳnh Thanh Phúc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ```text

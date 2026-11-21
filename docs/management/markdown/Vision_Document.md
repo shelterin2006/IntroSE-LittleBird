@@ -1,14 +1,16 @@
 # Vision Document: Little Bird - English Learning Through a Virtual World
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ## 1. Introduction
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The purpose of this document is to define the high-level scope, positioning, and foundational requirements for the "Little Bird" project, a web-based application for English
 learning through a virtual world. This initial draft serves as the core requirements artifact for the PA2 Sprint. It provides a unified vision for the development team and
 stakeholders, establishing the key features, AI integration, and non-functional constraints necessary to guide the system's architecture and design.
 
-**References**
+### References
 
 - Project background and scope: [`Project_Proposal.md`](Project_Proposal.md), [`Existing_App_Survey .md`](Existing_App_Survey%20.md), and [`plan.md`](plan.md). Final delivery requirements: [`PA5-2026.pdf`](PA5-2026.pdf), Section B.
 - [R1] Uygun, E., & Cesur, K. (2025). [Teaching English for general purposes through a MOOC in higher education](https://doi.org/10.1007/s10639-024-12948-w). *Education and Information Technologies*, 30, 3389–3409.
@@ -19,10 +21,12 @@ stakeholders, establishing the key features, AI integration, and non-functional 
 ---
 
 ## 2. Positioning
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ### 2.1 Problem Statement
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 | Field | Description |
 | :--- | :--- |
@@ -40,7 +44,8 @@ studies do not establish that Little Bird's world or quests will increase retent
 In a semester-long TOEIC preparation study, all three groups improved on Listening and Reading tests, including technology-assisted and teacher-led groups [R4]. Participants were not clearly randomly assigned, and the result does not establish that Little Bird causes a particular score increase or that users will reach 650. Little Bird's score target is therefore a learner goal, not a guaranteed outcome.
 
 ### 2.2 Product Position Statement
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 | Field | Description |
 | :--- | :--- |
@@ -54,10 +59,12 @@ In a semester-long TOEIC preparation study, all three groups improved on Listeni
 ---
 
 ## 3. Stakeholder and User Descriptions
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ### 3.1 Stakeholder Summary
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 | Stakeholder | Interest and responsibility |
 | :--- | :--- |
@@ -67,7 +74,8 @@ In a semester-long TOEIC preparation study, all three groups improved on Listeni
 | **Teaching team / project reviewers** | Review the project's assignment deliverables, provide feedback, and assess the demonstrated product. |
 
 ### 3.2 User Summary & User Environment
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 <table>
 <thead>
@@ -95,7 +103,8 @@ interface for reviewing and correcting learning materials.</td>
 </table>
 
 ### 3.3 Key Stakeholder and User Needs
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 | Stakeholder / user | Key needs | Planned response |
 | :--- | :--- | :--- |
@@ -107,7 +116,8 @@ interface for reviewing and correcting learning materials.</td>
 These needs are project assumptions informed by the proposal and survey, not findings confirmed by a Little Bird user study. The product aims to support regular learning; it does not claim to prevent burnout or guarantee an examination score.
 
 ### 3.4 Alternatives and Competition
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The team's [Existing App Survey](Existing_App_Survey%20.md) compared four products with different approaches to language learning and exam preparation. The table summarizes the survey's observations and the resulting design direction; it does not claim a proven advantage over these products.
 
@@ -123,10 +133,12 @@ Little Bird proposes to bring these ideas together in one learning journey with 
 ---
 
 ## 4. Product Overview
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ### 4.1 Product Perspective
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 Little Bird is an independent, full-stack web application. It utilizes a React/TypeScript frontend to render the virtual world and UI, supported by a backend (Node.js/Golang/Python) and a PostgreSQL database. The system interfaces with an external AI API (for the Birdie Assistant) and leverages Firebase or custom servers for media and audio storage.
 
 **System context.** The diagram shows external actors and services interacting with Little Bird. It describes the proposed system boundary; the AI provider and recovery delivery mechanism have not yet been selected.
@@ -144,18 +156,22 @@ flowchart LR
 ```
 
 ### 4.2 Assumptions and Dependencies
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
-* **API and Cloud Quotas:** The system's AI and hosting capabilities depend on the availability and free-tier limits of selected AI models, cloud hosting, and domain budgets.
-* **Content Reliability:** The quality of the platform depends on the accurate extraction and formatting of ETS (2017 - 2026) learning materials.
-* **Browser Capabilities:** The virtual world features (graphics, animations, and audio) assume users are operating on updated web browsers capable of rendering interactive environments without severe latency.
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
+
+- **API and Cloud Quotas:** The system's AI and hosting capabilities depend on the availability and free-tier limits of selected AI models, cloud hosting, and domain budgets.
+- **Content Reliability:** The quality of the platform depends on the accurate extraction and formatting of ETS (2017 - 2026) learning materials.
+- **Browser Capabilities:** The virtual world features (graphics, animations, and audio) assume users are operating on updated web browsers capable of rendering interactive environments without severe latency.
 
 ---
 
 ## 5. Product Features
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 ### 5.1 Detailed Feature Descriptions
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Functional-group IDs in this document follow Section 2.2 of `plan.md`. The original `Project_Proposal.md` uses a different numbering scheme, so cross-references to it should use the functional-group names.
 
@@ -167,35 +183,37 @@ Extra world zones, Google sign-in, a public preview, additional content beyond t
 for final delivery, but its question count and full or partial format require a team decision and TA clarification where needed. The plan's Section 2.3.3 records representative
 final-delivery behaviors, content decisions, and build targets; detailed scope and acceptance criteria remain to be agreed.
 
-* **FG01 – Authentication and Role-Based Access:** Learners can register, log in, log out, and recover access to their accounts, while administrators access protected management functions. Authentication and role-based access are needed to protect personal progress and restrict administrative operations. Learners and administrators benefit from access appropriate to their roles.
+- **FG01 – Authentication and Role-Based Access:** Learners can register, log in, log out, and recover access to their accounts, while administrators access protected management functions. Authentication and role-based access are needed to protect personal progress and restrict administrative operations. Learners and administrators benefit from access appropriate to their roles.
 
-* **FG02 – Administration and Learning Content Management:** Administrators manage users, questions, answer keys, audio, lessons, zones, and quest materials through protected
+- **FG02 – Administration and Learning Content Management:** Administrators manage users, questions, answer keys, audio, lessons, zones, and quest materials through protected
   operations. A maintained content foundation is needed to supply learning activities and correct inaccurate or defective materials. Administrators benefit from a structured way to
   curate content, and learners benefit from reviewed learning materials.
 
-* **FG03 – Onboarding and Diagnostic Assessment:** New learners set their learning goal and available study time and create a learner profile. A later diagnostic samples Listening,
+- **FG03 – Onboarding and Diagnostic Assessment:** New learners set their learning goal and available study time and create a learner profile. A later diagnostic samples Listening,
   Reading, and relevant fundamentals to suggest a starting stage and identify weak areas; its result is not an official TOEIC score. Onboarding is part of the MVP, while the
   diagnostic is post-MVP; together they help learners understand where to begin.
 
-* **FG04 – TOEIC Listening and Reading Lessons:** Learners complete lessons and questions organized around Listening Parts 1–4 and Reading Parts 5–7, with appropriate audio or text, answer checks, feedback, and explanations. These activities provide the exam-focused practice at the center of the learning journey. Learners benefit from practicing relevant skills and understanding their mistakes.
+- **FG04 – TOEIC Listening and Reading Lessons:** Learners complete lessons and questions organized around Listening Parts 1–4 and Reading Parts 5–7, with appropriate audio or text, answer checks, feedback, and explanations. These activities provide the exam-focused practice at the center of the learning journey. Learners benefit from practicing relevant skills and understanding their mistakes.
 
-* **FG05 – Personalized Study Plan and Progress Tracking:** The application records lesson completion and learning history and presents basic progress, XP, and a Hero profile.
+- **FG05 – Personalized Study Plan and Progress Tracking:** The application records lesson completion and learning history and presents basic progress, XP, and a Hero profile.
   Broader study-plan recommendations and weak-area insights can use goals, diagnostic results, and performance to suggest what to study next. Basic progress is required for the
   MVP; advanced personalization is post-MVP and helps learners make informed study choices.
 
-* **FG06 – Story-Driven Virtual World Exploration:** Learners navigate the Featherport map, visit learning locations, and interact with objects or characters that lead to activities. The world connects lessons to a story and gives learners a visible route through the material. Map navigation and interactions are required for the MVP, while additional zones can be added later.
+- **FG06 – Story-Driven Virtual World Exploration:** Learners navigate the Featherport map, visit learning locations, and interact with objects or characters that lead to activities. The world connects lessons to a story and gives learners a visible route through the material. Map navigation and interactions are required for the MVP, while additional zones can be added later.
 
-* **FG07 – Quests, Scene Assessments, and Zone Trials:** Learners complete story-based quests and educational checkpoints that track progress, grant rewards, and unlock locations. These activities connect short-term goals to the skills practiced in lessons. Learners benefit from feedback and a visible sense of progression through the learning journey.
+- **FG07 – Quests, Scene Assessments, and Zone Trials:** Learners complete story-based quests and educational checkpoints that track progress, grant rewards, and unlock locations. These activities connect short-term goals to the skills practiced in lessons. Learners benefit from feedback and a visible sense of progression through the learning journey.
 
-* **FG08 – Birdie AI Learning Assistant:** Birdie provides AI-powered contextual assistance, explains mistakes, and suggests targeted practice using available lesson and progress context. The assistant helps learners understand difficulties and choose relevant follow-up activities. Answer-revealing assistance is restricted during assessments, and real AI-powered support is required for the MVP.
+- **FG08 – Birdie AI Learning Assistant:** Birdie provides AI-powered contextual assistance, explains mistakes, and suggests targeted practice using available lesson and progress context. The assistant helps learners understand difficulties and choose relevant follow-up activities. Answer-revealing assistance is restricted during assessments, and real AI-powered support is required for the MVP.
 
-* **FG09 – Vocabulary Notebook and Spaced Review:** Learners save vocabulary encountered in context and revisit it through recall-based review. Words can retain supporting context such as examples or pronunciation, while review history helps schedule further practice. This post-MVP group helps learners reinforce vocabulary beyond a single lesson.
+- **FG09 – Vocabulary Notebook and Spaced Review:** Learners save vocabulary encountered in context and revisit it through recall-based review. Words can retain supporting context such as examples or pronunciation, while review history helps schedule further practice. This post-MVP group helps learners reinforce vocabulary beyond a single lesson.
 
-* **FG10 – Tower Mock Examination:** Learners take timed TOEIC-style practice sessions, navigate questions, and review results and mistakes after completion. In-exam hints are
+- **FG10 – Tower Mock Examination:** Learners take timed TOEIC-style practice sessions, navigate questions, and review results and mistakes after completion. In-exam hints are
   disabled so that the session can serve as an assessment rather than assisted practice. This post-MVP group helps learners prepare under exam-like conditions; the final scope of a
   full or clearly labeled partial mock remains to be decided.
+
 ### 5.2 Learner Activity Diagram
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 This workflow shows an ordinary lesson in the MVP. Birdie is optional for a particular attempt, and rewards depend on the relevant completion rules. Diagnostic assessment and mock exams are separate post-MVP workflows; restricted assessment modes do not permit answer-revealing help.
 
 ```mermaid
@@ -231,27 +249,28 @@ flowchart TD
 ```
 
 ## 6. Non-Functional Requirements
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 The numerical targets below are proposed acceptance targets, not measured results. Before performance testing, the team must record the target deployment, browser and device, network conditions, data volume, test duration, and measurement tools so results can be reproduced.
 
-* **Performance:** Under the documented test conditions, measure initial dashboard load and standard authenticated API requests; the proposed targets are an initial load under **2
+- **Performance:** Under the documented test conditions, measure initial dashboard load and standard authenticated API requests; the proposed targets are an initial load under **2
   seconds** and API responses under **500 ms**. Test **100 concurrent users** performing representative map and lesson activities, recording response-time distribution, error rate,
   and resource usage. The team must agree on the percentile, acceptable error rate, and baseline workload before treating the concurrency target as a pass/fail gate; AI response
   times are measured separately.
 
-* **Security and privacy:** Enforce role-based authorization on the server for every protected administrator operation and test that a learner cannot perform it. Protect
+- **Security and privacy:** Enforce role-based authorization on the server for every protected administrator operation and test that a learner cannot perform it. Protect
   authenticated sessions, validate inputs, use parameterized database queries, and test account recovery without exposing credentials. Keep secrets out of the repository and limit
   data sent to the AI service to the context needed for the permitted request.
 
-* **Usability:** Use consistent navigation and visual components across the main screens. In a desktop acceptance test, a signed-in learner should be able to open an available lesson and view progress in at most **three clicks each** from the main dashboard; document the starting screen and count. Check that feedback, unavailable services, and save errors are understandable to participants.
+- **Usability:** Use consistent navigation and visual components across the main screens. In a desktop acceptance test, a signed-in learner should be able to open an available lesson and view progress in at most **three clicks each** from the main dashboard; document the starting screen and count. Check that feedback, unavailable services, and save errors are understandable to participants.
 
-* **Platform and compatibility:** Prioritize the initial desktop experience in current versions of Chrome, Edge, Firefox, and Safari where available. Record the operating system,
+- **Platform and compatibility:** Prioritize the initial desktop experience in current versions of Chrome, Edge, Firefox, and Safari where available. Record the operating system,
   browser version, viewport, audio playback, and outcome when testing sign-in, map navigation, lesson practice, and progress; Android and iOS browser support is an intended
   extension to validate, not an already verified release guarantee.
 
-* **Reliability and recovery:** A failed save must be reported without showing the attempt as saved, and retrying completion must not duplicate quest rewards. Test that lessons remain usable when Birdie is unavailable where no AI response is required. Define and test a backup and restore procedure before release; the recovery time and data-loss targets remain to be agreed.
+- **Reliability and recovery:** A failed save must be reported without showing the attempt as saved, and retrying completion must not duplicate quest rewards. Test that lessons remain usable when Birdie is unavailable where no AI response is required. Define and test a backup and restore procedure before release; the recovery time and data-loss targets remain to be agreed.
 
-* **Maintainability and delivery:** Keep setup and deployment instructions current and use Conventional Commits. The planned CI checks should run linting and relevant automated
+- **Maintainability and delivery:** Keep setup and deployment instructions current and use Conventional Commits. The planned CI checks should run linting and relevant automated
   tests for pull requests to `staging`, with review and release checks before promotion from `staging` to `main`; verify actual workflow and branch-protection settings before
   claiming enforcement. Exclude credentials and `.env` files from version control and verify the configured secret-scanning controls.
