@@ -1,9 +1,11 @@
 # Foundation Implementation Plan
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 Status: Proposed. No implementation, approval, or test completion is asserted.
 
 ## 1. Inputs and Working Rules
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 - Scope and acceptance criteria: [Foundation specification](../../requirements/foundation-spec.md).
@@ -13,6 +15,7 @@ Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: 
 - Preserve the existing `src/.specify/` and `src/.agents/` tooling. Use the root `requirements.txt` technology baseline and the Spec Kit Constitution; framework choices must not override the recorded Go/React/TypeScript/Vite versions or the planned PostgreSQL database.
 
 ## 2. Milestones and Dependencies
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 | Milestone | Proposed window | Deliverables | Exit gate |
@@ -42,6 +45,7 @@ flowchart TD
 No package waits for another package's complete UI: approved DTOs and deterministic mocks enable parallel work. Real diagnostic grading depends on FG04's validator; publishable sample lessons depend on FG02's constraints; protected integration depends on FG01.
 
 ## 3. Task Breakdown and Ownership
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 Task IDs below are planning labels, not existing Jira keys. Create/link actual Jira tickets before opening PRs. Reviewers are proposed assignments, not recorded approvals.
@@ -68,6 +72,7 @@ Task IDs below are planning labels, not existing Jira keys. Create/link actual J
 Giang's QA/CI involvement follows his documented specialist role and must be confirmed with him; it does not transfer ownership of the four requested packages.
 
 ## 4. Implementation and Integration Sequence
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 1. Review this specification, resolve decisions, and commit ADRs and OpenAPI before implementation. Enumerate request/response schemas, required fields, status codes, and examples for every endpoint.
@@ -81,6 +86,7 @@ Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: 
 9. Demonstrate the journey on `staging`, record test evidence and limitations, and resolve defects. Open the reviewed release PR to `main` only when the full scheduled milestone is implemented, verified, and accepted; do not release a partial package independently.
 
 ## 5. Validation Plan
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 | Layer | Required checks | Responsible owner |
@@ -97,6 +103,7 @@ Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: 
 Record commands, environment, expected/actual results, and pass/fail evidence under `docs/test/`. CI should run formatting/lint, unit/integration/contract tests, and build once the toolchain is chosen; use disposable test services and no production credentials.
 
 ## 6. Risks and Change Control
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 | Risk | Mitigation |
@@ -114,6 +121,7 @@ Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: 
 For a contract change, the proposing owner updates the specification, OpenAPI, migration impact, fixtures, tests, and affected adapters in the same coordinated change. Thân tracks schedule impact; Phúc resolves technical disagreements according to the contribution guidelines.
 
 ## 7. Release Checklist
+
 Performed by: AI-assisted draft | Reviewed by: Pending team review | Edited by: AI-assisted draft
 
 - [ ] Team approves scope, ADRs, OpenAPI, schema, diagnostic heuristics, and fixtures.

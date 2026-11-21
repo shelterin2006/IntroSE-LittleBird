@@ -2,7 +2,7 @@
 
 # LITTLE BIRD TOEIC JOURNEY
 
-### A Story-Driven Virtual World for TOEIC Listening and Reading Preparation
+## A Story-Driven Virtual World for TOEIC Listening and Reading Preparation
 
 **Project Proposal - CS300 / CSC13002:**
 **Introduction to Software Engineering (PA1-2026)**
@@ -32,7 +32,7 @@ Tạ Đức Dũng - 24127347 - Survey/UI/UX Lead
 ## Table of Contents
 
 - [LITTLE BIRD TOEIC JOURNEY](#little-bird-toeic-journey)
-    - [A Story-Driven Virtual World for TOEIC Listening and Reading Preparation](#a-story-driven-virtual-world-for-toeic-listening-and-reading-preparation)
+  - [A Story-Driven Virtual World for TOEIC Listening and Reading Preparation](#a-story-driven-virtual-world-for-toeic-listening-and-reading-preparation)
   - [Table of Contents](#table-of-contents)
   - [1. Background](#1-background)
   - [2. Objective](#2-objective)
@@ -59,6 +59,7 @@ Tạ Đức Dũng - 24127347 - Survey/UI/UX Lead
 <div style="page-break-after: always;"></div>
 
 ## 1. Background
+
 <p style="color: #888888; font-size: 12px; font-style: italic;">
 Performed by: Nguyễn Diệp Thân |
 Reviewed by: Lê Trần Nguyên Ngọc |
@@ -71,6 +72,7 @@ Preparing for **TOEIC Listening & Reading 650** can be challenging when learners
 The primary audience is **Vietnamese students and early-career learners** preparing for TOEIC L&R. The browser-based application has two main user roles: **Learners**, who study and track progress, and **Administrators**, who maintain learning content and quality. It is an educational platform with gamified presentation, not a standalone entertainment game.
 
 ## 2. Objective
+
 <p style="color: #888888; font-size: 12px; font-style: italic;">
 Performed by: Nguyễn Diệp Thân |
 Reviewed by: Lê Trần Nguyên Ngọc |
@@ -80,14 +82,15 @@ Edited by: Nguyễn Diệp Thân and Lê Trần Nguyên Ngọc
 **Goals and objective:**
 Our goal is to make TOEIC preparation feel clearer, more engaging, and more personal. Little Bird aims to support learners working toward a target of 650 through a connected experience rather than isolated exercises.
 The product will help learners:
+
 1. **Find their starting point** through an introductory assessment and their available study time.
 2. **Build essential skills** through structured Listening, Reading, vocabulary, and grammar practice.
 3. **Stay motivated** by learning through world's story, quests, and milestone challenges.
 4. **Get helps and supports** with progress insights, review activities, and practical assistance from Birdie, the proposed AI learning companion.
 
-The expected outcome is a usable web-based learning experience that demonstrates this complete journey for both learners and content administrators. Little Bird TOEIC Journey supports preparation; it does not promise a particular examination result. 
+The expected outcome is a usable web-based learning experience that demonstrates this complete journey for both learners and content administrators. Little Bird TOEIC Journey supports preparation; it does not promise a particular examination result.
 
-**Target users and operating environment:** 
+**Target users and operating environment:**
 Little Bird primarily targets Vietnamese university students and early-career learners preparing for the TOEIC Listening & Reading examination. The application will be delivered as a web-based platform accessible through modern browsers on Windows, macOS, Android, and iOS devices. Learners will access interactive lessons, assessments, and learning progress, while administrators will manage educational content and maintain platform quality through a dedicated management interface. The initial release will prioritize desktop browsers to ensure a consistent experience with the 2D virtual world.
 
 ## 3. Significant
@@ -125,16 +128,16 @@ Edited by: Nguyễn Diệp Thân and Lê Trần Nguyên Ngọc
 
 Little Bird brings its learning journey together through **ten functional groups**. Each group serves a learner or administrator need; optional extensions are not commitments for the first release.
 
-*   **FG01 - Authentication and Role-Based Access.** Learners can register, log in, log out, and recover access, while authorized administrators access protected management functions. A small public preview and Google sign-in were proposed in early survey notes but are optional extensions unless explicitly prioritized.
-*   **FG02 - Onboarding and Diagnostic Assessment.** New learners set a goal and available study time, create their newcomer profile, and complete a diagnostic that samples Listening, Reading, and relevant fundamentals. The results provide an initial starting stage and weak-area profile rather than an official TOEIC score.
-*   **FG03 - Personalized Study Plan and Progress Tracking.** A learning plan organizes recommended activities according to diagnostic results, actual performance, and study availability. The Hero profile presents progress, part-level strengths, streaks, XP, and a next suggested activity; AI assistance may help express the recommendation in user-friendly terms.
-*   **FG04 - Story-Driven Virtual World Exploration.** Learners navigate the town of Featherport and enter locations linked to clearly defined learning objectives. Interactive objects, characters, and quest markers provide context for vocabulary and exercises while unlocking conditions connect advancement to completed learning tasks.
-*   **FG05 - TOEIC Listening and Reading Lessons.** The course provides skill-based lessons organized around Listening Parts 1-4 and Reading Parts 5-7. Each lesson supplies appropriate audio or text, questions, feedback, explanations, and related vocabulary/grammar so that learners practice exam-relevant comprehension.
-*   **FG06 - Quests, Scene Assessments, and Zone Trials.** Each narrative chapter comprises short learning scenes and assessments; a zone trial or "boss" represents an educational checkpoint rather than combat unrelated to learning. Completion updates XP, achievements, recovered vocabulary, and zone progress, reinforcing skills already taught.
-*   **FG07 - Old Clock Tower Mock Examination.** Learners can attempt timed, exam-style sessions that follow TOEIC L&R part conventions and receive a score breakdown and mistake review. The Story UI depicts a complete 200-question exam with distinct Listening and Reading stages and disabled hints; the team must confirm whether the first release supports a fully populated exam or a clearly labeled partial mock.
-*   **FG08 - Vocabulary Notebook and Spaced Review.** Encountered words are saved with context, pronunciation, examples, and associations to completed scenes. Learners can review cards, indicate recall difficulty, and revisit frequently missed vocabulary, encouraging retention beyond a single successful quiz.
-*   **FG09 - Birdie AI Learning Assistant.** Birdie provides contextual learning assistance by considering the learner's current question, associated TOEIC part, and available mistake history. Instead of offering generic responses, it explains relevant vocabulary, identifies possible misunderstandings, and suggests targeted practice activities. This helps learners understand why they made mistakes and focus on skills that need improvement, while answer-revealing assistance remains restricted during assessments.
-*   **FG10 - Administration and Learning Content Management.** Administrators curate users, learning items, audio assets, worlds and zones, quest content, and answer keys. This workflow is necessary to fix defective questions, moderate AI-produced materials, and keep the learning journey accurate and maintainable.
+- **FG01 - Authentication and Role-Based Access.** Learners can register, log in, log out, and recover access, while authorized administrators access protected management functions. A small public preview and Google sign-in were proposed in early survey notes but are optional extensions unless explicitly prioritized.
+- **FG02 - Onboarding and Diagnostic Assessment.** New learners set a goal and available study time, create their newcomer profile, and complete a diagnostic that samples Listening, Reading, and relevant fundamentals. The results provide an initial starting stage and weak-area profile rather than an official TOEIC score.
+- **FG03 - Personalized Study Plan and Progress Tracking.** A learning plan organizes recommended activities according to diagnostic results, actual performance, and study availability. The Hero profile presents progress, part-level strengths, streaks, XP, and a next suggested activity; AI assistance may help express the recommendation in user-friendly terms.
+- **FG04 - Story-Driven Virtual World Exploration.** Learners navigate the town of Featherport and enter locations linked to clearly defined learning objectives. Interactive objects, characters, and quest markers provide context for vocabulary and exercises while unlocking conditions connect advancement to completed learning tasks.
+- **FG05 - TOEIC Listening and Reading Lessons.** The course provides skill-based lessons organized around Listening Parts 1-4 and Reading Parts 5-7. Each lesson supplies appropriate audio or text, questions, feedback, explanations, and related vocabulary/grammar so that learners practice exam-relevant comprehension.
+- **FG06 - Quests, Scene Assessments, and Zone Trials.** Each narrative chapter comprises short learning scenes and assessments; a zone trial or "boss" represents an educational checkpoint rather than combat unrelated to learning. Completion updates XP, achievements, recovered vocabulary, and zone progress, reinforcing skills already taught.
+- **FG07 - Old Clock Tower Mock Examination.** Learners can attempt timed, exam-style sessions that follow TOEIC L&R part conventions and receive a score breakdown and mistake review. The Story UI depicts a complete 200-question exam with distinct Listening and Reading stages and disabled hints; the team must confirm whether the first release supports a fully populated exam or a clearly labeled partial mock.
+- **FG08 - Vocabulary Notebook and Spaced Review.** Encountered words are saved with context, pronunciation, examples, and associations to completed scenes. Learners can review cards, indicate recall difficulty, and revisit frequently missed vocabulary, encouraging retention beyond a single successful quiz.
+- **FG09 - Birdie AI Learning Assistant.** Birdie provides contextual learning assistance by considering the learner's current question, associated TOEIC part, and available mistake history. Instead of offering generic responses, it explains relevant vocabulary, identifies possible misunderstandings, and suggests targeted practice activities. This helps learners understand why they made mistakes and focus on skills that need improvement, while answer-revealing assistance remains restricted during assessments.
+- **FG10 - Administration and Learning Content Management.** Administrators curate users, learning items, audio assets, worlds and zones, quest content, and answer keys. This workflow is necessary to fix defective questions, moderate AI-produced materials, and keep the learning journey accurate and maintainable.
 
 ### 3.3. Product UI Mockups
 
@@ -225,6 +228,7 @@ We connect the experience into one continuous journey: **assess → explore Feat
 We will start with one complete, testable learning path and expand through short cycles of improvement based on user feedback. This approach prioritizes **learning value, ease of use, and content quality** before additional complexity—creating a motivating experience for learners and a maintainable platform for administrators.
 
 ## 5. Evaluation
+
 <p style="color: #888888; font-size: 12px; font-style: italic;">
 Performed by: Nguyễn Diệp Thân |
 Reviewed by: Lê Trần Nguyên Ngọc |
@@ -243,6 +247,7 @@ Edited by: Nguyễn Diệp Thân and Lê Trần Nguyên Ngọc
 Feedback from a small pilot and functional testing will guide improvements. Any score displayed within the platform will be labeled as an internal practice result unless independently validated against official TOEIC scoring. Pilot findings will be reported with their limits, without claims of guaranteed improvement.
 
 ## 6. Plan
+
 <p style="color: #888888; font-size: 12px; font-style: italic;">
 Performed by: Nguyễn Diệp Thân |
 Reviewed by: Lê Trần Nguyên Ngọc |
@@ -263,21 +268,21 @@ The team will organize delivery through **Scrum sprints** and review progress re
 <div style="page-break-after: always;"></div>
 
 ## References
+
 <p style="color: #888888; font-size: 12px; font-style: italic;">
 Performed by: Nguyễn Diệp Thân |
 Reviewed by: Lê Trần Nguyên Ngọc |
 Edited by: Nguyễn Diệp Thân and Lê Trần Nguyên Ngọc
 </p>
 
-
-[1] IIBC. TOEIC Listening & Reading test format. https://www.iibc-global.org/english/toeic/test/lr/about/format.html
-[2] Hoa Sen University Library. Research item referenced in the team's learning-hours notes. https://thuvienso.hoasen.edu.vn/handle/123456789/15276
-[3] Research PDF on TOEIC learning and assessment, cited in the team's notes. https://jaltcue.org/files/OCJSI/OCJSI_Vol_2/OCJSI_2_pp28-34_Broderick.pdf
-[4] Research PDF referenced in the team's notes. https://www.cst.nihon-u.ac.jp/research/gakujutu/56/pdf/A-7.pdf
-[5] JALT research paper referenced in the team's notes. https://jalt-publications.org/sites/default/files/pdf-article/jalt2025-pcp-009.pdf
+[1] IIBC. TOEIC Listening & Reading test format. <https://www.iibc-global.org/english/toeic/test/lr/about/format.html>
+[2] Hoa Sen University Library. Research item referenced in the team's learning-hours notes. <https://thuvienso.hoasen.edu.vn/handle/123456789/15276>
+[3] Research PDF on TOEIC learning and assessment, cited in the team's notes. <https://jaltcue.org/files/OCJSI/OCJSI_Vol_2/OCJSI_2_pp28-34_Broderick.pdf>
+[4] Research PDF referenced in the team's notes. <https://www.cst.nihon-u.ac.jp/research/gakujutu/56/pdf/A-7.pdf>
+[5] JALT research paper referenced in the team's notes. <https://jalt-publications.org/sites/default/files/pdf-article/jalt2025-pcp-009.pdf>
 [6] Project team. (2026). Survey result prepedu. Internal survey of PREP (Survey result prepedu.docx).
 [7] Project team. (2026). Survey result quizlet. Internal survey of Quizlet (Survey result quizlet.docx).
 [8] Project team. (2026). Survey result study4. Internal survey of Study4's online test features (Survey result study4.docx).
 [9] Project team. (2026). Survey result_doulingo. Internal survey of Duolingo (Survey result_doulingo.docx).
-[10] Academic article referenced in the team's notes. https://pressto.amu.edu.pl/index.php/gl/article/download/15976/15806/32340
-[11] Academic article referenced in the team's notes. https://ejournal.uki.ac.id/index.php/jet/article/download/7734/3687/31484
+[10] Academic article referenced in the team's notes. <https://pressto.amu.edu.pl/index.php/gl/article/download/15976/15806/32340>
+[11] Academic article referenced in the team's notes. <https://ejournal.uki.ac.id/index.php/jet/article/download/7734/3687/31484>

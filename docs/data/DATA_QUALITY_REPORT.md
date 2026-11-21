@@ -1,4 +1,5 @@
 # Dataset Quality Report
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 The user's development-use confirmation supersedes the earlier source-download block. All 38
@@ -30,6 +31,7 @@ The original pilot remains 1 valid Part 5 question and 0 rejected records. It is
 all ETS candidate and source-processing counts. No LLM guessed an answer or explanation.
 
 ## Completed processing and import boundary
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 OCR completed 924/924 textless pages, zero command failures; 34 combined OCR/embedded-text TXT

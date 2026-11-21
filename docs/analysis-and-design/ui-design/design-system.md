@@ -88,7 +88,7 @@ Pages and components use the **role** tokens, never raw hex values. Role tokens 
 | Streak | `--sh-magenta` | Neon sign streak, Focus hearts | – |
 | Lock | `--sh-lock` | Locked sectors and chips | – |
 
-**Rules**
+#### Rules
 
 - Correct and wrong are never shown by colour alone: the row also gets a **"+"** or **"x"** mark.
 - Red appears in two roles (boss and wrong). They never compete on one screen: wrong marks only appear on review screens, where the primary button is yellow.
@@ -173,7 +173,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 | Dialogue box | `.dialogue` + `.portrait` + `.speaker` | typing, waiting (▼) | Bottom of the screen, full width | Scene |
 | Confirm dialog | `.overlay` + `.modal` | – | Ribbon title, safe button left, primary right | Leave scene, quit test |
 
-**Interaction states**
+### Interaction states
 
 - **Hover:** frames get 8 % brighter. **Pressed:** the button moves down 3 px (one art pixel).
 - **Keyboard focus:** a 3 px dashed outline, always visible. Every action can be done with the keyboard.
@@ -291,7 +291,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 4. Colour only by role: Listening cyan, Reading purple, primary action and reward yellow, correct lime, wrong red, streak magenta.
 5. Run the checklist below before the review.
 
-**Consistency checklist**
+### Consistency checklist
 
 - [ ] Fonts by layer: VT323 in the world; Jersey 10 + Nunito in the shell. Questions in Nunito ≥ 16 px or VT323 ≥ 24 px.
 - [ ] No raw hex values or font sizes in the page; only tokens.

@@ -92,7 +92,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 ### 2.3 Key user workflows
 
-**Workflow 1 – First visit: from sign-up to the first quest**
+#### Workflow 1 – First visit: from sign-up to the first quest
 
 ```mermaid
 flowchart TD
@@ -113,7 +113,7 @@ flowchart TD
     M -- Yes --> K
 ```
 
-**Workflow 2 – Daily learning loop: one scene**
+#### Workflow 2 – Daily learning loop: one scene
 
 ```mermaid
 flowchart TD

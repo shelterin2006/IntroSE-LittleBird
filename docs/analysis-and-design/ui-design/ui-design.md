@@ -134,7 +134,7 @@ Details: [design-system.md, Section 1.2](design-system.md#12-neon-night-city).
 | 10 | Sim Room · Memory Chip | Rook's sim room: saved words reviewed as Anki flip cards (front → Show Answer → back → Again / Hard / Good / Easy with next intervals) | Flashcard deck (Anki) |
 | 11 | Birdie | AI tutor chat (scout drone) with a battery limit; clues, not answers | "Ask me anything" mascot |
 
-**Design notes**
+### Design notes
 
 - **Part 1 answer options are not printed** (screen 03): in the real TOEIC the four statements are only heard, so the UI shows A–D without text.
 - **Exam mode stays plain** (screen 08): no Birdie, no replay, no world art except the NEXUS Tower icon, so the mock test feels like the real test.
@@ -152,6 +152,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 Each screen shows the wireframe and the mockup. The wireframe comes from `story.html?mode=wire` (grayscale, art replaced by crossed placeholder boxes); the mockup comes from `story.html`. Both come from the same source and are exported by `bash src/client/scripts/render-prototype-screens.sh`.
 
 ### 01 · Landing
+
 "Operation 650": in Night City, NEXUS decides your future. A hero banner and one course card per act. One primary button starts the story.
 
 | Wireframe | Mockup |
@@ -159,6 +160,7 @@ Each screen shows the wireframe and the mockup. The wireframe comes from `story.
 | ![Landing wireframe](images/wireframe-01-landing.png) | ![Landing mockup](images/story-01-landing.png) |
 
 ### 02 · Onboarding
+
 The learner creates a New Arrival (avatar and name) and signs the Operation 650 pact: target score, NEXUS exam date and daily study time. A step header shows the progress.
 
 | Wireframe | Mockup |
@@ -166,6 +168,7 @@ The learner creates a New Arrival (avatar and name) and signs the Operation 650 
 | ![Onboarding wireframe](images/wireframe-02-onboarding.png) | ![Onboarding mockup](images/story-02-onboarding.png) |
 
 ### 03 · Placement test
+
 The NEXUS intake scan at the City Gate, run by Officer Ben Carter. Story pane on the left, the question on the right, a bottom bar with the timer. Part 1 statements are audio-only.
 
 | Wireframe | Mockup |
@@ -173,6 +176,7 @@ The NEXUS intake scan at the City Gate, run by Officer Ben Carter. Story pane on
 | ![Placement wireframe](images/wireframe-03-placement.png) | ![Placement mockup](images/story-03-placement.png) |
 
 ### 04 · World map
+
 The Night City hub. Each sector has a name plate and a level chip; locked sectors show the red "NEXUS LOCK · LV N REQUIRED" overlay. The top bar, sidebar cards and the Birdie bar sit around the map.
 
 | Wireframe | Mockup |
@@ -180,6 +184,7 @@ The Night City hub. Each sector has a name plate and a level chip; locked sector
 | ![World map wireframe](images/wireframe-04-world-map.png) | ![World map mockup](images/story-04-world-map.png) |
 
 ### 05 · Sector page
+
 Corpo Plaza (Lv 6): host Grace Lee, a numbered timeline of 5 gigs, the Sector Trial and the data shard reward. Locked gigs show "???".
 
 | Wireframe | Mockup |
@@ -187,6 +192,7 @@ Corpo Plaza (Lv 6): host Grace Lee, a numbered timeline of 5 gigs, the Sector Tr
 | ![Sector page wireframe](images/wireframe-05-zone.png) | ![Sector page mockup](images/story-05-zone.png) |
 
 ### 06 · Gig scene
+
 "The Lost Booking" (Part 3). Story pane and help on the left; the world view with the NPC dialogue and the question on the right; a bottom bar with XP and "Lock answer".
 
 | Wireframe | Mockup |
@@ -194,6 +200,7 @@ Corpo Plaza (Lv 6): host Grace Lee, a numbered timeline of 5 gigs, the Sector Tr
 | ![Scene wireframe](images/wireframe-06-scene.png) | ![Scene mockup](images/story-06-scene.png) |
 
 ### 07 · Gig complete
+
 Stars, XP and saved words added to the memory chip. The answer review shows Birdie's explanation for each wrong answer.
 
 | Wireframe | Mockup |
@@ -201,6 +208,7 @@ Stars, XP and saved words added to the memory chip. The answer review shows Bird
 | ![Result wireframe](images/wireframe-07-result.png) | ![Result mockup](images/story-07-result.png) |
 
 ### 08 · NEXUS Tower
+
 The full mock test with The Examiner. No Birdie, audio plays once. A question navigator shows answered, flagged and current questions.
 
 | Wireframe | Mockup |
@@ -208,6 +216,7 @@ The full mock test with The Examiner. No Birdie, audio plays once. A question na
 | ![NEXUS Tower wireframe](images/wireframe-08-tower.png) | ![NEXUS Tower mockup](images/story-08-tower.png) |
 
 ### 09 · Hero sheet
+
 Level and rank (Lv 6 Solo, 2,860 / 3,500 XP to Lv 7), cyberware chips for Parts 1–7, the NEXUS rating (estimated score) and the neon sign streak.
 
 | Wireframe | Mockup |
@@ -215,6 +224,7 @@ Level and rank (Lv 6 Solo, 2,860 / 3,500 XP to Lv 7), cyberware chips for Parts 
 | ![Hero sheet wireframe](images/wireframe-09-hero.png) | ![Hero sheet mockup](images/story-09-hero.png) |
 
 ### 10 · Words (Sim Room · Memory Chip)
+
 Rook's sim room. Saved words are reviewed as Anki flip cards: front, Show Answer, back, then Again / Hard / Good / Easy with the next intervals.
 
 | Wireframe | Mockup |
@@ -222,6 +232,7 @@ Rook's sim room. Saved words are reviewed as Anki flip cards: front, Show Answer
 | ![Words wireframe](images/wireframe-10-words.png) | ![Words mockup](images/story-10-words.png) |
 
 ### 11 · Birdie
+
 The AI tutor chat with Birdie, the scout drone. A battery shows the usage limit. Birdie gives clues, not answers.
 
 | Wireframe | Mockup |

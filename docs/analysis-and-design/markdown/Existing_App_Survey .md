@@ -4,7 +4,7 @@
 *TOEIC Listening & Reading 650 Preparation Application Project*
 
 | Item | Details |
-|---|---|
+| --- | --- |
 | Course | Introduction to Software Engineering |
 | Product objective | An application that helps learners achieve a TOEIC Listening & Reading score of 650 through a personalized learning roadmap, gamification, and AI |
 | Report scope | Synthesis of five component surveys: (1) TOEIC 650 learning roadmap foundation; (2) Duolingo; (3) Quizlet; (4) Study4; (5) PREP |
@@ -74,7 +74,7 @@ Use an initial assessment (listening, reading, and vocabulary) to determine each
 Vocabulary provides the clearest foundation. The TOEIC Service List (TSL) contains 1,200 words; when combined with the 2,800 words in the NGSL, it covers approximately 98.5% of words in recent TOEIC tests. This vocabulary set is nearly ready to be converted into a learning roadmap and can be divided into levels. Combining it with spaced repetition is a reasonable approach. Proposed levels:
 
 | Level | Content | Number of words | Cumulative total |
-|:---:|---|:---:|:---:|
+| :---: | --- | :---: | :---: |
 | 1 | NGSL Band 1 (highest frequency) + 52 additional words (days, months, numbers) | ~560 + 52 | ~610 |
 | 2 | NGSL Band 2 | ~560 | ~1,170 |
 | 3 | NGSL Band 3 | ~560 | ~1,730 |
@@ -96,7 +96,7 @@ Vocabulary provides the clearest foundation. The TOEIC Service List (TSL) contai
 - For Reading, Parts 5 and 6 require recognizing word forms and collocations, while Part 7 requires fast reading. This is why Levels 6–8 (TSL) should be associated with individual Parts.
 
 | Stage | Vocabulary | Listening | Reading |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **0. Placement** | Assessment by NGSL band | Short listening passages to assess proficiency | Short reading passages and basic Part 5 |
 | **1. Foundation** | Levels 1–3 | Parts 1–2 | Basic Part 5 |
 | **2. Expansion** | Levels 4–5 | Part 3 | Parts 5–6; short single passages in Part 7 |
@@ -106,7 +106,7 @@ Vocabulary provides the clearest foundation. The TOEIC Service List (TSL) contai
 ### 2.4. Study Duration and Sample Schedules
 
 | Initial score | Proposed total hours | Students (10 hours/week) | Working adults (7 hours/week) |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **~550 (need +100)** | 200–300 | 20–30 weeks | 29–43 weeks |
 | **~450 (need +200)** | 400–600 | 40–60 weeks | 57–86 weeks |
 | **~350 (need +300)** | 600–900 | 60–90 weeks | 86–129 weeks |
@@ -132,43 +132,43 @@ The team examined four applications representing different approaches: Duolingo 
 
 Note: The team has not used Duolingo for some time, and the application has received many updates. The following features are relatively close to the team's application concept.
 
-**Learning roadmap screen**
+##### Learning roadmap screen
 
-<img src="images/survey/duo_01.jpg" width="220">
+<img src="images/survey/duo_01.jpg" width="220" alt="Duolingo learning roadmap screen">
 
 *Figure 3.1. Learning roadmap screen: each icon represents an exercise type (different minigame formats).*
 
-**Sample exercises**
+##### Sample exercises
 
-<img src="images/survey/duo_02.jpg" width="200"> <img src="images/survey/duo_07.jpg" width="200"> <img src="images/survey/duo_08.jpg" width="200">
+<img src="images/survey/duo_02.jpg" width="200" alt="Duolingo AI video-call roleplay"> <img src="images/survey/duo_07.jpg" width="200" alt="Duolingo AI writing correction exercise"> <img src="images/survey/duo_08.jpg" width="200" alt="Duolingo podcast listening exercise">
 
 *Figure 3.2. Left: video-call roleplay with an app character. Center: free-response English writing assessed and corrected by AI (underlined text indicates corrections). Right: topic-based podcast listening exercises focused on understanding the main ideas of conversations.*
 
-<img src="images/survey/duo_03.jpg" width="160"> <img src="images/survey/duo_04.jpg" width="160"> <img src="images/survey/duo_05.jpg" width="160"> <img src="images/survey/duo_06.jpg" width="160">
+<img src="images/survey/duo_03.jpg" width="160" alt="Duolingo story conversation exercise 1"> <img src="images/survey/duo_04.jpg" width="160" alt="Duolingo story conversation exercise 2"> <img src="images/survey/duo_05.jpg" width="160" alt="Duolingo story conversation exercise 3"> <img src="images/survey/duo_06.jpg" width="160" alt="Duolingo story conversation exercise 4">
 
 *Figure 3.3. Long-conversation/story exercises combining multiple question formats.*
 
-**Leaderboard and friend interaction system**
+##### Leaderboard and friend interaction system
 
-<img src="images/survey/duo_09.jpg" width="160"> <img src="images/survey/duo_10.jpg" width="160"> <img src="images/survey/duo_11.jpg" width="160"> <img src="images/survey/duo_12.jpg" width="160">
+<img src="images/survey/duo_09.jpg" width="160" alt="Duolingo friend finder screen"> <img src="images/survey/duo_10.jpg" width="160" alt="Duolingo community feed screen"> <img src="images/survey/duo_11.jpg" width="160" alt="Duolingo weekly leaderboard screen"> <img src="images/survey/duo_12.jpg" width="160" alt="Duolingo post-session sharing screen">
 
 *Figure 3.4. Two images on the left: suggestions to connect contacts/social media accounts to find friends, with a public discussion forum. Third image: weekly leaderboard with 10 ranks from Bronze to Diamond. Right: post-session summary screen allowing users to share their results with friends.*
 
-**Quest and achievement systems**
+##### Quest and achievement systems
 
-<img src="images/survey/duo_13.jpg" width="200"> <img src="images/survey/duo_14.jpg" width="200">
+<img src="images/survey/duo_13.jpg" width="200" alt="Duolingo daily and weekly quests screen"> <img src="images/survey/duo_14.jpg" width="200" alt="Duolingo achievement badges screen">
 
 *Figure 3.5. Left: short daily/weekly quests, few in number and easy to track. Right: achievement system.*
 
-**User retention system**
+##### User retention system
 
-<img src="images/survey/duo_15.jpg" width="200"> <img src="images/survey/duo_16.jpg" width="200"> <img src="images/survey/duo_17.jpg" width="200">
+<img src="images/survey/duo_15.jpg" width="200" alt="Duolingo daily goal setting screen"> <img src="images/survey/duo_16.jpg" width="200" alt="Duolingo home-screen streak widget"> <img src="images/survey/duo_17.jpg" width="200" alt="Duolingo encouragement animation">
 
 *Figure 3.6. Left: goal-setting feature. Center: home-screen widget. Right: numerous encouraging animations.*
 
-**Subscription plans**
+##### Subscription plans
 
-<img src="images/survey/duo_18.jpg" width="220">
+<img src="images/survey/duo_18.jpg" width="220" alt="Duolingo Super and Max subscription plans screen">
 
 *Figure 3.7. Subscription plan screen (Super Duolingo / Duolingo Max).*
 
@@ -181,7 +181,7 @@ Note: The team has not used Duolingo for some time, and the application has rece
 #### 3.1.3. Strengths and Weaknesses (UX/UI)
 
 | Strengths | Weaknesses |
-|---|---|
+| --- | --- |
 | **Outstanding gamification:** Effectively uses game mechanics (Streaks, Leagues, Gems, XP), turning otherwise dry language learning into daily entertainment. | **Energy limitations:** Each new lesson consumes Energy, which requires time to recharge (older system: 3–5 hearts, with hearts deducted for mistakes; running out prevents further practice). |
 | **User-friendly flat design and striking graphics:** Bright colors, large fonts, and clear icons reduce cognitive load for new users. | **Repetition can become tedious:** Exercises are mainly based on vocabulary recognition/basic translation and lack depth for upper-intermediate to advanced learners (B2 and above). |
 | **Micro-learning:** Brief lessons (2–5 minutes) are suitable for breaks, commuting, and spare moments. | **Paywall:** Advanced features (AI learning, unlimited Energy, error review) are available through Super Duolingo and Duolingo Max. |
@@ -206,7 +206,7 @@ Duolingo uses a single linear path with a layered structure:
 
 #### 3.2.1. UI/UX
 
-<img src="images/survey/quiz_01.png" width="600">
+<img src="images/survey/quiz_01.png" width="600" alt="Quizlet flashcard study interface">
 
 *Figure 3.8. Quizlet interface: minimalistic and focused on flashcards.*
 
@@ -218,7 +218,7 @@ The interface is highly minimalist and focuses almost entirely on flashcards. Fl
 - **Learn:** Combines multiple formats (multiple choice, written answers, flashcards, selecting all applicable answers). Integrates a Spaced Repetition algorithm: AI records words users frequently answer incorrectly or respond to slowly, estimates when they are about to forget them, and reintroduces them into the question cycle until they are fully memorized. Advantages: optimized study time, varied methods that reduce boredom, and improved vocabulary retention.
 - **Test:** Automatically generates a comprehensive test (multiple choice, true/false, fill-in-the-blank) from a vocabulary set, helping users evaluate whether they have learned the material sufficiently or need additional practice before moving to a new flashcard set.
 
-<img src="images/survey/quiz_02.png" width="600">
+<img src="images/survey/quiz_02.png" width="600" alt="Quizlet review minigames interface">
 
 *Figure 3.9. Quizlet review minigames (matching cards, blocks, gems).*
 
@@ -248,7 +248,7 @@ Quizlet's AI assistant describes the following capabilities:
 
 #### 3.3.1. UI/UX
 
-<img src="images/survey/study4_01.png" width="600">
+<img src="images/survey/study4_01.png" width="600" alt="Study4 online test-taking interface">
 
 *Figure 3.10. Study4's online test-taking interface.*
 
@@ -281,7 +281,7 @@ An opportunity for the team is to increase interaction through virtual settings,
 #### 3.4.2. General Information
 
 | Item | Information |
-|---|---|
+| --- | --- |
 | **Product name** | PREP – Smart Learning & Exam Preparation (Prep Edu) |
 | **Platform** | Website prepedu.com; Android and iOS apps |
 | **Market** | Vietnam |
@@ -295,7 +295,7 @@ An opportunity for the team is to increase interaction through virtual settings,
 PREP positions itself as a smart learning and exam preparation platform combining structured learning roadmaps, simulated exam systems, and AI-assisted tools.
 
 | Pillar | Functional description |
-|---|---|
+| --- | --- |
 | **01. Score-based roadmap** | Learners select an outcome target (e.g., TOEIC 0 → 600+ or 0 → 800+). Content includes video lessons and exercises organized by question type. |
 | **02. AI virtual exam room** | Virtual Speaking Room (VSR), Virtual Writing Room (VWR), TOEIC Test Practice, and immersive virtual rooms. The platform provides practice, scoring, and feedback. |
 | **03. Teacher Bee AI** | Chat-based AI tutor in IELTS/TOEIC courses, used to answer questions and summarize lessons. Reportedly available 24/7 with a limit of about 40 questions/hour; applicable conditions require verification. |
@@ -303,7 +303,7 @@ PREP positions itself as a smart learning and exam preparation platform combinin
 #### 3.4.4. Target User Segments
 
 | Segment | Needs / characteristics |
-|---|---|
+| --- | --- |
 | **Primary users** | High-school students, university students, and early-career workers in Vietnam (estimated ages 16–30) who need English certificates for graduation, employment, or overseas study, have specific score targets, and have limited time for in-person courses. |
 | **Extended users** | Students preparing for high-school graduation exams; learners in Asian markets such as Thailand, Taiwan, and South Korea. |
 
@@ -312,7 +312,7 @@ PREP positions itself as a smart learning and exam preparation platform combinin
 #### 3.4.5. Typical User Journey
 
 | Step | Learner action | Outcome / function |
-|:---:|---|---|
+| :---: | --- | --- |
 | 01 | Register, select IELTS/TOEIC, and set a target score | Define the exam and learning goal |
 | 02 | Take a placement test | Receive a recommended roadmap |
 | 03 | Watch video lessons and complete exercises by question type; practice shadowing and dictation | Reinforce knowledge and listening/reading skills |
@@ -323,7 +323,7 @@ PREP positions itself as a smart learning and exam preparation platform combinin
 #### 3.4.6. Strengths and Limitations
 
 | Strengths | Limitations / feedback |
-|---|---|
+| --- | --- |
 | Large exercise bank organized by question type. | Limited free access; many features require payment. |
 | Listening and shadowing practice receive positive assessments. | Some reviewers consider tuition fees expensive. |
 | Detailed answer explanations. | Learning relies mainly on videos and exercises, potentially becoming monotonous. |
@@ -341,7 +341,7 @@ PREP positions itself as a smart learning and exam preparation platform combinin
 The following table compares the four applications using criteria directly relevant to the project's TOEIC Listening & Reading 650 goal.
 
 | Criterion | Duolingo | Quizlet | Study4 | PREP |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | **Clear learning roadmap** | Yes (linear, CEFR-based), but not TOEIC-focused | No | No (test library) | Yes, based on target score |
 | **Placement test** | Yes (level placement) | No | No | Yes |
 | **Vocabulary practice** | Basic, repetitive | Very strong, with spaced repetition | No | Integrated into lessons |
@@ -365,7 +365,7 @@ The following table compares the four applications using criteria directly relev
 ### 5.1. Components Worth Adopting
 
 | Component | Inspiration | Proposed application to TOEIC L&R 650 |
-|---|---|---|
+| --- | --- | --- |
 | **Score-targeted learning roadmap** | PREP, Section 2 | Clear path from initial proficiency to 650; milestones based on study hours and realistic time estimates. |
 | **Placement test** | PREP, Section 2 | Assess listening, reading, and vocabulary (by NGSL band) to recommend the starting point and practice order. |
 | **Eight-level vocabulary roadmap + spaced repetition** | Section 2, Quizlet | Five NGSL levels followed by three TSL levels, with audio for each word; reintroduce frequently missed words into the review cycle. |
@@ -379,7 +379,7 @@ The following table compares the four applications using criteria directly relev
 ### 5.2. Differentiation Opportunities
 
 | Proposal | Expected value / design direction |
-|---|---|
+| --- | --- |
 | **01. Learning through a virtual world** | Replace passive video viewing with common TOEIC settings: offices, airports, restaurants, and hotels. Learners listen to contextual conversations resembling Parts 3–4. |
 | **02. AI-integrated NPC characters** | NPCs have roles, personalities, and situational dialogues (inspired by Duolingo's characters). For example, a receptionist reads an announcement and the learner answers listening-comprehension questions. |
 | **03. Gamification mechanics** | Quests, reward points, streaks, and unlocked areas based on progress milestones to encourage consistent study; every map icon represents an exercise/minigame type. |
@@ -400,12 +400,12 @@ The project should adopt PREP's goal-oriented learning structure, placement test
 
 Sources cited for the learning roadmap foundation (Section 2):
 
-1. https://www.iibc-global.org/english/toeic/test/lr/about/format.html
-2. https://thuvienso.hoasen.edu.vn/handle/123456789/15276
-3. https://jaltcue.org/files/OCJSI/OCJSI_Vol_2/OCJSI_2_pp28-34_Broderick.pdf
-4. https://www.cst.nihon-u.ac.jp/research/gakujutu/56/pdf/A-7.pdf
-5. https://jalt-publications.org/sites/default/files/pdf-article/jalt2025-pcp-009.pdf
-6. https://pressto.amu.edu.pl/index.php/gl/article/download/15976/15806/32340
-7. https://ejournal.uki.ac.id/index.php/jet/article/download/7734/3687/31484
+1. <https://www.iibc-global.org/english/toeic/test/lr/about/format.html>
+2. <https://thuvienso.hoasen.edu.vn/handle/123456789/15276>
+3. <https://jaltcue.org/files/OCJSI/OCJSI_Vol_2/OCJSI_2_pp28-34_Broderick.pdf>
+4. <https://www.cst.nihon-u.ac.jp/research/gakujutu/56/pdf/A-7.pdf>
+5. <https://jalt-publications.org/sites/default/files/pdf-article/jalt2025-pcp-009.pdf>
+6. <https://pressto.amu.edu.pl/index.php/gl/article/download/15976/15806/32340>
+7. <https://ejournal.uki.ac.id/index.php/jet/article/download/7734/3687/31484>
 
 Applications surveyed directly: Duolingo (mobile application), Quizlet (quizlet.com), Study4 (study4.com), and PREP (prepedu.com).

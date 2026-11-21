@@ -1,4 +1,5 @@
 # Import Report
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 Target: disposable PostgreSQL 18 container littlebird-ingestion-pilot-20261117,
@@ -33,6 +34,7 @@ The pilot container is left running for inspection. To stop only this disposable
 `docker stop littlebird-ingestion-pilot-20261117` (its --rm option removes it; no volume was attached).
 
 ## ETS source processing follow-up
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 All 38 sources were downloaded; 924 textless pages were OCR-processed and 2,000 keys mapped.
@@ -42,6 +44,7 @@ source review block those candidates; unsupported group/resource formats remain 
 No ETS import was run, and the original pilot counts above must not be described as ETS counts.
 
 ## ETS 2024 Test 1 (Kaggle export) import
+
 Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
 
 Source: output of Kaggle notebook `fazeisfaze/toeic-ets2024-t01-full-export-20261119` (export

@@ -5,11 +5,13 @@ Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | 
 **Status:** Implementation choices recorded for team review. The owner confirmed security approval gates were complete in chat; approval references were not provided here.
 
 ## Context
+
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
 
 FG01 needs a Go HTTP router, password hashing, CSRF protection, and authentication rate limiting. The project Constitution requires unlisted dependencies to have a recorded technical decision and prohibits replacing established security packages with custom implementations.
 
 ## Decisions
+
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
 
 | Concern | Implementation | Reason |
@@ -21,6 +23,7 @@ Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | 
 | Sessions | PostgreSQL opaque random token; only SHA-256 digest is stored | Supports server-side revocation and active-account rechecks. |
 
 ## Configuration and Limitations
+
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
 
 - `AUTH_SESSION_TTL`, `AUTH_COOKIE_SECURE`, `AUTH_COOKIE_DOMAIN`, `AUTH_RATE_LIMIT_REQUESTS`, and `AUTH_RATE_LIMIT_WINDOW` configure runtime behavior. Production defaults to Secure cookies; disabling Secure requires `APP_ENV=development`.
@@ -29,6 +32,7 @@ Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | 
 - The registration profile initializer is a narrow shared FG03 integration boundary. This change adds only the initial profile persistence needed for atomic registration; it does not implement FG03 profile/onboarding APIs.
 
 ## Verification
+
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
 
 See [`docs/test/fg01-auth-test-results.md`](../../test/fg01-auth-test-results.md) for unit and PostgreSQL-backed results. Dependency versions are locked in `src/go.mod` and `src/go.sum`.

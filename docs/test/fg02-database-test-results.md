@@ -1,9 +1,11 @@
 # FG02 Content Database – Test Cases and Results
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 **Jira:** SCRUM-33 · **Scope:** FG02 content tables (`lessons`, `questions`, `question_options`, `answer_keys`), migrations, migration runner and development seed. The content API and admin UI are outside this scope.
 
 ## 1. Environment
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 | Item | Value |
@@ -16,6 +18,7 @@ Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review
 | Driver | `github.com/jackc/pgx/v5` v5.13.0 |
 
 ## 2. How to Reproduce
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 ```bash
@@ -32,6 +35,7 @@ Each test creates a random schema in `TEST_DATABASE_URL`, applies all migrations
 `TEST_DATABASE_URL` is empty the tests are skipped, not passed.
 
 ## 3. Test Cases
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 | ID | Test case | Steps | Expected result | Automated by |
@@ -48,6 +52,7 @@ Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review
 | DB-10 | Seed is repeatable and valid | Load `content_dev.sql` twice; check every seeded question | 2 lessons and 6 questions; 3–4 options, one key, explanation, part/skill match and audio on Listening items; audio files present | `TestSeedLoadsAndIsPublishable` |
 
 ## 4. Results
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 All 10 test cases passed. Output of `go test -count=1 -v ./...` at commit `606a8df`:
@@ -66,6 +71,7 @@ ok   littlebird/database 0.404s
 database without errors.
 
 ## 5. Known Limitations
+
 Performed by: Tạ Đức Dũng (AI-assisted) | Reviewed by: Pending peer review | Edited by: Tạ Đức Dũng
 
 - The "3–4 options" and "exactly one key before publication" rules span several rows and are enforced by the
