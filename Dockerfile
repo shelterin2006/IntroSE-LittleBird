@@ -1,21 +1,43 @@
+# Stage 1: Build React + Vite + Phaser 4 client (src/client)
+FROM node:24-alpine AS client-builder
+
+WORKDIR /app
+
+COPY src/client/package.json src/client/package-lock.json ./
+RUN npm ci
+
+COPY src/client/ ./
+RUN npm run build
+
+# Stage 2: Build Go API server and PostgreSQL migrator (src/server + src/database)
+FROM golang:1.27-bookworm AS server-builder
+
+WORKDIR /src
+
+COPY src/go.mod src/go.sum ./
+RUN go mod download
+
+COPY src/database ./database
+COPY src/server ./server
+
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/littlebird-api ./server/cmd/api \
+  && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/littlebird-migrate ./server/cmd/migrate
+
+# Stage 3: Production runtime (Nginx on port 80 + Go API proxy when DATABASE_URL is configured)
 FROM nginx:alpine
 
-# Set working directory to nginx html root
 WORKDIR /usr/share/nginx/html
 
-# Remove default nginx static assets
 RUN rm -rf ./*
+COPY --from=client-builder /app/dist ./
+COPY --from=server-builder /out/littlebird-api /usr/local/bin/littlebird-api
+COPY --from=server-builder /out/littlebird-migrate /usr/local/bin/littlebird-migrate
+COPY docker/entrypoint.sh /usr/local/bin/littlebird-entrypoint.sh
+RUN chmod +x /usr/local/bin/littlebird-entrypoint.sh
 
-# Copy project static files
-COPY index.html ./index.html
-COPY src/ ./src/
-
-# Expose HTTP port 80
 EXPOSE 80
 
-# Healthcheck to verify web server status
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost/ || exit 1
+  CMD wget --quiet --tries=1 --spider http://127.0.0.1/health || exit 1
 
-# Start nginx in the foreground
-CMD ["nginx", "-g", "daemon off;"]
+ENTRYPOINT ["/usr/local/bin/littlebird-entrypoint.sh"]

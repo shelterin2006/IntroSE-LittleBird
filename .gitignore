@@ -70,7 +70,21 @@ Thumbs.db
 *.swo
 *~
 
+# Root-level duplicate Spec Kit directories (canonical Spec Kit lives under src/)
+/.specify/
+/.agents/
+/specs/
+
+# Local audit/report exports & scratch analysis scripts
 git_log.md
+GIT_LOG.md
+GIT_LOG.html
+GIT_LOG.pdf
+PROJECT_AUDIT_LOG.md
+LITTLEBIRD_IMPROVEMENT_GUIDE.md
+SPEC_KIT_ANALYSIS.md
+EXPORT_PR_LOG_EXPLANATION.md
+export_pr_log.py
 
 # Superdesign temporary draft HTML
 .superdesign/tmp/

@@ -1,3 +1,6 @@
+# Note: Because this workflow uses `paths:` filters, do NOT mark its jobs as
+# Required Status Checks in GitHub Branch Protection (otherwise unrelated PRs
+# will remain stuck in "Expected — Waiting for status to be reported").
 name: Spec Kit Scripts
 
 on:

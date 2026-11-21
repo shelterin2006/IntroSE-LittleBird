@@ -1,0 +1,12 @@
+{
+  "folders": [
+    {
+      "name": "IntroSE-LittleBird (Root)",
+      "path": "."
+    },
+    {
+      "name": "src (Spec Kit & App)",
+      "path": "./src"
+    }
+  ]
+}

@@ -1,26 +1,92 @@
+
 name: Build and Deploy
 
 on:
   workflow_dispatch:
+
   push:
-    branches: [ "main", "staging" ]
+    branches:
+      - main
+      - staging
+
+  pull_request:
+    branches:
+      - main
+      - staging
 
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  build-and-push:
-    name: Build & Push Docker
+  # 1. VERIFY
+  verify:
+    name: Pre-Deploy Verification
     runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: Verify Go backend
+        working-directory: src
+        run: |
+          go vet ./...
+          go test -race ./...
+          go build ./...
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
+
+      - name: Verify client build and tests
+        working-directory: src/client
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+          grep -q "Little Bird" dist/index.html
+
+  # 2. BUILD AND PUSH DOCKER IMAGE
+  build-and-push:
+    name: Build & Push Docker Image
+    needs: verify
+
+    if: >-
+      ${{
+        github.event_name != 'workflow_dispatch' ||
+        github.ref_name == 'main' ||
+        github.ref_name == 'staging'
+      }}
+
+    runs-on: ubuntu-latest
+
     permissions:
       contents: read
       packages: write
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -33,43 +99,115 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=latest,enable=${{ github.ref_name == 'main' }}
-            type=raw,value=${{ github.ref_name }}
+            type=raw,value=latest,enable=${{ github.event_name != 'pull_request' && github.ref_name == 'main' }}
+            type=raw,value=main,enable=${{ github.event_name != 'pull_request' && github.ref_name == 'main' }}
+            type=raw,value=staging,enable=${{ github.event_name != 'pull_request' && github.ref_name == 'staging' }}
             type=sha
 
-      - name: Build and Push
+      - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: ./Dockerfile
           platforms: linux/amd64
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
 
-  deploy:
-    name: Deploy to VPS
+  # 3. DEPLOY PRODUCTION
+  deploy-production:
+    name: Deploy Production
     needs: build-and-push
+
+    if: >-
+      ${{
+        github.event_name != 'pull_request' &&
+        github.ref == 'refs/heads/main'
+      }}
+
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    environment:
+      name: production
+
     permissions:
       contents: read
-      packages: read
+
     steps:
-      - name: Deploy to VPS via SSH
-        uses: appleboy/ssh-action@v1.2.5
+      - name: Trigger Coolify Production
         env:
-          IMAGE: ghcr.io/shelterin2006/introse-littlebird
-          TAG: ${{ github.ref_name == 'main' && 'latest' || 'staging' }}
-          CONT_NAME: ${{ github.ref_name == 'main' && 'app-prod' || 'app-staging' }}
-          PORT: ${{ github.ref_name == 'main' && '8400' || '8401' }}
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.PORT }}
-          envs: IMAGE,TAG,CONT_NAME,PORT,TOKEN
-          script: |
-            echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-            docker pull "$IMAGE:$TAG"
-            docker rm -f "$CONT_NAME" 2>/dev/null || true
-            docker run -d --name "$CONT_NAME" --restart unless-stopped -p "$PORT":80 "$IMAGE:$TAG"
-            docker image prune -f
+          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL_PROD }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN_PROD }}
+
+        run: |
+          set -euo pipefail
+
+          if [ -z "$COOLIFY_WEBHOOK_URL" ]; then
+            echo "::error::Missing COOLIFY_WEBHOOK_URL_PROD"
+            exit 1
+          fi
+
+          if [ -z "$COOLIFY_API_TOKEN" ]; then
+            echo "::error::Missing COOLIFY_API_TOKEN_PROD"
+            exit 1
+          fi
+
+          echo "Triggering Coolify Production deployment..."
+
+          curl --fail-with-body --silent --show-error \
+            --max-time 30 \
+            --request POST "$COOLIFY_WEBHOOK_URL" \
+            --header "Authorization: Bearer $COOLIFY_API_TOKEN"
+
+          echo "Production deployment request accepted."
+
+  # 4. DEPLOY STAGING
+  deploy-staging:
+    name: Deploy Staging
+    needs: build-and-push
+
+    if: >-
+      ${{
+        github.event_name != 'pull_request' &&
+        github.ref == 'refs/heads/staging'
+      }}
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    environment:
+      name: staging
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Trigger Coolify Staging
+        env:
+          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL_STAGING }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN_STAGING }}
+
+        run: |
+          set -euo pipefail
+
+          if [ -z "$COOLIFY_WEBHOOK_URL" ]; then
+            echo "::error::Missing COOLIFY_WEBHOOK_URL_STAGING"
+            exit 1
+          fi
+
+          if [ -z "$COOLIFY_API_TOKEN" ]; then
+            echo "::error::Missing COOLIFY_API_TOKEN_STAGING"
+            exit 1
+          fi
+
+          echo "Triggering Coolify Staging deployment..."
+
+          curl --fail-with-body --silent --show-error \
+            --max-time 30 \
+            --request POST "$COOLIFY_WEBHOOK_URL" \
+            --header "Authorization: Bearer $COOLIFY_API_TOKEN"
+
+          echo "Staging deployment request accepted."

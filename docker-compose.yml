@@ -1,13 +1,46 @@
+# Local full-stack container preview (React + Vite + Phaser 4 + Go API + PostgreSQL 18).
+# On Coolify, deploy the prebuilt GHCR image from Dockerfile directly and configure DATABASE_URL in Coolify.
 services:
+  db:
+    image: postgres:18-alpine
+    container_name: ${DB_CONTAINER_NAME:-littlebird-db}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-littlebird}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-littlebird_local_dev}
+      POSTGRES_DB: ${DB_NAME:-littlebird}
+    volumes:
+      - littlebird-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-littlebird} -d ${DB_NAME:-littlebird}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   web:
-    image: ${DOCKER_IMAGE:-ghcr.io/shelterin2006/introse-littlebird}:${IMAGE_TAG:-latest}
+    image: ${DOCKER_IMAGE:-ghcr.io/shelterin2006/introse-littlebird}:${IMAGE_TAG:-staging}
     build:
       context: .
       dockerfile: Dockerfile
     container_name: ${CONTAINER_NAME:-littlebird-web}
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
-      - "${PORT:-8400}:80"
+      - "${PORT:-8401}:80"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      DATABASE_URL: ${DATABASE_URL:-postgres://${DB_USER:-littlebird}:${DB_PASSWORD:-littlebird_local_dev}@db:5432/${DB_NAME:-littlebird}?sslmode=disable}
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
     env_file:
       - path: .env
         required: false
+
+volumes:
+  littlebird-db-data:
