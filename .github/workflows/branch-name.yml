@@ -2,7 +2,7 @@ name: Branch Name
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, reopened, synchronize]
 
 permissions:
   contents: read
