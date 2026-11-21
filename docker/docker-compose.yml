@@ -1,5 +1,6 @@
 # Local full-stack container preview (React + Vite + Phaser 4 + Go API + PostgreSQL 18).
-# On Coolify, deploy the prebuilt GHCR image from Dockerfile directly and configure DATABASE_URL in Coolify.
+# Usage: docker compose -f docker/docker-compose.yml up --build
+# On Coolify, deploy the prebuilt GHCR image from docker/Dockerfile directly and configure DATABASE_URL in Coolify.
 services:
   db:
     image: postgres:18-alpine
@@ -20,8 +21,8 @@ services:
   web:
     image: ${DOCKER_IMAGE:-ghcr.io/shelterin2006/introse-littlebird}:${IMAGE_TAG:-staging}
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: docker/Dockerfile
     container_name: ${CONTAINER_NAME:-littlebird-web}
     restart: unless-stopped
     depends_on:
@@ -39,7 +40,7 @@ services:
       timeout: 3s
       retries: 3
     env_file:
-      - path: .env
+      - path: ../.env
         required: false
 
 volumes:

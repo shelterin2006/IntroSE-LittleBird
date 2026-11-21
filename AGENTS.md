@@ -12,8 +12,8 @@
 
 ## 2. Full-Repository Working Scope
 - Even though Spec Kit artifacts live in `src/`, **planning and implementation apply to the ENTIRE repository**.
-- Read context from repo root: `requirements.txt`, `docs/**`, `.github/**`, `Dockerfile`, `docker-compose.yml`, `src/.specify/memory/constitution.md`.
-- Tasks and implementation MAY create or modify files outside `src/` (e.g. `.github/workflows/`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `docs/`, root configs) as well as inside `src/client/`, `src/frontend/`, `src/server/`, and `src/database/`.
+- Read context from repo root: `requirements.txt`, `docs/**`, `.github/**`, `docker/**`, `src/.specify/memory/constitution.md`.
+- Tasks and implementation MAY create or modify files outside `src/` (e.g. `.github/workflows/`, `docker/`, `.dockerignore`, `scripts/`, `docs/`, root configs) as well as inside `src/client/`, `src/frontend/`, `src/server/`, and `src/database/`.
 
 ## 3. Tech Stack & Constraints
 - Follow `requirements.txt`, `src/.specify/memory/constitution.md`, and `docs/analysis-and-design/decisions/frontend-tech-stack.md`.

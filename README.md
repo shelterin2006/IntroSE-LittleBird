@@ -74,10 +74,9 @@ In strict compliance with the **Group Formation Contract (Section 5)** and Cours
 │   ├── server/                  # Go JSON API backend
 │   ├── database/                # PostgreSQL schema & migrations
 │   └── go.mod                   # Go module manifest
-├── docker/                      # Container entrypoint (auto-migrate + Go API + Nginx)
-├── Dockerfile                   # Multi-stage build (Node 24 + Go 1.27 -> Nginx port 80)
-├── docker-compose.yml           # Local full-stack container preview (web + PostgreSQL 18)
-├── .dockerignore                # Excludes Spec Kit, docs, secrets & build clutter
+├── docker/                      # Dockerfile (multi-stage), entrypoint & docker-compose files
+├── scripts/                     # Utility scripts (e.g., export_pr_log.py)
+├── .dockerignore                # Excludes Spec Kit, scripts, docs, secrets & build clutter
 ├── .env.example                 # Environment variables template (no secrets)
 ├── .gitignore                   # Ignored files and local artifacts
 ├── requirements.txt             # Authoritative technology version baseline
@@ -122,7 +121,7 @@ In strict compliance with the **Group Formation Contract (Section 5)** and Cours
 Pull Requests targeting `staging` or `main` run verification and a Docker dry-run build. Merges into `staging` or `main` trigger full deployment in `.github/workflows/deploy.yml`:
 
 1. **Verify**: Runs Go backend (`vet`, `test -race`, `build`) and `src/client` (`typecheck`, `test`, `build`) before packaging.
-2. **Build & Push**: Builds the multi-stage `Dockerfile` (packaging the built `src/client` React + Vite + Phaser 4 SPA, `littlebird-api`, and `littlebird-migrate`; excluding root placeholder `index.html`, `src/.specify/`, `src/.agents/`, `src/specs/`, and `.env`) and pushes `ghcr.io/<owner>/<repo>:staging` (or `:latest` on `main`) plus a commit-SHA tag.
+2. **Build & Push**: Builds the multi-stage `docker/Dockerfile` (packaging the built `src/client` React + Vite + Phaser 4 SPA, `littlebird-api`, and `littlebird-migrate`; excluding root placeholder `index.html`, `scripts/`, `src/.specify/`, `src/.agents/`, `src/specs/`, and `.env`) and pushes `ghcr.io/<owner>/<repo>:staging` (or `:latest` on `main`) plus a commit-SHA tag.
 3. **Trigger Coolify & Smoke Test**: Calls the environment's `COOLIFY_WEBHOOK_URL` secret so Coolify pulls and deploys the prebuilt image on exposed port `80`, then verifies both `/health` and the live Little Bird HTML page (e.g., `https://staging-littlebird.shel.id.vn`).
 4. **Database in Coolify**: Attach a PostgreSQL 18 database and configure `DATABASE_URL` (plus `APP_ENV=staging` or `production`) in Coolify's environment variables so the container automatically runs migrations and proxies `/api/*` to the Go backend. Without `DATABASE_URL`, the container still serves the built client UI cleanly in static preview mode.
 

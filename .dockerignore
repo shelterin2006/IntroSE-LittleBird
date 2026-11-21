@@ -33,5 +33,5 @@ out/
 .superdesign/
 __pycache__/
 *.tsbuildinfo
-export_pr_log.py
+scripts/
 GIT_LOG.html

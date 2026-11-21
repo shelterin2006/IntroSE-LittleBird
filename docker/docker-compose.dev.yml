@@ -1,5 +1,5 @@
-# Local development database only. Deployment uses docker-compose.yml.
-# Usage: docker compose -f docker-compose.dev.yml --env-file .env up -d db
+# Local development database only. Deployment preview uses docker/docker-compose.yml.
+# Usage: docker compose -f docker/docker-compose.dev.yml --env-file .env up -d db
 services:
   db:
     image: postgres:18
