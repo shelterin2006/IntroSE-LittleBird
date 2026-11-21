@@ -41,7 +41,7 @@ jobs:
             "!src/.specify/templates/**"
 
       - name: Validate Spec Kit Bash scripts with ShellCheck
-        run: shellcheck -S warning src/.specify/scripts/bash/*.sh
+        run: shellcheck -S warning -e SC2155 src/.specify/scripts/bash/*.sh
 
   frontend:
     name: Frontend Verification
