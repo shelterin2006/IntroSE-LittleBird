@@ -2,11 +2,10 @@ name: Branch Name
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize]
+    types: [opened, edited, reopened, synchronize]
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   branch_name:
@@ -14,11 +13,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate Branch Name
-        uses: AlbertHernandez/branch-name-action@v1.0.2
-        with:
-          branch_pattern: '^(feat|fix|docs|refactor|test|chore|ci)/.+'
-          comment_for_invalid_branch_name: 'Branch name does not follow project standards (<type>/<short-description> where type is feat|fix|docs|refactor|test|chore|ci).'
-          fail_if_invalid_branch_name: 'true'
-          ignore_branch_pattern: '^(main|staging)$'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ "$HEAD_REF" =~ ^(main|staging)$ ]]; then
+            echo "Allowed protected/integration branch: $HEAD_REF"
+            exit 0
+          fi
+          if [[ "$HEAD_REF" =~ ^(feat|fix|docs|refactor|test|chore|ci)/.+ ]]; then
+            echo "Valid task branch name: $HEAD_REF"
+            exit 0
+          fi
+          echo "::error::Branch name '$HEAD_REF' does not follow project standards (<type>/<short-description> where type is feat|fix|docs|refactor|test|chore|ci)."
+          exit 1
