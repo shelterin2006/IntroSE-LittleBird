@@ -8,6 +8,7 @@ import (
 	"context"
 	"net/http"
 
+	"littlebird/server/shared/authorization"
 	"littlebird/server/shared/httpx"
 )
 
@@ -18,22 +19,16 @@ const (
 )
 
 // Principal is the verified identity of the caller.
-type Principal struct {
-	UserID string
-	Role   string
-}
-
-type principalKey struct{}
+type Principal = authorization.Principal
 
 // WithPrincipal returns a context carrying the verified principal.
 func WithPrincipal(ctx context.Context, p Principal) context.Context {
-	return context.WithValue(ctx, principalKey{}, p)
+	return authorization.WithPrincipal(ctx, p)
 }
 
 // FromContext returns the verified principal, if any.
 func FromContext(ctx context.Context) (Principal, bool) {
-	p, ok := ctx.Value(principalKey{}).(Principal)
-	return p, ok && p.UserID != ""
+	return authorization.PrincipalFromContext(ctx)
 }
 
 // RequireAdmin rejects guests with 401 and non-administrators with 403.

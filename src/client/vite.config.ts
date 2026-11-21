@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react";
 
 const require = createRequire(import.meta.url);
 const PHASER_URL = "/prototype/vendor/phaser.min.js";
+const API_TARGET = process.env.LITTLEBIRD_API_TARGET ?? "http://127.0.0.1:8080";
 
 /** Finds the installed phaser package folder; its "exports" map hides the prebuilt minified file. */
 function phaserMinFile(): string {
@@ -47,8 +48,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      "/api": { target: "http://127.0.0.1:8080" },
-      "/media": { target: "http://127.0.0.1:8080" },
+      "/api": { target: API_TARGET },
+      "/media": { target: API_TARGET },
     },
   },
 });

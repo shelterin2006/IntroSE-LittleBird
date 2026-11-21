@@ -1,4 +1,4 @@
-# 6/11/2026, Sprint 2 - Scrum Meeting 2
+========== 6/11/2026, Sprint 2 - Scrum Meeting 2 ==========
 
 Team members present:
 - Nguyễn Diệp Thân
@@ -12,7 +12,7 @@ Team members absent:
 
 Status reports:
 - Nguyễn Diệp Thân
-  - Completed tasks
+  Completed tasks
     - Completed the Project Plan document.
   - To-do Tasks
     - Managing Jira, tracking progress, and reviewing tasks.
@@ -22,7 +22,7 @@ Status reports:
     - [Vision Document Refinement] Rename the AI Use Case to clarify its scope.
   - Issues/Obstacles
     - None
-
+    
 
 - Lê Trần Nguyên Ngọc
   - Completed tasks

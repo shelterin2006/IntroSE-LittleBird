@@ -1,0 +1,97 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AudioPlayer, type PlaybackPolicy } from "./AudioPlayer";
+import { Question } from "./Question";
+import type { AnswerState, ItemFeedback, QuestionGroup as QuestionGroupType, ResourcePublic } from "./types";
+
+interface ResourcePayload {
+  data: { id: string; version: number; kind: ResourcePublic["kind"]; content: string };
+}
+
+function resourceURL(resource: ResourcePublic, attemptId?: string): string {
+  const resolved = attemptId ? resource.accessRef.replace("{attemptId}", encodeURIComponent(attemptId)) : resource.accessRef;
+  const separator = resolved.includes("?") ? "&" : "?";
+  return `${resolved}${separator}version=${resource.version}`;
+}
+
+export function ResourceView({ resource, attemptId, playbackPolicy }: { resource: ResourcePublic; attemptId?: string; playbackPolicy: PlaybackPolicy }) {
+  const [revision, setRevision] = useState(0);
+  const [state, setState] = useState<{ status: "loading" } | { status: "error" } | { status: "ready"; content: string }>({ status: "loading" });
+  useEffect(() => {
+    if (!attemptId) {
+      setState({ status: "ready", content: resource.description ?? `${resource.kind} is available after the attempt starts.` });
+      return;
+    }
+    const controller = new AbortController();
+    setState({ status: "loading" });
+    void fetch(resourceURL(resource, attemptId), { credentials: "include", headers: { Accept: "application/json" }, signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json() as Promise<ResourcePayload>;
+      })
+      .then((payload) => setState({ status: "ready", content: payload.data.content }))
+      .catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === "AbortError")) setState({ status: "error" });
+      });
+    return () => controller.abort();
+  }, [attemptId, resource, revision]);
+
+  if (state.status === "loading") return <div className="resource-state" role="status">Loading {resource.role}…</div>;
+  if (state.status === "error") return <div className="resource-state resource-error" role="alert">Could not load {resource.role}. <button className="text-button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>;
+  const content = state.content;
+  if (resource.kind === "audio") {
+    const playable = /^(data:audio|blob:|https?:|\/)/.test(content);
+    return (
+      <div className="audio-resource">
+        <span className="resource-label">Audio · {resource.role}</span>
+        {playable ? <AudioPlayer src={content} label={resource.description || resource.role} policy={playbackPolicy} /> : <p className="muted">Audio resource is ready, but this fixture has no playable media URL.</p>}
+      </div>
+    );
+  }
+  if (resource.kind === "photo" || resource.kind === "graphic") {
+    const viewable = /^(data:image|blob:|https?:|\/)/.test(content);
+    return viewable
+      ? <img className="question-media" src={content} alt={resource.description || resource.role} />
+      : <div className="media-placeholder" role="img" aria-label={resource.description || resource.role}>{resource.description || resource.role}</div>;
+  }
+  return <article className="passage-resource"><h3>{resource.description || resource.role}</h3><p>{content}</p></article>;
+}
+
+interface Props {
+  group: QuestionGroupType;
+  attemptId?: string;
+  answers?: Record<string, AnswerState>;
+  feedback?: ItemFeedback[];
+  disabled?: boolean;
+  playbackPolicy?: PlaybackPolicy;
+  onAnswer?: (questionId: string, optionId: string) => void;
+  onRetry?: (questionId: string) => void;
+}
+
+export function QuestionGroup({ group, attemptId, answers = {}, feedback = [], disabled, playbackPolicy = "unlimited", onAnswer, onRetry }: Props) {
+  const orderedResources = useMemo(() => [...group.resources].sort((a, b) => a.order - b.order), [group.resources]);
+  const orderedQuestions = useMemo(() => [...group.questions].sort((a, b) => a.position - b.position), [group.questions]);
+  const heading = useRef(`group-${group.id}`);
+  return (
+    <section className="question-group" aria-labelledby={heading.current}>
+      <header className="question-group-header">
+        <div><span className="eyebrow">Part {group.toeicPart}</span><h2 id={heading.current}>{group.format.replaceAll("_", " ")}</h2></div>
+        <span className="pill">{orderedQuestions.length} question{orderedQuestions.length === 1 ? "" : "s"}</span>
+      </header>
+      {group.instructions && <p className="group-instructions">{group.instructions}</p>}
+      {orderedResources.length > 0 && <div className={`group-resources resources-${group.format.toLowerCase()}`}>{orderedResources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attemptId} playbackPolicy={playbackPolicy} />)}</div>}
+      <div className="group-questions">
+        {orderedQuestions.map((question) => (
+          <Question
+            key={`${question.id}@${question.version}`}
+            question={question}
+            answer={answers[question.id]}
+            feedback={feedback.find((item) => item.questionId === question.id)}
+            disabled={disabled}
+            onAnswer={onAnswer}
+            onRetry={onRetry}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,156 @@
+package delivery_test
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"littlebird/database"
+	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/modules/lessons/delivery"
+	lessonpersistence "littlebird/server/modules/lessons/persistence"
+	"littlebird/server/modules/lessons/testsupport"
+	"littlebird/server/shared/db"
+)
+
+func sqlContentPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL is not set; skipping SQL content adapter test")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	random := make([]byte, 6)
+	if _, err := rand.Read(random); err != nil {
+		t.Fatal(err)
+	}
+	schema := "fg04_delivery_" + hex.EncodeToString(random)
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	_ = admin.Close(ctx)
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		pool.Close()
+		cleanup, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cleanupCancel()
+		if conn, connectErr := pgx.Connect(cleanup, url); connectErr == nil {
+			_, _ = conn.Exec(cleanup, "DROP SCHEMA "+schema+" CASCADE")
+			_ = conn.Close(cleanup)
+		}
+	})
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	return pool
+}
+
+func seedSQLContent(t *testing.T, pool *pgxpool.Pool) []attempts.Lesson {
+	t.Helper()
+	ctx := context.Background()
+	adminID := "00000000-0000-4000-8000-0000000000d1"
+	if _, err := pool.Exec(ctx, `INSERT INTO users (id,email,password_hash,role)
+		VALUES ($1,'delivery@fg04.test','!x','admin') ON CONFLICT (id) DO NOTHING`, adminID); err != nil {
+		t.Fatal(err)
+	}
+	expanded := testsupport.ExpandedLesson()
+	lessons := make([]attempts.Lesson, 0, len(expanded.Groups))
+	for index, group := range expanded.Groups {
+		lessonID := fmt.Sprintf("d0000000-0000-4000-8000-%012x", index+1)
+		lesson := attempts.Lesson{
+			VersionRef: attempts.VersionRef{ID: lessonID, Version: 1},
+			Title:      fmt.Sprintf("SQL format %d", index+1), Description: "Adapter fixture",
+			Published: true, CreatedAt: expanded.CreatedAt.Add(time.Duration(index) * time.Second),
+			Groups: []attempts.Group{group},
+		}
+		payload, err := lessonpersistence.EncodeLesson(lesson)
+		if err != nil {
+			t.Fatal(err)
+		}
+		skill := "reading"
+		if group.ToeicPart <= 4 {
+			skill = "listening"
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO lessons
+			(id,slug,title,description,toeic_part,skill,status,version,created_by,published_at,created_at,updated_at)
+			VALUES ($1,$2,$3,$4,$5,$6,'published',1,$7,now(),$8,$8)
+			ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title`, lessonID,
+			fmt.Sprintf("fg04-sql-format-%d", index+1), lesson.Title, lesson.Description,
+			group.ToeicPart, skill, adminID, lesson.CreatedAt); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload)
+			VALUES ($1,1,$2) ON CONFLICT (lesson_id) DO UPDATE SET payload=EXCLUDED.payload`, lessonID, payload); err != nil {
+			t.Fatal(err)
+		}
+		lessons = append(lessons, lesson)
+	}
+	return lessons
+}
+
+func TestSQLContentReaderRetainsVersionsAndProtectedFieldsPrivately(t *testing.T) {
+	pool := sqlContentPool(t)
+	want := seedSQLContent(t, pool)
+	seedSQLContent(t, pool) // idempotent rerun must not duplicate rows.
+	reader := delivery.NewSQLContentReader(pool)
+
+	page, err := reader.ListPublished(context.Background(), delivery.ListFilter{Page: 1, PageSize: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Total != len(want) || len(page.Lessons) != len(want) {
+		t.Fatalf("total=%d lessons=%d want=%d", page.Total, len(page.Lessons), len(want))
+	}
+	formats := map[attempts.Format]bool{}
+	for _, lesson := range page.Lessons {
+		if lesson.Version != 1 || len(lesson.Groups) != 1 {
+			t.Fatalf("invalid versioned lesson: %+v", lesson.VersionRef)
+		}
+		group := lesson.Groups[0]
+		formats[group.Format] = true
+		for _, question := range group.Questions {
+			if question.CorrectOptionID == "" || question.Explanation == "" {
+				t.Fatalf("privileged descriptor lost protected fields for %s", question.ID)
+			}
+			if question.ToeicPart <= 2 && question.SpokenPrompt == "" {
+				t.Fatalf("spoken prompt missing for %s", question.ID)
+			}
+		}
+		for _, resource := range group.Resources {
+			if resource.Body == "" || resource.Review.Source == "" || resource.AccessRef == "" {
+				t.Fatalf("resource metadata/body missing for %s", resource.ID)
+			}
+		}
+	}
+	if len(formats) != 9 {
+		t.Fatalf("formats=%d want=9", len(formats))
+	}
+
+	got, err := reader.PublishedLesson(context.Background(), want[0].ID)
+	if err != nil || got.ID != want[0].ID || got.Groups[0].ID != want[0].Groups[0].ID {
+		t.Fatalf("detail=%+v err=%v", got.VersionRef, err)
+	}
+	if _, err := reader.PublishedLesson(context.Background(), "00000000-0000-4000-8000-000000000000"); err != attempts.ErrNotFound {
+		t.Fatalf("missing err=%v", err)
+	}
+}

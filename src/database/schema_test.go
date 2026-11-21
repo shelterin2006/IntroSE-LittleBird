@@ -73,6 +73,49 @@ func TestMigrationsAreIdempotent(t *testing.T) {
 	}
 }
 
+func TestCharacterAssetConstraints(t *testing.T) {
+	pool := newSchema(t)
+	ctx := context.Background()
+	image := []byte("validated-image-probe")
+	digest := randomDigest(t)
+	var assetID string
+	err := pool.QueryRow(ctx, `INSERT INTO character_assets
+		(stable_key,version,display_name,mime_type,width,height,byte_length,sha256,image_data,alt_text,provenance)
+		VALUES ('new-arrival-blue',1,'Blue New Arrival','image/png',16,16,$1,$2,$3,
+		'Pixel-art learner in a blue jacket','Project-authored schema probe') RETURNING id::text`,
+		len(image), digest, image).Scan(&assetID)
+	if err != nil {
+		t.Fatalf("valid character rejected: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO users (email,password_hash) VALUES ('avatar@db.test','!x')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO profiles (user_id,display_name,avatar_asset_id)
+		SELECT id,'Avatar User',$1 FROM users WHERE email='avatar@db.test'`, assetID); err != nil {
+		t.Fatalf("valid profile avatar rejected: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM character_assets WHERE id=$1`, assetID); sqlState(err) != "23001" {
+		t.Fatalf("referenced delete SQLSTATE=%q err=%v, want 23001", sqlState(err), err)
+	}
+
+	cases := []struct {
+		name, statement, state string
+	}{
+		{"unsafe key", `INSERT INTO character_assets (stable_key,version,display_name,mime_type,width,height,byte_length,sha256,image_data,alt_text,provenance) VALUES ('../bad',1,'x','image/png',1,1,1,decode(repeat('00',32),'hex'),decode('00','hex'),'x','x')`, "23514"},
+		{"unsupported mime", `INSERT INTO character_assets (stable_key,version,display_name,mime_type,width,height,byte_length,sha256,image_data,alt_text,provenance) VALUES ('bad-mime',1,'x','image/svg+xml',1,1,1,decode(repeat('01',32),'hex'),decode('00','hex'),'x','x')`, "23514"},
+		{"length mismatch", `INSERT INTO character_assets (stable_key,version,display_name,mime_type,width,height,byte_length,sha256,image_data,alt_text,provenance) VALUES ('bad-length',1,'x','image/png',1,1,2,decode(repeat('02',32),'hex'),decode('00','hex'),'x','x')`, "23514"},
+		{"retired without time", `INSERT INTO character_assets (stable_key,version,display_name,mime_type,width,height,byte_length,sha256,image_data,alt_text,provenance,status) VALUES ('bad-retired',1,'x','image/png',1,1,1,decode(repeat('03',32),'hex'),decode('00','hex'),'x','x','retired')`, "23514"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := pool.Exec(ctx, tc.statement)
+			if got := sqlState(err); got != tc.state {
+				t.Fatalf("SQLSTATE=%q err=%v want=%s", got, err, tc.state)
+			}
+		})
+	}
+}
+
 func TestSessionConstraints(t *testing.T) {
 	pool := newSchema(t)
 	ctx := context.Background()

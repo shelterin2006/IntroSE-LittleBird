@@ -8,6 +8,116 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-20: Import ETS 2024 Test 1 from the Kaggle export
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** Load Phúc's ETS 2024 Test 1 export (Kaggle) into the database.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `server/cmd/importexam` maps the export (manifest schema 2.0) to seven FG04 lessons,
+  one per Part, validates them and writes them in one idempotent transaction; the development media
+  handler now also serves raster images (PNG/JPEG/WebP, never SVG/HTML) for photos and source pages.
+- **Decisions:** placeholder explanations naming the official answer key (no generated explanation);
+  published only in the local development database; Part 7 stored as one passage plus page images.
+  Details and limits are in `docs/data/IMPORT_REPORT.md`.
+- **Validation:** importer unit tests, media handler test, full `go test -count=1 ./...` against
+  PostgreSQL 18; local import of 200 questions run twice with unchanged counts; browser check of
+  Part 1 photo/audio playback and Part 7 passage/page image.
+- **Review:** OCR/audio proofreading, explanations, server import and media hosting remain open.
+
+## 2026-11-20: Build the prototype learner screens on the integrated client (PR #11)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** On top of PR #11, make the learner UI follow the Operation 650 prototype (world map,
+  sector page, gig scene, gig result, Hero sheet) and load the available data for a demo.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** New learner-only `GET /api/v1/progress/me` (per-lesson best/last/active attempt and
+  per-part accuracy read from stored results) with a PostgreSQL integration test; React world map with
+  the seven Part sectors and NEXUS Tower drawn on the prototype city; sector page with gig timeline;
+  one-question-at-a-time gig scene with "Lock answer" and submit; "Gig complete" result with stars and
+  answer review; Hero sheet with per-Part cyberware chips. `/learn/lessons` was replaced by
+  `/learn/map` and `/learn/sectors/:part`; the obsolete gig-board list was removed.
+- **Data:** Only the existing development fixtures (`seedfg04`, `content_dev.sql`) were loaded into
+  a local database. No ETS content was imported; real exam data still needs the private source files.
+- **Not built:** XP, levels, credits, Sim Room vocabulary and Birdie tutor have no backend, so the
+  screens show no invented values for them.
+- **Validation:** `go test -count=1 ./...` against PostgreSQL 18 (all packages), `npm run typecheck`,
+  42 Vitest cases, `npm run build`, and a browser walkthrough (register, map, sector, Part 6 and
+  Part 1 gigs, submit, result, Hero sheet, 390 px map).
+- **Review:** Owner and peer review pending; PDF export of this log not refreshed.
+
+## 2026-11-19: Integrate FG03 placement and complete FG04 automated journeys
+Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Stay on FG04, fetch/merge the latest `feat/fg03-onboarding-profile`, then use the
+  current specification and codebase to complete unfinished tasks.
+- **Merge result:** Fetch confirmed `origin/feat/fg03-onboarding-profile` at `349db0c`; it was already
+  contained in FG04 merge commit `81baa8d`, so no second merge or worktree rewrite was needed.
+- **Changes:** Add deterministic `foundation-v1` FG03 placement from immutable exact counts, persist
+  placement with the base result in one PostgreSQL transaction, wire it into production/local
+  composition, add the nine-format SQL journey, and complete submitted feedback/not-assessed/
+  reference-only estimate UI behavior and tests. Update task, plan, quickstart and test evidence
+  while leaving browser E2E, human review, exports and deployment gates open.
+- **Validation:** Disposable PostgreSQL 18: `go test -count=1 ./...` passed every package, including
+  real FG01 database sessions, ownership/origin/role checks, FG02 content integration, all-format
+  save/reload/submit/archive/replay, atomic diagnostic placement, concurrency and rollback.
+  Client: 21/21 Vitest cases and `npm.cmd run build` passed.
+- **Review:** T047-T050 still require browser/manual/human/reviewer/staging/release evidence. No
+  independent approval, educational/rights acceptance, PDF refresh or release clearance is claimed.
+
+## 2026-11-17: Process ETS source after user confirmation
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Authorization:** User instructed continued use of the supplied Drive for educational,
+  noncommercial development without another permission question. Record user_authorized scope;
+  do not claim a verified rights-holder redistribution license or content-review approval.
+- **Execution:** Download all 38 files (868,126,958 bytes) via authenticated connector references;
+  verify sizes and SHA-256; keep all source/derived content inside ignored datasets directories.
+  Extract 36 TXT files and 1,392 image objects; inspect two MP3s; detect 924 textless PDF pages
+  and 127 suspect-encoding explanation pages. Run Tesseract on textless pages with review flags.
+- **Final OCR:** 924/924 textless pages processed with zero command failures; all remain
+  unreviewed. Conservative Part 5 parsing recognized 168 candidates; all are rejected pending
+  OCR/blank/explanation/source verification. 132 expected Part 5 IDs are unrecognized by the
+  parser, not proven absent from the sources. No ETS database write was attempted.
+- **Keys:** Parse 2,000 unique answers using explicit test headers, question numbers and PDF
+  geometry. Preserve OCR candidates separately; no ETS lesson is imported or published yet.
+- **Defect:** Fix Windows ffprobe metadata decoding with explicit UTF-8; add original MP3 regression.
+- **Validation:** Python suite extended to 19 passing tests. OCR/content review and grouped-schema
+  compatibility remain separate from development-use confirmation. Exact OCR completion is in
+  the private OCR report and updated data-quality report.
+
+## 2026-11-17: Build and execute the private dataset ingestion pilot
+Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Re-scan ETS 2024, implement reusable extraction/validation/import tooling and execute
+  an authorized development pilot without overriding revised FG04 contracts.
+- **Sources:** Connected Google Drive plugin metadata listing; 38 files found. ETS usage rights
+  unverified, so no restricted files were downloaded, extracted or imported.
+- **Changes:** Private Python PDF/DOCX/audio extraction, reviewed JSON validation, resumable runner,
+  original fixture generator, schema and inventory; server-only FG02 transactional Part 5 draft
+  import and loopback development/test CLI. No new migrations or learner HTTP routes.
+- **Validation:** 11 Python tests pass; PostgreSQL-backed Go regression has 137 named test/subtest
+  passes, zero failures/skips; go vet and targeted race tests pass. SQL pilot counts 0/0/0/0 to
+  1/1/4/1 (lessons/questions/options/keys); second import returns the same ID and counts.
+- **Limitations:** ETS licensing, complex layout curation/OCR, grouped formats/protected transcript
+  schema, independent content review and production integration remain blocked or deferred.
+  Reports are in docs/data/ and docs/test/dataset-ingestion-test-results.md.
+
+## 2026-11-17: Merge FG02 content and FG01 authentication into FG04
+Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
+
+- **Request:** Fetch and merge `feat/SCRUM-33-fg02-content-db` and
+  `feat/fg01-auth-rbac-local` into the current `feature/FG04` branch.
+- **Changes:** Preserve both branches' log entries and dependencies. Compose content, health,
+  fixture-media and authentication routes; use FG01 sessions for content authorization unless
+  the explicit development fixture mode is enabled. Share the verified principal context
+  between FG01 and FG02, retain cross-origin protection and HTTP header limits.
+- **Validation:** `go test ./... -count=1` passes with Go 1.27.3, including a regression test
+  that FG01 principals reach the content admin guard (admin allowed, learner forbidden).
+  Database-dependent integration cases are skipped when `TEST_DATABASE_URL` is absent;
+  no database or browser acceptance is claimed. Formatting and `git diff --check` pass.
+- **Review:** Independent review and refreshed PDF export remain pending. Existing local
+  uncommitted work is preserved separately and restored after the merge.
+
 ## 2026-11-19: Merge staging (FG01) into the FG02 branch (SCRUM-33)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 
@@ -34,7 +144,6 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đứ
 - **Validation:** `npm run build` emits `prototype/vendor/phaser.min.js`; in the browser the world map
   starts Phaser 4.2.1 locally with no CDN request; ESLint with the repository rules reports 0 errors.
 - **Review:** Owner and peer review pending. Porting screens to React components remains learner FG work.
-
 ## 2026-11-17: Complete FG02 API and admin UI after review (SCRUM-33)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 

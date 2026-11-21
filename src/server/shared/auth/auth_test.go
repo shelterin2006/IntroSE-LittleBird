@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"littlebird/server/shared/authorization"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -70,5 +71,20 @@ func TestDevPrincipalEmptyIsPassThrough(t *testing.T) {
 	mw(RequireAdmin(okHandler())).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", w.Code)
+	}
+}
+
+func TestFG01PrincipalReachesContentGuard(t *testing.T) {
+	for _, tc := range []struct {
+		role string
+		want int
+	}{{"admin", 200}, {"learner", 403}} {
+		r := httptest.NewRequest(http.MethodGet, "/api/v1/admin/lessons", nil)
+		r = r.WithContext(authorization.WithPrincipal(r.Context(), authorization.Principal{UserID: "u1", Role: tc.role}))
+		w := httptest.NewRecorder()
+		RequireAdmin(okHandler()).ServeHTTP(w, r)
+		if w.Code != tc.want {
+			t.Fatalf("role %s: got %d want %d", tc.role, w.Code, tc.want)
+		}
 	}
 }

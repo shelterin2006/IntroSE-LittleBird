@@ -4,7 +4,7 @@ import { GoalSelection } from '../components/onboarding/GoalSelection';
 import { WelcomeForm } from '../components/onboarding/WelcomeForm';
 import {
   getMockDiagnosticAssessment,
-  simulateSaveProfileToDatabase,
+  saveProfileToDatabase,
 } from '../services/onboardingService';
 import type {
   AssessmentResult,
@@ -93,6 +93,8 @@ export function Onboarding() {
   const [completedProfile, setCompletedProfile] = useState<UserProfile | null>(
     null,
   );
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'error'>('idle');
+  const [saveError, setSaveError] = useState('');
 
   const handleProfileSubmit = useCallback(
     (draft: ProfileDraft) => {
@@ -190,9 +192,18 @@ export function Onboarding() {
         assessmentResult,
       };
 
-      const persisted = simulateSaveProfileToDatabase(finalProfile);
-      setCompletedProfile(persisted);
-      setStep('completed');
+      setSaveStatus('saving');
+      setSaveError('');
+      void saveProfileToDatabase(finalProfile)
+        .then((persisted) => {
+          setCompletedProfile(persisted);
+          setSaveStatus('idle');
+          setStep('completed');
+        })
+        .catch((error: unknown) => {
+          setSaveError(error instanceof Error ? error.message : 'Onboarding could not be saved.');
+          setSaveStatus('error');
+        });
     },
     [assessmentResult, profileDraft],
   );
@@ -286,11 +297,15 @@ export function Onboarding() {
         )}
 
         {step === 'goal' && assessmentResult && (
-          <GoalSelection
-            profileDraft={profileDraft}
-            result={assessmentResult}
-            onConfirm={handleConfirmGoal}
-          />
+          <>
+            {saveStatus === 'error' && <div className="lb-alert" role="alert">{saveError}</div>}
+            <GoalSelection
+              profileDraft={profileDraft}
+              result={assessmentResult}
+              onConfirm={handleConfirmGoal}
+              isSaving={saveStatus === 'saving'}
+            />
+          </>
         )}
 
         {step === 'completed' && completedProfile && (
@@ -313,9 +328,8 @@ export function Onboarding() {
                 Welcome to Night City, {completedProfile.displayName}
               </h1>
               <p className="t-muted">
-                Your onboarding profile and target score have been saved locally and
-                logged to the browser console to simulate database persistence before
-                backend API integration.
+                Your onboarding profile and target score have been saved to your
+                authenticated Little Bird account.
               </p>
             </div>
 
@@ -371,7 +385,7 @@ export function Onboarding() {
               </div>
 
               <div className="lb-stack-sm">
-                <span className="xs-label t-cyan">Simulated DB Save Payload</span>
+                <span className="xs-label t-cyan">Persisted Onboarding Payload</span>
                 <pre
                   className="lb-json-preview"
                   data-testid="saved-profile-payload"

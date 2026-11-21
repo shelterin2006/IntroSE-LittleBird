@@ -534,3 +534,11 @@ window.addEventListener("DOMContentLoaded", () => {
     renderIcons();
   });
 });
+
+// React mounts new prototype-derived screens after DOMContentLoaded. Re-render only the
+// code-owned canvases when those screens announce that they are ready.
+window.addEventListener("littlebird:render-prototype", () => {
+  renderIcons();
+  document.querySelectorAll("[data-sectors]").forEach(renderSectorOverlays);
+  document.querySelectorAll("canvas[data-world]").forEach(cv => drawCity(cv, cv.dataset.world));
+});

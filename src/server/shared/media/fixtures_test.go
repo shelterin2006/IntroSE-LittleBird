@@ -22,6 +22,8 @@ func TestFixtureHandler(t *testing.T) {
 	write(filepath.Join(dir, "q1.wav"), "RIFF-audio")
 	write(filepath.Join(dir, "sub", "q2.mp3"), "ID3-audio")
 	write(filepath.Join(dir, "notes.html"), "<script>alert(1)</script>")
+	write(filepath.Join(dir, "photo.png"), "PNG-image")
+	write(filepath.Join(dir, "logo.svg"), "<svg onload=alert(1)/>")
 	write(filepath.Join(dir, ".env.wav.txt"), "x")
 	write(filepath.Join(parent, "secret.wav"), "outside")
 	if err := os.Mkdir(filepath.Join(dir, "folder.wav"), 0o755); err != nil {
@@ -46,6 +48,8 @@ func TestFixtureHandler(t *testing.T) {
 		{"/media/fixtures/", http.StatusNotFound, ""},
 		{"/media/fixtures/sub/", http.StatusNotFound, ""},
 		{"/media/fixtures/notes.html", http.StatusNotFound, ""},
+		{"/media/fixtures/photo.png", http.StatusOK, "image/png"},
+		{"/media/fixtures/logo.svg", http.StatusNotFound, ""},
 		{"/media/fixtures/.env.wav.txt", http.StatusNotFound, ""},
 		{"/media/fixtures/folder.wav", http.StatusNotFound, ""},
 		{"/media/fixtures/missing.wav", http.StatusNotFound, ""},

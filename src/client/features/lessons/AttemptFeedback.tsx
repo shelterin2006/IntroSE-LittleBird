@@ -1,0 +1,142 @@
+import { useState, type ReactNode } from "react";
+import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { QuestionGroup } from "./QuestionGroup";
+import { gigSteps } from "./gig-steps";
+import type { AttemptPublic, CategoryResult, ItemFeedback, PracticeScoreEstimate } from "./types";
+
+function ResultTable({ title, rows, label }: { title: string; rows: CategoryResult[]; label: (row: CategoryResult) => string }) {
+  if (rows.length === 0) return null;
+  return (
+    <section className="result-section">
+      <h2 className="hud-h">{title}</h2>
+      <div className="result-table-wrap">
+        <table className="table result-table">
+          <thead><tr><th>Category</th><th>Correct</th><th>Incorrect</th><th>Unanswered</th><th>Accuracy</th></tr></thead>
+          <tbody>{rows.map((row) => (
+            <tr key={label(row)}>
+              <th>{label(row)}</th>
+              {row.assessmentStatus === "not_assessed"
+                ? <td colSpan={4}>Not assessed</td>
+                : <><td>{row.correctCount}/{row.totalCount}</td><td>{row.incorrectAnsweredCount}</td><td>{row.unansweredCount}</td><td>{row.accuracy == null ? "—" : `${row.accuracy}%`}</td></>}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function ScoreEstimate({ estimate }: { estimate?: PracticeScoreEstimate }) {
+  if (!estimate) return null;
+  return (
+    <section className="score-estimate" aria-labelledby="estimate-heading">
+      <p className="eyebrow">Reference only · not an official TOEIC score</p>
+      <h2 className="hud-h" id="estimate-heading">Practice score estimate</h2>
+      {estimate.estimatedTotalScore !== undefined && <p className="estimate-total"><strong>{estimate.estimatedTotalScore}</strong> combined estimate</p>}
+      <div className="estimate-grid">
+        {estimate.skills.map((skill) => (
+          <article key={skill.skill}>
+            <h3>{skill.skill}</h3>
+            {skill.status === "available" && skill.estimatedScore !== undefined
+              ? <><p className="estimate-value">{skill.estimatedScore}</p><p>{skill.correctCount}/{skill.sampleCount} correct{skill.extrapolated ? " · short-sample extrapolation" : ""}</p></>
+              : <p className="muted">Unavailable: {skill.unavailableReason || "no approved estimate"}</p>}
+          </article>
+        ))}
+      </div>
+      {estimate.unavailableReason && estimate.status !== "available" && <p className="muted">{estimate.unavailableReason}</p>}
+      <p className="estimate-provenance mono">Method {estimate.methodVersion}{estimate.conversionTableVersion ? ` · table ${estimate.conversionTableVersion}` : ""}{estimate.policyVersion ? ` · policy ${estimate.policyVersion}` : ""}</p>
+    </section>
+  );
+}
+
+/** Three stars for 90%+, two for 60%+, one for any correct answer. */
+export function starCount(accuracy: number, correctCount: number): number {
+  if (accuracy >= 90) return 3;
+  if (accuracy >= 60) return 2;
+  return correctCount > 0 ? 1 : 0;
+}
+
+function ReviewItem({ number, prompt, options, item }: {
+  number: number;
+  prompt: string;
+  options: { id: string; label: string; text?: string }[];
+  item: ItemFeedback;
+}) {
+  const selected = options.find((option) => option.id === item.selectedOptionId);
+  const correct = options.find((option) => option.id === item.correctOptionId);
+  const optionText = (option?: { label: string; text?: string }) => (option ? `(${option.label})${option.text ? ` ${option.text}` : ""}` : "—");
+  return (
+    <details className="review-item" open={!item.isCorrect}>
+      <summary className={`opt ${item.isCorrect ? "ok" : "bad"}`}>
+        <span className="k">{selected?.label ?? "–"}</span>
+        <span><b>Q{number}.</b> {prompt} <span className="mute">
+          {item.outcome === "correct" ? `Correct: ${optionText(correct)}` : `You: ${item.outcome === "unanswered" ? "no answer" : optionText(selected)} · Correct: ${optionText(correct)}`}
+        </span></span>
+        <span className={`mark ${item.isCorrect ? "ok" : "bad"}`} aria-label={item.isCorrect ? "Correct" : item.outcome === "unanswered" ? "Unanswered" : "Incorrect"}>{item.isCorrect ? "+" : "x"}</span>
+      </summary>
+      <div className="tip">
+        <p>{item.explanation}</p>
+        {item.evidence && <p><strong>Evidence:</strong> {item.evidence}</p>}
+      </div>
+    </details>
+  );
+}
+
+interface Props {
+  attempt: AttemptPublic;
+  title?: string;
+  place?: string;
+  actions?: ReactNode;
+}
+
+export function AttemptFeedback({ attempt, title, place, actions }: Props) {
+  usePrototypeArt();
+  const [showMaterials, setShowMaterials] = useState(false);
+  const result = attempt.result;
+  if (!result) return <div className="banner banner-warning">The attempt is submitted, but its stored result is unavailable.</div>;
+  const stars = starCount(result.accuracy, result.correctCount);
+  const feedbackById = new Map(result.feedback.map((item) => [item.questionId, item]));
+  const steps = gigSteps(attempt.groups);
+  const diagnostic = attempt.kind === "diagnostic";
+  return (
+    <section className="gig-result" aria-labelledby="feedback-heading">
+      <div className="gig-result-backdrop" aria-hidden="true"><canvas data-world="scene" /></div>
+      <div className="gig-result-grid">
+        <article className="card gig-result-summary">
+          <p className="xs gold center">{place ?? "Night City"}{title ? ` · ${title}` : ""}</p>
+          <h1 className="d d-lg center" id="feedback-heading">{diagnostic ? "Scan complete!" : "Gig complete!"}</h1>
+          <div className="hstack result-stars" role="img" aria-label={`${stars} of 3 stars`}>
+            {[0, 1, 2].map((slot) => <canvas key={slot} data-art={slot < stars ? "star" : "starEmpty"} data-scale="6" />)}
+          </div>
+          <p className="d d-sm center feedback-score"><strong>{result.correctCount}</strong> / {result.totalCount} correct · {result.accuracy}%</p>
+          <p className="sm mute center">{result.incorrectAnsweredCount} incorrect · {result.unansweredCount} unanswered</p>
+          {actions && <div className="hstack result-actions">{actions}</div>}
+          {result.startingStage && (
+            <section className="result-section">
+              <h2 className="hud-h">Diagnostic placement</h2>
+              <p>Starting stage: <strong>{result.startingStage.replaceAll("_", " ")}</strong></p>
+              <p>{result.weakSkills?.length ? `Focus skills: ${result.weakSkills.join(", ")}` : "No weak skill was identified."}</p>
+              <p className="muted mono">Scoring rule {result.scoringVersion}</p>
+            </section>
+          )}
+          <ScoreEstimate estimate={result.practiceScoreEstimate} />
+          <ResultTable title="By skill" rows={result.skillResults} label={(row) => row.skill ?? "Skill"} />
+          <ResultTable title="By TOEIC part" rows={result.partResults} label={(row) => `Part ${row.toeicPart ?? ""}`} />
+        </article>
+        <article className="card gig-result-review" aria-labelledby="review-heading">
+          <div className="hstack"><h2 className="d d-md" id="review-heading">Answer review</h2><span className="spacer" />
+            <button className="cb sm" type="button" aria-expanded={showMaterials} onClick={() => setShowMaterials((value) => !value)}>{showMaterials ? "Hide materials" : "Show materials"}</button>
+          </div>
+          <p className="sm mute">Answers are final. Open a question to read its stored explanation.</p>
+          <div className="review-list">
+            {steps.map(({ question }, index) => {
+              const item = feedbackById.get(question.id);
+              return item && <ReviewItem key={question.id} number={index + 1} prompt={question.prompt || `Part ${question.toeicPart} question`} options={question.options} item={item} />;
+            })}
+          </div>
+          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled />)}
+        </article>
+      </div>
+    </section>
+  );
+}

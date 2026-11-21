@@ -1,4 +1,4 @@
-# 26/10/2026, Sprint 2 - Scrum Meeting 1
+========== 26/10/2026, Sprint 2 - Scrum Meeting 1 ==========
 
 Team members present:
 - Nguyễn Diệp Thân
@@ -20,7 +20,7 @@ Status reports:
     - Determine feature prioritization and build order
   - Issues/Obstacles
     - None
-
+    
 
 - Lê Trần Nguyên Ngọc
   - Completed tasks

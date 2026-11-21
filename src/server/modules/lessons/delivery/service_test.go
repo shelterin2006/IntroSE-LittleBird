@@ -1,0 +1,86 @@
+package delivery_test
+
+import (
+	"context"
+	"testing"
+
+	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/modules/lessons/delivery"
+	"littlebird/server/modules/lessons/testsupport"
+)
+
+func TestServiceProjectsAllFormatsWithoutProtectedPartOneTwoText(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, &testsupport.SequenceIDs{Prefix: "id"}, testsupport.FixedClock{})
+	service := delivery.NewService(store)
+	got, err := service.Detail(context.Background(), lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Groups) != 10 {
+		t.Fatalf("groups=%d", len(got.Groups))
+	}
+	formats := map[attempts.Format]bool{}
+	for _, group := range got.Groups {
+		formats[group.Format] = true
+		for _, question := range group.Questions {
+			if question.ToeicPart <= 2 {
+				if question.Prompt != nil {
+					t.Fatalf("Part %d prompt leaked", question.ToeicPart)
+				}
+				for _, option := range question.Options {
+					if option.Text != nil {
+						t.Fatalf("Part %d option text leaked", question.ToeicPart)
+					}
+				}
+			} else {
+				if question.Prompt == nil {
+					t.Fatalf("Part %d prompt missing", question.ToeicPart)
+				}
+				for _, option := range question.Options {
+					if option.Text == nil {
+						t.Fatalf("Part %d option text missing", question.ToeicPart)
+					}
+				}
+			}
+		}
+	}
+	if len(formats) != 9 {
+		t.Fatalf("formats=%d", len(formats))
+	}
+}
+
+func TestServiceListsOnlyPublishedWithPartFilterAndPagination(t *testing.T) {
+	published := testsupport.ExpandedLesson()
+	archived := testsupport.ExpandedLesson()
+	archived.ID = "archived"
+	archived.Published = false
+	store := testsupport.NewMemory([]attempts.Lesson{published, archived}, &testsupport.SequenceIDs{Prefix: "id"}, testsupport.FixedClock{})
+	service := delivery.NewService(store)
+	items, total, err := service.List(context.Background(), delivery.ListFilter{Page: 1, PageSize: 20, ToeicPart: 6})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 || len(items) != 1 || items[0].ID != published.ID {
+		t.Fatalf("items=%#v total=%d", items, total)
+	}
+	items, total, err = service.List(context.Background(), delivery.ListFilter{Page: 2, PageSize: 20, ToeicPart: 6})
+	if err != nil || total != 1 || len(items) != 0 {
+		t.Fatalf("empty page items=%#v total=%d err=%v", items, total, err)
+	}
+}
+
+func TestServiceRejectsInvalidFiltersAndInvalidPublishedContent(t *testing.T) {
+	store := testsupport.NewMemory([]attempts.Lesson{testsupport.ExpandedLesson()}, &testsupport.SequenceIDs{}, testsupport.FixedClock{})
+	service := delivery.NewService(store)
+	for _, filter := range []delivery.ListFilter{{Page: -1}, {PageSize: 101}, {ToeicPart: 8}} {
+		if _, _, err := service.List(context.Background(), filter); err == nil {
+			t.Fatalf("filter %#v accepted", filter)
+		}
+	}
+	invalid := testsupport.InvalidLessons()["foreign-key"]
+	store = testsupport.NewMemory([]attempts.Lesson{invalid}, &testsupport.SequenceIDs{}, testsupport.FixedClock{})
+	if _, err := delivery.NewService(store).Detail(context.Background(), invalid.ID); err == nil {
+		t.Fatal("invalid content served")
+	}
+}
