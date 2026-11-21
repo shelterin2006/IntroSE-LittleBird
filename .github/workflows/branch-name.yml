@@ -1,0 +1,28 @@
+name: Branch Name
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  branch_name:
+    name: Validate Branch Name
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Branch Name
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ "$HEAD_REF" =~ ^(main|staging)$ ]]; then
+            echo "Allowed protected/integration branch: $HEAD_REF"
+            exit 0
+          fi
+          if [[ "$HEAD_REF" =~ ^(feat|fix|docs|refactor|test|chore|ci)/.+ ]]; then
+            echo "Valid task branch name: $HEAD_REF"
+            exit 0
+          fi
+          echo "::error::Branch name '$HEAD_REF' does not follow project standards (<type>/<short-description> where type is feat|fix|docs|refactor|test|chore|ci)."
+          exit 1

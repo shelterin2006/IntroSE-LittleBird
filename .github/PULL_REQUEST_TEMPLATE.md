@@ -1,51 +1,68 @@
 ## 1. Task Reference & Assignees
 - **Jira Task:** `[SE-XXX]` (e.g., SE-12)
-- **Deliverable Lead / Tagged Reviewer:** `@mention` *(Notice the leader of that part: Tech lead / Doc lead / DevOps lead / UI lead)*
+- **Feature Spec (if FG01–FG10 / major change):** `src/specs/<NNN>-.../` *(or N/A for small fix/chore)*
+- **Deliverable Lead / Tagged Reviewer:** `@mention` *(Tech lead / Doc lead / DevOps lead / UI lead)*
 
 ---
 
-## Type of Change
+## 2. Type of Change
 - [ ] Feature (new functionality or deliverable)
 - [ ] Bug fix (resolves a defect or issue)
-- [ ] Documentation (updates or additions to Markdown/PDF)
+- [ ] Documentation (updates or additions to `docs/` Markdown/PDF)
 - [ ] Refactor (code cleanup or restructuring without functional change)
 - [ ] Test (unit, integration, or manual test cases)
-- [ ] Chore / DevOps (tooling, CI/CD, or build configuration)
+- [ ] Chore / CI / Coolify (tooling, workflows, Docker, or build configuration)
 
 ---
 
 ## 3. Description (Required by Team Contract Section 6)
 
 ### What Changed?
-<!-- What did you implement, modify, or remove? -->
+<!-- Summarize what was modified or removed -->
 - 
 
 ### Why?
-<!-- What is the motivation or requirement behind this change? -->
-- 
-
-### How Was It Tested?
-<!-- Describe the tests run locally: unit tests, integration tests, or manual test cases in /docs/test/ -->
+<!-- Motivation, Jira requirement, or bug root cause -->
 - 
 
 ---
 
-## 4. Pre-Merge Self-Checklist (Definition of Done)
-Please ensure all criteria from the **Group Formation Contract (Sections 4, 5 & 6)** are met before requesting review:
+## 4. Verification Evidence (Evidence Gate)
 
-- [ ] **No Secrets:** No API keys, credentials, or passwords are hardcoded or tracked.
-- [ ] **Environment Sync:** `.env.example` has been updated with placeholders if new variables were added.
-- [ ] **Branch & Commit Standards:** Branch follows `type/short-description` and commits follow `type(scope): message`.
-- [ ] **Code Hygiene:** Formatter and linter have been run locally; no dead code or leftover debugging prints.
-- [ ] **Documentation Attribution:** If editing Markdown docs, the header line `Performed by: | Reviewed by: | Edited by:` is updated.
-- [ ] **AI-Assisted Code Policy:** If AI coding tools were used, code was thoroughly reviewed, verified, tested, and tracked in `AI-LOG`.
-- [ ] **Local Verification:** All related tests pass and the application builds/runs cleanly on local machine.
+### Business Logic / API / CI Verification
+<!-- List companion test files, positive + negative cases covered, and paste local command output -->
+- **Test files / rules covered:** 
+- **Positive case(s):** 
+- **Negative / boundary case(s):** 
+- **Commands & result:** 
+
+### UI Verification (Desktop `>= 1024px`, Target `1280×800`)
+<!-- Attach desktop screenshot/video for UI PRs; write N/A if no UI changes -->
+- **Viewport & browser tested:** 
+- **Console errors:** None / N/A
+- **Screenshot / recording:** 
+
+### AI Assistance Disclosure (Optional — replaces manual per-commit AI-LOG conflicts)
+<!-- Tool/Model used, scope of assistance, and how you verified the output -->
+- **AI Tool / Model:** None / `<tool & model>`
+- **Verification performed by author:** 
 
 ---
 
-## 5. Reviewer Checklist
-*(To be completed by the designated peer reviewer before approving)*
-- [ ] Verified that output matches Jira task requirements.
-- [ ] Code/documentation is clear, readable, and well-structured.
+## 5. Pre-Merge Self-Checklist (Definition of Done)
+- [ ] **No Secrets:** No API keys, Coolify tokens, credentials, or passwords are hardcoded or tracked.
+- [ ] **Environment Sync:** `.env.example` updated with placeholders if application env vars changed.
+- [ ] **Branch & Commit Standards:** Branch follows `<type>/<short-description>` from `staging` and PR title follows Conventional Commits.
+- [ ] **Mandatory Unit Tests:** Companion unit tests added/updated for all modified business logic (positive + negative cases).
+- [ ] **Code Hygiene:** Linter/typecheck/build run locally; no dead code or leftover debug prints.
+- [ ] **Docs & Attribution Scope:** Affected `docs/` updated with `Performed by: | Reviewed by: | Edited by:` and PDF export (exempt for code, workflows, `README.md`, `CONTRIBUTING.md`, and `src/.specify/`).
+
+---
+
+## 6. Reviewer Checklist
+*(To be completed by the designated independent peer reviewer before approving)*
+- [ ] Output matches Jira task and spec requirements.
+- [ ] Business-logic changes include companion unit tests and passing evidence.
+- [ ] Security controls and secret hygiene verified.
 - [ ] Response submitted within the **48-hour SLA** (Section 6).
-- [ ] *Disagreement Policy:* If review comments exceed 2 rounds without consensus, switch to a direct call / Technical Lead decision (Section 9).
+- [ ] *Disagreement Policy:* If review comments exceed 2 rounds without consensus, switch to a call / Technical Lead decision (Section 9).

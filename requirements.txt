@@ -1,0 +1,22 @@
+# Little Bird technology version baseline
+# Performed by: Codex (user-supplied versions) | Reviewed by: Pending peer review | Edited by: Codex
+# Cross-language version reference; use each ecosystem's package manager to install dependencies.
+# Keep implementation manifests, lockfiles, CI, and development environments aligned with this file.
+
+# Backend language and toolchain
+go = 1.27
+go_toolchain = go1.27.3
+
+# Frontend build runtime: Node.js 24 LTS, restricted to the 24.22.x release line
+nodejs = 24.22.x
+
+# TypeScript 6.0.x baseline; review lint compatibility before upgrading this release line
+typescript = 6.0.3
+typescript_strict = true
+
+# React 19.x and Vite 8.x baselines
+react = 19.3.1
+vite = 8.3.6
+
+# 2D world engine
+phaser = 4.2.1

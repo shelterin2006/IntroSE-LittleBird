@@ -1,4 +1,5 @@
 # Group Formation Contract
+
 **Group: Little Bird**
 **Course: Introduction to Software Engineering - 24C02**
 This document is the result of discussion and consensus among group members during the first meeting. It establishes the group's core values, working rules, and the procedures the group follows for the whole project.
@@ -6,12 +7,12 @@ This document is the result of discussion and consensus among group members duri
 ## Members
 
 | No. | Student ID | Full Name | Email | Phone |
-|:---:|---|---|---|---|
-| 1 | 24127005 | Su Truong Giang | stgiang2422@clc.fitus.edu.vn | 0832392604 |
-| 2 | 24127090 | Le Tran Nguyen Ngoc | ltnngoc2415@clc.fitus.edu.vn | 0931442716 |
-| 3 | 24127105 | Huynh Thanh Phuc | htphuc2413@clc.fitus.edu.vn | 0902814207 |
-| 4 | 24127120 | Nguyen Diep Than | ndthan2408@clc.fitus.edu.vn | 0366294347 |
-| 5 | 24127171 | Ta Duc Dung | dungta386469@gmail.com | 0967353256 |
+| :---: | --- | --- | --- | --- |
+| 1 | 24127005 | Su Truong Giang | <stgiang2422@clc.fitus.edu.vn> | 0832392604 |
+| 2 | 24127090 | Le Tran Nguyen Ngoc | <ltnngoc2415@clc.fitus.edu.vn> | 0931442716 |
+| 3 | 24127105 | Huynh Thanh Phuc | <htphuc2413@clc.fitus.edu.vn> | 0902814207 |
+| 4 | 24127120 | Nguyen Diep Than | <ndthan2408@clc.fitus.edu.vn> | 0366294347 |
+| 5 | 24127171 | Ta Duc Dung | <dungta386469@gmail.com> | 0967353256 |
 
 ## Table of Contents
 
@@ -35,10 +36,10 @@ This document is the result of discussion and consensus among group members duri
 
 **Group name:** Little Bird
 
-**Roles in group**
+### Roles in group
 
 | No. | Student ID | Full Name | Role | Short name used in chat |
-|:---:|---|---|---|---|
+| :---: | --- | --- | --- | --- |
 | 1 | 24127005 | Su Truong Giang | DevOps / Tester / Quality lead | Giang |
 | 2 | 24127090 | Le Tran Nguyen Ngoc | Proposal / Documentation lead | Ngoc |
 | 3 | 24127105 | Huynh Thanh Phuc | Technical lead | Phuc |
@@ -76,7 +77,7 @@ A lead role only means that the person drives and coordinates that area. Every m
 ## 3. Group Communication Plan
 
 | Item | Agreement |
-|---|---|
+| --- | --- |
 | **Weekly meeting frequency** | 2 times per week |
 | **Time** | 20:00 – 22:00 Wednesday evening; 20:00 – 22:00 Sunday evening |
 | **Location** | Online via Google Meet |
@@ -95,7 +96,7 @@ A lead role only means that the person drives and coordinates that area. Every m
 Each project assignment (PA) is one Sprint of about 2–3 weeks, run with the Scrum process required by the course. The two weekly meeting slots in Section 3 are used for the following events. Minutes of every event are recorded in the weekly report, following the format of the "WeeklyReports" document.
 
 | Event | When | Purpose and output |
-|---|---|---|
+| --- | --- | --- |
 | **Sprint Planning** | First meeting after the PA is released | Read the assignment, split it into tasks, create and assign every task in Jira, agree on the internal deadline, announce known unavailable periods. |
 | **Scrum Meeting 1** | About one week into the sprint | Each member reports what is done, what is next, and any blocker. Re-prioritize if needed. |
 | **Scrum Meeting 2** | At least 3 days before the internal deadline | Same format as Scrum Meeting 1. Decide what to cut if the sprint is at risk. |
@@ -150,7 +151,7 @@ During Sprint Planning, each member announces known unavailable periods (exams, 
 The group uses one private GitHub repository for both source code and documentation; instructors and TAs are invited when they request access. The folder structure follows the course suggestion:
 
 | Folder | Content |
-|---|---|
+| --- | --- |
 | `/src` | Source code |
 | `/docs/management/` | Planning documents and reports (weekly reports, status reports, this contract) |
 | `/docs/requirements/` | Vision document, use cases |
@@ -228,7 +229,7 @@ This section defines the obligations of each member, the evidence used to measur
 Lead roles only drive their area (Section 1). All members develop full-stack and carry the following responsibilities:
 
 | No. | Responsibility | Detail |
-|:---:|---|---|
+| :---: | --- | --- |
 | 01 | **Own functional groups** | Own at least **2 functional groups** end to end: write the spec, develop frontend and backend, do basic self-testing, and open the pull request. |
 | 02 | **Manage work in Jira** | Take the task before starting; update the real progress through To Do → In Progress → Review → Done; never update in bulk after finishing. |
 | 03 | **Contribute in Git** | Have personal commits in the Git log that follow the group's commit convention (Section 5.2). |
@@ -241,19 +242,19 @@ Lead roles only drive their area (Section 1). All members develop full-stack and
 ### 7.2. Contact Information
 
 | Member | Lead role | Phone | Email |
-|---|---|---|---|
-| Nguyen Diep Than | Leader / Scrum Master | 0366294347 | ndthan2408@clc.fitus.edu.vn |
-| Le Tran Nguyen Ngoc | Proposal / Documentation lead | 0931442716 | ltnngoc2415@clc.fitus.edu.vn |
-| Huynh Thanh Phuc | Technical lead | 0902814207 | htphuc2413@clc.fitus.edu.vn |
-| Ta Duc Dung | Survey lead / UI, UX lead | 0967353256 | dungta386469@gmail.com |
-| Su Truong Giang | DevOps / Tester / Quality lead | 0832392604 | stgiang2422@clc.fitus.edu.vn |
+| --- | --- | --- | --- |
+| Nguyen Diep Than | Leader / Scrum Master | 0366294347 | <ndthan2408@clc.fitus.edu.vn> |
+| Le Tran Nguyen Ngoc | Proposal / Documentation lead | 0931442716 | <ltnngoc2415@clc.fitus.edu.vn> |
+| Huynh Thanh Phuc | Technical lead | 0902814207 | <htphuc2413@clc.fitus.edu.vn> |
+| Ta Duc Dung | Survey lead / UI, UX lead | 0967353256 | <dungta386469@gmail.com> |
+| Su Truong Giang | DevOps / Tester / Quality lead | 0832392604 | <stgiang2422@clc.fitus.edu.vn> |
 
 ### 7.3. Criteria for Measuring Contribution
 
 Contribution is measured by finished work that meets the Definition of Done, not by the number of lines of code or commits. The evaluation is based on **verifiable evidence**, not on personal impressions.
 
 | Criterion | What is measured | Evidence | Minimum expectation |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Task completion** | Tasks finished by their due dates and meeting the Definition of Done | Jira history (creation, assignment, completion dates) | Assigned tasks are completed on time and meet the Definition of Done. |
 | **Code and document contribution** | Personal output merged into the repository | Git log, pull requests | At least one personal commit and pull request in every sprint. |
 | **Quality of work** | Little rework after review, few defects found later | Pull request history, test reports | A PR is not returned repeatedly for the same mistake. |
@@ -283,13 +284,13 @@ The following cases are considered **violations**:
 Violations are handled in **escalating levels**, counted over the whole duration of the project.
 
 | Level | When it applies | Action |
-|---|---|---|
+| --- | --- | --- |
 | **1. Reminder** | First violation | The Scrum Master reminds the member privately or in the next Scrum meeting, naming the specific task or rule. Within 48 hours the Scrum Master or the lead of that part talks privately with the member to find the cause and agree on a recovery plan with a new completion date. If the Scrum Master is the one concerned, the lead of the part holds this role. |
 | **2. Written warning** | Second violation, or a delay that affects other members, or no improvement by the next meeting | The issue is discussed with the whole group; a written warning is recorded in the meeting minutes. Tasks may be redistributed. |
 | **3. Reassignment** | Third violation | The task is moved to another member. The actual contribution is recorded in the weekly report and the contribution table. |
 | **4. Escalation to TA / instructor** | Continued violations, or the member cannot be reached for more than 3 days | The Leader reports to the TA or instructor following Section 9, with evidence from Jira, the Git log, and meeting minutes. |
 
-**Principles of application**
+#### Principles of application
 
 - Every step is recorded in the meeting minutes as evidence.
 - Before applying a consequence, the group asks for the reason and offers help first. Consequences apply only if the member does not cooperate.
@@ -305,7 +306,7 @@ Violations are handled in **escalating levels**, counted over the whole duration
 ### 8.1. Decision Levels
 
 | Level | Examples | How it is decided |
-|---|---|---|
+| --- | --- | --- |
 | **Individual** | Details inside one's own task: variable names, small UI details, order of work | The member who owns the task decides. |
 | **Group** | Project scope and features, technology stack, architecture, database design, UI patterns, meeting schedule, changing the project | Discussion first, then consensus. If there is no consensus, a majority vote. |
 | **Deadlock** | A vote that is tied or a disagreement that remains after discussion | The Technical lead decides technical questions; the Leader / Scrum Master decides all other questions. |
@@ -368,7 +369,7 @@ The group gives an **"Outstanding Performer"** award at the end of the project t
 Penalties follow the escalation ladder in Section 7.5 and are applied as follows:
 
 | Case | Penalty |
-|---|---|
+| --- | --- |
 | Absent 3 consecutive times without a valid reason | Deduction of final evaluation points |
 | Missing a deadline without prior notice | Double-workload penalty in the following sprint, plus handling under Section 7.5 |
 | Refusing to do assigned work | Reprimand and deduction of evaluation points depending on severity |
@@ -385,7 +386,7 @@ Members evaluate each other using a predefined template. The group has **5 membe
 ### 12.2. Grading Scale
 
 | Rating | Points |
-|---|:---:|
+| --- | :---: |
 | Excellent | 10 |
 | Good | 9 |
 | Average | 8 |
@@ -395,7 +396,7 @@ Penalty points for rule violations (Section 11.2) are deducted from the final sc
 
 ### 12.3. Formula
 
-```
+```text
 Individual Evaluation Score = average of the points given by the other 4 members (0–10)
 Final Score = Individual Evaluation Score × 10 − penalty points   (0–100 scale)
 ```
@@ -403,7 +404,7 @@ Final Score = Individual Evaluation Score × 10 − penalty points   (0–100 sc
 ### 12.4. Performance Classification
 
 | Final Score | Classification |
-|---|---|
+| --- | --- |
 | ≥ 90 | Outstanding member, excellently meets all criteria |
 | 80 – 89 | Good member, meets criteria well |
 | 60 – 79 | Average member, meets criteria at an average level |
@@ -414,7 +415,7 @@ Final Score = Individual Evaluation Score × 10 − penalty points   (0–100 sc
 ## Change Log
 
 | Version | Date | Change | Approved by |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1.0 | 2026-10-18 | First version agreed at the first group meeting. | All 5 members |
 | 1.1 | 2026-10-24 | Merged the detailed "Accountability, performance and consequences" section (drafted in Vietnamese by Ta Duc Dung) into Section 7. Unified notice periods (24 h standard, 6 h emergency), replaced remaining "Asana" references with Jira, corrected member count in Section 12 from 6 to 5 and restated the scoring formula on a 0–100 scale, aligned penalty rules with the escalation ladder, fixed typos. | Pending (needs 4 of 5 approvals) |
 
@@ -423,7 +424,7 @@ Final Score = Individual Evaluation Score × 10 − penalty points   (0–100 sc
 By signing, each member confirms they have read, understood, and agree to follow this contract.
 
 | Member | Signature | Date |
-|---|---|---|
+| --- | --- | --- |
 | Su Truong Giang | | |
 | Le Tran Nguyen Ngoc | | |
 | Huynh Thanh Phuc | | |

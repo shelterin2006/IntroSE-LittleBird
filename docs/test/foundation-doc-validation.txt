@@ -1,0 +1,24 @@
+Foundation documentation validation — 2026-11-12
+Performed by: OpenCode | Reviewed by: Pending peer review | Edited by: OpenCode
+
+Scope: foundation-spec.md, foundation-plan.md, AI-LOG.md and corresponding PDF exports.
+
+PASS: markdownlint-cli2 0.24.0 / markdownlint 0.42.0, zero issues.
+Rules: Super-Linter v7.4.0 TEMPLATES/.markdown-lint.yml, copied to an external
+temporary config; repository linter settings were not changed or weakened.
+Command:
+npx --yes markdownlint-cli2 --config /tmp/opencode/foundation-markdownlint.json
+  docs/requirements/foundation-spec.md
+  docs/analysis-and-design/markdown/foundation-plan.md AI-LOG.md
+The command above is one invocation, split here for readability.
+
+PASS: Python checked every local Markdown document link in these files exists.
+PASS: WeasyPrint 70.0 exported all three Markdown sources; PDF signatures verified.
+Export tooling was installed only in /tmp/opencode/foundation-export, not in the
+application environment or repository dependency manifests.
+PDF limitation: Mermaid diagrams are source listings, not rendered graphics.
+PASS: git diff --check (working-tree tracked changes); staged check repeated at commit.
+
+No application files or dependencies changed. No application build, API test,
+browser acceptance, official diagnostic scoring, or human approval is claimed.
+Jira task reference and independent review remain pending before PR submission/merge.

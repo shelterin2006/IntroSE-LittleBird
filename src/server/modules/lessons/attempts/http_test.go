@@ -1,0 +1,237 @@
+package attempts_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/modules/lessons/grading"
+	"littlebird/server/modules/lessons/testsupport"
+)
+
+func TestAttemptHTTPGuardsStrictBodiesAndOwnership(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{Value: time.Now()}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
+	service := attempts.NewService(store, ids, clock)
+	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).Routes())
+
+	request := func(method, path, persona, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		if persona != "" {
+			req.Header.Set(testsupport.PersonaHeader, persona)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		return res
+	}
+	if res := request(http.MethodPost, "/lessons/"+lesson.ID+"/attempts", "", ""); res.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous=%d", res.Code)
+	}
+	if res := request(http.MethodPost, "/lessons/"+lesson.ID+"/attempts", "admin", ""); res.Code != http.StatusForbidden {
+		t.Fatalf("admin=%d", res.Code)
+	}
+	if res := request(http.MethodPost, "/lessons/"+lesson.ID+"/attempts", "learnerA", `{"score":100}`); res.Code != http.StatusBadRequest {
+		t.Fatalf("protected start=%d %s", res.Code, res.Body.String())
+	}
+
+	started, err := service.StartLesson(context.Background(), "00000000-0000-0000-0000-0000000000a1", lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := started.Manifest.Groups[0].Questions[0]
+	if res := request(http.MethodGet, "/attempts/"+started.ID, "learnerB", ""); res.Code != http.StatusNotFound {
+		t.Fatalf("foreign read=%d", res.Code)
+	}
+	if res := request(http.MethodPut, "/attempts/"+started.ID+"/answers/"+q.ID, "learnerA", `{"selectedOptionId":"`+q.Options[0].ID+`","isCorrect":true}`); res.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("extra save=%d %s", res.Code, res.Body.String())
+	}
+	if res := request(http.MethodPut, "/attempts/"+started.ID+"/answers/"+q.ID, "learnerA", `{"selectedOptionId":"`+q.Options[0].ID+`"}`); res.Code != http.StatusOK {
+		t.Fatalf("save=%d %s", res.Code, res.Body.String())
+	}
+	if res := request(http.MethodGet, "/attempts/"+started.ID, "learnerA", ""); res.Code != http.StatusOK || strings.Contains(res.Body.String(), "correctOption") || strings.Contains(res.Body.String(), "transcript") {
+		t.Fatalf("read=%d %s", res.Code, res.Body.String())
+	}
+}
+
+func TestAttemptResponseMatchesOpenAPIFields(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{Value: time.Now()}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
+	service := attempts.NewService(store, ids, clock)
+	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).Routes())
+	started, err := service.StartLesson(context.Background(), "00000000-0000-0000-0000-0000000000a1", lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/attempts/"+started.ID, nil)
+	req.Header.Set(testsupport.PersonaHeader, "learnerA")
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if res.Code != http.StatusOK {
+		t.Fatalf("read=%d %s", res.Code, res.Body.String())
+	}
+
+	var envelope struct {
+		Data map[string]any `json:"data"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &envelope); err != nil {
+		t.Fatal(err)
+	}
+	assertJSONFields(t, envelope.Data,
+		[]string{"id", "kind", "targetId", "contentVersion", "playbackPolicy", "status", "groups", "answers", "startedAt", "submittedAt"},
+		[]string{"id", "kind", "targetId", "contentVersion", "playbackPolicy", "status", "groups", "answers", "startedAt", "submittedAt", "result"},
+	)
+	groups, ok := envelope.Data["groups"].([]any)
+	if !ok || len(groups) == 0 {
+		t.Fatalf("groups=%T %#v", envelope.Data["groups"], envelope.Data["groups"])
+	}
+	group, ok := groups[0].(map[string]any)
+	if !ok {
+		t.Fatalf("group type=%T", groups[0])
+	}
+	assertJSONFields(t, group,
+		[]string{"id", "version", "toeicPart", "format", "convention", "position", "resources", "questions"},
+		[]string{"id", "version", "toeicPart", "format", "convention", "position", "instructions", "resources", "questions", "sourceGroup"},
+	)
+	questions, ok := group["questions"].([]any)
+	if !ok || len(questions) == 0 {
+		t.Fatalf("questions=%T %#v", group["questions"], group["questions"])
+	}
+	question, ok := questions[0].(map[string]any)
+	if !ok {
+		t.Fatalf("question type=%T", questions[0])
+	}
+	assertJSONFields(t, question,
+		[]string{"id", "version", "groupId", "position", "skill", "toeicPart", "format", "answerType", "level", "levelName", "topic", "skillTags", "options", "resourceRefs"},
+		[]string{"id", "version", "groupId", "position", "skill", "toeicPart", "format", "answerType", "level", "levelName", "topic", "skillTags", "options", "resourceRefs", "prompt", "instructions", "blankRef", "insertionPositions"},
+	)
+}
+
+func assertJSONFields(t *testing.T, object map[string]any, required, allowed []string) {
+	t.Helper()
+	for _, field := range required {
+		if _, ok := object[field]; !ok {
+			t.Errorf("OpenAPI field %q missing from %#v", field, object)
+		}
+	}
+	allowedSet := make(map[string]bool, len(allowed))
+	for _, field := range allowed {
+		allowedSet[field] = true
+	}
+	for field := range object {
+		if !allowedSet[field] {
+			t.Errorf("additional OpenAPI-disallowed field %q present in %#v", field, object)
+		}
+	}
+}
+
+func TestSubmitHTTPReturnsOwnerOnlyStableFeedbackAndRejectsProtectedBody(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{Value: time.Now()}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
+	service := attempts.NewService(store, ids, clock, attempts.WithGrader(grading.Grade))
+	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).Routes())
+	owner := "00000000-0000-0000-0000-0000000000a1"
+	started, err := service.StartLesson(context.Background(), owner, lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	request := func(persona, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/attempts/"+started.ID+"/submit", strings.NewReader(body))
+		req.Header.Set(testsupport.PersonaHeader, persona)
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		return res
+	}
+	if res := request("learnerB", ""); res.Code != http.StatusNotFound {
+		t.Fatalf("foreign=%d", res.Code)
+	}
+	if res := request("learnerA", `{"answers":[],"score":990}`); res.Code != http.StatusBadRequest {
+		t.Fatalf("protected body=%d %s", res.Code, res.Body.String())
+	}
+	first := request("learnerA", "")
+	if first.Code != http.StatusOK {
+		t.Fatalf("submit=%d %s", first.Code, first.Body.String())
+	}
+	second := request("learnerA", "{}")
+	if second.Code != http.StatusOK || second.Body.String() != first.Body.String() {
+		t.Fatalf("replay changed\nfirst=%s\nsecond=%s", first.Body.String(), second.Body.String())
+	}
+	body := first.Body.String()
+	for _, required := range []string{"feedback", "correctOptionId", "explanation", "unansweredCount", "practiceScoreEstimate"} {
+		if !strings.Contains(body, required) {
+			t.Fatalf("missing %q in %s", required, body)
+		}
+	}
+	q := started.Manifest.Groups[0].Questions[0]
+	readReq := httptest.NewRequest(http.MethodGet, "/attempts/"+started.ID, nil)
+	readReq.Header.Set(testsupport.PersonaHeader, "learnerA")
+	readRes := httptest.NewRecorder()
+	handler.ServeHTTP(readRes, readReq)
+	if readRes.Code != http.StatusOK || strings.Contains(readRes.Body.String(), "Protected project-authored transcript") {
+		t.Fatalf("submitted attempt must retain the OpenAPI GroupPublic projection: %d %s", readRes.Code, readRes.Body.String())
+	}
+	req := httptest.NewRequest(http.MethodPut, "/attempts/"+started.ID+"/answers/"+q.ID, strings.NewReader(`{"selectedOptionId":"`+q.Options[0].ID+`"}`))
+	req.Header.Set(testsupport.PersonaHeader, "learnerA")
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if res.Code != http.StatusConflict {
+		t.Fatalf("post-submit save=%d %s", res.Code, res.Body.String())
+	}
+}
+
+func TestResourceHTTPScopesOwnerVersionAndAttemptState(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	lesson.Groups[0].Resources[0].Protected = true
+	lesson.Groups[0].Resources[0].Body = "protected review payload"
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{Value: time.Now()}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
+	service := attempts.NewService(store, ids, clock, attempts.WithGrader(grading.Grade))
+	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).Routes())
+	owner := "00000000-0000-0000-0000-0000000000a1"
+	started, err := service.StartLesson(context.Background(), owner, lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	protected := started.Manifest.Groups[0].Resources[0]
+	active := started.Manifest.Groups[0].Resources[1]
+	request := func(persona string, resource attempts.Resource, version int) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/attempts/"+started.ID+"/resources/"+resource.ID+"?version="+strconv.Itoa(version), nil)
+		req.Header.Set(testsupport.PersonaHeader, persona)
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		return res
+	}
+	if res := request("learnerB", active, active.Version); res.Code != http.StatusNotFound {
+		t.Fatalf("foreign=%d", res.Code)
+	}
+	if res := request("learnerA", active, active.Version+1); res.Code != http.StatusNotFound {
+		t.Fatalf("wrong version=%d", res.Code)
+	}
+	if res := request("learnerA", protected, protected.Version); res.Code != http.StatusConflict || strings.Contains(res.Body.String(), "protected review payload") {
+		t.Fatalf("active protected=%d %s", res.Code, res.Body.String())
+	}
+	if res := request("learnerA", active, active.Version); res.Code != http.StatusOK {
+		t.Fatalf("active media=%d %s", res.Code, res.Body.String())
+	}
+	if _, err := service.Submit(context.Background(), owner, started.ID); err != nil {
+		t.Fatal(err)
+	}
+	if res := request("learnerA", protected, protected.Version); res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "protected review payload") {
+		t.Fatalf("submitted protected=%d %s", res.Code, res.Body.String())
+	}
+}

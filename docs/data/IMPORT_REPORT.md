@@ -1,0 +1,76 @@
+# Import Report
+
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+Target: disposable PostgreSQL 18 container littlebird-ingestion-pilot-20261117,
+loopback port 55439, database littlebird_ingestion_test. Only existing migrations 0001-0004
+were applied. No production database or application .env was read or changed.
+
+| Measurement | Lessons | Questions | Options | Keys |
+| --- | --- | --- | --- | --- |
+| Before pilot | 0 | 0 | 0 | 0 |
+| After first import | 1 | 1 | 4 | 1 |
+| After second import | 1 | 1 | 4 | 1 |
+
+SQL queries confirmed counts and draft status. The first response returned created=true;
+the second returned created=false with the identical lesson ID
+3e03caa1-dde5-4531-a2ae-697b012f052a. Original pilot only; ETS imports: 0. User permission now allows source processing, but OCR/source verification, reviewed explanations and grouped-schema compatibility still block ETS imports.
+Private evidence is in src/datasets/pilot-output/reports/ (ignored).
+
+Per-lesson transactions use existing FG02 validators and repository helpers. Advisory locking
+serializes concurrent retries by slug. Existing matching content is returned without update;
+changed content conflicts. No publication is performed. A database trigger injecting failure
+at answer-key insertion verifies all lesson/question/option/key writes roll back and retry works.
+Tests verify active-admin requirements, draft invisibility and published-content immutability.
+Upstream public content DTOs remain unchanged. No learner attempt/history flow is newly claimed.
+
+Verification from src/ in PowerShell:
+
+```powershell
+docker exec littlebird-ingestion-pilot-20261117 psql -U postgres -d littlebird_ingestion_test -c "SELECT (SELECT count(*) FROM lessons) AS lessons,(SELECT count(*) FROM questions) AS questions,(SELECT count(*) FROM question_options) AS options,(SELECT count(*) FROM answer_keys) AS keys; SELECT slug,status FROM lessons;"
+```
+
+The pilot container is left running for inspection. To stop only this disposable container:
+`docker stop littlebird-ingestion-pilot-20261117` (its --rm option removes it; no volume was attached).
+
+## ETS source processing follow-up
+
+Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
+
+All 38 sources were downloaded; 924 textless pages were OCR-processed and 2,000 keys mapped.
+The parser recognized 168 Part 5 candidates, none import-eligible. The 132 unrecognized Part 5
+IDs reflect OCR/layout/parser limitations. Missing verified explanations, blank mappings and
+source review block those candidates; unsupported group/resource formats remain schema-blocked.
+No ETS import was run, and the original pilot counts above must not be described as ETS counts.
+
+## ETS 2024 Test 1 (Kaggle export) import
+
+Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
+
+Source: output of Kaggle notebook `fazeisfaze/toeic-ets2024-t01-full-export-20261119` (export
+manifest schema 2.0, 200 questions, 103 groups, 54 audio clips, 33 pictures). The export stays outside
+Git. `server/cmd/importexam` maps it to seven FG04 lessons, one per Part (`ets2024-t01-part-1` to
+`-part-7`), validates every lesson with the FG04 content validator, then writes lessons, questions,
+options, answer keys and FG04 manifests in one transaction. Re-running updates the same rows.
+
+```powershell
+# from src/, with DATABASE_URL set; the export unpacked under D:/data/ets2024-t01-full
+go run ./server/cmd/importexam -dir D:/data/ets2024-t01-full -media-base /media/fixtures/ets2024-t01-full/ `
+  -database littlebird -admin-email dev-admin@littlebird.invalid -publish
+# serve the media locally: APP_ENV=development, MEDIA_FIXTURES_DIR=D:/data
+```
+
+Decisions and limits (team decision, 2026-11-20):
+
+- Explanations: the export has none. Each question stores "Correct answer: (X), from the official
+  answer key. A reviewed explanation has not been added yet." No explanation is generated.
+- Publication: imported as published into the local development database only, for the demo.
+  Question text is unreviewed OCR and audio clips are automatic cuts (`needs_ocr_review`).
+- Part 1/2 choices are spoken. Their stored option text comes from the machine transcript, or
+  "Spoken choice (X)" when the transcript is ambiguous; learners never see it.
+- Part 6 has no printed stem, so the prompt only names the numbered blank.
+- Part 7 groups keep documents per source page, not per document, so double/triple passages cannot be
+  split; all Part 7 groups are stored as one OCR passage plus the original page images.
+- Not imported to any server: no server database URL or media host (R2) was provided.
+
+Local result: 7 lessons, 200 questions, 200 answer keys; a second run left the same counts.

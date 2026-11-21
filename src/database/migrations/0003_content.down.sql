@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS answer_keys;
+DROP TABLE IF EXISTS question_options;
+DROP TABLE IF EXISTS questions;
+DROP TABLE IF EXISTS lessons;
