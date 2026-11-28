@@ -16,16 +16,23 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
   sample data.
 - **Tool:** Claude Code, Claude Opus 5.5.
 - **Changes:** `docs/data/DATA_DICTIONARY.md` (export schema 2.0, FG02 tables, FG04 manifest, Part
-  rules, review statuses, media and key sources); `docs/data/DATA_MAPPING.md` rewritten from the
-  obsolete Part 5-only mapping to the implemented `importexam` mapping; `docs/data/SAMPLE_REVIEW.md`.
-- **Sample:** one group per Part (17 questions) of ETS 2024 Test 1, compared with the source crops and
-  page images: 8 OCR choice errors in 6 questions and the Part 6 passage corrected; all 17 official
-  keys consistent with the content. Audio and transcripts were not listened to. The sample stays out
-  of Git and is attached to the Jira issue.
-- **Validation:** sample imported twice into a disposable PostgreSQL 18 database (7 draft lessons,
-  17 questions and keys, unchanged on re-run; corrected text and Part 6 blanks stored); markdownlint
-  with the repository configuration.
-- **Review:** AI-assisted check only; human sign-off, audio review and explanations remain open.
+  rules, review statuses, media, transcript, explanation and key sources); `docs/data/DATA_MAPPING.md`
+  rewritten from the obsolete Part 5-only mapping to the implemented `importexam` mapping;
+  `docs/data/SAMPLE_REVIEW.md`. `importexam` now stores a sourced `explanation` (text + source,
+  both required) when present, and generates Part 3/4 group instructions from the question range
+  instead of the machine transcript (one transcript started in lower case, another with "Question").
+- **Sample:** one group per Part (17 questions) of ETS 2024 Test 1. Printed text compared with the
+  source crops (8 OCR choice errors in 6 questions and the Part 6 passage corrected); Part 1–4
+  transcripts corrected to the official ETS script on Drive (16 segment changes, including the
+  Part 2 spoken choice `Company officers` → `Company offices`); 17 explanations copied verbatim from
+  the Drive ebook with page references (none generated). All 200 Test 1 keys cross-checked with the
+  ebook answer tables: 0 mismatches. The sample stays out of Git and is attached to the Jira issue.
+- **Validation:** importer unit tests (sourced explanation, placeholder, missing source rejected);
+  sample imported twice into a disposable PostgreSQL 18 database (7 draft lessons, 17 questions,
+  keys and sourced explanations, unchanged on re-run); full 200-question export imported with the
+  same build; markdownlint with the repository configuration; PDFs re-exported.
+- **Review:** AI-assisted check only. A team member still has to play the audio once and sign off
+  (checklist in `SAMPLE_REVIEW.md`); the ebook's use inside the app needs the team's confirmation.
 
 ## 2026-11-20: Fix PR #12 CI, walkable map and missing learner profiles
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code

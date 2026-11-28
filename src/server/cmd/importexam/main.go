@@ -146,6 +146,11 @@ type questionFile struct {
 	Answer       string `json:"answer"`
 	BlankNumber  *int   `json:"blank_number"`
 	ReviewStatus string `json:"review_status"`
+	// Explanation is copied from a published explanation source during review; it is never generated.
+	Explanation *struct {
+		Text   string `json:"text"`
+		Source string `json:"source"`
+	} `json:"explanation"`
 }
 
 type transcriptFile struct {
@@ -308,10 +313,10 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 			group.Resources = append(group.Resources, resource)
 		}
 		switch g.Part {
-		case 3, 4:
-			if lines := strings.SplitN(transcript, "\n", 2); len(lines) > 0 && strings.HasPrefix(lines[0], "Questions") {
-				group.Instructions = lines[0]
-			}
+		case 3:
+			group.Instructions = fmt.Sprintf("Questions %s refer to the following conversation.", questionRange(g.First, g.Last))
+		case 4:
+			group.Instructions = fmt.Sprintf("Questions %s refer to the following talk.", questionRange(g.First, g.Last))
 		case 6:
 			group.Instructions = fmt.Sprintf("Questions %s refer to the following text.", questionRange(g.First, g.Last))
 		case 7:
@@ -380,6 +385,13 @@ func buildQuestion(dir, externalID string, number, position int, group attempts.
 		Level: partLevels[group.ToeicPart], Topic: fmt.Sprintf("TOEIC Part %d", group.ToeicPart),
 		SkillTags: []string{fmt.Sprintf("part-%d", group.ToeicPart)}, Transcript: transcript, ResourceRefs: refs,
 		Explanation: fmt.Sprintf("Correct answer: (%s), from the official answer key. A reviewed explanation has not been added yet.", file.Answer),
+	}
+	if file.Explanation != nil {
+		text, source := strings.TrimSpace(file.Explanation.Text), strings.TrimSpace(file.Explanation.Source)
+		if text == "" || source == "" {
+			return attempts.Question{}, fmt.Errorf("question %d: an explanation needs both text and source", number)
+		}
+		question.Explanation = text + "\n\nNguồn: " + source
 	}
 	if file.Stem != nil {
 		question.Prompt = strings.TrimSpace(*file.Stem)

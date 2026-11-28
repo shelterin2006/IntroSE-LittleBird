@@ -14,6 +14,8 @@ The export-to-database rules are in [DATA_MAPPING.md](DATA_MAPPING.md); the revi
 
 ## 1. Content model
 
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
 | Entity | Meaning | Identity |
 | --- | --- | --- |
 | Exam | One full TOEIC test (Listening + Reading, 200 questions) | `exam.id`, e.g. `ets2024-t01` |
@@ -26,6 +28,8 @@ The export-to-database rules are in [DATA_MAPPING.md](DATA_MAPPING.md); the revi
 | Source | An original file from Drive (PDF, MP3) with its checksum | `ets2024-t01-lc-pdf` |
 
 ## 2. TOEIC Part rules
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 | Part | Skill | Format | Questions per group | Options | Required resources | Stem |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -42,6 +46,8 @@ Question numbering: Part 1 = 1–6, Part 2 = 7–31, Part 3 = 32–70, Part 4 = 
 Part 6 = 131–146, Part 7 = 147–200.
 
 ## 3. Export (manifest schema 2.0)
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 Folder layout: `manifest.json`, `text/`, `audio/`, `picture/`, `index.csv` (human-readable only),
 `validation-report.json`, `preview.html`. Relative paths are the future object keys (e.g. R2).
@@ -103,6 +109,7 @@ Asset roles: `stimulus` (photo or page image), `listening` (audio clip), `transc
 | `review_status` | string | See section 6 |
 | `extraction` | object | OCR method, raw attempts and source region (dropped after review) |
 | `review` | object | Present after review: reviewer, changes made, key check |
+| `explanation` | `{text, source}` \| absent | Added during review, copied from a published explanation source with its page; both parts required. Absent → key-only placeholder |
 
 ### 3.5 Transcript and passage files
 
@@ -112,6 +119,8 @@ Asset roles: `stimulus` (photo or page image), `listening` (audio clip), `transc
 | `<group>-passage.json` | `sections[]` (`position`, `text`, `source`), `source_images_are_authoritative` | One section per source page, not per document; Part 6 blanks written as `-------(131)` after review |
 
 ## 4. FG02 tables (migration `0003_content`)
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 | Table.column | Type / constraint | Meaning |
 | --- | --- | --- |
@@ -131,6 +140,8 @@ Asset roles: `stimulus` (photo or page image), `listening` (audio clip), `transc
 
 ## 5. FG04 manifest (`fg04_lesson_manifests.payload`)
 
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
 One JSON envelope per lesson: `{ lesson, questionSecrets[], resourceSecrets[] }`.
 Public fields are served to learners; secret fields are stored separately and never projected
 before submission.
@@ -149,25 +160,31 @@ learner's own attempt.
 
 ## 6. Review status values
 
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
 | Value | Set by | Meaning |
 | --- | --- | --- |
 | `needs_ocr_review` | export | Machine OCR of printed text, unchecked |
 | `needs_listening_review` / `needs_transcript_review` | export | Automatic audio cut / machine transcript, unchecked |
+| `checked_against_official_script` | review | Transcript (and Part 1/2 spoken choices) corrected to the official ETS script |
+| `cut_checked_against_official_script` | review | Audio clip's transcript covers the whole scripted item; not played back by a person |
 | `source_crop_needs_final_review` | export | Image cropped from the PDF, layout unchecked |
 | `original_audio_only` | export | Part 1/2 item with no printed text |
 | `visually_checked_against_source` | export | Checked by the export author |
 | `checked_against_source` | review | Text compared with the source image and corrected; human sign-off still recorded in `review.human` |
-| `audio_unreviewed_key_checked` | review | Key checked against transcript/photo; audio not listened to |
 | `approved` | human reviewer | Ready to publish outside development (no item has this yet) |
 
 ## 7. Media sources and keys
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 | Item | Where it lives | Key / URL |
 | --- | --- | --- |
 | Original PDFs and MP3 | Shared Drive (`ETS 2017-2024/ETS 2024/...`) | `sources[].sha256` |
 | Exported audio, photos, page images | Export folder; later object storage (R2) | Relative `path`, e.g. `audio/ets2024-t01-p3-g001-audio01.mp3`; URL = `-media-base` + `path` |
 | Answer keys | Answer-key PDFs on Drive | `answer_source` (PDF, page, test, question) |
-| Explanations | Not in the export | Placeholder `Correct answer: (X), from the official answer key. A reviewed explanation has not been added yet.` until reviewed explanations exist; never AI-generated for ETS content |
+| Official transcripts | `TRANSCRIPT ETS 2024/SCRIPT LC.pdf`, `SCRIPT RC.pdf` on Drive (image-only) | Test and page number in the transcript's `review.reference` |
+| Explanations | `EBOOK GIẢI CHI TIẾT 10 TEST/` on Drive (Dr. English TOEIC, Vietnamese; text layer unreadable, read from page images) | `explanation.source` with page; without it the placeholder `Correct answer: (X), from the official answer key. A reviewed explanation has not been added yet.` is stored. Never AI-generated for ETS content |
 | Database row IDs | Derived, not random | UUID v5-style hash of the export ID (`importexam` `stableUUID`), so re-imports update the same rows |
 
 Rights: ETS material is used under the team's noncommercial development authorization

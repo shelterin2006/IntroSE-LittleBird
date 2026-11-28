@@ -9,6 +9,8 @@ manifest, so all seven Parts import.
 
 ## Pipeline
 
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
 ```mermaid
 flowchart LR
   D[Drive: PDF + MP3 + answer keys] --> E[Extraction export<br/>manifest schema 2.0]
@@ -25,6 +27,8 @@ lesson is invalid, nothing is imported. Re-running with the same export updates 
 
 ## Exam and lesson
 
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
 | Export | Database | Rule |
 | --- | --- | --- |
 | `exam.id` + group `part` | `lessons.slug` | `<exam.id>-part-<n>`, one lesson per Part |
@@ -35,6 +39,8 @@ lesson is invalid, nothing is imported. Re-running with the same export updates 
 | `-admin-email` | `lessons.created_by` | Must be an active administrator |
 
 ## Groups and resources
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 | Export asset (role, kind) | FG04 resource | Body (server-only) |
 | --- | --- | --- |
@@ -47,11 +53,13 @@ lesson is invalid, nothing is imported. Re-running with the same export updates 
 | Group field | Rule |
 | --- | --- |
 | `format` | From the Part (section 2 of the dictionary); Part 7 always `SINGLE_PASSAGE` because the export keeps one section per source page, not per document |
-| `instructions` | Parts 3/4: first transcript line ("Questions 32 through 34 refer to…"); Part 6: `Questions a–b refer to the following text.`; Part 7: `… following document(s).` |
+| `instructions` | Part 3: `Questions a–b refer to the following conversation.`; Part 4: `… following talk.`; Part 6: `… following text.`; Part 7: `… following document(s).` (generated from the group's question range, not from the machine transcript) |
 | `speakerCount` | Part 3: 2, or 3 when the transcript says "three speakers" |
 | `review` | `source` = export, `rightsBasis` = user-authorized noncommercial development use, `educationalReviewRef` = asset `review_status` |
 
 ## Questions, options and keys
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 | Export | Database / manifest | Rule |
 | --- | --- | --- |
@@ -61,10 +69,12 @@ lesson is invalid, nothing is imported. Re-running with the same export updates 
 | `choices[].text` (printed) | option `text` | Trimmed |
 | `choices[].text` = null (Part 1/2) | option `text` (secret) | From the transcript line `A. …`; `Spoken choice (X)` when missing or duplicated |
 | `answer` | `answer_keys.correct_option_id` / `correctOptionId` | Must match one choice label, otherwise import fails |
-| – | `explanation` | Key-only placeholder until reviewed explanations exist |
+| `explanation.text` + `explanation.source` | `questions.explanation` / secret `explanation` | `text`, a blank line, `Nguồn: <source>`; both parts required or the import fails. Without `explanation`, the key-only placeholder is stored |
 | – | `level`, `topic`, `skillTags` | Provisional by Part (`level` 2–6, `topic` `TOEIC Part n`, tag `part-n`) until reviewers classify items |
 
 ## Media URLs
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 | Environment | `-media-base` | Serving |
 | --- | --- | --- |
@@ -72,6 +82,8 @@ lesson is invalid, nothing is imported. Re-running with the same export updates 
 | Server | `https://<media host>/<prefix>/` (e.g. R2) | Host must be added to `AUDIO_ALLOWED_ORIGINS`; not configured yet |
 
 ## Run
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 ```powershell
 # from src/, DATABASE_URL pointing at the target database
@@ -84,9 +96,12 @@ Import results are recorded in [IMPORT_REPORT.md](IMPORT_REPORT.md).
 
 ## Known gaps
 
-- Explanations: none in the source export; placeholders are stored instead.
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
+- Explanations: the export has none; they are added during review (17 so far, from the Drive ebook).
+  Every other question stores the key-only placeholder.
 - Part 7 multi-document groups are not split into 2–3 documents.
-- OCR text is unreviewed outside the sample; see [SAMPLE_REVIEW.md](SAMPLE_REVIEW.md) for the
-  error types found and the normalization rules proposed for the full set.
+- OCR text and transcripts are reviewed only in the sample; see [SAMPLE_REVIEW.md](SAMPLE_REVIEW.md)
+  for the error types found and the normalization rules proposed for the full set.
 - `review_status` of questions is not yet stored in the database; only asset review status reaches
   the manifest review record.

@@ -79,6 +79,8 @@ Local result: 7 lessons, 200 questions, 200 answer keys; a second run left the s
 
 Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
 
-A 17-question reviewed sample (one group per Part) imported twice into a disposable PostgreSQL 18
-database: 7 draft lessons, 17 questions, 17 keys, unchanged on re-run. Details in
-[SAMPLE_REVIEW.md](SAMPLE_REVIEW.md); field definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
+A 17-question reviewed sample (one group per Part, script-checked transcripts and 17 sourced
+explanations) imported twice into a disposable PostgreSQL 18 database: 7 draft lessons, 17
+questions, 17 keys, 17 sourced explanations, unchanged on re-run. The full 200-question export
+also imports with the updated importer. Details in [SAMPLE_REVIEW.md](SAMPLE_REVIEW.md); field
+definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md).

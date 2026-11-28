@@ -71,9 +71,13 @@ func smallExport(t *testing.T) string {
 	writeExportFile(t, dir, "text/demo-q001.json", map[string]any{"presentation": "audio_only", "answer": "A",
 		"choices": []choice{{"A", nil}, {"B", nil}, {"C", nil}, {"D", nil}}})
 	for _, id := range []string{"demo-q147", "demo-q148"} {
-		writeExportFile(t, dir, "text/"+id+".json", map[string]any{"presentation": "printed", "answer": "C",
+		file := map[string]any{"presentation": "printed", "answer": "C",
 			"stem":    "Where is the information found?" + id,
-			"choices": []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}}})
+			"choices": []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}}}
+		if id == "demo-q147" {
+			file["explanation"] = map[string]any{"text": "The notice is read while unpacking.", "source": "Demo guide p.1"}
+		}
+		writeExportFile(t, dir, "text/"+id+".json", file)
 	}
 	return dir
 }
@@ -108,6 +112,12 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 		part7.Questions[0].Options[2].ID != part7.Questions[0].CorrectOptionID {
 		t.Fatalf("part 7 questions out of order or wrong key: %+v", part7.Questions)
 	}
+	if got := part7.Questions[0].Explanation; got != "The notice is read while unpacking.\n\nNguồn: Demo guide p.1" {
+		t.Fatalf("reviewed explanation=%q", got)
+	}
+	if got := part7.Questions[1].Explanation; !strings.HasPrefix(got, "Correct answer: (C), from the official answer key.") {
+		t.Fatalf("placeholder explanation=%q", got)
+	}
 	passage := part7.Resources[2]
 	if passage.Kind != attempts.ResourcePassage || passage.Body != "First page.\n\nSecond page." {
 		t.Fatalf("passage=%+v", passage)
@@ -116,6 +126,16 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 	again, err := buildLessons(smallExport(t), "/media/demo/", false)
 	if err != nil || again[1].Groups[0].Questions[1].ID != part7.Questions[1].ID {
 		t.Fatalf("re-import changed identities: err=%v", err)
+	}
+}
+
+func TestBuildLessonsRejectsExplanationWithoutSource(t *testing.T) {
+	dir := smallExport(t)
+	writeExportFile(t, dir, "text/demo-q148.json", map[string]any{"presentation": "printed", "answer": "C", "stem": "Where?",
+		"choices":     []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}},
+		"explanation": map[string]any{"text": "Unattributed text.", "source": " "}})
+	if _, err := buildLessons(dir, "/m/", false); err == nil || !strings.Contains(err.Error(), "needs both text and source") {
+		t.Fatalf("err=%v", err)
 	}
 }
 
