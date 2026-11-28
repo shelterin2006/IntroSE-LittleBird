@@ -8,6 +8,25 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-28: Lesson data dictionary, import mapping and reviewed sample (SCRUM-41)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
+- **Request:** Complete Jira SCRUM-41: standardize lesson data from Drive (lesson, question, answer,
+  audio, TOEIC Part, media sources and keys); deliver a data dictionary, import mapping and reviewed
+  sample data.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `docs/data/DATA_DICTIONARY.md` (export schema 2.0, FG02 tables, FG04 manifest, Part
+  rules, review statuses, media and key sources); `docs/data/DATA_MAPPING.md` rewritten from the
+  obsolete Part 5-only mapping to the implemented `importexam` mapping; `docs/data/SAMPLE_REVIEW.md`.
+- **Sample:** one group per Part (17 questions) of ETS 2024 Test 1, compared with the source crops and
+  page images: 8 OCR choice errors in 6 questions and the Part 6 passage corrected; all 17 official
+  keys consistent with the content. Audio and transcripts were not listened to. The sample stays out
+  of Git and is attached to the Jira issue.
+- **Validation:** sample imported twice into a disposable PostgreSQL 18 database (7 draft lessons,
+  17 questions and keys, unchanged on re-run; corrected text and Part 6 blanks stored); markdownlint
+  with the repository configuration.
+- **Review:** AI-assisted check only; human sign-off, audio review and explanations remain open.
+
 ## 2026-11-20: Fix PR #12 CI, walkable map and missing learner profiles
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 

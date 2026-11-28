@@ -74,3 +74,11 @@ Decisions and limits (team decision, 2026-11-20):
 - Not imported to any server: no server database URL or media host (R2) was provided.
 
 Local result: 7 lessons, 200 questions, 200 answer keys; a second run left the same counts.
+
+## Reviewed sample (SCRUM-41)
+
+Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
+
+A 17-question reviewed sample (one group per Part) imported twice into a disposable PostgreSQL 18
+database: 7 draft lessons, 17 questions, 17 keys, unchanged on re-run. Details in
+[SAMPLE_REVIEW.md](SAMPLE_REVIEW.md); field definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
