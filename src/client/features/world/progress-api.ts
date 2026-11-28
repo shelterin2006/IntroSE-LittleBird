@@ -23,8 +23,28 @@ export interface LearnerProgress {
   lessons: LessonProgress[];
   /** Always parts 1–7 in order; accuracy is null when nothing was graded for that part. */
   parts: PartProgress[];
+  totalExp: number;
+  level: number;
+  levelName: string;
+  levelMinExp: number;
+  nextLevelExp: number | null;
+  skills: { skill: Skill; correctCount: number; totalCount: number; accuracy: number | null }[];
 }
 
 export async function readProgress(): Promise<LearnerProgress> {
   return (await request<LearnerProgress>("GET", "/progress/me")).data;
+}
+
+export interface StudyRecommendation {
+  lessonId: string;
+  title: string;
+  toeicPart: number;
+  skill: Skill;
+  reason: "weak_practice_part" | "placement_weak_skill" | "explore_unassessed_part" | "maintain_practice";
+  action: "resume" | "start" | "review";
+  attemptId: string | null;
+}
+
+export async function readRecommendations(): Promise<StudyRecommendation[]> {
+  return (await request<{ policyVersion: "study-v1"; items: StudyRecommendation[] }>("GET", "/progress/me/recommendations")).data.items;
 }

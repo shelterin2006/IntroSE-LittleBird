@@ -36,11 +36,14 @@ type PartProgress struct {
 }
 
 type Summary struct {
-	Lessons  []LessonProgress `json:"lessons"`
-	Parts    []PartProgress   `json:"parts"`
-	TotalEXP int              `json:"totalExp"`
-	Level    int              `json:"level"`
-	Skills   []SkillProgress  `json:"skills"`
+	Lessons      []LessonProgress `json:"lessons"`
+	Parts        []PartProgress   `json:"parts"`
+	TotalEXP     int              `json:"totalExp"`
+	Level        int              `json:"level"`
+	LevelName    string           `json:"levelName"`
+	LevelMinEXP  int              `json:"levelMinExp"`
+	NextLevelEXP *int             `json:"nextLevelExp"`
+	Skills       []SkillProgress  `json:"skills"`
 }
 
 type SkillProgress struct {
@@ -94,10 +97,15 @@ func Load(ctx context.Context, reader Reader, ownerID string) (Summary, error) {
 		skills[i].Accuracy = accuracy(skills[i].CorrectCount, skills[i].TotalCount)
 	}
 	level, _ := attempts.LevelForExperience(totalEXP)
+	var nextEXP *int
+	if next, ok := attempts.DefinitionForLevel(level.Level + 1); ok {
+		nextEXP = &next.MinExperience
+	}
 	if lessons == nil {
 		lessons = []LessonProgress{}
 	}
-	return Summary{Lessons: lessons, Parts: parts, TotalEXP: totalEXP, Level: int(level.Level), Skills: skills}, nil
+	return Summary{Lessons: lessons, Parts: parts, TotalEXP: totalEXP, Level: int(level.Level),
+		LevelName: level.Name, LevelMinEXP: level.MinExperience, NextLevelEXP: nextEXP, Skills: skills}, nil
 }
 
 func accuracy(correct, total int) *float64 {

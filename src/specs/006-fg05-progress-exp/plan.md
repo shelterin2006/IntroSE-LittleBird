@@ -4,6 +4,29 @@
 
 ## Summary and technical context
 
+### Extension design: question → result → profile → next activity
+
+The original T04 backend below already exists on this branch. The new work connects it to the learner journey and adds a deterministic recommendation read. See [ranking decisions](research.md), [read models](data-model.md), [HTTP contract](contracts/study.md) and [acceptance fixtures](quickstart.md). This is a design, not implementation evidence.
+
+1. In `src/client/features/lessons/AttemptStudy.tsx`, show confirmed answered/total between questions. In `AttemptFeedback.tsx`, pair stored item feedback with the reward for **that attempt** and a link to `/learn/profile`. Refresh on navigation/reload; do not infer a reward by subtracting two profile totals.
+2. Extend the learner DTO in `src/client/features/world/progress-api.ts`. In `src/client/features/profile/ProfilePage.tsx`, show the server's level name, EXP and next threshold, Listening/Reading aggregates and all seven existing chip rows from `sectors.ts`. Keep the latest diagnostic breakdown separate. No derived fields enter the editable profile PATCH or increment `profileVersion`.
+3. Implement the ranking in `src/server/modules/lessons/progress/`, reading owner-scoped inputs in `persistence/postgres/`. Add one private recommendation read and one attempt-scoped reward read; extend summary fields additively. The profile links to existing lesson routes. A recommendation failure gets a local retry without preventing profile reads/edits.
+4. Use Go, chi, pgx and PostgreSQL in the existing API; React 19.3.1, strict TS 6.0.3, Vite 8.3.6 and Node 24.22.x on desktop. No extra worker, ML model or client-side grading. No new migration for this extension. Go/Vitest and real PostgreSQL cover the API-to-profile boundary.
+
+### Extension constitution checks (before research → after design)
+
+| Gate | Assessment |
+|---|---|
+| Scope/ownership | The requester confirmed [SCRUM-44](https://nguyendiepthan.atlassian.net/browse/SCRUM-44) covers US4–US6, with Huynh Thanh Phuc accountable, and authorized implementation of `study-v1`. The existing [Hero sheet design](../../../docs/analysis-and-design/ui-design/ui-design.md) supplies the profile layout and components; the course Figma reference still needs verification before release. |
+| Technical choices | Existing stack → same stack, read-only projections, deterministic v1 rules; see research. |
+| Structure | Existing modules and feature folder → keep those locations; update `docs/test/fg05-progress-manual-tests.md` and course submission exports at delivery. |
+| Validation | Companion tests required → map scenarios in quickstart to unit, HTTP, database and rendered UI tests. |
+| Security | Private goals/results and untrusted browser → derive owner from session, restrict projections, apply `private, no-store` on the two new reads, and exercise the [spec security checks](spec.md#security-requirements). No AI service or additional secrets. Record AI assistance in contributor AI-LOG and PR. |
+| Delivery | Task branch from staging → implementation checks and independent PR review into staging, staging smoke test then release review; coordination and validation remain pending. |
+| Product quality | Desktop usability and read latency applicable → check keyboard operation, text labels, null vs zero, layout at 1024 px, supported desktop browsers, and record timings with representative catalog/attempt data; 500 ms API is a proposed target, not measured here. Review profile changes against Figma before shipping. |
+
+No complexity exception is needed. The original delivery plan and its evidence follow.
+
 Use `lesson_attempts` and `attempt_results` as the source of history; add a reward ledger per learner and lesson. Extend `GET /api/v1/progress/me` while retaining `lessons` and `parts` for existing clients. Add a paginated history API. Stack: Go 1.27 / toolchain go1.27.3, chi, pgx, PostgreSQL and Go `testing`. Add no dependency or service.
 
 ## Priority: persist lesson completion and history

@@ -6,6 +6,30 @@ Performed by: OpenCode (AI-assisted, for Huynh Thanh Phuc) | Reviewed by: Pendin
 
 **Environment:** Local Go API, Go 1.27.4, and dedicated PostgreSQL 18. These results do not represent staging.
 
+## Learner-facing extension: local verification
+
+Performed by: OpenCode (AI-assisted, for Huynh Thanh Phuc) | Reviewed by: Pending peer review | Edited by: OpenCode
+
+Use a disposable migrated PostgreSQL instance, `seedfg04`, the regular API with session
+authentication, and the Vite client. Start from a fresh learner session and save a
+30-minute daily goal.
+
+| Case | Procedure | Expected outcome and local evidence |
+|---|---|---|
+| E01: Save, reload and review | Start a multi-question Part 6 lesson. Open the profile and activate Resume with Enter. Save the first answer, reload, go to the last question, save and submit. | The count remains 1 after reload; no credited EXP before submit. The result shows answer review and +10 EXP. Passed in Chromium 159. Vitest also verified a pending or failed second save keeps the count at 1/2 until retry succeeds. |
+| E02: Receipt and isolation | Replay submit, start and submit another attempt on the same lesson, then inspect both receipts. Repeat without a session and with another learner. | Receipts stay +10 and +0; anonymous requests return 401 and another learner receives 404. Passed with the live API and Go session/ownership tests. |
+| E03: Profile after receipt | Open View profile, inspect the seven chips, change the viewport from 1024×800 to 1280×800, clear the session and sign in again. | At 10 EXP the profile is Lv1 and retains seven links and committed progress after sign-in; no horizontal overflow at 1024 px or uncaught page errors. Passed in Chromium 159. Component and API tests cover the transition at 200 EXP, maximum level, Listening/Reading and zero vs no data. |
+| E04: Study rule and recovery | Run the placement and practice fixtures in the [quickstart](../../src/specs/006-fg05-progress-exp/quickstart.md); exercise failure and retry. | Go unit and PostgreSQL integration tests cover ordered reasons, exact thresholds, owner scope, archived evidence, latest placement, tied timestamps and data visibility before/after commit. Component tests verified retry and refresh after a confirmed goal change. |
+
+With 10 published fixtures, two submitted lesson results and 20 sequential authenticated
+requests through the Vite proxy on localhost, the recommendation read measured 6.9 ms p50
+and 10.5 ms p95 with no failures. This is a smoke measurement, not a staging or concurrent-load
+result. Full desktop browser coverage, staging verification and independent review remain pending.
+
+Final local results: 327 Go test cases (including subtests and PostgreSQL integration;
+none skipped), `go vet` and `go build` passed. With Node 24.22.3, 47 Vitest cases and the
+TypeScript/Vite build passed.
+
 ## Prerequisites
 
 Performed by: OpenCode | Reviewed by: Pending peer review | Edited by: OpenCode

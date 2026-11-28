@@ -28,3 +28,18 @@ existing timestamp and ID tie-breaker. This would avoid assigning today's tier t
 attempt. An in-progress attempt created before FG05 also receives 10 EXP if it earns an award.
 At 10/20/30 EXP, lessons alone take 250–750 unique completions to reach 7,500 EXP;
 check the catalog size before treating level 10 as reachable from lessons alone.
+
+## Extension decisions (proposed policy `study-v1`)
+
+| Decision | Rationale | Alternative considered |
+|---|---|---|
+| Give a saved-question milestone between questions; award spendable/profile EXP only on first lesson completion. | `attempts/save.go` allows replacing an answer. The milestone counts distinct saved question IDs, including after reload. It cannot reveal correctness. After submit, use stored item feedback and ledger amount. | Grading on each save would disclose keys through retries. Paying EXP per click would change the approved economy. |
+| Display progress at three scales: player level, Listening/Reading totals and seven Part chips. | `ProfilePage.tsx` already renders chips and diagnostic skill rows. `world/sectors.ts` maps Optic Scan, Reflex Reply, Crosstalk Decoder and Signal Filter to Listening; Syntax Patch, Gap Filler and Deep Read to Reading. | Treating sentence completion as Writing or a diagnostic stage as player rank would imply a measurement we do not have. |
+| Use daily minutes to limit the number of options, latest placement to identify weak skills, and recent practice to identify specific weak Parts. | `profile/onboarding.go` exposes goals and latest submitted placement. The cumulative summary mixes lesson and diagnostic counts; a separate lesson-only window avoids counting placement twice. | No catalog durations, target-score bands or motivation tags exist. Do not promise an activity fits the time budget or predicts an exam score. No external AI needed. |
+
+### Deterministic selection
+
+1. From all learner-startable published lessons with valid FG04 manifests, take one candidate per lesson ID. Exclude archived/unavailable content even if previously attempted. Determine action: `resume` if the owner has an active attempt (use the existing summary selection), else `start` if never submitted, else `review` (new attempt).
+2. Take the owner's latest 10 submitted **lesson** results ordered by `(submitted_at DESC, id DESC)`. Sum correct and total counts by Part; include unanswered in total. Retries on distinct attempts count, and results remain evidence after the source lesson is archived. Zero denominator means unknown. Read weak skills from the latest submitted diagnostic independently; skipped/missing placement means no such signal unless a submitted result exists.
+3. Sort first by action (`resume`, `start`, `review`), then by Part priority: (a) observed ratio strictly below 60%, (b) unobserved Part in a placement weak skill, (c) other unobserved Part, (d) observed ratio at least 60%. Within (a) or (d), lower exact ratio first (cross-multiply counts). Remaining ties: Part number ascending, then lesson UUID ascending. Practice therefore supersedes broad placement for a measured Part. Do not label unknown as weak.
+4. Return the first **1** option for `dailyStudyMinutes < 15` or no goals, **2** for 15–29, **3** for 30 or more, bounded by available candidates. These are choices, not a daily quota. Target score/date/motivation remain profile context; they do not imply content difficulty. Recompute on read after committed changes. No eligible lessons means an empty successful list, not a fabricated activity.

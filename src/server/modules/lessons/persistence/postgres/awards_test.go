@@ -90,9 +90,18 @@ func TestCompletionAwardsUseStartSnapshotAndAreUniquePerLearnerLesson(t *testing
 	if rows, err := store.LessonHistory(ctx, storeLearnerB, nil, 20); err != nil || len(rows) != 0 {
 		t.Fatalf("partial history before commit: %+v, %v", rows, err)
 	}
+	beforeStudy, err := store.RecommendationInputs(ctx, storeLearnerB)
+	if err != nil || len(beforeStudy.Practice) != 0 || len(beforeStudy.Lessons) != 1 || beforeStudy.Lessons[0].ActiveAttemptID == nil {
+		t.Fatalf("partial recommendation inputs before commit: %+v, %v", beforeStudy, err)
+	}
 	close(release)
 	if err := <-errors; err != nil {
 		t.Fatal(err)
+	}
+	afterStudy, err := store.RecommendationInputs(ctx, storeLearnerB)
+	if err != nil || len(afterStudy.Practice) != 1 || afterStudy.Practice[0].TotalCount != 2 ||
+		len(afterStudy.Lessons) != 1 || afterStudy.Lessons[0].ActiveAttemptID != nil || afterStudy.Lessons[0].SubmittedCount != 1 {
+		t.Fatalf("recommendation inputs after commit: %+v, %v", afterStudy, err)
 	}
 	history, err = store.LessonHistory(ctx, storeLearnerB, nil, 20)
 	if err != nil || len(history) != 1 || history[0].ExpAwarded != 30 || history[0].CorrectCount != 0 {

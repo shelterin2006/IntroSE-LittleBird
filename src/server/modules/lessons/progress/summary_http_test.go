@@ -40,11 +40,14 @@ func TestSummaryReportsExperienceAndWeightedSkills(t *testing.T) {
 	router.ServeHTTP(w, r)
 	var body struct {
 		Data struct {
-			Lessons  []LessonProgress
-			Parts    []PartProgress
-			TotalExp int
-			Level    int
-			Skills   []struct {
+			Lessons      []LessonProgress
+			Parts        []PartProgress
+			TotalExp     int
+			Level        int
+			LevelName    string
+			LevelMinExp  int
+			NextLevelExp *int
+			Skills       []struct {
 				Skill                    string
 				CorrectCount, TotalCount int
 				Accuracy                 *float64
@@ -55,7 +58,8 @@ func TestSummaryReportsExperienceAndWeightedSkills(t *testing.T) {
 		t.Fatalf("summary response: %d %s (%v)", w.Code, w.Body.String(), err)
 	}
 	got := body.Data
-	if got.Lessons == nil || len(got.Parts) != 7 || got.TotalExp != 200 || got.Level != 2 || len(got.Skills) != 2 {
+	if got.Lessons == nil || len(got.Parts) != 7 || got.TotalExp != 200 || got.Level != 2 || len(got.Skills) != 2 ||
+		got.LevelName != "Street Kid" || got.LevelMinExp != 200 || got.NextLevelExp == nil || *got.NextLevelExp != 500 {
 		t.Fatalf("summary: %s", w.Body.String())
 	}
 	if listening := got.Skills[0]; listening.Skill != "listening" || listening.CorrectCount != 2 ||
@@ -72,6 +76,7 @@ func TestSummaryReportsExperienceAndWeightedSkills(t *testing.T) {
 }
 
 func TestSummaryUsesExperienceLevelThresholds(t *testing.T) {
+	minima := []int{0, 200, 500, 1000, 1700, 2500, 3500, 4700, 6000, 7500}
 	for _, tc := range []struct{ exp, level int }{
 		{0, 1}, {199, 1}, {200, 2}, {499, 2}, {500, 3}, {999, 3}, {1000, 4},
 		{1699, 4}, {1700, 5}, {2499, 5}, {2500, 6}, {3499, 6}, {3500, 7},
@@ -83,6 +88,11 @@ func TestSummaryUsesExperienceLevelThresholds(t *testing.T) {
 		}
 		if len(summary.Skills) != 2 || summary.Skills[0].Accuracy != nil || summary.Skills[1].Accuracy != nil {
 			t.Fatalf("skills without evidence: %+v", summary.Skills)
+		}
+		next := summary.NextLevelEXP
+		if summary.LevelName == "" || summary.LevelMinEXP != minima[tc.level-1] ||
+			(tc.level == 10 && next != nil) || (tc.level < 10 && (next == nil || *next != minima[tc.level])) {
+			t.Fatalf("exp=%d: incorrect level display: %+v", tc.exp, summary)
 		}
 	}
 }

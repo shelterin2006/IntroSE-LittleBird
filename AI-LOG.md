@@ -8,6 +8,14 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-28: FG05 learner progress and study recommendations
+
+- **Task:** SCRUM-44, US4–US6; contributor Huynh Thanh Phuc; independent review pending.
+- **Tool:** OpenCode assisted with planning, tests, implementation and verification.
+- **Scope:** Acknowledged answers and per-attempt reward; profile EXP, levels and skill metrics;
+  deterministic recommendations from daily minutes, Placement and recent submitted practice.
+- **Evidence:** See [FG05 local verification](docs/test/fg05-progress-manual-tests.md).
+
 ## 2026-11-20: Import ETS 2024 Test 1 from the Kaggle export
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 

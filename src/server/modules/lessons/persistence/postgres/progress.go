@@ -45,7 +45,7 @@ func lessonProgress(ctx context.Context, tx pgx.Tx, ownerID string) ([]progress.
 				FILTER (WHERE r.attempt_id IS NOT NULL))[1],
 			(array_agg(a.id::text ORDER BY a.submitted_at DESC, a.id DESC)
 				FILTER (WHERE a.status = 'submitted' AND r.attempt_id IS NOT NULL))[1],
-			(array_agg(a.id::text ORDER BY a.started_at DESC) FILTER (WHERE a.status = 'in_progress'))[1]
+			(array_agg(a.id::text ORDER BY a.started_at DESC, a.id DESC) FILTER (WHERE a.status = 'in_progress'))[1]
 		FROM lesson_attempts a
 		LEFT JOIN attempt_results r ON r.attempt_id = a.id
 		WHERE a.owner_id = $1 AND a.kind = 'lesson'

@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
+import { readAttemptReward } from "./lesson-api";
 import type { AttemptPublic, CategoryResult, ItemFeedback, PracticeScoreEstimate } from "./types";
 
 function ResultTable({ title, rows, label }: { title: string; rows: CategoryResult[]; label: (row: CategoryResult) => string }) {
@@ -89,6 +91,30 @@ interface Props {
   actions?: ReactNode;
 }
 
+function RewardReceipt({ attemptId }: { attemptId: string }) {
+  const [retry, setRetry] = useState(0);
+  const [receipt, setReceipt] = useState<number | "unavailable" | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    void readAttemptReward(attemptId).then(
+      ({ data }) => { if (current) setReceipt(data.expAwarded); },
+      () => { if (current) setReceipt("unavailable"); },
+    );
+    return () => { current = false; };
+  }, [attemptId, retry]);
+
+  return <div className="result-section">
+    {receipt === "unavailable"
+      ? <p role="alert">Reward unavailable. <button type="button" className="cb sm" onClick={() => {
+          setReceipt(null);
+          setRetry((value) => value + 1);
+        }}>Retry reward</button></p>
+      : <p role="status">{receipt === null ? "Loading reward…" : <strong className="gold">+{receipt} EXP</strong>}</p>}
+    <Link className="cb sm" to="/learn/profile">View profile</Link>
+  </div>;
+}
+
 export function AttemptFeedback({ attempt, title, place, actions }: Props) {
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
@@ -110,6 +136,7 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
           </div>
           <p className="d d-sm center feedback-score"><strong>{result.correctCount}</strong> / {result.totalCount} correct · {result.accuracy}%</p>
           <p className="sm mute center">{result.incorrectAnsweredCount} incorrect · {result.unansweredCount} unanswered</p>
+          {!diagnostic && <RewardReceipt key={attempt.id} attemptId={attempt.id} />}
           {actions && <div className="hstack result-actions">{actions}</div>}
           {result.startingStage && (
             <section className="result-section">

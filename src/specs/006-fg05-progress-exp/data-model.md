@@ -19,3 +19,10 @@ award table and lesson reward setting while preserving attempts/results. Back up
 would otherwise lose recorded award amounts and configured reward tiers.
 
 **Skill:** Listening = Part 1–4, Reading = Part 5–7. Giữ mẫu số, tử số, quy tắc `null` khi không có dữ liệu và làm tròn phần trăm đến hai chữ số như FG04. Số lượt của skill, nếu cần, phải đếm distinct attempt, không cộng số lượt của các Part.
+
+## Extension read models (no new stored balance)
+
+- **Question milestone:** numerator = distinct acknowledged `attempt_answers.question_id` for this attempt; denominator = immutable attempt membership. Pending or failed selections are not acknowledged. A replacement changes the choice, not the numerator. Skipping does not earn a milestone.
+- **Reward receipt:** one submitted lesson attempt joined to its owner's award by `attempt_id`. Missing award on a committed result means zero; missing result means no receipt yet. Do not substitute the award won by another attempt on the same lesson.
+- **Player level:** use `attempts.LevelForExperience(totalExp)` and its catalog for the display name and next threshold. Inclusive minima for levels 1–10: 0, 200, 500, 1000, 1700, 2500, 3500, 4700, 6000, 7500. Level 10 has no next threshold. EXP can still grow. Level does not modify role, available Parts or placement.
+- **Study snapshot:** one owner, optional onboarding row, zero or one latest submitted diagnostic, at most ten submitted lesson results, existing per-lesson active/completed state, and the current eligible catalog. Read in one read-only, repeatable PostgreSQL snapshot (or a single statement). Do not read unsubmitted answers, other owners, diagnostic answer keys or current lesson keys into recommendation responses. Projections are ephemeral: no migration, scheduled refresh, backfill or write when suggestions are displayed. Existing historical results remain eligible by the same ordering as new ones.

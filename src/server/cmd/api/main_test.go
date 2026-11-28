@@ -177,6 +177,26 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/attempts/"+attemptID, "", "", learnerA); res.Code != http.StatusOK {
 		t.Fatalf("owned attempt: %d %s", res.Code, res.Body.String())
 	}
+	for _, tc := range []struct {
+		path   string
+		cookie *http.Cookie
+		status int
+	}{
+		{"/api/v1/attempts/" + attemptID + "/reward", learnerA, http.StatusConflict},
+		{"/api/v1/attempts/" + attemptID + "/reward", learnerB, http.StatusNotFound},
+		{"/api/v1/attempts/" + attemptID + "/reward", nil, http.StatusUnauthorized},
+		{"/api/v1/progress/me/recommendations", learnerA, http.StatusOK},
+		{"/api/v1/progress/me/recommendations", nil, http.StatusUnauthorized},
+	} {
+		var cookies []*http.Cookie
+		if tc.cookie != nil {
+			cookies = append(cookies, tc.cookie)
+		}
+		res := apiRequest(handler, http.MethodGet, tc.path, "", "", cookies...)
+		if res.Code != tc.status || res.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatalf("%s: %d %v %s", tc.path, res.Code, res.Header(), res.Body.String())
+		}
+	}
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/progress/me", "", "", learnerA); res.Code != http.StatusOK ||
 		!strings.Contains(res.Body.String(), `"submittedCount":0`) || !strings.Contains(res.Body.String(), `"totalExp":0`) {
 		t.Fatalf("in-progress summary: %d %s", res.Code, res.Body.String())

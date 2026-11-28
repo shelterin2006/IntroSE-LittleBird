@@ -61,3 +61,29 @@ start affected attempts; changes never alter amounts already captured or awarded
 | Seed 21 lượt lesson đã nộp cho A, mỗi lượt cách nhau một giây. Gọi history không truyền `limit`, sau đó dùng `nextCursor` | Trang đầu trả 20 lượt mới nhất; trang sau trả đúng lượt cũ nhất và `nextCursor: null`. Ghép hai trang thu được đủ 21 `attemptId` khác nhau. |
 | Với cùng 21 lượt, lần lượt truyền `limit=0`, `101`, `abc`, rồi `100` | Ba giá trị đầu trả 400 theo [hợp đồng API](contracts/progress.md); `limit=100` trả 200 với đủ 21 dòng và `nextCursor: null`. |
 | Trước migration, seed hai lượt A và B của cùng owner/lesson, cùng `submitted_at`, UUID của A nhỏ hơn B. Sau migration đọc history với `limit=1` | Backfill chọn A theo thứ tự tăng: A nhận 10, B nhận 0. History hiển thị B rồi A theo thứ tự giảm; `lastSubmittedAttemptId` là B. Tổng EXP vẫn là 10. |
+
+## Extension validation after implementation
+
+Use the disposable migrated database and learner cookie above. Publish valid lessons in Parts 2, 5 and 7. Give each scenario a fresh owner unless it specifies an existing result. Set `BASE` to the running API origin and `ATTEMPT` to the submitted lesson attempt. Verify the new reads:
+
+```sh
+curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/attempts/$ATTEMPT/reward"
+curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/progress/me"
+curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/progress/me/recommendations"
+```
+
+| Fixture and action | Expected observable outcome |
+|---|---|
+| Confirm Q1 in a two-question gig, reload, retry the same save, then simulate a failed Q2 save. | Saved count stays 1/2. No key, correctness or EXP appears between questions. Retry Q2 successfully: 2/2. |
+| Start at 190 EXP; complete a new 10 EXP lesson, open the result, then profile and sign in again. Retry the lesson on another attempt. | Original receipt +10, retry +0, stored feedback still shows each question's outcome; profile is 200 EXP, Lv2 Street Kid, 0/300 towards Lv3. At 7500+, show capped Lv10 with no next-level bar. |
+| Submit practice in P5 only with 0/2 correct on a new account. | Syntax Patch shows 0%, six chips say no data. Reading shows 0/2; Listening is unassessed. NEXUS remains unassessed; no Writing score appears. |
+| Three unattempted candidate lessons (P2, P5, P7); no goals, placement or practice. Then save daily minutes 14, 15, 29 and 30. | No goals and 14 → P2 only; 15 and 29 → P2, P5; 30 → all three in Part order. All reasons `explore_unassessed_part`. |
+| Same three candidate lessons, 30 minutes, placement weak in Reading only; no lesson submissions. Submit practice on two **other** lessons with P2 = 2/5 and P5 = 3/5, then archive those two evidence lessons. Re-enter the profile with the original three candidates still published and unattempted. | Initially P5, P7, P2. Afterwards P2 (`weak_practice_part`), P7 (`placement_weak_skill`), P5 (`maintain_practice`). Archived lessons supply stored practice evidence but cannot appear as choices. Exact 60% is not weak. |
+| Create an older 11th lesson result, replay newest submit, give two candidates the same Part/ratio and move an existing candidate into active state. | Oldest result excluded, replay does not alter counts, UUID ascending breaks within-Part ties. Active lesson is first and opens owned attempt. Submitted-only lesson ranks behind unattempted lessons. |
+| Archive the leading lesson and refresh; archive all. Simulate a database outage separately. | Unavailable targets disappear; fully empty catalog returns 200 and `items:[]`; outage returns 503 and a retry action. Previously committed history/EXP remain available after archive. |
+| Read as a second learner, then with expired session, admin role, injected `ownerId`, and an active lesson reward ID. | No cross-owner recommendations; foreign receipt 404, invalid session 401, wrong role 403, owner override 400, owned active receipt 409. GETs never write awards or start an attempt. |
+| Inspect reward and recommendation headers on success, access denial and a simulated dependency failure; return to the profile after a committed goal change or a stale recommendation. | Both reads include `Cache-Control: private, no-store` even on errors. A 503 contains no private evidence or storage details. Returning reloads the list; a goal change while the panel remains mounted reloads only after acknowledgement. |
+
+**Companion tests (planned):** Go unit tests `src/server/modules/lessons/progress/recommendations_test.go` for ranking/budgets and `summary_http_test.go` for level projection; `src/server/modules/lessons/attempts/reward_http_test.go` for receipt states and ownership. PostgreSQL integration in `src/server/modules/lessons/persistence/postgres/recommendations_test.go` for ordering/window, publication, isolation and committed visibility; use the existing awards contention fixtures. Vitest component tests in `src/client/features/lessons/{AttemptStudy,AttemptFeedback}.test.tsx` and `src/client/features/profile/ProfilePage.test.tsx` for save/retry, receipt, level boundaries, chip null vs zero, actions and read failures.
+
+Run the Go commands above with `TEST_DATABASE_URL` set. From the repository root with Node 24.22.x run `npm --prefix src/client ci`, `npm --prefix src/client test`, and `npm --prefix src/client run build`. For manual verification follow the UI from lesson → question → results → profile → recommended activity. See [recorded local results](../../../docs/test/fg05-progress-manual-tests.md#learner-facing-extension-local-verification) for the Chromium walkthrough and automated checks.
