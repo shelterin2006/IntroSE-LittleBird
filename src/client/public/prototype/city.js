@@ -482,6 +482,35 @@ function glowCanvas(c, r = 32) {
   return cv;
 }
 
+function uiNode(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+
+function actorCanvas(art, person, scale) {
+  const canvas = document.createElement("canvas");
+  if (person) canvas.dataset.person = person;
+  else canvas.dataset.art = art;
+  if (scale) canvas.dataset.scale = scale;
+  return canvas;
+}
+
+// Prototype copy supports bold and muted text without parsing arbitrary HTML.
+function renderFormattedText(container, line) {
+  const content = document.createDocumentFragment();
+  let offset = 0;
+  for (const match of line.matchAll(/<b>([^<>]*)<\/b>|<span class="mute">([^<>]*)<\/span>/g)) {
+    const [token, bold, muted] = match;
+    content.append(line.slice(offset, match.index),
+      bold === undefined ? uiNode("span", "mute", muted) : uiNode("b", "", bold));
+    offset = match.index + token.length;
+  }
+  content.append(line.slice(offset));
+  container.replaceChildren(content);
+}
+
 // Sector name tags, the quest marker and NEXUS locks are HTML so text stays crisp.
 function renderSectorOverlays(layer) {
   SECTORS.forEach(z => {
@@ -490,8 +519,10 @@ function renderSectorOverlays(layer) {
     tag.className = "zone-tag";
     tag.style.left = `${cx}px`;
     tag.style.top = `${z.y * T + 4}px`;
-    const done = z.state === "done" ? `<span class="chip done">DONE</span>` : "";
-    tag.innerHTML = `<div class="sector-tag" style="--neon:${z.neon}">${z.name}<span class="chip lv">${z.lv}</span>${done}</div>`;
+    const title = uiNode("div", "sector-tag", z.name, uiNode("span", "chip lv", z.lv));
+    title.style.setProperty("--neon", z.neon);
+    if (z.state === "done") title.append(uiNode("span", "chip done", "DONE"));
+    tag.append(title);
     layer.appendChild(tag);
 
     if (z.state === "current") {
@@ -504,7 +535,8 @@ function renderSectorOverlays(layer) {
       const lock = document.createElement("div");
       lock.className = "lock";
       Object.assign(lock.style, { left: `${z.x * T - 9}px`, top: `${z.y * T + 27}px`, width: `${z.w * T + 18}px`, height: `${2.5 * T}px` });
-      lock.innerHTML = `<canvas data-art="padlock"></canvas><span>NEXUS LOCK</span><span>${z.lv.replace("LV", "LV ")} REQUIRED</span>`;
+      lock.append(actorCanvas("padlock"), uiNode("span", "", "NEXUS LOCK"),
+        uiNode("span", "", `${z.lv.replace("LV", "LV ")} REQUIRED`));
       layer.appendChild(lock);
     }
   });
