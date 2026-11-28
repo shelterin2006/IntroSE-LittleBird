@@ -37,16 +37,19 @@ type transaction struct{ tx pgx.Tx }
 
 func (t *transaction) LessonForStart(ctx context.Context, lessonID string) (attempts.Lesson, error) {
 	var raw []byte
-	err := t.tx.QueryRow(ctx, `SELECT m.payload FROM lessons l
+	var completionEXP int
+	err := t.tx.QueryRow(ctx, `SELECT m.payload, l.completion_exp FROM lessons l
 		JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.id=$1 AND l.status='published' FOR KEY SHARE OF l`, lessonID).Scan(&raw)
+		WHERE l.id=$1 AND l.status='published' FOR KEY SHARE OF l`, lessonID).Scan(&raw, &completionEXP)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return attempts.Lesson{}, attempts.ErrNotFound
 	}
 	if err != nil {
 		return attempts.Lesson{}, err
 	}
-	return lessonpersistence.DecodeLesson(raw)
+	lesson, err := lessonpersistence.DecodeLesson(raw)
+	lesson.CompletionEXP = completionEXP
+	return lesson, err
 }
 
 func (t *transaction) Attempt(ctx context.Context, attemptID string) (attempts.Attempt, error) {
@@ -182,6 +185,17 @@ func (t *transaction) PutDiagnosticResult(ctx context.Context, result attempts.D
 		(attempt_id,starting_stage,weak_skills,scoring_version) VALUES ($1,$2,$3,$4)`,
 		result.AttemptID, result.StartingStage, weakSkills, result.ScoringVersion)
 	return mapConstraint(err)
+}
+
+func (t *transaction) AwardLessonCompletion(ctx context.Context, attemptID string, amount int) error {
+	_, err := t.tx.Exec(ctx, `
+		INSERT INTO lesson_exp_awards (owner_id, lesson_id, attempt_id, amount, policy_version)
+		SELECT a.owner_id, a.target_id, a.id, $2, 'fg05-v1'
+		FROM lesson_attempts a
+		JOIN attempt_results r ON r.attempt_id = a.id
+		WHERE a.id = $1 AND a.kind = 'lesson' AND a.status = 'submitted'
+		ON CONFLICT (owner_id, lesson_id) DO NOTHING`, attemptID, amount)
+	return err
 }
 
 func mapConstraint(err error) error {

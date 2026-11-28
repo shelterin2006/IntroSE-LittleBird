@@ -40,7 +40,8 @@ func (s *Service) StartLesson(ctx context.Context, ownerID, lessonID string) (At
 		}
 		created = Attempt{
 			ID: s.ids.NewID(), OwnerID: ownerID, Status: StatusInProgress, StartedAt: s.clock.Now().UTC(),
-			Manifest: Manifest{Kind: AttemptLesson, Target: lesson.VersionRef, PlaybackPolicy: PlaybackUnlimited, Groups: lesson.Groups},
+			Manifest: Manifest{Kind: AttemptLesson, Target: lesson.VersionRef, CompletionEXP: lesson.CompletionEXP,
+				PlaybackPolicy: PlaybackUnlimited, Groups: lesson.Groups},
 		}
 		return tx.PutAttempt(ctx, created)
 	})

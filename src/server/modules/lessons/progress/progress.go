@@ -1,5 +1,4 @@
-// Package progress projects a learner's own FG04 attempts into the map, sector and Hero sheet
-// summaries. It only reads stored attempts and graded results; it never grades or awards points.
+// Package progress exposes a learner's stored results, completion history and experience.
 package progress
 
 import (
@@ -9,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/httpx"
 )
@@ -36,8 +36,18 @@ type PartProgress struct {
 }
 
 type Summary struct {
-	Lessons []LessonProgress `json:"lessons"`
-	Parts   []PartProgress   `json:"parts"`
+	Lessons  []LessonProgress `json:"lessons"`
+	Parts    []PartProgress   `json:"parts"`
+	TotalEXP int              `json:"totalExp"`
+	Level    int              `json:"level"`
+	Skills   []SkillProgress  `json:"skills"`
+}
+
+type SkillProgress struct {
+	Skill        string   `json:"skill"`
+	CorrectCount int      `json:"correctCount"`
+	TotalCount   int      `json:"totalCount"`
+	Accuracy     *float64 `json:"accuracy"`
 }
 
 // PartTotals is the raw aggregate a Reader returns for one part.
@@ -49,18 +59,13 @@ type PartTotals struct {
 }
 
 type Reader interface {
-	LessonProgress(ctx context.Context, ownerID string) ([]LessonProgress, error)
-	PartTotals(ctx context.Context, ownerID string) ([]PartTotals, error)
+	ProgressTotals(ctx context.Context, ownerID string) ([]LessonProgress, []PartTotals, int, error)
 }
 
 // Load returns lessons the caller has touched and all seven parts in order, including parts
 // without evidence, so clients never infer missing parts.
 func Load(ctx context.Context, reader Reader, ownerID string) (Summary, error) {
-	lessons, err := reader.LessonProgress(ctx, ownerID)
-	if err != nil {
-		return Summary{}, err
-	}
-	totals, err := reader.PartTotals(ctx, ownerID)
+	lessons, totals, totalEXP, err := reader.ProgressTotals(ctx, ownerID)
 	if err != nil {
 		return Summary{}, err
 	}
@@ -74,15 +79,33 @@ func Load(ctx context.Context, reader Reader, ownerID string) (Summary, error) {
 		}
 		part := &parts[total.ToeicPart-1]
 		part.AttemptCount, part.TotalCount, part.CorrectCount = total.AttemptCount, total.TotalCount, total.CorrectCount
-		if total.TotalCount > 0 {
-			value := math.Round(float64(total.CorrectCount)*10000/float64(total.TotalCount)) / 100
-			part.Accuracy = &value
-		}
+		part.Accuracy = accuracy(total.CorrectCount, total.TotalCount)
 	}
+	skills := []SkillProgress{{Skill: "listening"}, {Skill: "reading"}}
+	for _, part := range parts {
+		skill := &skills[0]
+		if part.Skill == "reading" {
+			skill = &skills[1]
+		}
+		skill.CorrectCount += part.CorrectCount
+		skill.TotalCount += part.TotalCount
+	}
+	for i := range skills {
+		skills[i].Accuracy = accuracy(skills[i].CorrectCount, skills[i].TotalCount)
+	}
+	level, _ := attempts.LevelForExperience(totalEXP)
 	if lessons == nil {
 		lessons = []LessonProgress{}
 	}
-	return Summary{Lessons: lessons, Parts: parts}, nil
+	return Summary{Lessons: lessons, Parts: parts, TotalEXP: totalEXP, Level: int(level.Level), Skills: skills}, nil
+}
+
+func accuracy(correct, total int) *float64 {
+	if total == 0 {
+		return nil
+	}
+	value := math.Round(float64(correct)*10000/float64(total)) / 100
+	return &value
 }
 
 func skillForPart(part int) string {
@@ -92,12 +115,18 @@ func skillForPart(part int) string {
 	return "reading"
 }
 
-type Handler struct{ reader Reader }
+type ProgressReader interface {
+	Reader
+	HistoryReader
+}
 
-func NewHandler(reader Reader) *Handler { return &Handler{reader: reader} }
+type Handler struct{ reader ProgressReader }
+
+func NewHandler(reader ProgressReader) *Handler { return &Handler{reader: reader} }
 
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Get("/progress/me", httpx.HandlerFunc(h.read).ServeHTTP)
+	router.With(requireLearner).Get("/progress/me/history", httpx.HandlerFunc(h.history).ServeHTTP)
 }
 
 func (h *Handler) read(w http.ResponseWriter, r *http.Request) error {

@@ -202,17 +202,19 @@ type Group struct {
 
 type Lesson struct {
 	VersionRef
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Published   bool      `json:"published"`
-	CreatedAt   time.Time `json:"createdAt"`
-	Groups      []Group   `json:"groups"`
+	CompletionEXP int       `json:"completionExp,omitempty"`
+	Title         string    `json:"title"`
+	Description   string    `json:"description"`
+	Published     bool      `json:"published"`
+	CreatedAt     time.Time `json:"createdAt"`
+	Groups        []Group   `json:"groups"`
 }
 
 // Manifest is the immutable source snapshot used for one attempt.
 type Manifest struct {
 	Kind           AttemptKind `json:"kind"`
 	Target         VersionRef  `json:"target"`
+	CompletionEXP  int         `json:"completionExp,omitempty"`
 	PlaybackPolicy string      `json:"playbackPolicy"`
 	Groups         []Group     `json:"groups"`
 }

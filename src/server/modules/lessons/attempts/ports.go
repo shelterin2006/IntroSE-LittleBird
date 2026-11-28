@@ -21,6 +21,7 @@ type Transaction interface {
 	PutAttempt(ctx context.Context, attempt Attempt) error
 	Result(ctx context.Context, attemptID string) (Result, error)
 	PutResult(ctx context.Context, result Result) error
+	AwardLessonCompletion(ctx context.Context, attemptID string, amount int) error
 	PutDiagnosticResult(ctx context.Context, result DiagnosticResult) error
 }
 

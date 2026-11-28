@@ -5,8 +5,10 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"io/fs"
 	"os"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,6 +21,11 @@ import (
 
 // newSchema applies all migrations to an isolated schema in TEST_DATABASE_URL and drops it afterwards.
 func newSchema(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	return schemaWithMigrations(t, database.Migrations)
+}
+
+func schemaWithMigrations(t *testing.T, migrations fs.FS) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -59,10 +66,81 @@ func newSchema(t *testing.T) *pgxpool.Pool {
 		}
 	})
 
-	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+	if _, err := db.ApplyMigrations(ctx, pool, migrations, "migrations"); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return pool
+}
+
+func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
+	ctx := context.Background()
+	prior := fstest.MapFS{}
+	names, err := fs.Glob(database.Migrations, "migrations/000[1-8]*.up.sql")
+	if err != nil || len(names) != 8 {
+		t.Fatalf("pre-FG05 migrations: %v, %v", names, err)
+	}
+	for _, name := range names {
+		body, err := fs.ReadFile(database.Migrations, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		prior[name] = &fstest.MapFile{Data: body}
+	}
+	pool := schemaWithMigrations(t, prior)
+	_, err = pool.Exec(ctx, `
+		INSERT INTO users (id,email,password_hash) VALUES
+			('00000000-0000-4000-8000-000000000001','fg05a@test.local','!'),
+			('00000000-0000-4000-8000-000000000002','fg05b@test.local','!');
+		INSERT INTO lesson_attempts (id,owner_id,kind,target_id,content_version,status,manifest,started_at,submitted_at)
+		SELECT format('10000000-0000-4000-8000-00000000000%s', n)::uuid,
+			format('00000000-0000-4000-8000-00000000000%s', CASE WHEN n=3 THEN 2 ELSE 1 END)::uuid,
+			CASE WHEN n=4 THEN 'diagnostic' ELSE 'lesson' END,
+			'20000000-0000-4000-8000-000000000001',1,
+			CASE WHEN n=5 THEN 'in_progress' ELSE 'submitted' END,'{}',
+			'2026-11-20'::timestamptz, CASE WHEN n<>5 THEN '2026-11-21'::timestamptz END
+		FROM generate_series(1,5) AS n;
+		INSERT INTO attempt_results (attempt_id,schema_version,total_count,correct_count,incorrect_answered_count,unanswered_count,payload)
+		SELECT id,1,1,0,0,1,'{}' FROM lesson_attempts WHERE status='submitted';`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	applied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations")
+	if err != nil || len(applied) != 1 || applied[0] != "0009_fg05_progress" {
+		t.Fatalf("FG05 migration: applied=%v err=%v", applied, err)
+	}
+	var count, amount int
+	var recipients []string
+	err = pool.QueryRow(ctx, `SELECT count(*), sum(amount), array_agg(right(attempt_id::text,1) ORDER BY attempt_id)
+		FROM lesson_exp_awards`).Scan(&count, &amount, &recipients)
+	if err != nil || count != 2 || amount != 20 || recipients[0] != "1" || recipients[1] != "3" {
+		t.Fatalf("backfill: count=%d amount=%d recipients=%v err=%v", count, amount, recipients, err)
+	}
+	if applied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil || len(applied) != 0 {
+		t.Fatalf("repeat migration: %v, %v", applied, err)
+	}
+	for _, constraint := range []struct{ statement, state string }{
+		{`INSERT INTO lessons (slug,title,toeic_part,skill,created_by,completion_exp)
+			VALUES ('invalid-reward','Invalid reward',5,'reading','00000000-0000-4000-8000-000000000001',15)`, "23514"},
+		{`INSERT INTO lesson_exp_awards (owner_id,lesson_id,attempt_id,amount,policy_version)
+			SELECT owner_id,target_id,id,10,'test' FROM lesson_attempts WHERE right(id::text,1)='2'`, "23505"},
+	} {
+		if _, err := pool.Exec(ctx, constraint.statement); sqlState(err) != constraint.state {
+			t.Fatalf("expected SQLSTATE %s, got %v", constraint.state, err)
+		}
+	}
+	down, err := fs.ReadFile(database.Migrations, "migrations/0009_fg05_progress.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(down)); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM attempt_results`).Scan(&count); err != nil || count != 4 {
+		t.Fatalf("results after down: %d, %v", count, err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM lesson_attempts`).Scan(&count); err != nil || count != 5 {
+		t.Fatalf("attempts after down: %d, %v", count, err)
+	}
 }
 
 func TestMigrationsAreIdempotent(t *testing.T) {
