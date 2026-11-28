@@ -15,7 +15,7 @@ authentication, and the Vite client. Start from a fresh learner session and save
 30-minute daily goal.
 
 | Case | Procedure | Expected outcome and local evidence |
-|---|---|---|
+| --- | --- | --- |
 | E01: Save, reload and review | Start a multi-question Part 6 lesson. Open the profile and activate Resume with Enter. Save the first answer, reload, go to the last question, save and submit. | The count remains 1 after reload; no credited EXP before submit. The result shows answer review and +10 EXP. Passed in Chromium 159. Vitest also verified a pending or failed second save keeps the count at 1/2 until retry succeeds. |
 | E02: Receipt and isolation | Replay submit, start and submit another attempt on the same lesson, then inspect both receipts. Repeat without a session and with another learner. | Receipts stay +10 and +0; anonymous requests return 401 and another learner receives 404. Passed with the live API and Go session/ownership tests. |
 | E03: Profile after receipt | Open View profile, inspect the seven chips, change the viewport from 1024×800 to 1280×800, clear the session and sign in again. | At 10 EXP the profile is Lv1 and retains seven links and committed progress after sign-in; no horizontal overflow at 1024 px or uncaught page errors. Passed in Chromium 159. Component and API tests cover the transition at 200 EXP, maximum level, Listening/Reading and zero vs no data. |
