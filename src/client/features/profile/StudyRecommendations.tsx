@@ -33,12 +33,12 @@ export function StudyRecommendations({ goalsUpdatedAt }: { goalsUpdatedAt: strin
     </p>}
     {Array.isArray(items) && (items.length === 0
       ? <p className="sm mute">No study activities are available yet.</p>
-      : <ol className="vstack">{items.map((item) => <li key={item.lessonId}>
+      : <ol className="vstack study-recommendations-list">{items.map((item) => <li key={item.lessonId}>
           <Link to={item.action === "resume" && item.attemptId
             ? `/learn/attempts/${item.attemptId}` : `/learn/lessons/${item.lessonId}`}>
             {actions[item.action]}: {item.title}
           </Link>
-          <p className="sm mute">Part {item.toeicPart} · {item.skill}. {reasons[item.reason]}</p>
+          <p className="sm mute"><span className="study-recommendation-skill">Part {item.toeicPart} · {item.skill}</span><br />{reasons[item.reason]}</p>
         </li>)}</ol>)}
   </section>;
 }
