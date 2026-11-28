@@ -40,8 +40,8 @@ All from the shared Drive folder (`ETS 2017-2024/ETS 2024`):
 | Source | Used for |
 | --- | --- |
 | Export crops `full-qa/questions/qNNN.jpg` and `picture/*.png` | Printed stems, choices and passages |
-| `TRANSCRIPT ETS 2024/SCRIPT LC.pdf` (official ETS script, Test 1 pages 1, 3, 8, 21) | Part 1–4 transcripts and spoken choices; audio cut coverage |
-| `EBOOK GIẢI CHI TIẾT 10 TEST/[DR. ENGLISH TOEIC] GIẢI CHI TIẾT ETS 2024 - TEST 1.pdf` | Explanations (Vietnamese) and a second answer-key table |
+| `TRANSCRIPT ETS 2024/SCRIPT LC.pdf` (official ETS script, Test 1, PDF pages 2, 4, 9, 22) | Part 1–4 transcripts and spoken choices; audio cut coverage |
+| `EBOOK GIẢI CHI TIẾT 10 TEST/[DR. ENGLISH TOEIC] GIẢI CHI TIẾT ETS 2024 - TEST 1.pdf` | Explanations (Vietnamese) and a second answer-key table; page numbers in `explanation.source` are 1-based PDF pages |
 | `ĐÁP ÁN ETS 2024` answer-key PDFs (through the export) | Official keys |
 
 ## Method
@@ -73,13 +73,16 @@ Performed by: Claude Code (AI-assisted review) | Reviewed by: Pending human sign
 | Q7 spoken choice C | Machine transcript `Company officers, I think.` | `Company offices, I think.` (script) |
 | P3 transcript | 3 overlapping duplicate segments; fragment `Would you?` | Duplicates removed, fragment dropped, `Web page` capitalized |
 | P4 transcript | `cranberry apartments`, `April 12th`, `8 a.m.`, `any vehicles … its spot`, sentence split mid-word | `Cranbury Apartments`, `April twelfth`, `eight A.M.`, `Any vehicle …`, sentences restored |
+| Q103 stem | Typographic apostrophe `Orchard’s` | `Orchard's` (normalization rule) |
 | Explanations | None in the export | 17 explanations from the ebook, each ending with its source and page |
 
-Totals: 8 choice corrections in 6 questions, 1 passage, 16 transcript segment changes in 4 groups,
-17 explanations. All 17 keys unchanged.
+Totals: 8 choice corrections in 6 questions, 1 stem normalized, 1 passage, 15 transcript segment
+changes in 3 groups (the Part 1 choices already matched the script), 17 explanations. All 17 keys
+unchanged.
 
-The ebook text is kept verbatim, including its own slips (`Branbury` in Q72, `Các định vị` in
-Q131, `truy nhiên` in Q148). Fixing them is an editorial decision for the reviewer.
+The ebook text is kept verbatim, including its own slips (`quản lý toàn nhà` in Q71, `Branbury`
+in Q72, `Các định vị` in Q131, `truy nhiên` in Q148). Fixing them is an editorial decision for the
+reviewer.
 
 ## Normalization rules for the full exam
 
@@ -99,9 +102,11 @@ Proposed rules, to be applied with reviewer confirmation rather than blindly (re
 | Keep line breaks only between paragraphs | Part 6/7 passages |
 | Transcripts: replace with the official script wording; drop overlapping repeats | see P3/P4 |
 
-The sample and the full export map to the same lesson IDs, so the last import wins. To keep these
-corrections when importing the whole test, copy the sample's `text/` files over the full export's
-`text/` (same file names) before running `importexam`.
+To keep these corrections when importing the whole test, copy the sample's `text/` files over the
+full export's `text/` (same file names) before running `importexam`. The sample and the full export
+use the same lesson IDs; `importexam` refuses to import the sample into a database that already
+holds the full test, because that would leave questions in FG02 that the new FG04 manifest no
+longer contains.
 
 ## Import check
 
@@ -125,14 +130,14 @@ go run ./server/cmd/importexam -dir datasets/ets2024-t01-sample `
   -admin-email dev-admin@littlebird.invalid
 ```
 
-- [ ] Compare the corrected choices of Q32, Q71, Q73, Q147, Q148 with the crops in the full export (`full-qa/questions/`).
+## Human sign-off checklist
 
 Performed by: Claude Code (AI-assisted review) | Reviewed by: Pending human sign-off (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 The review above was done by an AI assistant. A team member signs off by checking each item and
 then setting `review_status` to `approved` in the question files:
 
-- [ ] Open `preview.html` or the crops; spot-check the corrected choices of Q32, Q71, Q73, Q147, Q148.
+- [ ] Compare the corrected choices of Q32, Q71, Q73, Q147, Q148 with the crops in the full export (`full-qa/questions/`).
 - [ ] Play the four clips once; confirm each starts at its announcement and ends after its last question.
 - [ ] Read the 17 explanations; decide whether to fix the ebook's slips noted above.
 - [ ] Confirm the explanation source (third-party ebook) may be shown inside the app for development use.

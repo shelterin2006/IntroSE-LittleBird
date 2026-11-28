@@ -7,7 +7,8 @@ Jira: SCRUM-41. This dictionary defines the lesson content that comes from the s
 
 1. **Export** (manifest schema 2.0): the normalized, source-traceable extraction of one exam.
 2. **FG02 tables**: authoring rows used by the admin UI and answer keys.
-3. **FG04 manifest**: the immutable lesson snapshot that learners study and attempts copy.
+3. **FG04 manifest**: the lesson snapshot that learners study; every attempt stores its own copy, so
+   later changes to a lesson never alter existing attempts.
 
 The export-to-database rules are in [DATA_MAPPING.md](DATA_MAPPING.md); the reviewed sample is in
 [SAMPLE_REVIEW.md](SAMPLE_REVIEW.md).
@@ -129,11 +130,11 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 | `lessons.title` / `description` | ≤200 / ≤4000 | Display text |
 | `lessons.toeic_part` | 1–7 | Part |
 | `lessons.skill` | `listening` \| `reading` | Parts 1–4 / 5–7 |
-| `lessons.status` | `draft` \| `published` \| `archived` | Only `published` is visible to learners; published content is immutable |
+| `lessons.status` | `draft` \| `published` \| `archived` | Only `published` is visible to learners. The admin API refuses to edit published lessons; `importexam` is a development tool and updates rows in place (version stays 1), which existing attempts survive because they keep their own manifest copy |
 | `lessons.created_by` | uuid → `users` | Active administrator who imported it |
 | `questions.prompt` | ≤20000, not blank | Stem; Part 1/2 use a generic "Listen and choose" prompt |
 | `questions.position` | ≥1, unique per lesson | Order within the lesson |
-| `questions.audio_url` | ≤2048, nullable | Group audio URL; origin must be in `AUDIO_ALLOWED_ORIGINS` or `/media/fixtures/` in development |
+| `questions.audio_url` | ≤2048, nullable | Group audio URL. The admin API accepts origins in `AUDIO_ALLOWED_ORIGINS` or `/media/fixtures/` paths (served only in development); `importexam` does not check it |
 | `questions.explanation` | ≤10000, not blank | Reviewed explanation, or the key-only placeholder (section 7) |
 | `question_options.label` / `text` | `A`–`D` / ≤2000, not blank | Choice text; spoken text kept server-only |
 | `answer_keys.correct_option_id` | FK to an option of the same question | Exactly one key per question |
@@ -150,9 +151,9 @@ before submission.
 | --- | --- | --- |
 | Lesson | `id`, `version`, `title`, `description`, `published`, `createdAt`, `groups[]` | – |
 | Group | `id`, `version`, `toeicPart`, `format`, `convention` (`standard`), `position`, `instructions`, `speakerCount`, `resources[]`, `questions[]` | – |
-| Resource | `id`, `version`, `kind` (`audio`/`photo`/`graphic`/`passage`/`document`), `role`, `position`, `accessRef`, `description`, `available`, `review` | `body` (media URL or passage text) |
-| Question | `id`, `version`, `groupId`, `position`, `skill`, `toeicPart`, `format`, `answerType` (`SINGLE_CHOICE`), `level` (1–10), `topic`, `skillTags[]`, `prompt` (Parts 3–7), `options[]`, `resourceRefs[]`, `blankRef`, `insertionPositions[]` | `correctOptionId`, `explanation`, `transcript`, `spokenPrompt`, `evidence` |
-| Option | `id`, `label`, `text` (Parts 3–7 only) | text of Part 1/2 options |
+| Resource | `id`, `version`, `kind` (`audio`/`photo`/`graphic`/`passage`/`document`), `role`, `position`, `accessRef`, `description`, `available`, `protected`, `review` | `body` (media URL or passage text) |
+| Question | `id`, `version`, `groupId`, `position`, `skill`, `toeicPart`, `format`, `answerType` (`SINGLE_CHOICE`), `level` (1–10), `topic`, `skillTags[]`, `prompt` (Parts 3–7), `instructions`, `options[]`, `resourceRefs[]`, `blankRef`, `insertionPositions[]` | `correctOptionId`, `explanation`, `transcript`, `spokenPrompt`, `evidence` |
+| Option | `id`, `label`, `text` | – (Part 1/2 option text is stored with the lesson but the learner projection omits it for Parts 1–2) |
 | Review record | `source`, `rightsBasis`, `educationalReviewRef` | – |
 
 `accessRef` is `/api/v1/attempts/{attemptId}/resources/<id>`: media is only reachable inside the

@@ -23,7 +23,8 @@ flowchart LR
 
 Every lesson is validated with the FG04 content validator before anything is written. If one
 lesson is invalid, nothing is imported. Re-running with the same export updates the same rows
-(IDs are derived from export IDs).
+(IDs are derived from export IDs). An export that would drop questions from a lesson already in the
+database (for example the sample after the full test) is refused, so FG02 and FG04 never disagree.
 
 ## Exam and lesson
 
@@ -65,9 +66,9 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 | --- | --- | --- |
 | `questions[].number` order in group | `position` | Ascending; FG02 `questions.position` runs across the whole lesson |
 | `stem` | `prompt` | Trimmed; Part 6 has no stem, so `Question n: choose the best answer for blank n in the text.`; Part 1/2 FG02 prompt `Listen and choose the best answer.` |
-| `blank_number` / Part 5 | `blankRef` | `blank-<number>` |
+| question number (Parts 5–6) | `blankRef` | `blank-<question number>`; for Part 6 this equals `blank_number`, which is not read separately |
 | `choices[].text` (printed) | option `text` | Trimmed |
-| `choices[].text` = null (Part 1/2) | option `text` (secret) | From the transcript line `A. …`; `Spoken choice (X)` when missing or duplicated |
+| `choices[].text` = null (Part 1/2) | option `text` (not shown to learners) | From the transcript line `A. …`; `Spoken choice (X)` when missing or duplicated |
 | `answer` | `answer_keys.correct_option_id` / `correctOptionId` | Must match one choice label, otherwise import fails |
 | `explanation.text` + `explanation.source` | `questions.explanation` / secret `explanation` | `text`, a blank line, `Nguồn: <source>`; both parts required or the import fails. Without `explanation`, the key-only placeholder is stored |
 | – | `level`, `topic`, `skillTags` | Provisional by Part (`level` 2–6, `topic` `TOEIC Part n`, tag `part-n`) until reviewers classify items |

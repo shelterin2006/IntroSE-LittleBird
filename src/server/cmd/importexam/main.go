@@ -392,6 +392,9 @@ func buildQuestion(dir, externalID string, number, position int, group attempts.
 			return attempts.Question{}, fmt.Errorf("question %d: an explanation needs both text and source", number)
 		}
 		question.Explanation = text + "\n\nNguồn: " + source
+		if n := len([]rune(question.Explanation)); n > 10000 {
+			return attempts.Question{}, fmt.Errorf("question %d: explanation has %d characters, the limit is 10000", number, n)
+		}
 	}
 	if file.Stem != nil {
 		question.Prompt = strings.TrimSpace(*file.Stem)
@@ -467,6 +470,36 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 		lesson.ID, lesson.slug, lesson.Title, lesson.Description, lesson.part, skill, status, lesson.Version,
 		adminID, publishedAt, lesson.CreatedAt); err != nil {
 		return err
+	}
+	// A re-import may update rows but never silently shrink a lesson: FG02 would keep questions that
+	// the new FG04 manifest no longer contains.
+	keep := map[string]bool{}
+	for _, group := range lesson.Groups {
+		for _, question := range group.Questions {
+			keep[question.ID] = true
+		}
+	}
+	rows, err := tx.Query(ctx, `SELECT id::text FROM questions WHERE lesson_id=$1`, lesson.ID)
+	if err != nil {
+		return err
+	}
+	stale := 0
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		if !keep[id] {
+			stale++
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if stale > 0 {
+		return fmt.Errorf("the database already has %d question(s) in this lesson that the export does not contain; import the complete export instead", stale)
 	}
 	position := 0
 	for _, group := range lesson.Groups {

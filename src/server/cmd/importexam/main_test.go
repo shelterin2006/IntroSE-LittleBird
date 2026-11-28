@@ -75,7 +75,7 @@ func smallExport(t *testing.T) string {
 			"stem":    "Where is the information found?" + id,
 			"choices": []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}}}
 		if id == "demo-q147" {
-			file["explanation"] = map[string]any{"text": "The notice is read while unpacking.", "source": "Demo guide p.1"}
+			file["explanation"] = map[string]any{"text": "Fixture explanation text.", "source": "Demo guide p.1"}
 		}
 		writeExportFile(t, dir, "text/"+id+".json", file)
 	}
@@ -112,7 +112,7 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 		part7.Questions[0].Options[2].ID != part7.Questions[0].CorrectOptionID {
 		t.Fatalf("part 7 questions out of order or wrong key: %+v", part7.Questions)
 	}
-	if got := part7.Questions[0].Explanation; got != "The notice is read while unpacking.\n\nNguồn: Demo guide p.1" {
+	if got := part7.Questions[0].Explanation; got != "Fixture explanation text.\n\nNguồn: Demo guide p.1" {
 		t.Fatalf("reviewed explanation=%q", got)
 	}
 	if got := part7.Questions[1].Explanation; !strings.HasPrefix(got, "Correct answer: (C), from the official answer key.") {
@@ -129,13 +129,25 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 	}
 }
 
-func TestBuildLessonsRejectsExplanationWithoutSource(t *testing.T) {
-	dir := smallExport(t)
-	writeExportFile(t, dir, "text/demo-q148.json", map[string]any{"presentation": "printed", "answer": "C", "stem": "Where?",
-		"choices":     []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}},
-		"explanation": map[string]any{"text": "Unattributed text.", "source": " "}})
-	if _, err := buildLessons(dir, "/m/", false); err == nil || !strings.Contains(err.Error(), "needs both text and source") {
-		t.Fatalf("err=%v", err)
+func TestBuildLessonsRejectsIncompleteOrOversizedExplanations(t *testing.T) {
+	cases := map[string]struct {
+		explanation map[string]any
+		want        string
+	}{
+		"missing source": {map[string]any{"text": "Fixture explanation text.", "source": " "}, "needs both text and source"},
+		"missing text":   {map[string]any{"text": "", "source": "Demo guide p.2"}, "needs both text and source"},
+		"too long":       {map[string]any{"text": strings.Repeat("x", 10001), "source": "Demo guide p.2"}, "the limit is 10000"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := smallExport(t)
+			writeExportFile(t, dir, "text/demo-q148.json", map[string]any{"presentation": "printed", "answer": "C", "stem": "Where?",
+				"choices":     []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}},
+				"explanation": tc.explanation})
+			if _, err := buildLessons(dir, "/m/", false); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("err=%v want %q", err, tc.want)
+			}
+		})
 	}
 }
 

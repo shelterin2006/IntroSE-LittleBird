@@ -23,7 +23,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
   instead of the machine transcript (one transcript started in lower case, another with "Question").
 - **Sample:** one group per Part (17 questions) of ETS 2024 Test 1. Printed text compared with the
   source crops (8 OCR choice errors in 6 questions and the Part 6 passage corrected); Part 1–4
-  transcripts corrected to the official ETS script on Drive (16 segment changes, including the
+  transcripts corrected to the official ETS script on Drive (15 segment changes, including the
   Part 2 spoken choice `Company officers` → `Company offices`); 17 explanations copied verbatim from
   the Drive ebook with page references (none generated). All 200 Test 1 keys cross-checked with the
   ebook answer tables: 0 mismatches. The sample stays out of Git and is attached to the Jira issue.
