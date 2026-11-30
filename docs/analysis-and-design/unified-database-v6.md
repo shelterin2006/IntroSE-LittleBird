@@ -1,0 +1,148 @@
+# Unified Database v6 – Implemented Schema (migrations 0010–0015)
+
+> **Project:** Little Bird – Virtual World English Learning Platform
+> **Status:** Schema implemented and tested on disposable PostgreSQL 18; backend slices pending · **Date:** 2026-11-30
+> **Design source:** `LittleBird_Unified_Database_Architecture_v6.md` (team design, revision 2026-11-29)
+> **Related:** [Database decision record](decisions/database-engine-and-migrations.md) · [FG02 data model](../../src/specs/002-fg02-content-management/data-model.md) · [FG04 data model](../../src/specs/004-fg04-lessons-validation/data-model.md)
+
+---
+
+## 1. Scope
+
+Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
+
+This change implements the **database layer** of the v6 design: every table, view and constraint
+from the roadmap (v6 §11) as forward-only SQL migrations with down files and integration tests.
+Existing tables, columns and write contracts are unchanged, except that `lesson_attempts` gains the
+`test` kind (0015).
+
+These parts of v6 are **not** in this change. Each one is a separate backend slice:
+
+| v6 item | Still needed |
+| :--- | :--- |
+| ADR-04 (Fix 04) | Lesson publication compiler that writes teachings into `fg04_lesson_manifests`; codec, validator and phase-aware API projection |
+| ADR-03 (Fix 03) | Assessment JSON Schema, form compiler, generation of `assessment_question_refs`, `StartTest` provider and runtime policies |
+| ADR-02 service rules | Draft-only teaching CRUD, draft-only lesson delete with placement cleanup, archive flow |
+| FG06/FG07 | Placement API and client migration away from the hard-coded `SECTORS` list |
+
+PR #16 (FG05) already uses migration number `0009`. The v6 migrations therefore start at `0010`.
+They do not depend on `0009`, so the two PRs can merge in either order. The runner applies any
+missing file in name order.
+
+## 2. Migrations
+
+Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
+
+| File | v6 section | Adds |
+| :--- | :--- | :--- |
+| `0010_world_placements` | §5 | `game_maps`, `map_locations`, `lesson_placements` |
+| `0011_teachings` | §6, §7 | `teachings` (Option A, CASCADE), views `question_classification`, `teaching_classification` |
+| `0012_vocabulary_memory` | §8 | `vocabulary_entries`, `teaching_vocabulary`, `vocabulary_contexts`, `learner_vocabulary`, `vocabulary_review_events` |
+| `0013_assessment_forms` | §9.4–9.5 | `assessment_forms`, `assessment_manifests`, `assessment_question_refs` |
+| `0014_assessment_placements` | §5 | `assessment_placements` |
+| `0015_test_attempts` | §8.4, §9.5 | `lesson_attempts.kind` gains `test`, `UNIQUE (id, kind)`, `assessment_attempt_details`, `assessment_score_summaries` |
+
+Every migration only adds tables, views and constraints; none rewrites existing rows. `0015` swaps
+one CHECK and adds a unique index on `lesson_attempts`. Both take a brief lock on that table.
+
+```mermaid
+erDiagram
+    game_maps ||--o{ map_locations : contains
+    map_locations ||--o{ lesson_placements : hosts
+    lessons ||--o{ lesson_placements : placed_at
+    lessons ||--o{ teachings : owns
+    lessons ||--o{ questions : owns
+    teachings ||--o{ teaching_vocabulary : lists
+    vocabulary_entries ||--o{ teaching_vocabulary : linked
+    vocabulary_entries ||--o{ vocabulary_contexts : occurs_in
+    lessons o|--o{ vocabulary_contexts : source
+    questions o|--o{ vocabulary_contexts : source
+    teachings o|--o{ vocabulary_contexts : source
+    users ||--o{ learner_vocabulary : saves
+    vocabulary_entries ||--o{ learner_vocabulary : memorized
+    learner_vocabulary ||--o{ vocabulary_review_events : reviews
+    users ||--o{ assessment_forms : creates
+    assessment_forms ||--o| assessment_manifests : publishes
+    assessment_forms ||--o{ assessment_question_refs : references
+    questions ||--o{ assessment_question_refs : protected_by
+    map_locations ||--o{ assessment_placements : hosts
+    assessment_forms ||--o{ assessment_placements : placed_at
+    lesson_attempts ||--o| assessment_attempt_details : test_metadata
+    assessment_manifests ||--o{ assessment_attempt_details : pinned_by
+    attempt_results ||--o| assessment_score_summaries : summarized
+    assessment_attempt_details ||--o| assessment_score_summaries : test_only
+```
+
+## 3. Deletion matrix as implemented
+
+Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
+
+| Reference | Action | Effect |
+| :--- | :--- | :--- |
+| `teachings.lesson_id → lessons` | CASCADE | A draft lesson deletes its teachings, as with questions (ADR-02) |
+| `teaching_vocabulary.teaching_id → teachings` | CASCADE | Removes the link only |
+| `teaching_vocabulary.vocabulary_id`, `vocabulary_contexts.vocabulary_id`, `learner_vocabulary.vocabulary_id → vocabulary_entries` | RESTRICT | Canonical words cannot disappear under links, contexts or learner cards |
+| `vocabulary_contexts.lesson_id / question_id / teaching_id` | SET NULL | Context row and its title/Part/sentence snapshots survive source deletion |
+| `vocabulary_review_events → learner_vocabulary`, `learner_vocabulary.user_id → users` | RESTRICT | Memory history is never cascaded away |
+| `lesson_placements.lesson_id`, `lesson_placements.location_id`, `map_locations.map_id` | RESTRICT | Placements must be cleaned up explicitly before deleting an eligible draft lesson |
+| `assessment_question_refs.question_id → questions` | RESTRICT | A question used by any draft or published form cannot be deleted, and neither can its lesson |
+| `assessment_question_refs.form_id → assessment_forms` | CASCADE | Deleting an eligible draft form removes only its derived refs |
+| `assessment_manifests.form_id`, `assessment_placements.*`, `assessment_attempt_details.*`, `assessment_score_summaries.*` | RESTRICT | Published forms, placements and test history are protected |
+
+## 4. Decisions beyond the v6 SQL sketch
+
+Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
+
+| Topic | Implemented choice | Reason |
+| :--- | :--- | :--- |
+| Text lengths | `title varchar(200)`, `body_md varchar(20000)`, word fields `varchar(2000)` | Same bounds as `lessons.title` and `questions.prompt`; v6 left them as `TEXT` |
+| Location kind | `training`, `tower`, `portal`, `other`; `training` requires a Part | v6 asks to validate kinds against the UI: Part sectors plus the NEXUS Tower |
+| Coordinates | `x`, `y` NOT NULL and finite (rejects NaN/±Infinity) | v6 §4 requires finite, valid coordinates |
+| `required_level` | 1–10 on maps, locations, placements and forms | v6 §9.5 range; matches the 10 FG05 levels |
+| `normalized_lemma` | Must equal `lower(btrim(...))` | Keeps the uniqueness key `(normalized_lemma, part_of_speech, sense_key)` meaningful |
+| Published word | `meaning_vi` must be non-blank | v6: publication requires reviewed educational content |
+| SRS fields | `ease_factor` default 2.50, `state` new/learning/review/mastered | Defaults only; `scheduler_version` on each review records the algorithm that the team approves |
+| Review idempotency | `vocabulary_review_events.id` is the client event id (primary key) | A retried review conflicts instead of applying twice |
+| Test-only details | Generated `attempt_kind = 'test'` plus FK `(attempt_id, attempt_kind) → lesson_attempts (id, kind)` | Enforces in the database that a non-test attempt can never have test metadata and that a test attempt cannot be re-kinded (v6 left this to the service) |
+| Score summary | FK to both `attempt_results` and `assessment_attempt_details`; `available` ⇔ score present; TOEIC ranges 10–990, 5–495; only an available estimate may qualify as a full mock | No fabricated scores; summaries exist only for graded test attempts |
+| Triggers | None | v6 ADR-01 and §6.7 rule out synchronization and lifecycle triggers |
+
+**Service-enforced rules.** The schema cannot enforce the following cross-row and lifecycle
+rules, so the backend slices in §1 must enforce them:
+
+- a placed lesson's Part must equal its training location's Part;
+- teachings and questions can be edited only while their lesson is a draft;
+- a lesson can be physically deleted only if it was never published;
+- a published form and its manifest are immutable, and their identity and version must match;
+- `assessment_question_refs` must stay synchronized with the form document;
+- every `test` attempt must have exactly one details row;
+- review events are append-only.
+
+## 5. Verification
+
+Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
+
+`src/database/unified_schema_test.go` runs against `TEST_DATABASE_URL` (PostgreSQL 18), each test
+in an isolated schema:
+
+| Test | Proves |
+| :--- | :--- |
+| `TestWorldPlacementConstraints` | Training needs a Part; Part 8, NaN/∞ coordinates, unknown kinds, duplicate slugs/placements and level 11 are rejected; placed lessons and populated maps cannot be deleted; explicit cleanup allows deletion |
+| `TestDeletingDraftLessonKeepsVocabularyAndMemory` | ADR-02 end to end: teachings and links cascade; context sources become NULL with snapshots kept; word, card and review survive; the existing question INSERT contract still works; the views return the lesson's Part/skill |
+| `TestTeachingAndVocabularyConstraints` | Kind, phase, position and title rules; one card per learner and sense; replayed review id rejected; review of an unsaved word rejected; saved words cannot be deleted |
+| `TestAssessmentFormConstraints` | Draft/published lifecycle CHECK; slug and version uniqueness; questions and lessons used by forms protected; published and placed forms protected; deleting a draft form removes only its refs |
+| `TestTestAttemptDetails` | `test` kind accepted, unknown kinds rejected; details cannot attach to diagnostic attempts or unpublished forms; test attempts cannot be re-kinded or deleted; score summary rules |
+| `TestV6MigrationsUpgradeAndRollBackPopulatedDatabase` | Applies 0010+ on a populated pre-v6 schema without changing existing rows; down files remove every v6 object and restore the two-kind CHECK; re-applying succeeds |
+
+Results are recorded in the pull request.
+
+## 6. Rollout
+
+Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
+
+- Staging applies the migrations automatically when `docker/entrypoint.sh` runs `littlebird-migrate`
+  on deploy. Staging currently holds the ETS 2024 Test 1 content, which these migrations do not touch.
+- v6 does not authorize a production migration. Production follows the normal
+  `staging → main` release.
+- The `0015` down migration fails while any `test` attempt exists. This is intended: rollback never
+  deletes test history.

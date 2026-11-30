@@ -20,6 +20,18 @@ import (
 // newSchema applies all migrations to an isolated schema in TEST_DATABASE_URL and drops it afterwards.
 func newSchema(t *testing.T) *pgxpool.Pool {
 	t.Helper()
+	pool := emptySchema(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	return pool
+}
+
+// emptySchema creates an isolated, unmigrated schema in TEST_DATABASE_URL and drops it afterwards.
+func emptySchema(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL is not set; skipping PostgreSQL schema test")
@@ -58,10 +70,6 @@ func newSchema(t *testing.T) *pgxpool.Pool {
 			_ = c.Close(cctx)
 		}
 	})
-
-	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	return pool
 }
 

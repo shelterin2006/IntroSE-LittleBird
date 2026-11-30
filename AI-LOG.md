@@ -8,6 +8,26 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-11-30: Implement the unified database v6 schema (migrations 0010–0015)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to update the database to `LittleBird_Unified_Database_Architecture_v6.md`,
+  schema scope only, delivered as a pull request to `staging`.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** Migrations `0010_world_placements`, `0011_teachings` (with classification views),
+  `0012_vocabulary_memory`, `0013_assessment_forms`, `0014_assessment_placements` and
+  `0015_test_attempts`, each with a down file; integration tests in `src/database/unified_schema_test.go`;
+  design notes in `docs/analysis-and-design/unified-database-v6.md`. Numbering starts at `0010`
+  because PR #16 already uses `0009`.
+- **Decisions:** Existing tables and write contracts unchanged except the `test` attempt kind; no
+  Part/skill on questions or teachings (ADR-01); teachings CASCADE with their lesson and word contexts
+  SET NULL with snapshots (ADR-02); test details can attach only to `test` attempts through a
+  composite FK; no triggers. Publication compiler, teaching projection and `StartTest` remain backend
+  slices.
+- **Validation:** Full `go test -count=1 ./...` against PostgreSQL 18.7, including upgrade of a
+  populated pre-v6 schema, rollback through every down file and re-apply.
+- **Review:** Schema review by the team before merge; no production migration.
+
 ## 2026-11-20: Import ETS 2024 Test 1 from the Kaggle export
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
