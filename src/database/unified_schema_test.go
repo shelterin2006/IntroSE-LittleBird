@@ -341,14 +341,46 @@ func TestV6MigrationsUpgradeAndRollBackPopulatedDatabase(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename IN
 		('game_maps','map_locations','lesson_placements','teachings','vocabulary_entries','teaching_vocabulary','vocabulary_contexts',
 		 'learner_vocabulary','vocabulary_review_events','assessment_forms','assessment_manifests','assessment_question_refs',
-		 'assessment_placements','assessment_attempt_details','assessment_score_summaries')`); n != 0 {
+		 'assessment_placements','assessment_attempt_details','assessment_score_summaries','question_difficulty_levels')`); n != 0 {
 		t.Fatalf("%d v6 tables left after rollback", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
+		AND table_name = 'questions' AND column_name IN ('source_number','difficulty_level','difficulty_status')`); n != 0 {
+		t.Fatalf("%d v6 question columns left after rollback", n)
 	}
 	expectState(t, pool, "23514", insertAttempt(testAttempt, "test", lessonID))
 
 	reapplied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations")
 	if err != nil || strings.Join(reapplied, ",") != strings.Join(sortedAsc(applied), ",") {
 		t.Fatalf("re-apply = %v (err %v), want %v", reapplied, err, sortedAsc(applied))
+	}
+}
+
+// TestQuestionDifficultyAndSourceNumber covers 0016, which fits the FullTest-Grade exports: an
+// optional 1-6 difficulty with its review status and the exam question number used by Part 6 blanks.
+func TestQuestionDifficultyAndSourceNumber(t *testing.T) {
+	pool := newSchema(t)
+	fixture(t, pool) // existing INSERT contract without the new columns
+	mustExec(t, pool, `UPDATE questions SET source_number = 131, difficulty_level = 4, difficulty_status = 'automatic_estimate' WHERE id = '`+question1+`'`)
+
+	cases := []struct{ name, state, sql string }{
+		{"difficulty 7", "23503", `UPDATE questions SET difficulty_level = 7, difficulty_status = 'reviewed' WHERE id = '` + question2 + `'`},
+		{"level without status", "23514", `UPDATE questions SET difficulty_level = 3 WHERE id = '` + question2 + `'`},
+		{"status without level", "23514", `UPDATE questions SET difficulty_status = 'reviewed' WHERE id = '` + question2 + `'`},
+		{"unknown status", "23514", `UPDATE questions SET difficulty_level = 3, difficulty_status = 'guess' WHERE id = '` + question2 + `'`},
+		{"same exam number twice in a lesson", "23505", `UPDATE questions SET source_number = 131 WHERE id = '` + question2 + `'`},
+		{"exam number 201", "23514", `UPDATE questions SET source_number = 201 WHERE id = '` + question2 + `'`},
+		{"deleting a scale level in use", "23001", `DELETE FROM question_difficulty_levels WHERE level = 4`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { expectState(t, pool, tc.state, tc.sql) })
+	}
+
+	var label string
+	var level int
+	if err := pool.QueryRow(context.Background(), `SELECT qc.difficulty_level, d.label_vi FROM question_classification qc
+		JOIN question_difficulty_levels d ON d.level = qc.difficulty_level WHERE qc.question_id = $1`, question1).Scan(&level, &label); err != nil || level != 4 || label != "Khá khó" {
+		t.Fatalf("classification difficulty = %d %q (err %v), want 4 Khá khó", level, label, err)
 	}
 }
 

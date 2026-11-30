@@ -1,7 +1,7 @@
-# Unified Database v6 – Implemented Schema (migrations 0010–0015)
+# Unified Database v6 – Implemented Schema (migrations 0010–0016)
 
 > **Project:** Little Bird – Virtual World English Learning Platform
-> **Status:** Schema implemented and tested on disposable PostgreSQL 18; backend slices pending · **Date:** 2026-11-30
+> **Status:** Schema implemented and tested on disposable PostgreSQL 18; backend slices pending · **Date:** 2026-12-01
 > **Design source:** `LittleBird_Unified_Database_Architecture_v6.md` (team design, revision 2026-11-29)
 > **Related:** [Database decision record](decisions/database-engine-and-migrations.md) · [FG02 data model](../../src/specs/002-fg02-content-management/data-model.md) · [FG04 data model](../../src/specs/004-fg04-lessons-validation/data-model.md)
 
@@ -14,7 +14,8 @@ Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
 This change implements the **database layer** of the v6 design: every table, view and constraint
 from the roadmap (v6 §11) as forward-only SQL migrations with down files and integration tests.
 Existing tables, columns and write contracts are unchanged, except that `lesson_attempts` gains the
-`test` kind (0015).
+`test` kind (0015) and `questions` gains three nullable columns (0016). Migration `0016` fits the
+ETS 2024 Tests 1–10 data (§5).
 
 These parts of v6 are **not** in this change. Each one is a separate backend slice:
 
@@ -41,9 +42,11 @@ Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
 | `0013_assessment_forms` | §9.4–9.5 | `assessment_forms`, `assessment_manifests`, `assessment_question_refs` |
 | `0014_assessment_placements` | §5 | `assessment_placements` |
 | `0015_test_attempts` | §8.4, §9.5 | `lesson_attempts.kind` gains `test`, `UNIQUE (id, kind)`, `assessment_attempt_details`, `assessment_score_summaries` |
+| `0016_question_difficulty` | data fit (§5) | `question_difficulty_levels` (1–6 scale), nullable `questions.source_number`, `difficulty_level`, `difficulty_status`; `question_classification` gains the difficulty |
 
-Every migration only adds tables, views and constraints; none rewrites existing rows. `0015` swaps
-one CHECK and adds a unique index on `lesson_attempts`. Both take a brief lock on that table.
+Every migration only adds tables, views, columns and constraints; none rewrites existing rows. `0015`
+swaps one CHECK and adds a unique index on `lesson_attempts`; `0016` adds nullable columns and a
+unique index on `questions`. Each takes a brief lock on its table.
 
 ```mermaid
 erDiagram
@@ -52,6 +55,7 @@ erDiagram
     lessons ||--o{ lesson_placements : placed_at
     lessons ||--o{ teachings : owns
     lessons ||--o{ questions : owns
+    question_difficulty_levels ||--o{ questions : rates
     teachings ||--o{ teaching_vocabulary : lists
     vocabulary_entries ||--o{ teaching_vocabulary : linked
     vocabulary_entries ||--o{ vocabulary_contexts : occurs_in
@@ -118,7 +122,36 @@ rules, so the backend slices in §1 must enforce them:
 - every `test` attempt must have exactly one details row;
 - review events are append-only.
 
-## 5. Verification
+## 5. Fit to the ETS 2024 Tests 1–10 data
+
+Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
+
+Phúc's FullTest-Grade bundle contains ten exports. Each has manifest schema 2.0, 200 questions and
+103 groups. The table shows where each new data element is stored.
+
+| Export element | Stored in | Notes |
+| :--- | :--- | :--- |
+| `questions[].difficulty.level` (1–6) | `questions.difficulty_level` → `question_difficulty_levels` | Source-side difficulty, used for search and assessment selection. The learner-facing 1–10 `level` stays in the FG04 manifest |
+| `questions[].difficulty.review_status` | `questions.difficulty_status` | `automatic_estimate` in all 2000 questions; `reviewed` once a person classifies the question |
+| `study_guidance.difficulty_scale` | `question_difficulty_levels` rows (seeded by `0016`) | Same scale in all ten tests: Rất dễ … Rất khó, with descriptions |
+| `questions[].number` | `questions.source_number`, unique per lesson | Identifies "Test N, question n"; FG02 `position` restarts in every Part lesson |
+| Part 6 `blanks[]` and marker `_______[n]` | Marker kept in the passage text; `n` = `questions.source_number` | The marker resolves to exactly one question in its lesson; no extra table |
+| `study_guidance.part_tips` (Vietnamese) | `teachings` with kind `tips_tricks`, phase `before`, one per lesson | Identical in all ten tests. Option A stores one copy per Part lesson (10 copies per Part), the accepted cost of lesson-owned teaching |
+
+The `difficulty_status` value says whether a level is an estimate or a reviewed classification.
+
+**Fit check.** A throwaway script loaded all ten tests (70 lessons, 2000 questions) and then applied
+`0010`–`0016`. It filled the new columns and teachings from the manifests:
+
+- all 2000 questions received a number and a difficulty, with levels 1–5 in use: 74, 265, 1113, 496
+  and 52 questions;
+- each lesson received one tips teaching, 70 in total;
+- in all 10 Part 6 lessons, the markers matched the questions' `source_number` values exactly.
+
+An importer update that writes these columns and teachings waits until both this schema and the
+importer PR are merged.
+
+## 6. Verification
 
 Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
 
@@ -132,16 +165,18 @@ in an isolated schema:
 | `TestTeachingAndVocabularyConstraints` | Kind, phase, position and title rules; one card per learner and sense; replayed review id rejected; review of an unsaved word rejected; saved words cannot be deleted |
 | `TestAssessmentFormConstraints` | Draft/published lifecycle CHECK; slug and version uniqueness; questions and lessons used by forms protected; published and placed forms protected; deleting a draft form removes only its refs |
 | `TestTestAttemptDetails` | `test` kind accepted, unknown kinds rejected; details cannot attach to diagnostic attempts or unpublished forms; test attempts cannot be re-kinded or deleted; score summary rules |
-| `TestV6MigrationsUpgradeAndRollBackPopulatedDatabase` | Applies 0010+ on a populated pre-v6 schema without changing existing rows; down files remove every v6 object and restore the two-kind CHECK; re-applying succeeds |
+| `TestV6MigrationsUpgradeAndRollBackPopulatedDatabase` | Applies 0010+ on a populated pre-v6 schema without changing existing rows; down files remove every v6 object (tables and question columns) and restore the two-kind CHECK; re-applying succeeds |
+| `TestQuestionDifficultyAndSourceNumber` | Existing question INSERTs work without the new columns; difficulty must exist in the scale and always comes with a status; exam number unique per lesson and at most 200; a scale level in use cannot be deleted; the view returns the difficulty |
 
 Results are recorded in the pull request.
 
-## 6. Rollout
+## 7. Rollout
 
 Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
 
 - Staging applies the migrations automatically when `docker/entrypoint.sh` runs `littlebird-migrate`
-  on deploy. Staging currently holds the ETS 2024 Test 1 content, which these migrations do not touch.
+  on deploy. These migrations do not modify any existing content rows; the new columns are empty
+  until the importer writes them.
 - v6 does not authorize a production migration. Production follows the normal
   `staging → main` release.
 - The `0015` down migration fails while any `test` attempt exists. This is intended: rollback never

@@ -8,6 +8,22 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-01: Fit the v6 schema to the ETS 2024 Tests 1–10 data (migration 0016)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to update the database design for Phúc's FullTest-Grade bundle
+  (ETS 2024 Tests 1–10): difficulty 1–6, Vietnamese Part tips and Part 6 blank binding.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `0016_question_difficulty`: scale table `question_difficulty_levels` seeded with the
+  export's 1–6 scale; nullable `questions.source_number` (unique per lesson), `difficulty_level` and
+  `difficulty_status`; `question_classification` exposes the difficulty. Part tips map to existing
+  `tips_tricks` teachings; Part 6 markers `_______[n]` resolve through `source_number`. Mapping in
+  `docs/analysis-and-design/unified-database-v6.md` §5.
+- **Validation:** `TestQuestionDifficultyAndSourceNumber` and the rollback test against PostgreSQL
+  18.7; throwaway fit check with all ten tests: 2000 questions filled, 70 tips teachings, markers of
+  all 10 Part 6 lessons match their question numbers.
+- **Review:** Schema review by the team; importer write-back follows after merge.
+
 ## 2026-11-30: Implement the unified database v6 schema (migrations 0010–0015)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
