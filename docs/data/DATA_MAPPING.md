@@ -71,7 +71,9 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 | `choices[].text` = null (Part 1/2) | option `text` (not shown to learners) | From the transcript line `A. …`; `Spoken choice (X)` when missing or duplicated |
 | `answer` | `answer_keys.correct_option_id` / `correctOptionId` | Must match one choice label, otherwise import fails |
 | `explanation.text` + `explanation.source` | `questions.explanation` / secret `explanation` | `text`, a blank line, `Nguồn: <source>`; both parts required or the import fails. Without `explanation`, the key-only placeholder is stored |
-| – | `level`, `topic`, `skillTags` | Provisional by Part (`level` 2–6, `topic` `TOEIC Part n`, tag `part-n`) until reviewers classify items |
+| `questions[].difficulty.level` (1–6, automatic estimate) | `level` | 1→2, 2→3, 3→4, 4→5, 5→6, 6→7; outside 1–6 fails the import. Exports without a difficulty: provisional by Part (2–6) |
+| – | `topic`, `skillTags` | `TOEIC Part n`, tag `part-n` |
+| `exam.title`, `exam.test_number` | lesson `title`, `created_at` | `<series> — Test N · Part P`; `created_at` offset by test number so lists follow Test then Part order |
 
 ## Media URLs
 
@@ -80,7 +82,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 | Environment | `-media-base` | Serving |
 | --- | --- | --- |
 | Local development | `/media/fixtures/<export folder>/` | API with `APP_ENV=development`, `MEDIA_FIXTURES_DIR=<export parent>` (audio, PNG/JPEG/WebP only) |
-| Server | `https://<media host>/<prefix>/` (e.g. R2) | Host must be added to `AUDIO_ALLOWED_ORIGINS`; not configured yet |
+| Server (staging) | `https://media-staging.shel.id.vn/ets2024/<exam>/` (Cloudflare R2 bucket `littlebird-staging`) | Public bucket URL; objects keyed by the export's relative paths |
 
 ## Run
 

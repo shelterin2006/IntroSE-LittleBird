@@ -151,6 +151,64 @@ func TestBuildLessonsRejectsIncompleteOrOversizedExplanations(t *testing.T) {
 	}
 }
 
+// withManifest rewrites the small export's manifest.json through edit.
+func withManifest(t *testing.T, dir string, edit func(map[string]any)) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest map[string]any
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	edit(manifest)
+	writeExportFile(t, dir, "manifest.json", manifest)
+}
+
+func setDifficulty(manifest map[string]any, questionID string, level int) {
+	for _, q := range manifest["questions"].([]any) {
+		if question := q.(map[string]any); question["id"] == questionID {
+			question["difficulty"] = map[string]any{"level": level, "review_status": "automatic_estimate"}
+		}
+	}
+}
+
+func TestBuildLessonsUsesDifficultyAndOrdersTests(t *testing.T) {
+	test1, err := buildLessons(smallExport(t), "/m/", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := smallExport(t)
+	withManifest(t, dir, func(m map[string]any) {
+		m["exam"] = map[string]any{"id": "demo-t03", "title": "Demo Test 3", "test_number": 3}
+		setDifficulty(m, "demo-q147", 6)
+		setDifficulty(m, "demo-q148", 1)
+	})
+	test3, err := buildLessons(dir, "/m/", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if test1[0].Title != "Demo — Test 1 · Part 1" || test3[0].Title != "Demo — Test 3 · Part 1" {
+		t.Fatalf("titles %q / %q, want one exam naming style", test1[0].Title, test3[0].Title)
+	}
+	if !test3[0].CreatedAt.After(test1[1].CreatedAt) {
+		t.Fatalf("Test 3 Part 1 (%v) must list after Test 1 Part 7 (%v)", test3[0].CreatedAt, test1[1].CreatedAt)
+	}
+	part7 := test3[1].Groups[0].Questions
+	if part7[0].Level != attempts.LevelEliteMerc || part7[1].Level != attempts.LevelStreetKid {
+		t.Fatalf("levels from difficulty 6/1 = %d/%d", part7[0].Level, part7[1].Level)
+	}
+	if got := test1[1].Groups[0].Questions[0].Level; got != partLevels[7] {
+		t.Fatalf("export without difficulty: level %d, want part fallback %d", got, partLevels[7])
+	}
+
+	withManifest(t, dir, func(m map[string]any) { setDifficulty(m, "demo-q147", 7) })
+	if _, err := buildLessons(dir, "/m/", false); err == nil || !strings.Contains(err.Error(), "outside 1-6") {
+		t.Fatalf("difficulty 7 accepted: err=%v", err)
+	}
+}
+
 func TestRunRefusesMismatchedDatabaseBeforeConnecting(t *testing.T) {
 	err := run(options{dir: smallExport(t), mediaBase: "/m/", database: "littlebird", adminEmail: "a@b.c"},
 		"postgres://user@must-not-connect.invalid/production")

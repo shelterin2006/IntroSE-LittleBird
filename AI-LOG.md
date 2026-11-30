@@ -8,6 +8,23 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-01: Import ETS 2024 Tests 1–10 (FullTest-Grade bundle)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to update the data with Phúc's FullTest-Grade Drive bundle (ETS 2024
+  Tests 1–10) and load all ten tests with media into staging.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `server/cmd/importexam` sets question levels from the export's `difficulty.level`
+  (1–6 → 2–7, chosen by Tạ Đức Dũng), normalizes lesson titles to "ETS 2024 — Test N · Part P" and
+  orders lessons by test then Part; tests cover the mapping, fallback, ordering and out-of-range
+  rejection. `docs/data/IMPORT_REPORT.md` and `DATA_MAPPING.md` describe the bundle, the
+  three-way merge of the Test 1 reviewed sample, media keys and the SQL bundles.
+- **Validation:** importer unit tests; all ten exports import and validate locally (70 lessons,
+  2000 questions); per-exam SQL bundles applied twice over a copy of the staging state with
+  unchanged counts and 17 sourced explanations kept.
+- **Review:** Difficulty is an automatic estimate; OCR/ASR text is still machine output except the
+  17 reviewed Test 1 questions.
+
 ## 2026-11-28: Lesson data dictionary, import mapping and reviewed sample (SCRUM-41)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 

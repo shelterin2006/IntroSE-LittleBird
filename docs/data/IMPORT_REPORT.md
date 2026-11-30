@@ -84,3 +84,58 @@ explanations) imported twice into a disposable PostgreSQL 18 database: 7 draft l
 questions, 17 keys, 17 sourced explanations, unchanged on re-run. The full 200-question export
 also imports with the updated importer. Details in [SAMPLE_REVIEW.md](SAMPLE_REVIEW.md); field
 definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
+
+## ETS 2024 Tests 1–10 (FullTest-Grade bundle)
+
+Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
+
+Source: Phúc's Drive folder "FullTest-Grade" (`bundle-manifest.json`, 2026-11-30). It contains ten
+validated full-exam exports, `ets2024-t01` to `ets2024-t10`, each with manifest schema 2.0,
+200 questions, 103 groups and 360 assets (786 MB in total). The exports stay outside Git.
+Compared with the first Test 1 export:
+
+- Part 6 passages mark each slot as `_______[131]`, and a `blanks[]` array binds each marker to its
+  question. The importer joins section texts as before, so the markers reach the passage resource.
+- Each question carries `difficulty.level`, an automatic rule-based estimate on a 1–6 scale. It is not
+  reviewed per question and is not an official ETS classification. `study_guidance` adds Vietnamese
+  tips per Part. The importer does not import the tips: teachings have no delivery path yet.
+- Exam titles differ ("ETS 2024 — Test 1 (Listening + Reading)" vs "ETS 2024 Test 2"). The importer
+  normalizes every lesson title to "ETS 2024 — Test N · Part P".
+
+The importer now sets each question's level from its difficulty. Tạ Đức Dũng chose this mapping on
+2026-12-01. Exports without a difficulty keep the provisional per-Part level.
+
+| Difficulty (export) | 1 | 2 | 3 | 4 | 5 | 6 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| App level | 2 Street Kid | 3 Mercenary | 4 Afterlife Regular | 5 Netrunner | 6 Solo | 7 Elite Merc |
+
+Lesson `created_at` is offset by the test number, so lists show Test 1 Parts 1–7, then Test 2, and so on.
+
+**Test 1 review carried over.** The reviewed sample (17 questions, see below) was merged into the
+revision 3 Test 1 export three ways:
+
+- Question files: fields that the reviewer changed from the original export replace the revision 3
+  values. These are explanation, review record, status, the corrected stem and the corrected choices.
+- Transcripts: the script-checked transcripts replace the machine transcripts.
+- Passages: the revision 3 passages are kept. Their text differs from the review only in the blank
+  markers.
+
+All 17 sourced explanations survive.
+
+**Media.** Audio and pictures use the key prefix `ets2024/<exam>/`, for example
+`ets2024/ets2024-t02/audio/…`, under the staging media host.
+
+**Database bundle.** One idempotent SQL file per exam (about 770 KB each). Each file runs in one
+transaction and has two guards:
+
+- it stops if there is no active administrator, who becomes `created_by`;
+- it stops if an existing lesson holds questions that the bundle does not contain.
+
+Tested on PostgreSQL 18.7 against a copy of the staging state, which held Test 1 from the first
+export and one in-progress attempt. Results:
+
+- 70 published lessons, 2000 questions, 7750 options, 2000 keys and 70 FG04 manifests;
+- 17 sourced explanations;
+- every audio URL moved to the new prefix;
+- identical counts after a second run;
+- the guard stops the load when there is no administrator.
