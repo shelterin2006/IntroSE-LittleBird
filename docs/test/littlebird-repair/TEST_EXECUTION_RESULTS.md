@@ -285,3 +285,13 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 With database URLs unset, `go test -p 2 -count=1 ./server/...` passed before the T014 revision change. After it, the focused NEXUS, delivery and API package rerun passed. The default cache was inaccessible and the default temporary drive ran out of space. The successful commands used workspace paths for both Go caches and temporary files. SQL-backed cases did not run.
 
 In `src/client/`, `npm.cmd test` passed 58 tests across 18 files and `npm.cmd run build` passed TypeScript and Vite on Node 24.11.0. This run establishes local behavior only. The required Node 24.22.x build and full browser acceptance remain unverified. Protected access, migration execution and deployment were outside this run.
+
+## MVP media, form editor and read-only tooling follow-up
+
+Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
+
+- T008/T011 · a prepared lesson uses restricted playback. Companion tests verify the pre-start policy, playback interruption without replay, and image error followed by retry. Private-byte delivery remains partial.
+- T014 · the admin editor loads complete groups from published lessons and requires review before rebase. Component and Go tests cover rebase tokens and reference-only candidate projection. The disposable API test confirms distinct revisions, one concurrent winner, retention of the losing draft, reordered variable-size membership and prior snapshot grading.
+- T016-AUDIT · read-only audit and existing-bank dry run compile. `go test -p 2 -count=1 ./server/cmd/nexusprovision` passed with database URLs unset. Tests exercised wrong-target denial without connecting, exact media-version gating and unknown pool members. Approved fixture planning, a live source audit and apply/compensation remain open.
+- A new T035 run passed all eight SQL packages. Receipt before tests: `littlebird_local_test`, role `littlebird_t035`, PostgreSQL 180007, empty public catalog, loopback `127.0.0.1:55432`. The disposable container and network were removed. No staging access was used.
+- The configured Docker client builder passed on Node 24.22.2. The initial container test run ended with Docker reporting unexpected EOF. A network-disabled retry with `--maxWorkers=2` passed 60 tests across 19 files. Browser viewport acceptance and exact-head hosted CI remain open.
