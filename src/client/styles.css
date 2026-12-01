@@ -770,7 +770,7 @@ a.cb { text-decoration: none; }
 .qgrid button { height: 26px; border: 1px solid var(--sh-line); background: transparent; color: var(--sh-muted); font: 16px var(--display); cursor: pointer; }
 .qgrid button.a { background: #1f2a4a; color: #fff; }
 .qgrid button.c { background: var(--sh-gold); color: #0b0a00; border-color: var(--sh-gold); }
-.gig-stage { position: relative; min-width: 0; }
+.gig-stage { position: relative; min-width: 0; container-type: inline-size; }
 .gig-world { height: 300px; }
 .gig-world > canvas { left: -250px; top: -205px; }
 .gig-world-shade { position: absolute; inset: 0; background: radial-gradient(circle at 400px 90px, transparent 160px, rgba(5, 4, 11, .6) 480px); }
@@ -783,8 +783,28 @@ a.cb { text-decoration: none; }
 .gig-items { min-width: 0; display: grid; gap: 16px; }
 .gig-items .learner-question { min-width: 0; overflow-wrap: anywhere; }
 .gig-items > :focus-visible { outline: 2px solid var(--sh-gold); }
+.gig-question .audio-player > button {
+  justify-self: start;
+  width: 48px;
+}
+@container (min-width: 600px) {
+  .gig-question:is([data-toeic-part="1"], [data-toeic-part="2"], [data-toeic-part="3"], [data-toeic-part="4"]):has(> .group-resources) {
+    display: grid;
+    grid-template-columns: clamp(180px, 29%, 260px) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+  .gig-question > .banner { grid-column: 1 / -1; }
+  .gig-question:is([data-toeic-part="1"], [data-toeic-part="2"], [data-toeic-part="3"], [data-toeic-part="4"]) > .group-resources {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+  .gig-question:is([data-toeic-part="1"], [data-toeic-part="2"], [data-toeic-part="3"], [data-toeic-part="4"]):has(> .group-resources) .gig-items .learner-question {
+    margin-top: 0;
+  }
+}
 @media (min-width: 1280px) {
-  .gig-question:is([data-toeic-part="1"], [data-toeic-part="2"], [data-toeic-part="6"], [data-toeic-part="7"]):has(> .group-resources) {
+  .gig-question:is([data-toeic-part="6"], [data-toeic-part="7"]):has(> .group-resources) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
     align-items: start;
