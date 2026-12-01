@@ -1,6 +1,7 @@
 package nexus
 
 import (
+	"slices"
 	"testing"
 
 	"littlebird/server/modules/lessons/attempts"
@@ -29,5 +30,12 @@ func TestProvisioningPlanSeparatesUnknownCoverageAndNoOp(t *testing.T) {
 	changed, err := PlanProvisioning(in, &current)
 	if err != nil || changed.Checksum == planned.Checksum {
 		t.Fatal("checksum does not pin current form")
+	}
+	current.Groups = slices.Clone(groups)
+	current.Groups[0].Resources = slices.Clone(groups[0].Resources)
+	current.Groups[0].Resources[0].Version++
+	drifted, err := PlanProvisioning(in, &current)
+	if err != nil || drifted.Action != "review-publication" {
+		t.Fatalf("changed pinned media must require review: %+v %v", drifted, err)
 	}
 }

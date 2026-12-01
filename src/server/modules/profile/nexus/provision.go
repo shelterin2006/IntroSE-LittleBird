@@ -1,11 +1,11 @@
 package nexus
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"slices"
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/persistence"
@@ -71,14 +71,20 @@ func PlanProvisioning(in Inventory, current *attempts.Manifest) (ProvisionPlan, 
 			}
 			out.Slots = append(out.Slots, row)
 		}
-		if current != nil && slices.EqualFunc(current.Groups, groups, func(a, b attempts.Group) bool {
-			return a.VersionRef == b.VersionRef && slices.EqualFunc(a.Questions, b.Questions, func(a, b attempts.Question) bool { return a.VersionRef == b.VersionRef })
-		}) {
-			out.Action = "no-op"
-		}
-		raw, err := persistence.EncodeManifest(attempts.Manifest{Kind: attempts.AttemptDiagnostic, PlaybackPolicy: attempts.PlaybackRestricted, Groups: groups})
+		candidate := attempts.Manifest{Kind: attempts.AttemptDiagnostic, PlaybackPolicy: attempts.PlaybackRestricted, Groups: groups}
+		raw, err := persistence.EncodeManifest(candidate)
 		if err != nil {
 			return out, err
+		}
+		if current != nil {
+			candidate.Groups = current.Groups
+			currentRaw, err := persistence.EncodeManifest(candidate)
+			if err != nil {
+				return out, err
+			}
+			if bytes.Equal(currentRaw, raw) {
+				out.Action = "no-op"
+			}
 		}
 		hash := sha256.Sum256(raw)
 		out.CandidateHash = hex.EncodeToString(hash[:])
