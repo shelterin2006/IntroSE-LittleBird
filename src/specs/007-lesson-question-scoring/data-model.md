@@ -22,3 +22,13 @@ Example: `alphaHundredths=125`, difficulties `[2,3,5]`, outcomes `[correct,unans
 New scored lesson start pins inputs → owner saves answers → successful submit commits scored result and submitted state together → replay/read returns that result. A failed submit leaves the attempt in progress without partial points. Source edits, archiving and policy tuning affect only later starts. Legacy submitted rows and legacy in-progress attempts are never regraded; their results omit weighted fields. Diagnostics and tests omit the fields as well.
 
 The map migration follows PR #18's `0016`; choose the next free migration number at implementation. Rollback removes future map configuration without rewriting stored results. Drain or disable scoring starts before falling back to an older API; use a reader that preserves scored snapshots and results so an in-progress scored attempt is never silently graded as legacy.
+
+## Learner progression and mock goal
+
+| Entity | Source and invariants |
+| --- | --- |
+| Cumulative EXP | Sum of the owner's committed FG05 awards; no rows means `0`. Keep the full nonnegative integer total, including amounts over `7500`. A replay does not add another award. |
+| Level definition | Existing FG04 catalog; one range contains the total: `min ≤ total ≤ max` for Lv1–Lv9 and `total ≥ 7500` for Lv10. Each next minimum is the preceding maximum plus one. Derive level on read; do not store a second level value. |
+| Full-mock goal | A submitted, reviewed and published FG10 full mock, pinned to a form of 200 questions (100 Listening and 100 Reading), with an available estimate of at least `650` under its approved conversion policy. A diagnostic, partial mock or unavailable estimate cannot establish the goal. This is a practice estimate; the goal does not alter EXP or level. |
+
+An invalid negative EXP total cannot produce a valid progress summary or grant placement access. Treat it as a server-side integrity error. Place a learner only after their derived level satisfies all applicable gates.
