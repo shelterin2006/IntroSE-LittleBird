@@ -1,0 +1,391 @@
+package database_test
+
+import (
+	"context"
+	"io/fs"
+	"path"
+	"sort"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"littlebird/database"
+	"littlebird/server/shared/db"
+)
+
+// Unified database v6 (migrations 0010-0015). Fixtures reuse adminID/lessonID/question*/option* from
+// schema_test.go.
+const (
+	mapID        = "40000000-0000-4000-8000-00000000aaa1"
+	trainingID   = "41000000-0000-4000-8000-00000000aaa1"
+	towerID      = "41000000-0000-4000-8000-00000000aaa2"
+	teachingID   = "50000000-0000-4000-8000-00000000aaa1"
+	wordID       = "60000000-0000-4000-8000-00000000aaa1"
+	contextID    = "61000000-0000-4000-8000-00000000aaa1"
+	reviewID     = "62000000-0000-4000-8000-00000000aaa1"
+	formID       = "70000000-0000-4000-8000-00000000aaa1"
+	testAttempt  = "80000000-0000-4000-8000-00000000aaa1"
+	diagAttempt  = "80000000-0000-4000-8000-00000000aaa2"
+	firstNewMigr = "0010"
+)
+
+func mustExec(t *testing.T, pool *pgxpool.Pool, stmts ...string) {
+	t.Helper()
+	for _, s := range stmts {
+		if _, err := pool.Exec(context.Background(), s); err != nil {
+			t.Fatalf("exec: %v\n%s", err, s)
+		}
+	}
+}
+
+func expectState(t *testing.T, pool *pgxpool.Pool, want, sql string) {
+	t.Helper()
+	_, err := pool.Exec(context.Background(), sql)
+	if got := sqlState(err); got != want {
+		t.Fatalf("SQLSTATE = %q (err %v), want %s\n%s", got, err, want, sql)
+	}
+}
+
+func count(t *testing.T, pool *pgxpool.Pool, sql string) int {
+	t.Helper()
+	var n int
+	if err := pool.QueryRow(context.Background(), sql).Scan(&n); err != nil {
+		t.Fatalf("count: %v\n%s", err, sql)
+	}
+	return n
+}
+
+func worldFixture(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	mustExec(t, pool,
+		`INSERT INTO game_maps (id, slug, title, asset_key) VALUES ('`+mapID+`', 'night-city', 'Night City', 'maps/night-city')`,
+		`INSERT INTO map_locations (id, map_id, slug, title, kind, toeic_part, x, y, position) VALUES
+			('`+trainingID+`', '`+mapID+`', 'net-cafe', 'Net Café', 'training', 5, 17, 9, 1),
+			('`+towerID+`', '`+mapID+`', 'nexus-tower', 'NEXUS Tower', 'tower', NULL, 10, 1, 2)`)
+}
+
+func TestWorldPlacementConstraints(t *testing.T) {
+	pool := newSchema(t)
+	fixture(t, pool)
+	worldFixture(t, pool)
+	mustExec(t, pool, `INSERT INTO lesson_placements (location_id, lesson_id, position) VALUES ('`+trainingID+`', '`+lessonID+`', 1)`)
+
+	cases := []struct{ name, state, sql string }{
+		{"training building without a Part", "23514",
+			`INSERT INTO map_locations (map_id, slug, title, kind, x, y, position) VALUES ('` + mapID + `', 'x', 'X', 'training', 1, 1, 3)`},
+		{"Part 8 building", "23514",
+			`INSERT INTO map_locations (map_id, slug, title, kind, toeic_part, x, y, position) VALUES ('` + mapID + `', 'x', 'X', 'training', 8, 1, 1, 3)`},
+		{"NaN coordinate", "23514",
+			`INSERT INTO map_locations (map_id, slug, title, kind, x, y, position) VALUES ('` + mapID + `', 'x', 'X', 'portal', 'NaN', 1, 3)`},
+		{"infinite coordinate", "23514",
+			`INSERT INTO map_locations (map_id, slug, title, kind, x, y, position) VALUES ('` + mapID + `', 'x', 'X', 'portal', 1, 'Infinity', 3)`},
+		{"unknown location kind", "23514",
+			`INSERT INTO map_locations (map_id, slug, title, kind, x, y, position) VALUES ('` + mapID + `', 'x', 'X', 'shop', 1, 1, 3)`},
+		{"duplicate slug on one map", "23505",
+			`INSERT INTO map_locations (map_id, slug, title, kind, x, y, position) VALUES ('` + mapID + `', 'net-cafe', 'X', 'portal', 1, 1, 3)`},
+		{"same lesson placed twice in one building", "23505",
+			`INSERT INTO lesson_placements (location_id, lesson_id, position) VALUES ('` + trainingID + `', '` + lessonID + `', 2)`},
+		{"level 11 placement", "23514",
+			`UPDATE lesson_placements SET required_level = 11`},
+		{"deleting a placed lesson", "23001", `DELETE FROM lessons WHERE id = '` + lessonID + `'`},
+		{"deleting a map that has locations", "23001", `DELETE FROM game_maps WHERE id = '` + mapID + `'`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { expectState(t, pool, tc.state, tc.sql) })
+	}
+
+	// The same lesson may be placed in another building (no content duplication).
+	mustExec(t, pool, `INSERT INTO lesson_placements (location_id, lesson_id, position) VALUES ('`+towerID+`', '`+lessonID+`', 1)`)
+	// Explicit placement cleanup then lets an eligible draft lesson go.
+	mustExec(t, pool, `DELETE FROM lesson_placements`, `DELETE FROM lessons WHERE id = '`+lessonID+`'`)
+}
+
+// TestDeletingDraftLessonKeepsVocabularyAndMemory covers ADR-02: teaching and its word links cascade
+// with the lesson, while canonical words, source contexts (with snapshots) and learner cards survive.
+func TestDeletingDraftLessonKeepsVocabularyAndMemory(t *testing.T) {
+	pool := newSchema(t)
+	fixture(t, pool)
+	mustExec(t, pool,
+		`INSERT INTO teachings (id, lesson_id, kind, title, body_md, position) VALUES ('`+teachingID+`', '`+lessonID+`', 'vocabulary', 'Office words', '**deadline**', 1)`,
+		`INSERT INTO vocabulary_entries (id, lemma, normalized_lemma, part_of_speech, meaning_vi, status) VALUES ('`+wordID+`', 'Deadline', 'deadline', 'noun', 'hạn chót', 'published')`,
+		`INSERT INTO teaching_vocabulary (teaching_id, vocabulary_id, position) VALUES ('`+teachingID+`', '`+wordID+`', 1)`,
+		`INSERT INTO vocabulary_contexts (id, vocabulary_id, lesson_id, question_id, teaching_id, source_type, context_text, source_title_snapshot, source_part_snapshot)
+			VALUES ('`+contextID+`', '`+wordID+`', '`+lessonID+`', '`+question1+`', '`+teachingID+`', 'teaching', 'The deadline is Friday.', 'Part 5', 5)`,
+		`INSERT INTO learner_vocabulary (user_id, vocabulary_id) VALUES ('`+adminID+`', '`+wordID+`')`,
+		`INSERT INTO vocabulary_review_events (id, user_id, vocabulary_id, rating, previous_due_at, next_due_at, previous_interval_days, next_interval_days, scheduler_version)
+			VALUES ('`+reviewID+`', '`+adminID+`', '`+wordID+`', 'good', now(), now() + interval '1 day', 0, 1, 'srs-test')`)
+
+	// Existing FG02 question INSERT contract (no Part/skill columns) still works next to teachings.
+	mustExec(t, pool, `INSERT INTO questions (lesson_id, prompt, type, position, explanation) VALUES ('`+lessonID+`', 'Q3', 'single_choice', 3, 'E3')`)
+
+	var part int
+	var skill string
+	if err := pool.QueryRow(context.Background(),
+		`SELECT toeic_part, skill FROM teaching_classification WHERE teaching_id = $1`, teachingID).Scan(&part, &skill); err != nil || part != 5 || skill != "reading" {
+		t.Fatalf("teaching classification = %d/%q (err %v), want 5/reading from the lesson", part, skill, err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM question_classification WHERE toeic_part = 5 AND skill = 'reading'`); n != 3 {
+		t.Fatalf("question_classification rows = %d, want 3", n)
+	}
+
+	mustExec(t, pool, `DELETE FROM lessons WHERE id = '`+lessonID+`'`)
+
+	if n := count(t, pool, `SELECT (SELECT count(*) FROM teachings) + (SELECT count(*) FROM teaching_vocabulary) + (SELECT count(*) FROM questions)`); n != 0 {
+		t.Fatalf("%d lesson-owned rows left after delete", n)
+	}
+	var lesson, question, teaching *string
+	var title string
+	if err := pool.QueryRow(context.Background(), `SELECT lesson_id::text, question_id::text, teaching_id::text, source_title_snapshot
+		FROM vocabulary_contexts WHERE id = $1`, contextID).Scan(&lesson, &question, &teaching, &title); err != nil {
+		t.Fatalf("context row lost: %v", err)
+	}
+	if lesson != nil || question != nil || teaching != nil || title != "Part 5" {
+		t.Fatalf("context sources = %v/%v/%v snapshot %q, want all NULL and snapshot kept", lesson, question, teaching, title)
+	}
+	if n := count(t, pool, `SELECT (SELECT count(*) FROM vocabulary_entries) + (SELECT count(*) FROM learner_vocabulary) + (SELECT count(*) FROM vocabulary_review_events)`); n != 3 {
+		t.Fatalf("vocabulary/memory rows = %d, want 3 (word, card, review)", n)
+	}
+}
+
+func TestTeachingAndVocabularyConstraints(t *testing.T) {
+	pool := newSchema(t)
+	fixture(t, pool)
+	mustExec(t, pool,
+		`INSERT INTO teachings (id, lesson_id, kind, title, position) VALUES ('`+teachingID+`', '`+lessonID+`', 'grammar', 'Verb forms', 1)`,
+		`INSERT INTO vocabulary_entries (id, lemma, normalized_lemma, part_of_speech) VALUES ('`+wordID+`', 'Deadline', 'deadline', 'noun')`,
+		`INSERT INTO learner_vocabulary (user_id, vocabulary_id) VALUES ('`+adminID+`', '`+wordID+`')`,
+		`INSERT INTO vocabulary_review_events (id, user_id, vocabulary_id, rating, previous_due_at, next_due_at, previous_interval_days, next_interval_days, scheduler_version)
+			VALUES ('`+reviewID+`', '`+adminID+`', '`+wordID+`', 'good', now(), now(), 0, 1, 'srs-test')`)
+
+	review := `INSERT INTO vocabulary_review_events (id, user_id, vocabulary_id, rating, previous_due_at, next_due_at, previous_interval_days, next_interval_days, scheduler_version) VALUES `
+	cases := []struct{ name, state, sql string }{
+		{"unknown teaching kind", "23514",
+			`INSERT INTO teachings (lesson_id, kind, title, position) VALUES ('` + lessonID + `', 'quiz', 'T', 2)`},
+		{"unknown display phase", "23514",
+			`INSERT INTO teachings (lesson_id, kind, title, display_phase, position) VALUES ('` + lessonID + `', 'strategy', 'T', 'during', 2)`},
+		{"duplicate teaching position", "23505",
+			`INSERT INTO teachings (lesson_id, kind, title, position) VALUES ('` + lessonID + `', 'examples', 'T', 1)`},
+		{"blank teaching title", "23514",
+			`INSERT INTO teachings (lesson_id, kind, title, position) VALUES ('` + lessonID + `', 'examples', ' ', 2)`},
+		{"teaching for a missing lesson", "23503",
+			`INSERT INTO teachings (lesson_id, kind, title, position) VALUES ('10000000-0000-4000-8000-000000000000', 'examples', 'T', 1)`},
+		{"same word sense twice", "23505",
+			`INSERT INTO vocabulary_entries (lemma, normalized_lemma, part_of_speech) VALUES ('deadline', 'deadline', 'noun')`},
+		{"normalized lemma not lower-case", "23514",
+			`INSERT INTO vocabulary_entries (lemma, normalized_lemma, part_of_speech) VALUES ('Due', 'Due', 'adjective')`},
+		{"published word without a meaning", "23514",
+			`UPDATE vocabulary_entries SET status = 'published' WHERE id = '` + wordID + `'`},
+		{"second card for the same word", "23505",
+			`INSERT INTO learner_vocabulary (user_id, vocabulary_id) VALUES ('` + adminID + `', '` + wordID + `')`},
+		{"retried review event", "23505",
+			review + `('` + reviewID + `', '` + adminID + `', '` + wordID + `', 'good', now(), now(), 0, 1, 'srs-test')`},
+		{"review of a word never saved", "23503",
+			review + `(gen_random_uuid(), '` + adminID + `', '00000000-0000-4000-8000-000000000000', 'good', now(), now(), 0, 1, 'srs-test')`},
+		{"unknown rating", "23514",
+			review + `(gen_random_uuid(), '` + adminID + `', '` + wordID + `', 'perfect', now(), now(), 0, 1, 'srs-test')`},
+		{"context with unknown source type", "23514",
+			`INSERT INTO vocabulary_contexts (vocabulary_id, source_type, context_text, source_title_snapshot, source_part_snapshot) VALUES ('` + wordID + `', 'dictionary', 'x', 'x', 5)`},
+		{"deleting a word saved by a learner", "23001", `DELETE FROM vocabulary_entries WHERE id = '` + wordID + `'`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { expectState(t, pool, tc.state, tc.sql) })
+	}
+}
+
+func publishedForm(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	mustExec(t, pool,
+		`INSERT INTO assessment_forms (id, slug, title, version, kind, status, created_by, published_at)
+			VALUES ('`+formID+`', 'nexus-part5', 'NEXUS Part 5', 1, 'nexus_checkpoint', 'published', '`+adminID+`', now())`,
+		`INSERT INTO assessment_manifests (form_id, schema_version, payload, content_hash) VALUES ('`+formID+`', 1, '{}', 'sha256:test')`,
+		`INSERT INTO assessment_question_refs (form_id, question_id) VALUES ('`+formID+`', '`+question1+`')`)
+}
+
+func TestAssessmentFormConstraints(t *testing.T) {
+	pool := newSchema(t)
+	fixture(t, pool)
+	worldFixture(t, pool)
+	publishedForm(t, pool)
+	draft := "71000000-0000-4000-8000-00000000aaa1"
+	mustExec(t, pool,
+		`INSERT INTO assessment_forms (id, slug, title, version, kind, created_by, draft_definition)
+			VALUES ('`+draft+`', 'nexus-part5', 'NEXUS Part 5', 2, 'nexus_checkpoint', '`+adminID+`', '{"selections": []}')`,
+		`INSERT INTO assessment_question_refs (form_id, question_id) VALUES ('`+draft+`', '`+question2+`')`,
+		`INSERT INTO assessment_placements (location_id, form_id, position) VALUES ('`+towerID+`', '`+formID+`', 1)`)
+
+	form := `INSERT INTO assessment_forms (slug, title, version, kind, status, created_by, draft_definition, published_at) VALUES `
+	cases := []struct{ name, state, sql string }{
+		{"same slug and version", "23505", form + `('nexus-part5', 'T', 1, 'mock_full', 'draft', '` + adminID + `', '{}', NULL)`},
+		{"draft without a definition", "23514", form + `('f1', 'T', 1, 'mock_full', 'draft', '` + adminID + `', NULL, NULL)`},
+		{"published without a publish time", "23514", form + `('f2', 'T', 1, 'mock_full', 'published', '` + adminID + `', NULL, NULL)`},
+		{"published keeping an editable definition", "23514", form + `('f3', 'T', 1, 'mock_full', 'published', '` + adminID + `', '{}', now())`},
+		{"unknown form kind", "23514", form + `('f4', 'T', 1, 'placement', 'draft', '` + adminID + `', '{}', NULL)`},
+		{"non-object definition", "23514", form + `('f5', 'T', 1, 'mock_full', 'draft', '` + adminID + `', '[]', NULL)`},
+		{"deleting a question used by a form", "23001", `DELETE FROM questions WHERE id = '` + question1 + `'`},
+		{"deleting a lesson whose question is in a draft form", "23001", `DELETE FROM lessons WHERE id = '` + lessonID + `'`},
+		{"deleting a placed form", "23001", `DELETE FROM assessment_forms WHERE id = '` + formID + `'`},
+		{"same form placed twice at one location", "23505",
+			`INSERT INTO assessment_placements (location_id, form_id, position) VALUES ('` + towerID + `', '` + formID + `', 2)`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { expectState(t, pool, tc.state, tc.sql) })
+	}
+
+	// Deleting an eligible draft form removes only its derived references.
+	mustExec(t, pool, `DELETE FROM assessment_forms WHERE id = '`+draft+`'`)
+	if n := count(t, pool, `SELECT count(*) FROM assessment_question_refs`); n != 1 {
+		t.Fatalf("question refs after draft delete = %d, want 1 (published form's)", n)
+	}
+}
+
+func insertAttempt(id, kind, target string) string {
+	return `INSERT INTO lesson_attempts (id, owner_id, kind, target_id, content_version, status, manifest, started_at)
+		VALUES ('` + id + `', '` + adminID + `', '` + kind + `', '` + target + `', 1, 'in_progress', '{}', now())`
+}
+
+func TestTestAttemptDetails(t *testing.T) {
+	pool := newSchema(t)
+	fixture(t, pool)
+	publishedForm(t, pool)
+	mustExec(t, pool, insertAttempt(testAttempt, "test", formID), insertAttempt(diagAttempt, "diagnostic", lessonID),
+		`INSERT INTO assessment_attempt_details (attempt_id, form_id, time_policy_snapshot) VALUES ('`+testAttempt+`', '`+formID+`', '{"limitSeconds": 600}')`)
+
+	draft := "71000000-0000-4000-8000-00000000aaa2"
+	mustExec(t, pool, `INSERT INTO assessment_forms (id, slug, title, version, kind, created_by, draft_definition)
+		VALUES ('`+draft+`', 'draft-only', 'Draft', 1, 'mock_partial', '`+adminID+`', '{}')`)
+
+	details := `INSERT INTO assessment_attempt_details (attempt_id, form_id, time_policy_snapshot) VALUES `
+	cases := []struct{ name, state, sql string }{
+		{"unknown attempt kind", "23514", insertAttempt("80000000-0000-4000-8000-00000000aaa3", "quiz", formID)},
+		{"test details on a diagnostic attempt", "23503", details + `('` + diagAttempt + `', '` + formID + `', '{}')`},
+		{"test pinned to an unpublished form", "23503",
+			insertAttempt("80000000-0000-4000-8000-00000000aaa4", "test", draft) + `;` + details + `('80000000-0000-4000-8000-00000000aaa4', '` + draft + `', '{}')`},
+		{"turning a test attempt into a lesson attempt", "23503", `UPDATE lesson_attempts SET kind = 'lesson' WHERE id = '` + testAttempt + `'`},
+		{"deleting a test attempt", "23001", `DELETE FROM lesson_attempts WHERE id = '` + testAttempt + `'`},
+		{"deleting a published form", "23001", `DELETE FROM assessment_forms WHERE id = '` + formID + `'`},
+		{"deleting a manifest pinned by an attempt", "23001", `DELETE FROM assessment_manifests WHERE form_id = '` + formID + `'`},
+		{"score summary without a graded result", "23503",
+			`INSERT INTO assessment_score_summaries (attempt_id, estimate_status, scoring_policy_version) VALUES ('` + testAttempt + `', 'unavailable', 'p1')`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { expectState(t, pool, tc.state, tc.sql) })
+	}
+
+	mustExec(t, pool, `UPDATE lesson_attempts SET status = 'submitted', submitted_at = now() WHERE id = '`+testAttempt+`'`,
+		`INSERT INTO attempt_results (attempt_id, schema_version, total_count, correct_count, incorrect_answered_count, unanswered_count, payload)
+			VALUES ('`+testAttempt+`', 1, 1, 1, 0, 0, '{}')`)
+	summary := `INSERT INTO assessment_score_summaries (attempt_id, estimate_status, estimated_score, scoring_policy_version, qualifies_full_mock) VALUES ('` + testAttempt + `', `
+	expectState(t, pool, "23514", summary+`'available', NULL, 'p1', false)`)
+	expectState(t, pool, "23514", summary+`'unavailable', 500, 'p1', false)`)
+	expectState(t, pool, "23514", summary+`'unavailable', NULL, 'p1', true)`)
+	expectState(t, pool, "23514", summary+`'available', 1000, 'p1', false)`)
+	mustExec(t, pool, summary+`'unavailable', NULL, 'p1', false)`)
+}
+
+// migrationsBefore returns the embedded migrations older than version, simulating a database that
+// was deployed before v6.
+func migrationsBefore(t *testing.T, version string) fs.FS {
+	t.Helper()
+	out := fstest.MapFS{}
+	names, err := fs.Glob(database.Migrations, "migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
+		if path.Base(name) < version {
+			body, err := fs.ReadFile(database.Migrations, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out[name] = &fstest.MapFile{Data: body}
+		}
+	}
+	return out
+}
+
+// TestV6MigrationsUpgradeAndRollBackPopulatedDatabase applies 0010+ on top of existing content and
+// attempts, checks nothing existing changes, then runs the down files and re-applies the up files.
+func TestV6MigrationsUpgradeAndRollBackPopulatedDatabase(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, firstNewMigr), "migrations"); err != nil {
+		t.Fatalf("migrate pre-v6: %v", err)
+	}
+	fixture(t, pool)
+	mustExec(t, pool, insertAttempt(diagAttempt, "diagnostic", lessonID))
+	before := count(t, pool, `SELECT (SELECT count(*) FROM lessons) + (SELECT count(*) FROM questions) + (SELECT count(*) FROM lesson_attempts)`)
+
+	applied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations")
+	if err != nil {
+		t.Fatalf("migrate v6 on populated schema: %v", err)
+	}
+	if len(applied) == 0 || applied[0] < firstNewMigr {
+		t.Fatalf("applied %v, want only %s and later", applied, firstNewMigr)
+	}
+	if after := count(t, pool, `SELECT (SELECT count(*) FROM lessons) + (SELECT count(*) FROM questions) + (SELECT count(*) FROM lesson_attempts)`); after != before {
+		t.Fatalf("existing rows %d -> %d after upgrade", before, after)
+	}
+	mustExec(t, pool, `INSERT INTO questions (lesson_id, prompt, position, explanation) VALUES ('`+lessonID+`', 'Q3', 3, 'E3')`)
+
+	// Roll back every v6 migration, newest first.
+	sort.Sort(sort.Reverse(sort.StringSlice(applied)))
+	for _, version := range applied {
+		body, err := fs.ReadFile(database.Migrations, "migrations/"+version+".down.sql")
+		if err != nil {
+			t.Fatalf("missing down migration for %s: %v", version, err)
+		}
+		mustExec(t, pool, string(body), `DELETE FROM schema_migrations WHERE version = '`+version+`'`)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename IN
+		('game_maps','map_locations','lesson_placements','teachings','vocabulary_entries','teaching_vocabulary','vocabulary_contexts',
+		 'learner_vocabulary','vocabulary_review_events','assessment_forms','assessment_manifests','assessment_question_refs',
+		 'assessment_placements','assessment_attempt_details','assessment_score_summaries','question_difficulty_levels')`); n != 0 {
+		t.Fatalf("%d v6 tables left after rollback", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
+		AND table_name = 'questions' AND column_name IN ('source_number','difficulty_level','difficulty_status')`); n != 0 {
+		t.Fatalf("%d v6 question columns left after rollback", n)
+	}
+	expectState(t, pool, "23514", insertAttempt(testAttempt, "test", lessonID))
+
+	reapplied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations")
+	if err != nil || strings.Join(reapplied, ",") != strings.Join(sortedAsc(applied), ",") {
+		t.Fatalf("re-apply = %v (err %v), want %v", reapplied, err, sortedAsc(applied))
+	}
+}
+
+// TestQuestionDifficultyAndSourceNumber covers 0016, which fits the FullTest-Grade exports: an
+// optional 1-6 difficulty with its review status and the exam question number used by Part 6 blanks.
+func TestQuestionDifficultyAndSourceNumber(t *testing.T) {
+	pool := newSchema(t)
+	fixture(t, pool) // existing INSERT contract without the new columns
+	mustExec(t, pool, `UPDATE questions SET source_number = 131, difficulty_level = 4, difficulty_status = 'automatic_estimate' WHERE id = '`+question1+`'`)
+
+	cases := []struct{ name, state, sql string }{
+		{"difficulty 7", "23503", `UPDATE questions SET difficulty_level = 7, difficulty_status = 'reviewed' WHERE id = '` + question2 + `'`},
+		{"level without status", "23514", `UPDATE questions SET difficulty_level = 3 WHERE id = '` + question2 + `'`},
+		{"status without level", "23514", `UPDATE questions SET difficulty_status = 'reviewed' WHERE id = '` + question2 + `'`},
+		{"unknown status", "23514", `UPDATE questions SET difficulty_level = 3, difficulty_status = 'guess' WHERE id = '` + question2 + `'`},
+		{"same exam number twice in a lesson", "23505", `UPDATE questions SET source_number = 131 WHERE id = '` + question2 + `'`},
+		{"exam number 201", "23514", `UPDATE questions SET source_number = 201 WHERE id = '` + question2 + `'`},
+		{"deleting a scale level in use", "23001", `DELETE FROM question_difficulty_levels WHERE level = 4`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { expectState(t, pool, tc.state, tc.sql) })
+	}
+
+	var label string
+	var level int
+	if err := pool.QueryRow(context.Background(), `SELECT qc.difficulty_level, d.label_vi FROM question_classification qc
+		JOIN question_difficulty_levels d ON d.level = qc.difficulty_level WHERE qc.question_id = $1`, question1).Scan(&level, &label); err != nil || level != 4 || label != "Khá khó" {
+		t.Fatalf("classification difficulty = %d %q (err %v), want 4 Khá khó", level, label, err)
+	}
+}
+
+func sortedAsc(in []string) []string {
+	out := append([]string(nil), in...)
+	sort.Strings(out)
+	return out
+}
