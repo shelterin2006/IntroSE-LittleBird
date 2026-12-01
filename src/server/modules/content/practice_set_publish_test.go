@@ -34,6 +34,9 @@ func TestReviewedPracticePublicationKeepsStableBinding(t *testing.T) {
 	e.expect(e.call("learner", http.MethodPost, route(first.RevisionID, "review"), "{}"), 403, "", nil)
 	e.expect(e.admin(http.MethodPost, route(first.RevisionID, "publish"), "{}"), 409, "PRACTICE_SET_REVIEW_REQUIRED", nil)
 	e.expect(e.admin(http.MethodPost, route(first.RevisionID, "review"), "{}"), 200, "", nil)
+	practiceExec(t, e, `UPDATE map_locations SET required_level=3 WHERE id=$1`, practiceTestLocation)
+	e.expect(e.admin(http.MethodPost, route(first.RevisionID, "publish"), "{}"), 409, "PRACTICE_SET_STALE", nil)
+	practiceExec(t, e, `UPDATE map_locations SET required_level=1 WHERE id=$1`, practiceTestLocation)
 	var originalManifest []byte
 	if err := e.pool.QueryRow(context.Background(), `SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1`, lessonID).Scan(&originalManifest); err != nil {
 		t.Fatal(err)
@@ -52,6 +55,11 @@ func TestReviewedPracticePublicationKeepsStableBinding(t *testing.T) {
 	practiceExec(t, e, `UPDATE fg04_lesson_manifests SET payload=$2 WHERE lesson_id=$1`, lessonID, originalManifest)
 	practiceExec(t, e, `DELETE FROM question_options WHERE question_id=$1 AND label='D'`, questionID)
 	e.expect(e.admin(http.MethodPost, route(first.RevisionID, "publish"), "{}"), 409, "PRACTICE_SET_STALE", nil)
+	var active bool
+	if err := e.pool.QueryRow(context.Background(), `SELECT EXISTS (SELECT 1 FROM lesson_placements)
+		OR EXISTS (SELECT 1 FROM practice_set_series WHERE lesson_id IS NOT NULL)`).Scan(&active); err != nil || active {
+		t.Fatalf("failed publication left an active binding: %t (%v)", active, err)
+	}
 	practiceExec(t, e, `INSERT INTO question_options (id,question_id,label,text) VALUES ($1,$2,'D','Fourth fixture option')`,
 		group.Questions[0].Options[3].ID, questionID)
 	var published binding
@@ -72,18 +80,37 @@ func TestReviewedPracticePublicationKeepsStableBinding(t *testing.T) {
 	practiceExec(t, e, `UPDATE questions SET difficulty_level=3 WHERE id=$1`, questionID)
 	e.expect(e.admin(http.MethodPost, route(second.RevisionID, "publish"), "{}"), 409, "PRACTICE_SET_STALE", nil)
 	practiceExec(t, e, `UPDATE questions SET difficulty_level=2 WHERE id=$1`, questionID)
-	var replaced, replayed binding
-	e.expect(e.admin(http.MethodPost, route(second.RevisionID, "publish"), "{}"), 200, "", &replaced)
-	e.expect(e.admin(http.MethodPost, route(first.RevisionID, "publish"), "{}"), 200, "", &replayed)
-	if replaced != published || replayed != published {
-		t.Fatalf("series binding changed: published=%+v replace=%+v replay=%+v", published, replaced, replayed)
+	var replayed binding
+	type result struct {
+		binding practiceBinding
+		err     error
 	}
-	newAttempt, err := service.StartPractice(ctx, testLearnerID, practiceTestLocation, replaced.PlacementID)
+	start := make(chan struct{})
+	results := make(chan result, 2)
+	for range 2 {
+		go func() {
+			<-start
+			binding, err := e.svc.publishPracticeDraft(ctx, second.RevisionID)
+			results <- result{binding, err}
+		}()
+	}
+	close(start)
+	for range 2 {
+		got := <-results
+		if got.err != nil || got.binding.LessonID != published.LessonID || got.binding.PlacementID != published.PlacementID {
+			t.Fatalf("concurrent publication changed binding: %+v", got)
+		}
+	}
+	e.expect(e.admin(http.MethodPost, route(first.RevisionID, "publish"), "{}"), 200, "", &replayed)
+	if replayed != published {
+		t.Fatalf("series binding changed: published=%+v replay=%+v", published, replayed)
+	}
+	newAttempt, err := service.StartPractice(ctx, testLearnerID, practiceTestLocation, published.PlacementID)
 	if err != nil || newAttempt.Manifest.Target.Version != second.Revision {
 		t.Fatalf("new attempt = %+v, %v", newAttempt.Manifest.Target, err)
 	}
 	practiceExec(t, e, `UPDATE lesson_exp_awards SET amount=500 WHERE owner_id=$1`, testLearnerID)
-	if _, err := service.StartPractice(ctx, testLearnerID, practiceTestLocation, replaced.PlacementID); !errors.Is(err, attempts.ErrNotFound) {
+	if _, err := service.StartPractice(ctx, testLearnerID, practiceTestLocation, published.PlacementID); !errors.Is(err, attempts.ErrNotFound) {
 		t.Fatalf("higher level started a lower-level placement: %v", err)
 	}
 	owned, err := service.Read(ctx, testLearnerID, oldAttempt.ID)

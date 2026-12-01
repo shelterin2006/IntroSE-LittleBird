@@ -3,6 +3,7 @@ package content
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -13,6 +14,27 @@ import (
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 	"littlebird/server/modules/lessons/testsupport"
 )
+
+func TestListeningApprovalUsesConfiguredPublicMediaOrigin(t *testing.T) {
+	e := newTestEnv(t)
+	lesson := seedListeningPracticeBank(t, e, 2, []int{5})
+	group := &lesson.Groups[0]
+	group.Resources[0].Body = "https://media-staging.shel.id.vn/practice/example/v1/full-item.mp3"
+	storeListeningPracticeManifest(t, e, lesson)
+	request := listeningApprovalRequest{ContentVersion: lesson.Version, GroupID: group.ID,
+		GroupVersion: group.Version, ReviewRef: "reviewed full exercise and versioned public asset"}
+	var validation *ValidationError
+	if err := e.svc.approveListeningGroup(context.Background(), lesson.ID, request); !errors.As(err, &validation) || validation.Code != "INVALID_LISTENING_MEDIA" {
+		t.Fatalf("unconfigured media origin was accepted: %v", err)
+	}
+	policy, err := NewAudioPolicy("https://media-staging.shel.id.vn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := NewService(e.pool, policy).approveListeningGroup(context.Background(), lesson.ID, request); err != nil {
+		t.Fatalf("configured R2 public origin was rejected: %v", err)
+	}
+}
 
 func TestListeningPracticeKeepsEverySourceQuestion(t *testing.T) {
 	e := newTestEnv(t)
@@ -75,6 +97,15 @@ func TestListeningPracticeKeepsEverySourceQuestion(t *testing.T) {
 			practiceExec(t, e, `UPDATE practice_bank_groups SET active=false WHERE lesson_id=$1`, lesson.ID)
 			e.expect(e.admin(http.MethodPost, path+"/publish", "{}"), 409, "PRACTICE_SET_STALE", nil)
 			practiceExec(t, e, `UPDATE practice_bank_groups SET active=true WHERE lesson_id=$1`, lesson.ID)
+			if tc.part == 3 {
+				var digest []byte
+				if err := e.pool.QueryRow(context.Background(), `SELECT source_digests FROM practice_set_revisions WHERE id=$1`, draft.RevisionID).Scan(&digest); err != nil {
+					t.Fatal(err)
+				}
+				practiceExec(t, e, `UPDATE practice_set_revisions SET source_digests='{}' WHERE id=$1`, draft.RevisionID)
+				e.expect(e.admin(http.MethodPost, path+"/publish", "{}"), 409, "PRACTICE_SET_STALE", nil)
+				practiceExec(t, e, `UPDATE practice_set_revisions SET source_digests=$2 WHERE id=$1`, draft.RevisionID, digest)
+			}
 			var binding practiceBinding
 			e.expect(e.admin(http.MethodPost, path+"/publish", "{}"), 200, "", &binding)
 			var payload []byte

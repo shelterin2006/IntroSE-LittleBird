@@ -107,7 +107,8 @@ func bindPracticeLesson(ctx context.Context, tx pgx.Tx, publication practicePubl
 			return Lesson{}, practiceBinding{}, errPracticeStale
 		}
 		updated, err := tx.Exec(ctx, `UPDATE lesson_placements SET status='published',updated_at=now()
-			WHERE id=$1 AND lesson_id=$2 AND location_id=$3`, binding.PlacementID, lesson.ID, publication.LocationID)
+			WHERE id=$1 AND lesson_id=$2 AND location_id=$3 AND required_level<=$4`,
+			binding.PlacementID, lesson.ID, publication.LocationID, int(policy.level))
 		if err != nil {
 			return Lesson{}, practiceBinding{}, err
 		}

@@ -53,7 +53,7 @@ func (s *Service) publishPracticeDraft(ctx context.Context, revisionID string) (
 		if !pub.reviewed {
 			return errPracticeReviewRequired
 		}
-		if pub.Status != StatusDraft || !policy.worldPublished ||
+		if pub.Status != StatusDraft || !policy.worldPublishable ||
 			pub.mapID != policy.mapID || pub.blueprintID != policy.blueprintID ||
 			pub.PolicyVersion != policy.policyVersion || pub.alpha != policy.alphaHundredths {
 			return errPracticeStale

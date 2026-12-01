@@ -118,6 +118,30 @@ func TestSelectPracticeSetRespectsEveryLevelBand(t *testing.T) {
 				}
 			})
 		}
+		if band[1] >= 0 {
+			for _, score := range []int{band[0]*100 - 1, band[1]*100 + 1} {
+				for sum := 1; sum <= 1200; sum++ {
+					// Some neighboring hundredths cannot be expressed as
+					// alpha × an integer rating sum within the configured caps.
+					alpha := score / sum
+					if alpha < 1 || alpha > 100000 || score%sum != 0 {
+						continue
+					}
+					count := (sum + 5) / 6
+					candidates := make([]ratedPracticeGroup, count)
+					for j := range candidates {
+						candidates[j] = practiceQuestionGroup(fmt.Sprintf("edge-%03d", j), min(6, sum-j*6))
+						candidates[j].group.Questions[0].Level = level
+					}
+					exact := blueprint
+					exact.minItems, exact.maxItems = count, count
+					if _, err := selectPracticeSet(context.Background(), exact, alpha, candidates); !errors.Is(err, errNoMatchingPracticeSet) {
+						t.Errorf("level %d accepted out-of-band hundredths %d: %v", level, score, err)
+					}
+					break
+				}
+			}
+		}
 	}
 }
 

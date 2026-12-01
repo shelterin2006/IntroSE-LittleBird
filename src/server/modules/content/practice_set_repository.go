@@ -13,12 +13,12 @@ import (
 
 type practicePolicy struct {
 	practiceBlueprint
-	mapID           string
-	policyVersion   int
-	blueprintID     string
-	alphaHundredths int
-	title           string
-	worldPublished  bool
+	mapID            string
+	policyVersion    int
+	blueprintID      string
+	alphaHundredths  int
+	title            string
+	worldPublishable bool
 }
 
 type practiceGroupApproval struct {
@@ -34,10 +34,12 @@ func loadPracticePolicy(ctx context.Context, tx pgx.Tx, locationID string, targe
 	policy.level = target.TargetLevel
 	// Serialize generation within a location before selecting the next revision
 	// number. Locks on the chosen configuration keep it stable through the draft write.
-	err := tx.QueryRow(ctx, `SELECT loc.map_id::text, loc.toeic_part, loc.status='published' AND m.status='published'
+	err := tx.QueryRow(ctx, `SELECT loc.map_id::text, loc.toeic_part,
+		loc.status='published' AND m.status='published' AND greatest(loc.required_level,m.required_level)<=$2
 		FROM map_locations loc JOIN game_maps m ON m.id = loc.map_id
 		WHERE loc.id = $1 AND loc.kind = 'training' AND loc.status <> 'archived' AND m.status <> 'archived'
-		FOR UPDATE OF loc FOR SHARE OF m`, locationID).Scan(&policy.mapID, &policy.part, &policy.worldPublished)
+		FOR UPDATE OF loc FOR SHARE OF m`, locationID, int(target.TargetLevel)).
+		Scan(&policy.mapID, &policy.part, &policy.worldPublishable)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return practicePolicy{}, ErrNotFound
 	}
