@@ -7,7 +7,7 @@ import { DIRECTIONS, formatLabel, sectorForPart, sectorPath } from "../world/sec
 import { getAttempt, getLesson, startAttempt, submitAttempt } from "./lesson-api";
 import { AttemptFeedback } from "./AttemptFeedback";
 import { gigSteps, type GigStep } from "./gig-steps";
-import { ResourceView } from "./QuestionGroup";
+import { orderedGroupResources, ResourceView } from "./QuestionGroup";
 import { Question } from "./Question";
 import type { AttemptPublic, QuestionPublic } from "./types";
 import { useAttempt } from "./useAttempt";
@@ -26,7 +26,7 @@ function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
   return { sector, place: sector?.name ?? "Night City", exit: sector ? sectorPath(sector.part) : "/learn/map", host: sector?.host ?? "rook" };
 }
 
-function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: GigMeta | null; onReload: () => Promise<void> }) {
+function GigScene({ initial, meta }: { initial: AttemptPublic; meta: GigMeta | null }) {
   usePrototypeArt();
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(initial);
@@ -35,6 +35,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
   const [submitting, setSubmitting] = useState(false);
   const [replaying, setReplaying] = useState(false);
   const [message, setMessage] = useState("");
+  const [uncertainSubmission, setUncertainSubmission] = useState(false);
   const questionRef = useRef<HTMLDivElement>(null);
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
@@ -79,10 +80,11 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
   const selected = choices[question.id] ?? answer?.selectedOptionId;
   const locked = (q: QuestionPublic) => answers[q.id]?.status === "confirmed";
   const lockedCount = steps.filter((item) => locked(item.question)).length;
+  const failedCount = Object.values(answers).filter(({ status }) => status === "failed").length;
   const currentLocked = choices[question.id] === undefined && (locked(question) || answer?.status === "saving");
   const isLast = index === steps.length - 1;
   const unanswered = steps.length - lockedCount;
-  const resources = [...group.resources].sort((a, b) => a.order - b.order);
+  const resources = orderedGroupResources(group);
   const visibleSteps = group.toeicPart === 3 || group.toeicPart === 4
     ? steps.filter((item) => item.group.id === group.id)
     : [step];
@@ -117,10 +119,22 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
           // Preserve the original uncertain-network message below.
         }
         setMessage("Submission status is uncertain. Reconnect and use “Check server status” before trying again.");
+        setUncertainSubmission(true);
       } else {
         setMessage(describeError(error));
       }
       setSubmitting(false);
+    }
+  }
+
+  async function checkStatus() {
+    try {
+      const { data } = await getAttempt(attempt.id);
+      setUncertainSubmission(false);
+      if (data.status === "submitted") setAttempt(data);
+      else setMessage("The attempt is still open. You can continue or submit again.");
+    } catch (error) {
+      setMessage(describeError(error));
     }
   }
 
@@ -133,6 +147,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
           <i style={{ width: `${(lockedCount / steps.length) * 100}%` }} />
         </div>
         <span className="sm mute" aria-live="polite">Q {index + 1} / {steps.length}{pendingCount > 0 ? " · saving…" : ""}</span>
+        {failedCount > 0 && <span role="status">{failedCount} unsaved {failedCount === 1 ? "answer" : "answers"}</span>}
         <span className="spacer" />
         <button type="button" className="cb sm" onClick={leave}>Leave</button>
       </header>
@@ -171,7 +186,8 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
             </div>
           </div>
           <div className="gig-question" data-toeic-part={group.toeicPart}>
-            {message && <StatusBanner kind="error">{message} <button className="btn btn-small" onClick={() => void onReload()}>Check server status</button></StatusBanner>}
+            {message && <StatusBanner kind={uncertainSubmission ? "warning" : "info"}>{message} {uncertainSubmission &&
+              <button className="btn btn-small" type="button" onClick={() => void checkStatus()}>Check server status</button>}</StatusBanner>}
             {resources.length > 0 && (
               <div className={`group-resources resources-${group.format.toLowerCase()}`}>
                 {resources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attempt.id} groupId={group.id} playbackPolicy={attempt.playbackPolicy} />)}
@@ -208,9 +224,13 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
         <span className="spacer" />
         <button className="cb sm" type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
         {!currentLocked && <button className="cb gold" type="button" disabled={!selected || submitting} onClick={lock}>Lock answer</button>}
+        {!currentLocked && !selected && !isLast && <button className="cb" type="button" disabled={submitting} onClick={() => setIndex(index + 1)}>Skip question</button>}
+        {!currentLocked && !selected && isLast && <button className="cb" type="button" disabled={submitting || pendingCount > 0 || uncertainSubmission} onClick={() => {
+          if (window.confirm(`Finish with ${unanswered} unanswered questions?`)) void submit();
+        }}>Finish with unanswered questions</button>}
         {currentLocked && !isLast && <button className="cb" type="button" onClick={() => setIndex(index + 1)}>Next</button>}
         {isLast && currentLocked && (
-          <button className="cb gold" type="button" disabled={submitting || pendingCount > 0} onClick={() => void submit()}>
+          <button className="cb gold" type="button" disabled={submitting || pendingCount > 0 || uncertainSubmission} onClick={() => void submit()}>
             {submitting ? "Submitting…" : unanswered > 0 ? `Submit gig (${unanswered} unanswered)` : "Submit gig"}
           </button>
         )}
@@ -240,5 +260,5 @@ export function AttemptStudy() {
   useEffect(() => void load(), [load]);
   if (state.status === "loading") return <main className="app-main" id="main"><StatusBanner kind="info">Loading your saved attempt…</StatusBanner></main>;
   if (state.status === "error") return <main className="app-main" id="main"><StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner><Link to="/learn/map">Return to the map</Link></main>;
-  return <main id="main"><GigScene key={`${state.attempt.id}:${state.attempt.status}`} initial={state.attempt} meta={meta} onReload={load} /></main>;
+  return <main id="main"><GigScene key={`${state.attempt.id}:${state.attempt.status}`} initial={state.attempt} meta={meta} /></main>;
 }

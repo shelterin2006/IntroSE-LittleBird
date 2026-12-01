@@ -101,6 +101,14 @@ describe("Lesson format renderers", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("puts a Part 1 photograph before its playback control", () => {
+    const fixture = group("PHOTO_DESCRIPTION", 1);
+    const { container } = render(<QuestionGroup group={fixture} />);
+    const media = container.querySelector(".group-resources");
+    expect(media?.firstElementChild?.getAttribute("aria-label")).toBe("Office photo");
+    expect(media?.lastElementChild?.className).toBe("audio-resource");
+  });
+
   it("loads an audio URL from the protected resource API and supports keyboard playback", async () => {
     const fixture = group("CONVERSATION", 3);
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();

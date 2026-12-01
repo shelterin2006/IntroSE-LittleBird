@@ -124,6 +124,12 @@ describe("attempt save state", () => {
         convention: "standard", position: 1, resources: [], questions: questions.reverse() }],
     } });
     vi.mocked(lessonApi.saveAnswer).mockImplementation(async (_, questionId, selectedOptionId) => ({ data: { questionId, selectedOptionId } }));
+    vi.mocked(lessonApi.submitAttempt)
+      .mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", "offline"))
+      .mockResolvedValueOnce({ data: {
+        schemaVersion: 1, attemptId: "attempt-1", totalCount: 3, correctCount: 1, incorrectAnsweredCount: 0,
+        unansweredCount: 2, accuracy: 33, skillResults: [], partResults: [], feedback: [],
+      } });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     try {
       render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}><Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes></MemoryRouter>);
@@ -135,6 +141,16 @@ describe("attempt save state", () => {
       fireEvent.click(screen.getByRole("button", { name: "Lock answer" }));
       expect(lessonApi.saveAnswer).toHaveBeenCalledWith("attempt-1", "original-2", "original-2-a");
       expect(await screen.findByText("Saved")).toBeTruthy();
+      expect(lessonApi.saveAnswer).toHaveBeenCalledTimes(1);
+      confirm.mockReturnValue(true);
+      const finish = screen.getByRole("button", { name: "Finish with unanswered questions" }) as HTMLButtonElement;
+      fireEvent.click(finish);
+      fireEvent.click(await screen.findByRole("button", { name: "Check server status" }));
+      expect(await screen.findByText(/The attempt is still open/)).toBeTruthy();
+      expect(screen.getByText("Saved")).toBeTruthy();
+      fireEvent.click(finish);
+      expect(await screen.findByRole("heading", { name: "Scan complete!" })).toBeTruthy();
+      expect(screen.getByText(/2 unanswered/)).toBeTruthy();
     } finally {
       confirm.mockRestore();
     }

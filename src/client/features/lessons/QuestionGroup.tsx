@@ -9,6 +9,16 @@ interface ResourcePayload {
   data: { id: string; version: number; kind: ResourcePublic["kind"]; content: string };
 }
 
+export function orderedGroupResources(group: QuestionGroupType): ResourcePublic[] {
+  return [...group.resources].sort((a, b) => {
+    if (group.toeicPart === 1 && a.kind !== b.kind) {
+      if (a.kind === "photo") return -1;
+      if (b.kind === "photo") return 1;
+    }
+    return a.order - b.order;
+  });
+}
+
 function resourceURL(resource: ResourcePublic, attemptId?: string): string {
   const resolved = attemptId ? resource.accessRef.replace("{attemptId}", encodeURIComponent(attemptId)) : resource.accessRef;
   const separator = resolved.includes("?") ? "&" : "?";
@@ -70,7 +80,7 @@ interface Props {
 }
 
 export function QuestionGroup({ group, attemptId, answers = {}, feedback = [], disabled, playbackPolicy = "unlimited", onAnswer, onRetry }: Props) {
-  const orderedResources = useMemo(() => [...group.resources].sort((a, b) => a.order - b.order), [group.resources]);
+  const orderedResources = useMemo(() => orderedGroupResources(group), [group]);
   const orderedQuestions = useMemo(() => [...group.questions].sort((a, b) => a.position - b.position), [group.questions]);
   const heading = useRef(`group-${group.id}`);
   return (
