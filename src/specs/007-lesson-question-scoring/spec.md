@@ -1,31 +1,30 @@
-# Feature Specification: Difficulty-weighted lesson points
+# Feature Specification: Practice sets by map, zone and level
 
 - **Branch:** `docs/lesson-question-scoring`
 - **Task:** [SCRUM-44](https://nguyendiepthan.atlassian.net/browse/SCRUM-44) follow-up
-- **Capability:** FG04 lessons, with FG06 map context and FG05 compatibility
+- **Capability:** FG02 content authoring, FG04 lessons, FG05 progress and FG06 world
 
-## User scenarios and acceptance
+## User scenarios
 
-1. **See points by question.** Given a Map 1 lesson with question difficulties 2, 3 and 5, when a learner answers the first and last correctly and submits, then the result shows `7.00 / 10.00` points with respective earned points of `2.00`, `0.00` and `5.00`. An unanswered second question also earns zero. The accuracy remains `66.67%`.
-2. **Play the same lesson on different maps.** Given two eligible placements of that lesson, when a learner starts from the second map with a configured coefficient of `1.25`, then the same answers earn `8.75 / 12.50`. A direct lesson start uses the default coefficient `1.00`.
-3. **Review a stable result.** Given an in-progress scored attempt, when map settings, placements or difficulty metadata change before submission, then the start-time inputs govern grading. Concurrent or repeated submission and later reads return the same committed result. A pre-feature attempt continues to work without a weighted score.
-4. **Reject unauthorized or inconsistent inputs.** Only an eligible placement for the requested lesson may supply map context. An unknown, unpublished, mismatched or inaccessible placement cannot select a coefficient or silently fall back to the direct path. A different learner cannot read or submit the attempt.
+1. **Practice the zone's knowledge.** A Lv2 learner enters a Listening Part 1 zone and is offered a Lv2 set on photo descriptions. In a basic grammar zone on the same map, they are offered a different Lv2 set. The sets use the same map coefficient and numerical range but different question pools.
+2. **Keep the set in range.** At `α = 10.00`, a Lv2 set with five difficulty-2 and five difficulty-3 questions scores `10 × (5 × 2 + 5 × 3) = 250`. Reject a set scoring `199` or `500` for Lv2. Reject a wrong-zone set even if it scores `250`.
+3. **Handle a small question bank.** If no eligible combination meets the zone, level, score and count rules, the author receives an explicit no-match result. The system does not lower the level, mix zone topics or change the coefficient to make a set pass.
+4. **Keep published practice stable.** Publishing a new set or tuning the map coefficient affects future versions. Existing published versions retain their original inputs, and learners can resume an owned attempt with its original questions.
 
 ## Requirements
 
-- **FR-01:** The server uses PR [#18](https://github.com/shelterin2006/IntroSE-LittleBird/pull/18)'s question difficulty (`1`–`6`) for the exact questions in the attempt. A missing rating uses difficulty `1` without changing source data. Both source review statuses are accepted.
-- **FR-02:** A server-owned coefficient applies per map, with `1.00` as the proposed Map 1 and default coefficient. The maximum for each question is its effective difficulty multiplied by the coefficient. A correct answer earns its full maximum; an incorrect or unanswered question earns zero. Total and maximum sum the per-question values independently.
-- **FR-03:** Capture scoring inputs at start and commit scores, feedback and submitted state atomically. Deliberately missing legacy scoring metadata is supported; invalid metadata fails with no partial write.
-- **FR-04:** Expose weighted points only in the owner's submitted practice lesson result. Existing counts, accuracy, TOEIC estimates, diagnostic/test behavior, EXP and level/unlock rules retain their current meaning.
-- **FR-05:** The client may identify a placement, but cannot supply an owner, map, coefficient, difficulty, answer key, correctness or points. Use authenticated owner-scoped reads, the existing learner and mutation protections, and server-side placement validation.
-- **FR-06:** Derive the learner's level from committed cumulative EXP using the progression table below. Each total belongs to exactly one level. Awards that cross a boundary keep their full value; select the new level from the resulting total.
-- **FR-07:** Treat 650 on an approved full 200-question mock as a separate completion goal. Reaching Lv10 requires 7,500 EXP; the mock goal does not change the EXP range or confer a level by itself.
+- **FR-01 — Choose the content pool:** A training-zone blueprint selects a target level, allowed knowledge tags and a question-count range. The zone's TOEIC Part and approved skills constrain selection. Select versioned bank questions authored for the target level, with approved rights, educational review and complete resources. Keep whole FG04 groups or already approved instructional subsets.
+- **FR-02 — Score the set:** Use PR [#18](https://github.com/shelterin2006/IntroSE-LittleBird/pull/18)'s question difficulty `1`–`6`. `setDifficulty = α_map × Σ difficulty(question)` across the exact set membership. For mixed difficulty, this equals `α_map × Σ (number of questions at each difficulty × that difficulty)`. Unrated questions stay available through legacy content paths but are ineligible for automatic assembly.
+- **FR-03 — Enforce inclusive bounds:** A nonempty generated set must be within its target level's band below. Do not round, clamp or divide the result to fit. Lv10 has no upper score bound. Failure to find a set leaves the question bank, practice catalog and learner progress unchanged.
+- **FR-04 — Review and publish:** An authorized author assembles a draft from the bank. The server resolves the coefficient, checks the sum, and pins the versions of the selected questions and resources. Publish only after FG02/FG04 validation and review; commit compatible lesson content and its zone placement together.
+- **FR-05 — Offer the right set:** FG06 uses the authenticated learner's FG05 level to select published sets for the current zone and exact target level. Apply existing world-access gates as well. If there is no set for that level, display an empty state without offering another zone's or level's set as equivalent.
+- **FR-06 — Separate units:** The numeric thresholds define both the existing cumulative EXP levels and the proposed set-difficulty bands. Set difficulty is authoring metadata; it is not earned points, EXP, accuracy or a TOEIC result. Existing grading and EXP awards remain independent. A score of at least `650` on an approved full 200-question mock remains a separate learning goal.
 
-## Learner progression
+## Levels and set-difficulty bands
 
-The existing [FG04 level catalog](../004-fg04-lessons-validation/spec.md#question-level-and-experience-taxonomy) defines the names, learning focus and inclusive EXP ranges. This table describes the learner's cumulative EXP, not a lesson-point limit or a question's `1`–`6` source difficulty.
+Reuse the thresholds in the [FG04 level catalog](../004-fg04-lessons-validation/spec.md#question-level-and-experience-taxonomy).
 
-| Level | Name | Cumulative EXP | Learning focus |
+| Level | Name | Cumulative EXP range / Set-difficulty band | Learning focus |
 | --- | --- | --- | --- |
 | Lv1 | New Arrival | 0–199 | Basic vocabulary, pronouns, verbs and simple sentences |
 | Lv2 | Street Kid | 200–499 | Basic grammar, questions and responses, Listening Part 1 |
@@ -38,12 +37,4 @@ The existing [FG04 level catalog](../004-fg04-lessons-validation/spec.md#questio
 | Lv9 | Corpo Elite | 6,000–7,499 | Accuracy, speed and full 200-question mock exams |
 | Lv10 | Night City Legend | 7,500 and above | Completion goal: score at least 650 on an approved full mock |
 
-A learner with 190 EXP is Lv1. A committed 20 EXP award gives them 210 EXP and Lv2. At 7,499 EXP the learner is Lv9; at 7,500 and above the learner is Lv10. Lv10 has no upper bound.
-
-## Success criteria
-
-- **SC-01:** Per-question totals and lesson totals match the acceptance examples exactly, including unequal weights and fractional coefficients.
-- **SC-02:** A replay or read after configuration change or restart matches the original result; a failed write preserves the ability to retry.
-- **SC-03:** Existing results and in-progress attempts remain readable/submittable, and diagnostics and mock tests receive no lesson points.
-- **SC-04:** Protected fields are rejected on input and no scoring snapshot, answer key or early feedback appears in active or unauthorized responses.
-- **SC-05:** Both sides of every level boundary, a threshold-crossing award and a total above 7,500 produce the expected level. A full mock score of 650 at 7,499 EXP does not change the learner's level.
+Publication requires both a score in range and the intended knowledge coverage. A score of `250` cannot turn a grammar set into a Listening Part 1 set. The teaching lead must check that published maps have enough eligible content for the zone–level pairs they intend to offer.

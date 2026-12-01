@@ -1,38 +1,31 @@
-# Research: Difficulty-weighted lesson points
+# Research: Practice sets by map, zone and level
 
-## Use per-question weights
+## Assemble existing questions before delivery
 
-- **Decision:** For a practice lesson, maximum points are `α_map × Σ d(q)` over all attempt questions; earned points are `α_map × Σ d(q)` over correct questions. When all questions have the same difficulty this reduces to `α_map × (question count × difficulty)`. Proposed Map 1 and global default: `α = 1.00`.
-- **Rationale:** This accounts for mixed difficulty within one lesson, reuses FG04's authoritative item outcomes and keeps the maximum stable when a learner leaves an item unanswered. The maximum measures weighted workload, not learner proficiency.
-- **Alternatives:** Using the mean difficulty alone hides lesson length; giving equal points ignores difficulty. Feeding the weighted score into EXP, TOEIC estimation or progress accuracy would change independent contracts.
+- **Decision:** Generate an author-reviewable draft by assembling curated question-bank groups for one target level and one training zone. Use PR #18's map → location → lesson placement model. Bind the blueprint to the training location rather than applying a single topic list to a whole map.
+- **Rationale:** A map hosts different knowledge areas. `required_level` expresses world access; it does not say which questions teach a particular topic. An explicit zone–level blueprint records the knowledge scope and lets learners receive already reviewed content without running a selector on every attempt.
+- **Alternatives:** Random sampling at attempt start is harder to review and yields unstable sets. Authoring new questions is outside this scope. PR #18's assessment-form model serves tests such as zone trials; reuse the lesson path for ordinary practice instead.
 
-## Source the difficulty and handle old content
+## Select by knowledge and level before checking difficulty
 
-- **Decision:** Join to the question rows referenced by the validated FG04 manifest at start. Use PR #18's `difficulty_level` (`1`–`6`), including `automatic_estimate` and `reviewed`. A null pair maps to effective difficulty `1`; malformed non-null input is an integrity error. Pre-feature attempt snapshots with no scoring block remain unweighted.
-- **Rationale:** PR #18's `0016` permits nulls for previously published content. FG04's learner-facing `level` is a separate `1`–`10` scale. No PR #19 import is required to grade a legacy lesson.
-- **Alternatives:** Rejecting null would block existing lessons; converting the FG04 level or imputing a current average would invent ratings.
+- **Decision:** Filter approved, rated questions by TOEIC Part, authored FG04 level and blueprint tags. Preserve full groups or vetted, resource-complete subsets. Search eligible groups for a combination within both item-count and score bounds. Do not accept duplicate question identities.
+- **Rationale:** The authored level (`1`–`10`) describes curriculum classification; the PR #18 rating (`1`–`6`) supplies the weight. Neither substitutes for topic eligibility. Shared listening or reading context must survive selection.
+- **Alternatives:** Picking any set with the right sum can produce a wrong-topic lesson. Greedy selection alone can miss viable combinations. Substituting a rating for unknown content can make unreviewed difficulty appear intentional.
 
-## Resolve the placement, then pin inputs
+## Make the combination search exact
 
-- **Decision:** Store one coefficient per map. At start, resolve an explicit optional `placementId` to the published placement, training location and map through the FG06 access policy. Direct starts use the neutral coefficient and have no map provenance. Store the resolved inputs in the server-only attempt snapshot and persist the outcome in the existing result payload.
-- **Rationale:** PR #18's `0010` allows a lesson on multiple maps and adds schema without an authorization service. Existing start consumers can still send an empty body. The submit path already locks the attempt and returns the committed result on replay.
-- **Alternatives:** Inferring a map from the lesson is ambiguous; accepting `mapId` or `alpha` from the client does not prove placement eligibility. Reading current map and question data at submit would change in-progress scores.
+- **Decision:** Use deterministic subset selection over `(question count, summed difficulty)` with a finite eligible group list. Each group contributes a count and a summed difficulty and may be used once. Use stable source ordering and a fixed tie-break: smallest legal question count, then lowest qualifying difficulty sum, then first solution in stable group order.
+- **Rationale:** A 200-item safety ceiling limits summed difficulty to 1,200. The search does not need floating-point arithmetic or repeated fetching. It can distinguish a genuine no-match from an unavailable or incomplete bank read.
+- **Alternatives:** Scaling an unsuitable result into range hides a mismatch between the content and its target. Materialize alternatives from overlapping source groups only when the selector can enforce mutually exclusive use; the first version accepts a disjoint set of eligible groups and rejects conflicting group membership.
 
-## Keep exact arithmetic and additive transport
+## Keep the units and ranges separate
 
-- **Decision:** Persist and exchange integers in hundredths of a point, with a documented display conversion; give the policy its own version. Add an optional result block and per-item fields to the FG04 contracts.
-- **Rationale:** For `α = 1.25` and difficulty `3`, multiplication produces exactly `375` hundredths. Totals reconcile to item values without a rounding policy or float drift. Older expected result shapes and missing scoring inputs keep their meaning.
-- **Alternatives:** Using binary floats requires a second rounding policy; replacing the existing result or tables creates unnecessary migration and compatibility work.
+- **Decision:** Reuse the FG04 thresholds numerically. Represent map alpha and set difficulty in hundredths; compare exactly with the written inclusive bounds. For Lv2, `499.00` passes and `499.01` fails. Fractions between adjacent whole-number bands belong to neither. Lv10 starts at `7500.00` with no band ceiling.
+- **Rationale:** The stated min/max values remain literal, and review can reproduce the total without rounding. The map coefficient is tuned independently of the learner's EXP and is frozen with a published version.
+- **Alternatives:** Reusing the EXP ledger or graded result would measure learner performance instead of content difficulty. Deriving alpha from the desired band after choosing the questions would make the score check meaningless.
 
-## Reuse the existing level catalog
+## Confirm that intended sets can be generated
 
-- **Decision:** Derive the learner's level from the full committed EXP total using FG04's `attempts.LevelForExperience`, as FG05 already does in PR #16. A total above the preceding level's upper bound advances to the range that contains it. Lv10 starts at 7,500 and has no upper bound.
-- **Rationale:** The catalog and its unit tests already cover every boundary. One server-owned lookup keeps the level and EXP consistent when a reward crosses a boundary, and gives FG06 the same level FG05 displays. The weighted lesson score, the authored question level and a mock score serve different purposes.
-- **Alternatives:** Capping EXP at the current range would lose earned rewards. Storing a separate learner level could get out of sync with the reward ledger. Requiring 650 for Lv10 could leave a learner showing Lv9 with more than 7,499 EXP.
-- **Integration note:** The story proposal mentions both EXP and a 650 mock target in its endgame description. Use FG04's EXP range for level and retain 650 as the endgame study goal. PR #18 provides assessment storage, but approval of a form, its conversion policy and full-mock qualification belong to FG10.
-
-## Check whether 7,500 EXP is reachable
-
-- **Decision:** Keep PR #16's once-per-lesson awards of 10, 20 or 30 EXP. Before rollout, verify a fresh learner can reach 7,500 from reachable published lessons, accounting for level-gated placements and authenticated direct starts.
-- **Rationale:** At 30 EXP per first completion, 250 distinct reachable lessons are needed; at 10 EXP, 750 are needed. A catalog-wide sum alone does not prove a learner can cross a level gate. The approved full mock's 650 target does not award EXP under this plan.
-- **Alternatives:** Auto-crediting EXP or granting repeatable rewards would change FG05 policy. If the content does not supply enough reachable EXP, record the gap for the FG05 owner rather than changing the level ranges.
+- **Decision:** Report eligible question counts and attainable weighted totals for each configured zone–level pair during rollout. Course authors choose the coefficient, count range and knowledge tags; the generator never tunes them silently.
+- **Rationale:** With ten items of difficulty at most `6` and `α = 10`, a set scores at most `600`. That configuration cannot generate Lv10. Map-wide alpha also has to work for every intended zone–level pair on that map.
+- **Alternatives:** Defaulting to a nearby level or adding off-topic filler would conceal missing content. Fix bank coverage, intended item count or reviewed map configuration, then generate a new version.
