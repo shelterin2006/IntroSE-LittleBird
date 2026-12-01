@@ -7,6 +7,12 @@ const formats: Record<number, string[]> = {
   7: ["SINGLE_PASSAGE", "DOUBLE_PASSAGE", "TRIPLE_PASSAGE"],
 };
 
+function moveEarlier<T>(items: T[], index: number): T[] {
+  const order = [...items];
+  order.splice(index - 1, 2, order[index]!, order[index - 1]!);
+  return order;
+}
+
 export function GroupBuilder({ part, groups, questions, assets, onChange }: {
   part: number;
   groups: DraftGroup[];
@@ -22,7 +28,8 @@ export function GroupBuilder({ part, groups, questions, assets, onChange }: {
     <legend>Question groups</legend>
     {groups.map((group, index) => <GroupFields key={group.id} index={index} group={group} groupFormats={groupFormats}
       questions={questions.filter(({ id }) => !groups.some((other) => other.id !== group.id && other.questionIds.includes(id)))}
-      assets={assets} change={(value) => update(index, value)} remove={() => onChange(groups.filter((other) => other.id !== group.id))} />)}
+      assets={assets} change={(value) => update(index, value)} moveUp={index > 0 ? () => onChange(moveEarlier(groups, index)) : undefined}
+      remove={() => onChange(groups.filter((other) => other.id !== group.id))} />)}
     <button type="button" onClick={() => {
       const format = groupFormats[0];
       if (format) onChange([...groups, { id: crypto.randomUUID(), version: 1, toeicPart: part, format, questionIds: [], resources: [] }]);
@@ -30,13 +37,14 @@ export function GroupBuilder({ part, groups, questions, assets, onChange }: {
   </fieldset>;
 }
 
-function GroupFields({ index, group, groupFormats, questions, assets, change, remove }: {
+function GroupFields({ index, group, groupFormats, questions, assets, change, moveUp, remove }: {
   index: number;
   group: DraftGroup;
   groupFormats: string[];
   questions: { id: string; position: number }[];
   assets: MediaCandidate[];
   change: (next: DraftGroup) => void;
+  moveUp?: () => void;
   remove: () => void;
 }) {
   const [question, setQuestion] = useState("");
@@ -44,11 +52,13 @@ function GroupFields({ index, group, groupFormats, questions, assets, change, re
   const availableAssets = assets.filter((asset) => !group.resources.some((row) => row.id === asset.id && row.version === asset.version));
   return <fieldset>
     <legend>Group {index + 1}</legend>
-    <label>Format <select value={group.format} onChange={(event) => change({ ...group, format: event.target.value })}>
+    {moveUp && <button type="button" onClick={moveUp}>Move group earlier</button>}
+    <label>Format <select value={group.format} onChange={(event) => change({ ...group, id: crypto.randomUUID(), version: 1, format: event.target.value })}>
       {groupFormats.map((format) => <option key={format} value={format}>{format.replaceAll("_", " ")}</option>)}
     </select></label>
-    <ol aria-label="Question order">{group.questionIds.map((id) => <li key={id}>
+    <ol aria-label="Question order">{group.questionIds.map((id, position) => <li key={id}>
       Question {questions.find((q) => q.id === id)?.position ?? id}
+      {position > 0 && <button type="button" onClick={() => change({ ...group, questionIds: moveEarlier(group.questionIds, position) })}>Move question {position + 1} earlier</button>}
       <button type="button" onClick={() => change({ ...group, questionIds: group.questionIds.filter((item) => item !== id) })}>Remove question</button>
     </li>)}</ol>
     <label>Question <select value={question} onChange={(event) => setQuestion(event.target.value)}>
@@ -61,6 +71,7 @@ function GroupFields({ index, group, groupFormats, questions, assets, change, re
     }}>Append question</button>
     <ol aria-label="Resource order">{group.resources.map((resource, resourceIndex) => <li key={resource.id + "@" + resource.version}>
       {assets.find((asset) => asset.id === resource.id && asset.version === resource.version)?.description ?? resource.role}
+      {resourceIndex > 0 && <button type="button" onClick={() => change({ ...group, resources: moveEarlier(group.resources, resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Move resource {resourceIndex + 1} earlier</button>}
       <button type="button" onClick={() => change({ ...group, resources: group.resources.filter((_, i) => i !== resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Remove resource</button>
     </li>)}</ol>
     <label>Existing resource <select value={assetIndex} onChange={(event) => setAssetIndex(event.target.value)}>
