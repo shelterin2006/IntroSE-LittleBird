@@ -3,6 +3,7 @@ package persistence
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"littlebird/server/modules/lessons/attempts"
 )
@@ -48,6 +49,7 @@ type DraftDefinition struct {
 type draftEnvelope struct {
 	SchemaVersion   int              `json:"schemaVersion"`
 	Draft           DraftDefinition  `json:"draft"`
+	QuestionSecrets []questionSecret `json:"questionSecrets,omitempty"`
 	ResourceSecrets []resourceSecret `json:"resourceSecrets"`
 }
 
@@ -64,14 +66,19 @@ func EncodeDraft(def DraftDefinition) ([]byte, error) {
 			group.Questions = append(group.Questions, attempts.Question{
 				VersionRef: item.VersionRef, Position: item.Position, Level: item.Level,
 				Topic: item.Topic, SkillTags: append([]string(nil), item.SkillTags...),
-				BlankRef: item.BlankRef, InsertionPositions: append([]string(nil), item.InsertionPositions...),
+				SpokenPrompt: item.SpokenPrompt, Transcript: item.Transcript, Evidence: item.Evidence,
+				ReviewResourceRefs: append([]attempts.VersionRef(nil), item.ReviewResourceRefs...),
+				BlankRef:           item.BlankRef, InsertionPositions: append([]string(nil), item.InsertionPositions...),
 				ResourceRefs: append([]attempts.VersionRef(nil), item.ResourceRefs...),
 			})
 		}
 		clean.Groups = append(clean.Groups, group)
 	}
-	_, resources := collectSecrets(clean.Groups)
-	return json.Marshal(draftEnvelope{SchemaVersion: 1, Draft: clean, ResourceSecrets: resources})
+	questionData, resources := collectSecrets(clean.Groups)
+	questionData = slices.DeleteFunc(questionData, func(item questionSecret) bool {
+		return item.SpokenPrompt == "" && item.Transcript == "" && item.Evidence == "" && len(item.ReviewResourceRefs) == 0
+	})
+	return json.Marshal(draftEnvelope{SchemaVersion: 1, Draft: clean, QuestionSecrets: questionData, ResourceSecrets: resources})
 }
 
 func DecodeDraft(raw []byte) (DraftDefinition, error) {
@@ -82,7 +89,7 @@ func DecodeDraft(raw []byte) (DraftDefinition, error) {
 	if envelope.SchemaVersion != 1 || envelope.Draft.LessonID == "" || envelope.Draft.Revision < 1 {
 		return DraftDefinition{}, fmt.Errorf("decode draft: unsupported version or invalid identity")
 	}
-	restoreSecrets(envelope.Draft.Groups, nil, envelope.ResourceSecrets)
+	restoreSecrets(envelope.Draft.Groups, envelope.QuestionSecrets, envelope.ResourceSecrets)
 	return envelope.Draft, nil
 }
 

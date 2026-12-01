@@ -8,7 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	lessonpersistence "littlebird/server/modules/lessons/persistence"
 )
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -230,9 +229,20 @@ func (s *Service) DeleteQuestion(ctx context.Context, questionID string) error {
 	})
 }
 
-// Publish validates the whole draft lesson and publishes it in one transaction. On any violation
-// nothing changes and the error lists every field to fix.
+// Publish publishes a legacy draft using the same candidate compiler and transaction as PublishRevision.
 func (s *Service) Publish(ctx context.Context, id string) (Lesson, error) {
+	return s.publish(ctx, id, nil)
+}
+
+// PublishRevision holds the lesson lock for revision validation, compilation and placement.
+func (s *Service) PublishRevision(ctx context.Context, id string, revision PublicationRevision) (Lesson, error) {
+	if revision.BaseRevision < 1 || revision.Authorize == nil || revision.Place == nil {
+		return Lesson{}, invalid(FieldErrors{"publication": "A revision, current authorization and placement are required."})
+	}
+	return s.publish(ctx, id, &revision)
+}
+
+func (s *Service) publish(ctx context.Context, id string, revision *PublicationRevision) (Lesson, error) {
 	if !validID(id) {
 		return Lesson{}, ErrNotFound
 	}
@@ -245,81 +255,48 @@ func (s *Service) Publish(ctx context.Context, id string) (Lesson, error) {
 		if l.Status != StatusDraft {
 			return &LifecycleError{Message: "Only draft lessons can be published."}
 		}
-		questions, err := loadQuestions(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		teachings, err := loadTeachings(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		if len(teachings) > 0 && len(questions) == 0 {
-			compiled, compileErr := CompileStoredPublicationCandidate(ctx, tx, l, nil)
-			if compileErr != nil {
-				return &ValidationError{Code: "PUBLICATION_INVALID", Message: "This teaching lesson cannot be published yet.", Fields: FieldErrors{"teachings": compileErr.Error()}}
-			}
-			if _, err := tx.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,$2,$3)
-				ON CONFLICT (lesson_id) DO UPDATE SET content_version=EXCLUDED.content_version,payload=EXCLUDED.payload,updated_at=now()`, id, l.Version, compiled); err != nil {
+		if revision != nil {
+			if err := revision.Authorize(ctx, tx); err != nil {
 				return err
 			}
-			out, err = setLessonStatus(ctx, tx, id, StatusPublished)
+		}
+		draft, err := readPublicationDraft(ctx, tx, l)
+		if err != nil {
 			return err
 		}
-		var draftPayload []byte
-		err = tx.QueryRow(ctx, `SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1 FOR UPDATE`, id).Scan(&draftPayload)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		if revision != nil && revision.BaseRevision != draft.Revision {
+			return ErrStaleDraft
+		}
+		if !draft.HasDefinition && len(draft.Teachings) == 0 {
+			if fields := ValidatePublish(l, draft.Questions, s.audio); len(fields) > 0 {
+				return &ValidationError{Code: "PUBLICATION_INVALID", Message: "Fix the listed fields before publishing.", Fields: fields}
+			}
+		}
+		compiled, err := CompileDraftPublicationWithTeachings(l, draft.Questions, draft.Teachings, draft.Groups)
+		if err != nil {
+			field := "draftDefinition"
+			if len(draft.Questions) == 0 && len(draft.Teachings) > 0 {
+				field = "teachings"
+			}
+			return &ValidationError{Code: "PUBLICATION_INVALID", Message: "Fix the lesson content before publishing.", Fields: FieldErrors{field: err.Error()}}
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,$2,$3)
+         ON CONFLICT (lesson_id) DO UPDATE SET content_version=EXCLUDED.content_version,payload=EXCLUDED.payload,updated_at=now()`, id, l.Version, compiled); err != nil {
 			return err
-		}
-		legacyPath := errors.Is(err, pgx.ErrNoRows)
-		if err == nil {
-			legacy, legacyErr := lessonpersistence.DecodeLesson(draftPayload)
-			legacyPath = legacyErr == nil && legacy.ID == l.ID && legacy.Version == l.Version && len(legacy.Groups) > 0
-			if legacyPath {
-				compiled, compileErr := CompileStoredPublicationCandidate(ctx, tx, l, legacy.Groups)
-				if compileErr != nil {
-					return &ValidationError{Code: "PUBLICATION_INVALID", Message: "This legacy draft cannot be published yet.", Fields: FieldErrors{"draftDefinition": compileErr.Error()}}
-				}
-				if _, err = tx.Exec(ctx, `UPDATE fg04_lesson_manifests SET content_version=$2,payload=$3,updated_at=now() WHERE lesson_id=$1`, id, l.Version, compiled); err != nil {
-					return err
-				}
-				legacyPath = false
-			} else {
-				definition, decodeErr := lessonpersistence.DecodeDraft(draftPayload)
-				if decodeErr != nil || definition.LessonID != l.ID || definition.Revision != l.Version {
-					return &ValidationError{Code: "PUBLICATION_INVALID", Message: "This lesson cannot be published yet. Fix the draft definition and try again.", Fields: FieldErrors{"draftDefinition": "Invalid or stale draft definition"}}
-				}
-				compiled, compileErr := CompileStoredPublicationCandidate(ctx, tx, l, definition.Groups)
-				if compileErr != nil {
-					return &ValidationError{Code: "PUBLICATION_INVALID", Message: "This lesson cannot be published yet. Fix the draft definition and try again.", Fields: FieldErrors{"draftDefinition": compileErr.Error()}}
-				}
-				if _, err = tx.Exec(ctx, `UPDATE fg04_lesson_manifests SET content_version=$2,payload=$3,updated_at=now() WHERE lesson_id=$1`, id, l.Version, compiled); err != nil {
-					return err
-				}
-			}
-		}
-		if legacyPath {
-			if len(teachings) > 0 {
-				if l.ToeicPart != 5 {
-					return &ValidationError{Code: "PUBLICATION_INVALID", Message: "Mixed lesson requires explicit draft grouping.", Fields: FieldErrors{"draftDefinition": "Provide complete versioned group and resource metadata"}}
-				}
-				compiled, compileErr := CompileStoredPublicationCandidate(ctx, tx, l, nil)
-				if compileErr != nil {
-					return &ValidationError{Code: "PUBLICATION_INVALID", Message: "This mixed lesson cannot be published yet.", Fields: FieldErrors{"draftDefinition": compileErr.Error()}}
-				}
-				if _, err = tx.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,$2,$3)
-					ON CONFLICT (lesson_id) DO UPDATE SET content_version=EXCLUDED.content_version,payload=EXCLUDED.payload,updated_at=now()`, id, l.Version, compiled); err != nil {
-					return err
-				}
-			} else {
-				if fe := ValidatePublish(l, questions, s.audio); len(fe) > 0 {
-					return &ValidationError{Code: "PUBLICATION_INVALID", Message: "This lesson cannot be published yet. Fix the listed fields and try again.", Fields: fe}
-				}
-			}
 		}
 		out, err = setLessonStatus(ctx, tx, id, StatusPublished)
-		return err
+		if err != nil {
+			return err
+		}
+		if revision != nil {
+			return revision.Place(ctx, tx, out)
+		}
+		return nil
 	})
-	return out, err
+	if err != nil {
+		return Lesson{}, err
+	}
+	return out, nil
 }
 
 // Archive hides a published lesson from discovery and new attempts. Existing attempts keep working.

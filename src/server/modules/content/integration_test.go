@@ -283,14 +283,13 @@ func TestPublishRejectsInvalidMaterial(t *testing.T) {
 		t.Fatalf("expected no published lessons, got %d", len(published))
 	}
 
-	// Once corrected, the listening lesson publishes.
+	// Audio alone cannot establish a versioned listening group.
 	fixed := questionBody(2, "/media/fixtures/q2.mp3")
 	e.expect(e.admin("PATCH", "/api/v1/admin/questions/"+mustQuestionID(t, e, noAudio.ID, 1), fixed), http.StatusOK, "", nil)
-	var l LessonDTO
-	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+noAudio.ID+"/publish", nil), http.StatusOK, "", &l)
-	if l.Status != StatusPublished || l.PublishedAt == nil {
-		t.Fatalf("publish failed: %+v", l)
-	}
+	resp = e.admin("POST", "/api/v1/admin/lessons/"+noAudio.ID+"/publish", nil)
+	e.expect(resp, http.StatusUnprocessableEntity, "PUBLICATION_INVALID", nil)
+	e.expectField(resp, "draftDefinition")
+
 }
 
 func mustQuestionID(t *testing.T, e *testEnv, lessonID string, index int) string {
@@ -470,4 +469,32 @@ func TestListPaginationAndFilters(t *testing.T) {
 	for _, field := range []string{"pageSize", "status", "page"} {
 		e.expectField(resp, field)
 	}
+}
+
+func TestTeachingAuthoringAndCanonicalPublication(t *testing.T) {
+	e := newTestEnv(t)
+	l := e.createLesson("teaching-authoring", 7, SkillReading)
+	path := "/api/v1/admin/lessons/" + l.ID + "/teachings"
+	item := func(title string, position int) TeachingWrite {
+		return TeachingWrite{Kind: "strategy", Title: title, Body: "**Read carefully.**", DisplayPhase: "after", Position: position}
+	}
+	var first Teaching
+	e.expect(e.admin("POST", path, item("Second", 2)), http.StatusCreated, "", nil)
+	e.expect(e.admin("POST", path, item("First", 1)), http.StatusCreated, "", &first)
+	e.expect(e.admin("PUT", path+"/"+first.ID, item("Updated", 1)), http.StatusOK, "", nil)
+	var rows []Teaching
+	e.expect(e.admin("GET", path, nil), http.StatusOK, "", &rows)
+	if len(rows) != 2 || rows[0].ID != first.ID || rows[0].Title != "Updated" || rows[1].Position != 2 {
+		t.Fatalf("unexpected rows: %+v", rows)
+	}
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/publish", nil), http.StatusOK, "", nil)
+	var raw []byte
+	if err := e.pool.QueryRow(context.Background(), "SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1", l.ID).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	got, err := lessonpersistence.DecodeLesson(raw)
+	if err != nil || got.ToeicPart != 7 || got.Skill != attempts.SkillReading || len(got.Groups) != 0 || len(got.Teachings) != 2 || got.Teachings[0].Body != "**Read carefully.**" {
+		t.Fatalf("manifest: %+v, %v", got, err)
+	}
+	e.expect(e.admin("PUT", path+"/"+first.ID, item("Immutable", 1)), http.StatusConflict, "", nil)
 }

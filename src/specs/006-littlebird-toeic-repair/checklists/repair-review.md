@@ -70,3 +70,7 @@ The earlier CHK019 review covered a superseded prohibition on Mixed content. An 
 
 - Leave an item unchecked while it awaits review or a requirements correction. Record findings with the CHK ID and affected requirement.
 - `$speckit-implement` reads the reviewer-owned markers. The built-in [spec quality checklist](requirements.md) has a separate lifecycle.
+
+## Spec 006 revision
+
+Revision review pending. Existing markers record prior review, including CHK019. The revised CHK019 review should examine Mixed authoring and Teaching-only grading/XP independently of the deferred FG09 capability.

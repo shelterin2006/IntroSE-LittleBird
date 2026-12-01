@@ -31,3 +31,7 @@
 ## Notes
 
 The specification is ready for planning. This checklist reviews the written requirements. Staging schema parity, the current 30-question selection, reusable content coverage, deployment identity and server E2E still require evidence. The specification names the existing API, schema and deployment boundaries because the request requires preserving them.
+
+## Spec 006 revision
+
+Revision review pending. Existing markers document the prior requirements review. Review the scope, canonical no-manifest behavior, importer provenance and evidence gates against SPEC_REVISION_REPORT.md.

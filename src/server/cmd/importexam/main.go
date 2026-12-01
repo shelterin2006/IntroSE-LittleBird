@@ -115,12 +115,18 @@ type exportManifest struct {
 		AssetRefs []assetRef `json:"asset_refs"`
 	} `json:"groups"`
 	Questions []struct {
-		ID      string `json:"id"`
-		Number  int    `json:"number"`
-		Part    int    `json:"part"`
-		GroupID string `json:"group_id"`
+		ID         string            `json:"id"`
+		Number     int               `json:"number"`
+		Part       int               `json:"part"`
+		GroupID    string            `json:"group_id"`
+		Difficulty *exportDifficulty `json:"difficulty"`
 	} `json:"questions"`
 	Assets []exportAsset `json:"assets"`
+}
+
+type exportDifficulty struct {
+	Level  *int    `json:"level"`
+	Status *string `json:"review_status"`
 }
 
 type assetRef struct {
@@ -220,6 +226,7 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 	}
 	questionsByGroup := map[string][]int{}
 	questionIDs := map[int]string{}
+	difficulty := map[int]*exportDifficulty{}
 	for _, q := range manifest.Questions {
 		if q.Number < 1 || q.Number > 200 || q.ID == "" {
 			return nil, fmt.Errorf("invalid source question ordinal or ID")
@@ -229,6 +236,15 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 		}
 		questionsByGroup[q.GroupID] = append(questionsByGroup[q.GroupID], q.Number)
 		questionIDs[q.Number] = q.ID
+		if q.Difficulty != nil {
+			if q.Difficulty.Level == nil || q.Difficulty.Status == nil {
+				return nil, fmt.Errorf("question %d: difficulty requires level and review_status", q.Number)
+			}
+			if fields := fg02content.ValidateQuestionMetadata(&q.Number, q.Difficulty.Level, q.Difficulty.Status); len(fields) > 0 {
+				return nil, fmt.Errorf("question %d: invalid source difficulty or review status", q.Number)
+			}
+			difficulty[q.Number] = q.Difficulty
+		}
 	}
 	groups := manifest.Groups
 	sort.Slice(groups, func(i, j int) bool { return groups[i].First < groups[j].First })
@@ -340,6 +356,9 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 			question, err := buildQuestion(dir, questionIDs[number], number, position+1, group, transcript, resourceRefs)
 			if err != nil {
 				return nil, err
+			}
+			if source := difficulty[number]; source != nil {
+				question.DifficultyLevel, question.DifficultyStatus = source.Level, source.Status
 			}
 			group.Questions = append(group.Questions, question)
 			lesson.sourceNumbers[question.ID] = number
@@ -455,14 +474,18 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 	if lesson.published {
 		status, publishedAt = "published", new(time.Now().UTC())
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO lessons
+	tag, err := tx.Exec(ctx, `INSERT INTO lessons
 		(id,slug,title,description,toeic_part,skill,status,version,created_by,published_at,created_at,updated_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)
 		ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title,description=EXCLUDED.description,status=EXCLUDED.status,
-		published_at=COALESCE(lessons.published_at,EXCLUDED.published_at),updated_at=now()`,
+		published_at=COALESCE(lessons.published_at,EXCLUDED.published_at),updated_at=now() WHERE lessons.status='draft'`,
 		lesson.ID, lesson.slug, lesson.Title, lesson.Description, lesson.part, skill, status, lesson.Version,
-		adminID, publishedAt, lesson.CreatedAt); err != nil {
+		adminID, publishedAt, lesson.CreatedAt)
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("published or archived content requires a separate draft")
 	}
 	position := 0
 	for _, group := range lesson.Groups {
@@ -476,18 +499,29 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 			if value, ok := lesson.audioURLs[question.ID]; ok {
 				audioURL = new(value)
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO questions (id,lesson_id,prompt,position,audio_url,explanation,source_number)
-				VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO UPDATE SET prompt=EXCLUDED.prompt,
+			tag, err := tx.Exec(ctx, `INSERT INTO questions (id,lesson_id,prompt,position,audio_url,explanation,source_number,difficulty_level,difficulty_status)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (id) DO UPDATE SET prompt=EXCLUDED.prompt,
 				position=EXCLUDED.position,audio_url=EXCLUDED.audio_url,explanation=EXCLUDED.explanation,
-				source_number=COALESCE(questions.source_number, EXCLUDED.source_number),updated_at=now()`,
-				question.ID, lesson.ID, prompt, position, audioURL, question.Explanation, lesson.sourceNumbers[question.ID]); err != nil {
+				source_number=COALESCE(questions.source_number, EXCLUDED.source_number),
+                difficulty_level=CASE WHEN questions.difficulty_status='reviewed' AND EXCLUDED.difficulty_status='automatic_estimate' THEN questions.difficulty_level ELSE COALESCE(EXCLUDED.difficulty_level, questions.difficulty_level) END,
+                difficulty_status=CASE WHEN questions.difficulty_status='reviewed' AND EXCLUDED.difficulty_status='automatic_estimate' THEN questions.difficulty_status ELSE COALESCE(EXCLUDED.difficulty_status, questions.difficulty_status) END,
+                updated_at=now() WHERE questions.lesson_id=EXCLUDED.lesson_id`,
+				question.ID, lesson.ID, prompt, position, audioURL, question.Explanation, lesson.sourceNumbers[question.ID], question.DifficultyLevel, question.DifficultyStatus)
+			if err != nil {
 				return err
 			}
+			if tag.RowsAffected() != 1 {
+				return fmt.Errorf("question %s belongs to another lesson", question.ID)
+			}
 			for _, option := range question.Options {
-				if _, err := tx.Exec(ctx, `INSERT INTO question_options (id,question_id,label,text) VALUES ($1,$2,$3,$4)
-					ON CONFLICT (id) DO UPDATE SET label=EXCLUDED.label,text=EXCLUDED.text,updated_at=now()`,
-					option.ID, question.ID, option.Label, option.Text); err != nil {
+				tag, err := tx.Exec(ctx, `INSERT INTO question_options (id,question_id,label,text) VALUES ($1,$2,$3,$4)
+					ON CONFLICT (id) DO UPDATE SET label=EXCLUDED.label,text=EXCLUDED.text,updated_at=now() WHERE question_options.question_id=EXCLUDED.question_id`,
+					option.ID, question.ID, option.Label, option.Text)
+				if err != nil {
 					return err
+				}
+				if tag.RowsAffected() != 1 {
+					return fmt.Errorf("option %s belongs to another question", option.ID)
 				}
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO answer_keys (question_id,correct_option_id) VALUES ($1,$2)
@@ -498,12 +532,16 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 		}
 	}
 	for _, teaching := range lesson.Teachings {
-		if _, err := tx.Exec(ctx, `INSERT INTO teachings (id,lesson_id,kind,title,body_md,display_phase,position)
+		tag, err := tx.Exec(ctx, `INSERT INTO teachings (id,lesson_id,kind,title,body_md,display_phase,position)
 			VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO UPDATE SET
 			kind=EXCLUDED.kind,title=EXCLUDED.title,body_md=EXCLUDED.body_md,
-			display_phase=EXCLUDED.display_phase,position=EXCLUDED.position,updated_at=now()`,
-			teaching.ID, lesson.ID, teaching.Kind, teaching.Title, teaching.Body, teaching.DisplayPhase, teaching.Position); err != nil {
+			display_phase=EXCLUDED.display_phase,position=EXCLUDED.position,updated_at=now() WHERE teachings.lesson_id=EXCLUDED.lesson_id`,
+			teaching.ID, lesson.ID, teaching.Kind, teaching.Title, teaching.Body, teaching.DisplayPhase, teaching.Position)
+		if err != nil {
 			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return fmt.Errorf("teaching %s belongs to another lesson", teaching.ID)
 		}
 	}
 	draft := fg02content.Lesson{ID: lesson.ID, Title: lesson.Title, Description: lesson.Description,

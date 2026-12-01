@@ -112,3 +112,28 @@ func TestServiceRejectsInvalidFiltersAndInvalidPublishedContent(t *testing.T) {
 		t.Fatal("invalid content served")
 	}
 }
+
+func TestServiceDeliversTeachingOnlyAndMixedLessons(t *testing.T) {
+	mixed := testsupport.ExpandedLesson()
+	mixed.Teachings = []attempts.Teaching{{ID: "intro", Title: "Intro", Body: "Study this.", Position: 1, DisplayPhase: "both"}, {ID: "review", Body: "Review-only note.", Position: 2, DisplayPhase: "after"}}
+	teaching := attempts.Lesson{VersionRef: attempts.VersionRef{ID: "read", Version: 1}, Published: true, Title: "Read", ToeicPart: 7, Skill: attempts.SkillReading, Teachings: mixed.Teachings}
+	store := testsupport.NewMemory([]attempts.Lesson{mixed, teaching}, &testsupport.SequenceIDs{Prefix: "id"}, testsupport.FixedClock{})
+	s := delivery.NewService(store)
+	ctx := context.Background()
+	page, total, err := s.List(ctx, delivery.ListFilter{})
+	if err != nil || total != 2 || len(page) != 2 {
+		t.Fatalf("list: %v %d %v", page, total, err)
+	}
+	only, err := s.Detail(ctx, teaching.ID)
+	if err != nil || len(only.Groups) != 0 || len(only.Teachings) != 2 || !only.TeachingOnly || only.ToeicPart != 7 || only.Skill != attempts.SkillReading {
+		t.Fatalf("Teaching-only: %+v %v", only, err)
+	}
+	got, err := s.Detail(ctx, mixed.ID)
+	if err != nil || len(got.Groups) == 0 || len(got.Teachings) != 1 || got.Teachings[0].ID != "intro" {
+		t.Fatalf("Mixed: %+v %v", got, err)
+	}
+	raw, err := json.Marshal(got)
+	if err != nil || strings.Contains(string(raw), "correctOptionId") || strings.Contains(string(raw), "Review-only note.") {
+		t.Fatalf("unexpected disclosure: %v", err)
+	}
+}

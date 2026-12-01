@@ -43,15 +43,17 @@ describe("attempt save state", () => {
     expect(screen.getByText("b|b|confirmed|0")).toBeTruthy();
   });
 
-  it("ignores an older response that arrives after the newer choice", async () => {
+  it("serializes saves for the same question so reload retains the latest choice", async () => {
     const first = deferred<{ data: SavedAnswer }>();
     const second = deferred<{ data: SavedAnswer }>();
     vi.mocked(lessonApi.saveAnswer).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     render(<Harness />);
     fireEvent.click(screen.getByText("Choose A"));
     fireEvent.click(screen.getByText("Choose B"));
-    await act(async () => second.resolve({ data: { questionId: "q1", selectedOptionId: "b" } }));
+    expect(lessonApi.saveAnswer).toHaveBeenCalledTimes(1);
     await act(async () => first.resolve({ data: { questionId: "q1", selectedOptionId: "a" } }));
+    expect(lessonApi.saveAnswer).toHaveBeenCalledTimes(2);
+    await act(async () => second.resolve({ data: { questionId: "q1", selectedOptionId: "b" } }));
     await waitFor(() => expect(screen.getByText("b|b|confirmed|0")).toBeTruthy());
   });
 

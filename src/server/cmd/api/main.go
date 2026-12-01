@@ -32,6 +32,8 @@ import (
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 	lessonprogress "littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/profile"
+	"littlebird/server/modules/profile/nexus"
+	"littlebird/server/modules/world"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
 	"littlebird/server/shared/httpx"
@@ -140,7 +142,11 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
 			}
 		}
-		content.Register(r, content.NewService(pool, audio), adminGuard)
+		contentService := content.NewService(pool, audio)
+		content.Register(r, contentService, adminGuard)
+		registerWorldAdmin(r, pool, contentService, adminGuard, sessionauth.RecheckAdminSession)
+		nexus.RegisterAdmin(r, nexus.NewFormStore(pool), adminGuard, sessionauth.RecheckAdminSession)
+		sessionauth.RegisterAdminAccounts(r, pool, profile.Initialize, adminGuard)
 
 		lessonStore := lessonpostgres.NewStore(pool)
 		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
@@ -150,10 +156,12 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			if fixture == nil {
 				api.Use(func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, next) })
 			}
-			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool))).Register(api)
+			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithMediaOrigin(os.Getenv("R2_PUBLIC_URL"))).Register(api)
 			lessonattempts.NewHandler(lessonService).Register(api)
 			lessonprogress.NewHandler(lessonStore).Register(api)
 			profile.NewHandler(pool).Register(api)
+			world.RegisterLearner(api, pool)
+			registerNexusPreflight(api, pool, os.Getenv("R2_PUBLIC_URL"))
 			characters.NewHandler(pool).Register(api)
 		})
 		if fixtureMedia != nil {

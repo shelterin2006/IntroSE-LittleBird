@@ -8,6 +8,7 @@ import (
 
 	"littlebird/server/modules/lessons/attempts"
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
+	"littlebird/server/modules/world"
 )
 
 type SQLQuery interface {
@@ -25,7 +26,7 @@ func (r *SQLContentReader) ListPublished(ctx context.Context, filter ListFilter)
 	offset := (filter.Page - 1) * filter.PageSize
 	rows, err := r.db.Query(ctx, `SELECT m.payload, count(*) OVER ()
 		FROM lessons l JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.status='published' AND ($1=0 OR l.toeic_part=$1)
+		WHERE l.status='published' AND ($1=0 OR l.toeic_part=$1) AND `+world.LearnerLessonVisibility+`
 		ORDER BY l.created_at,l.id LIMIT $2 OFFSET $3`, filter.ToeicPart, filter.PageSize, offset)
 	if err != nil {
 		return LessonPage{}, err
@@ -62,4 +63,8 @@ func (r *SQLContentReader) PublishedLesson(ctx context.Context, lessonID string)
 
 func decodeLesson(raw []byte) (attempts.Lesson, error) {
 	return lessonpersistence.DecodeLesson(raw)
+}
+
+func (r *SQLContentReader) AuthorizePreparedLesson(ctx context.Context, _ string, lessonID, placementID string) error {
+	return world.AuthorizeLesson(ctx, r.db, lessonID, placementID, false)
 }

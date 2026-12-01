@@ -168,7 +168,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
             {message && <StatusBanner kind="error">{message} <button className="btn btn-small" onClick={() => void onReload()}>Check server status</button></StatusBanner>}
             {resources.length > 0 && (
               <div className={`group-resources resources-${group.format.toLowerCase()}`}>
-                {resources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attempt.id} playbackPolicy={attempt.playbackPolicy} />)}
+                {resources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attempt.id} groupId={group.id} playbackPolicy={attempt.playbackPolicy} />)}
               </div>
             )}
             <h2 className="gig-q" id={`question-${question.id}`} tabIndex={-1} ref={questionRef}>

@@ -268,3 +268,34 @@ func TestActiveAttemptJSONExcludesProtectedResourceDescriptors(t *testing.T) {
 		t.Fatal("projection mutated the authoritative lesson")
 	}
 }
+
+func TestTeachingOnlyStartHTTPReturnsReaderGuidance(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	teaching := attempts.Lesson{VersionRef: attempts.VersionRef{ID: "teaching", Version: 1}, Title: "Teaching", Published: true, Teachings: []attempts.Teaching{{ID: "section", Title: "Study"}}}
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson, teaching}, ids, clock)
+	h := testsupport.IdentityMiddleware(attempts.NewHandler(attempts.NewService(store, ids, clock)).Routes())
+	cases := []struct {
+		path string
+		body any
+	}{
+		{"/lessons/teaching/attempts", map[string]string{}},
+		{"/diagnostics/sample/attempts", map[string]string{"listeningLessonId": "teaching", "readingLessonId": lesson.ID}},
+		{"/diagnostics/sample/attempts", map[string]string{"listeningLessonId": lesson.ID, "readingLessonId": "teaching"}},
+	}
+	for _, c := range cases {
+		raw, err := json.Marshal(c.body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest(http.MethodPost, c.path, strings.NewReader(string(raw)))
+		req.Header.Set(testsupport.PersonaHeader, "learnerA")
+		req.Header.Set("Content-Type", "application/json")
+		res := httptest.NewRecorder()
+		h.ServeHTTP(res, req)
+		if res.Code != http.StatusUnprocessableEntity || !strings.Contains(res.Body.String(), "CONTENT_INVALID") || !strings.Contains(res.Body.String(), "read its teachings") {
+			t.Fatalf("%s: %d %s", c.path, res.Code, res.Body.String())
+		}
+	}
+}

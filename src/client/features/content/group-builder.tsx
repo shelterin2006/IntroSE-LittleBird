@@ -1,0 +1,77 @@
+import { useState } from "react";
+import type { DraftGroup, MediaCandidate } from "./content-api";
+
+const formats: Record<number, string[]> = {
+  1: ["PHOTO_DESCRIPTION"], 2: ["QUESTION_RESPONSE"], 3: ["CONVERSATION"],
+  4: ["SHORT_TALK"], 5: ["SENTENCE_COMPLETION"], 6: ["TEXT_COMPLETION"],
+  7: ["SINGLE_PASSAGE", "DOUBLE_PASSAGE", "TRIPLE_PASSAGE"],
+};
+
+export function GroupBuilder({ part, groups, questions, assets, onChange }: {
+  part: number;
+  groups: DraftGroup[];
+  questions: { id: string; position: number }[];
+  assets: MediaCandidate[];
+  onChange: (value: DraftGroup[]) => void;
+}) {
+  function update(index: number, value: DraftGroup) {
+    onChange(groups.map((group, i) => i === index ? value : group));
+  }
+  const groupFormats = formats[part] ?? [];
+  return <fieldset>
+    <legend>Question groups</legend>
+    {groups.map((group, index) => <GroupFields key={group.id} index={index} group={group} groupFormats={groupFormats}
+      questions={questions.filter(({ id }) => !groups.some((other) => other.id !== group.id && other.questionIds.includes(id)))}
+      assets={assets} change={(value) => update(index, value)} remove={() => onChange(groups.filter((other) => other.id !== group.id))} />)}
+    <button type="button" onClick={() => {
+      const format = groupFormats[0];
+      if (format) onChange([...groups, { id: crypto.randomUUID(), version: 1, toeicPart: part, format, questionIds: [], resources: [] }]);
+    }}>Add group</button>
+  </fieldset>;
+}
+
+function GroupFields({ index, group, groupFormats, questions, assets, change, remove }: {
+  index: number;
+  group: DraftGroup;
+  groupFormats: string[];
+  questions: { id: string; position: number }[];
+  assets: MediaCandidate[];
+  change: (next: DraftGroup) => void;
+  remove: () => void;
+}) {
+  const [question, setQuestion] = useState("");
+  const [assetIndex, setAssetIndex] = useState("");
+  const availableAssets = assets.filter((asset) => !group.resources.some((row) => row.id === asset.id && row.version === asset.version));
+  return <fieldset>
+    <legend>Group {index + 1}</legend>
+    <label>Format <select value={group.format} onChange={(event) => change({ ...group, format: event.target.value })}>
+      {groupFormats.map((format) => <option key={format} value={format}>{format.replaceAll("_", " ")}</option>)}
+    </select></label>
+    <ol aria-label="Question order">{group.questionIds.map((id) => <li key={id}>
+      Question {questions.find((q) => q.id === id)?.position ?? id}
+      <button type="button" onClick={() => change({ ...group, questionIds: group.questionIds.filter((item) => item !== id) })}>Remove question</button>
+    </li>)}</ol>
+    <label>Question <select value={question} onChange={(event) => setQuestion(event.target.value)}>
+      <option value="">Choose question</option>
+      {questions.filter(({ id }) => !group.questionIds.includes(id)).map((q) => <option key={q.id} value={q.id}>Question {q.position}</option>)}
+    </select></label>
+    <button type="button" disabled={!question} onClick={() => {
+      if (questions.some((item) => item.id === question) && !group.questionIds.includes(question)) change({ ...group, questionIds: [...group.questionIds, question] });
+      setQuestion("");
+    }}>Append question</button>
+    <ol aria-label="Resource order">{group.resources.map((resource, resourceIndex) => <li key={resource.id + "@" + resource.version}>
+      {assets.find((asset) => asset.id === resource.id && asset.version === resource.version)?.description ?? resource.role}
+      <button type="button" onClick={() => change({ ...group, resources: group.resources.filter((_, i) => i !== resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Remove resource</button>
+    </li>)}</ol>
+    <label>Existing resource <select value={assetIndex} onChange={(event) => setAssetIndex(event.target.value)}>
+      <option value="">Choose resource</option>
+      {availableAssets.map((asset, i) => <option key={asset.id + "@" + asset.version} value={i}>{asset.description ?? asset.role}</option>)}
+    </select></label>
+    <button type="button" disabled={assetIndex === ""} onClick={() => {
+      const asset = availableAssets[Number(assetIndex)];
+      if (asset) change({ ...group, resources: [...group.resources, { id: asset.id, version: asset.version, role: asset.role, position: group.resources.length + 1 }] });
+      setAssetIndex("");
+    }}>Append resource</button>
+    <button type="button" onClick={remove}>Remove group</button>
+  </fieldset>;
+}

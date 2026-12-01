@@ -53,3 +53,7 @@ Use before/after IDs and fingerprints for approved DML. Roll back uncommitted wo
 | Run ID | Fixture IDs or exact object keys | Ownership / reference evidence | Approved action | Actual result and evidence |
 | --- | --- | --- | --- | --- |
 | — | — | — | — | NOT_RUN |
+
+## Revised scope
+
+Require approved real evidence for the five in-scope journeys. Local SQL receipts establish disposable test isolation. Missing approved source inventory leaves NEXUS coverage unknown and blocks data apply. Vocabulary saving has no Repair gate.

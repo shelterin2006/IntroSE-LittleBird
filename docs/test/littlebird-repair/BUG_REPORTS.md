@@ -14,3 +14,7 @@ No defects are recorded at generation. Add a row only when evidence or a blockin
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 Use a stable bug ID and link the tracking ticket where available. Include the case and run IDs, status, severity, timestamp, build SHA, environment and staging digest if applicable, sanitized prerequisites and reproduction steps, expected vs actual results, evidence path and owner. Link a fix revision and independent retest outcome before closing. Include an explicit blocker when safe reproduction requires unavailable access or fixtures.
+
+## Spec revision findings
+
+GAP-001, GAP-006, GAP-009 and GAP-011 have concrete code paths described in the Spec 006 revision report. Their regression cases remain open. LB-REPAIR-006-01 and its original retest evidence retain their existing record.

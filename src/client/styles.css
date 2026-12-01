@@ -837,3 +837,18 @@ a.cb { text-decoration: none; }
   .world-map, .sector-page { margin: -18px -18px 0; }
   .hero-grid { grid-template-columns: 1fr; }
 }
+
+/* Keep image pages and their questions readable without a horizontal scroll. */
+.lesson-zoom-trigger { border: 0; padding: 0; width: 100%; background: transparent; cursor: zoom-in; }
+.lesson-zoom-trigger:focus-visible, .lesson-zoom-dialog button:focus-visible { outline: 2px solid var(--sh-cyan, #27dbed); outline-offset: 4px; }
+.lesson-zoom-dialog { max-inline-size: min(94vw, 70rem); max-block-size: 92vh; color: #fff; background: #11131c; border: 1px solid #667187; }
+.lesson-zoom-dialog::backdrop { background: #0a0b13d9; }
+.lesson-zoom-dialog img { display: block; max-inline-size: 100%; max-block-size: 76vh; object-fit: contain; margin-top: .75rem; }
+@media (min-width: 1100px) {
+  .question-group:is([data-toeic-part="1"], [data-toeic-part="6"], [data-toeic-part="7"]) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start;
+  }
+  .question-group:is([data-toeic-part="1"], [data-toeic-part="6"], [data-toeic-part="7"]) > :is(header, p) { grid-column: 1 / -1; }
+  .question-group:is([data-toeic-part="1"], [data-toeic-part="6"], [data-toeic-part="7"]) > .group-resources { grid-column: 1; }
+  .question-group:is([data-toeic-part="1"], [data-toeic-part="6"], [data-toeic-part="7"]) > .group-questions { grid-column: 2; min-width: 0; }
+}

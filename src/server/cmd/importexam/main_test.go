@@ -72,6 +72,8 @@ func TestImporterMixedDraftAndAdminPublishShareStoredCompiler(t *testing.T) {
 		t.Fatal(err)
 	}
 	lesson := lessons[1] // Explicit Part 7 source group and ordered pages.
+	lesson.Groups[0].Questions[0].DifficultyLevel = new(5)
+	lesson.Groups[0].Questions[0].DifficultyStatus = new("reviewed")
 	lesson.Teachings = []attempts.Teaching{{ID: stableUUID("mixed-tip"), Kind: "tips_tricks", Title: "Read first", Body: "Inspect the passage.", Position: 1, DisplayPhase: "before"}}
 	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return writeLesson(ctx, tx, lesson, adminID) }); err != nil {
 		t.Fatalf("importer consumer: %v", err)
@@ -83,6 +85,10 @@ func TestImporterMixedDraftAndAdminPublishShareStoredCompiler(t *testing.T) {
 	imported, err := persistence.DecodeLesson(importerPayload)
 	if err != nil || len(imported.Groups) != 1 || len(imported.Teachings) != 1 || len(imported.Groups[0].Questions) != 2 {
 		t.Fatalf("importer mixed manifest: %+v %v", imported, err)
+	}
+	q := imported.Groups[0].Questions[0]
+	if q.DifficultyLevel == nil || *q.DifficultyLevel != 5 || q.DifficultyStatus == nil || *q.DifficultyStatus != "reviewed" {
+		t.Fatalf("missing persisted source difficulty: %+v", q)
 	}
 	invalid := lesson
 	invalid.Teachings = append([]attempts.Teaching(nil), lesson.Teachings...)
@@ -128,6 +134,48 @@ func TestImporterMixedDraftAndAdminPublishShareStoredCompiler(t *testing.T) {
 		}
 		t.Fatalf("Admin and importer manifests differ at byte %d: importer=%q Admin=%q", i, importerPayload[start:end], adminPayload[start:adminEnd])
 	}
+	questionOnly := lessons[0]
+	teachingOnly := lesson
+	teachingOnly.ID, teachingOnly.slug = stableUUID("teaching-only"), "teaching-only"
+	teachingOnly.Groups = nil
+	teachingOnly.Teachings = append([]attempts.Teaching(nil), lesson.Teachings...)
+	teachingOnly.Teachings[0].ID = stableUUID("teaching-only-tip")
+	for _, candidate := range []importedLesson{questionOnly, teachingOnly} {
+		t.Run(candidate.slug, func(t *testing.T) {
+			if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return writeLesson(ctx, tx, candidate, adminID) }); err != nil {
+				t.Fatal(err)
+			}
+			read := func() []byte {
+				t.Helper()
+				var raw []byte
+				if err := pool.QueryRow(ctx, "SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1", candidate.ID).Scan(&raw); err != nil {
+					t.Fatal(err)
+				}
+				return raw
+			}
+			before := read()
+			if _, err := fg02content.NewService(pool, audio).Publish(ctx, candidate.ID); err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(before, read()) {
+				t.Fatal("compiler output differs between importer and Admin")
+			}
+		})
+	}
+
+	t.Run("reject foreign question identity", func(t *testing.T) {
+		foreign := lessons[0]
+		foreign.ID, foreign.slug = stableUUID("foreign-question"), "foreign-question"
+		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return writeLesson(ctx, tx, foreign, adminID) })
+		if err == nil || !strings.Contains(err.Error(), "belongs to another lesson") {
+			t.Fatalf("unexpected collision result: %v", err)
+		}
+		var count int
+		if err := pool.QueryRow(ctx, "SELECT count(*) FROM lessons WHERE id=$1", foreign.ID).Scan(&count); err != nil || count != 0 {
+			t.Fatalf("failed import left a lesson: %d, %v", count, err)
+		}
+	})
+
 }
 
 func writeExportFile(t *testing.T, dir, name string, value any) {
@@ -268,5 +316,44 @@ func TestRunRefusesMismatchedDatabaseBeforeConnecting(t *testing.T) {
 		"postgres://user@must-not-connect.invalid/production")
 	if err == nil || !strings.Contains(err.Error(), "does not match") {
 		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestBuildLessonsPreservesOptionalSourceDifficulty(t *testing.T) {
+	dir := smallExport(t)
+	path := filepath.Join(dir, "manifest.json")
+	var manifest map[string]any
+	if err := readJSON(path, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	q := manifest["questions"].([]any)[0].(map[string]any)
+	q["difficulty"] = map[string]any{"level": 5, "review_status": "reviewed"}
+	writeExportFile(t, dir, "manifest.json", manifest)
+	lessons, err := buildLessons(dir, "/media/demo/", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, l := range lessons {
+		for _, g := range l.Groups {
+			for _, item := range g.Questions {
+				if l.sourceNumbers[item.ID] == int(q["number"].(float64)) {
+					found = true
+					if item.DifficultyLevel == nil || *item.DifficultyLevel != 5 || item.DifficultyStatus == nil || *item.DifficultyStatus != "reviewed" {
+						t.Fatalf("lost source difficulty: %+v", item)
+					}
+				} else if item.DifficultyLevel != nil || item.DifficultyStatus != nil {
+					t.Fatal("inferred absent difficulty")
+				}
+			}
+		}
+	}
+	if !found {
+		t.Fatal("question missing")
+	}
+	q["difficulty"] = map[string]any{"level": 5}
+	writeExportFile(t, dir, "manifest.json", manifest)
+	if _, err := buildLessons(dir, "/media/demo/", false); err == nil || !strings.Contains(err.Error(), "review_status") {
+		t.Fatalf("accepted incomplete metadata: %v", err)
 	}
 }

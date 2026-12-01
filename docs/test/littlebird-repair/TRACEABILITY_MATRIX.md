@@ -17,9 +17,9 @@ The later `TestImporterMixedDraftAndAdminPublishShareStoredCompiler` in `cmd/imp
 | --- | --- | --- |
 | FR-003/005; AC-06 | T006-B/C/E/H, T020 | TC-FG02-MIX-001: Question-only, Teaching-only and valid Mixed pass; empty and invalid Mixed fail for the actual defect. The former Mixed-rejection oracle is superseded. |
 | FR-005/006; AC-06/08 | T006-A/D/E/I, T007 | TC-FG02-COMPILER-001, TC-FG02-P3P4-001, TC-FG02-PASSAGE-001: authoritative rows, explicit groups and ordered versioned resources, Admin/importer parity. |
-| FR-003/013/014; AC-07 | T006-C/F/G, T023 | TC-FG02-TEACH-001, TC-FG02-VOCAB-001: teaching rows and phases, Teaching-only reader without grade/XP or invented completion. |
+| FR-003/014; AC-07 | T006-C/F/G, T023 | TC-FG02-TEACH-001: teaching rows and phases, Teaching-only reader without grade/XP or invented completion. |
 | FR-003/005/014; AC-07/08 | T006-F, T008, T023, T024 | TC-INT-DISCLOSE-001: serialized JSON and direct resource bytes both honor phase, owner, submission and assessment restrictions. |
-| FR-003/006/014; AC-06/08 | T006-H/I, T007, T031 | TC-INT-HISTORY-001: provenance-backed historical formats and pinned private grading/resource snapshots remain readable. |
+| FR-003/006/014; AC-06/08 | T006-I, T007, T031 | TC-INT-HISTORY-001: existing Question-only formats and pinned private grading/resource snapshots remain readable. |
 | FR-004/006; AC-08 | T007, T020, T031 | TC-FG02-ROLLBACK-001: transaction failure and stale revision preserve draft, prior publication and existing attempts. |
 | FR-014/015; delivery gate | T006-J, T001/T002, T031 | TC-INT-SCHEMA-001: local V6 guard and database diffs; staging catalog remains a separate release gate. |
 
@@ -59,7 +59,6 @@ The identifiers come from the [feature spec](../../../src/specs/006-littlebird-t
 | UC-FG02 | [TC-FG02-P3P4-001](TEST_CASES.md#tc-fg02-p3p4-001) | FR-005 | AC-06 | Unit/local / Go |
 | UC-FG02 | [TC-FG02-PASSAGE-001](TEST_CASES.md#tc-fg02-passage-001) | FR-005, FR-006 | AC-06 | Unit/local / Go |
 | UC-FG02 | [TC-FG02-TEACH-001](TEST_CASES.md#tc-fg02-teach-001) | FR-003, FR-004, FR-013 | AC-07 | Real staging server / Manual |
-| UC-FG02 | [TC-FG02-VOCAB-001](TEST_CASES.md#tc-fg02-vocab-001) | FR-003, FR-013 | AC-07 | CI / TypeScript automation |
 | UC-FG03 | [TC-FG03-DEFAULT-001](TEST_CASES.md#tc-fg03-default-001) | FR-007, FR-008, FR-012 | AC-01,AC-02 | Real staging server / Manual |
 | UC-FG03 | [TC-FG03-DIFFICULTY-001](TEST_CASES.md#tc-fg03-difficulty-001) | FR-005, FR-007 | AC-01,AC-04 | Unit/local / Go |
 | UC-FG03 | [TC-FG03-MAX-001](TEST_CASES.md#tc-fg03-max-001) | FR-007, FR-008 | AC-01,AC-04 | Unit/local / Go |
@@ -104,7 +103,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | --- | --- |
 | FR-001 | [TC-FG01-LIST-001](TEST_CASES.md#tc-fg01-list-001), [TC-FG01-CREATE-001](TEST_CASES.md#tc-fg01-create-001), [TC-FG01-RBAC-001](TEST_CASES.md#tc-fg01-rbac-001), [TC-FG01-ROLE-001](TEST_CASES.md#tc-fg01-role-001), [TC-FG01-DEMOTE-001](TEST_CASES.md#tc-fg01-demote-001), [TC-FG01-DISABLE-001](TEST_CASES.md#tc-fg01-disable-001), [TC-FG01-REVOKE-001](TEST_CASES.md#tc-fg01-revoke-001), [TC-FG01-LAST-001](TEST_CASES.md#tc-fg01-last-001), [TC-FG01-CSRF-001](TEST_CASES.md#tc-fg01-csrf-001), [TC-FG01-LOG-001](TEST_CASES.md#tc-fg01-log-001) |
 | FR-002 | [TC-FG01-CREATE-001](TEST_CASES.md#tc-fg01-create-001), [TC-FG01-DELETE-001](TEST_CASES.md#tc-fg01-delete-001), [TC-FG01-RETAIN-001](TEST_CASES.md#tc-fg01-retain-001), [TC-FG01-LAST-001](TEST_CASES.md#tc-fg01-last-001), [TC-FG01-LOG-001](TEST_CASES.md#tc-fg01-log-001) |
-| FR-003 | [TC-FG02-MIX-001](TEST_CASES.md#tc-fg02-mix-001), [TC-FG02-PART-001](TEST_CASES.md#tc-fg02-part-001), [TC-FG02-TEACH-001](TEST_CASES.md#tc-fg02-teach-001), [TC-FG02-VOCAB-001](TEST_CASES.md#tc-fg02-vocab-001) |
+| FR-003 | [TC-FG02-MIX-001](TEST_CASES.md#tc-fg02-mix-001), [TC-FG02-PART-001](TEST_CASES.md#tc-fg02-part-001), [TC-FG02-TEACH-001](TEST_CASES.md#tc-fg02-teach-001) |
 | FR-004 | [TC-FG02-PART-001](TEST_CASES.md#tc-fg02-part-001), [TC-FG02-MAP-001](TEST_CASES.md#tc-fg02-map-001), [TC-FG02-MAPNONE-001](TEST_CASES.md#tc-fg02-mapnone-001), [TC-FG02-ROLLBACK-001](TEST_CASES.md#tc-fg02-rollback-001), [TC-FG02-TEACH-001](TEST_CASES.md#tc-fg02-teach-001) |
 | FR-005 | [TC-FG02-DRAFT-001](TEST_CASES.md#tc-fg02-draft-001), [TC-FG02-MIX-001](TEST_CASES.md#tc-fg02-mix-001), [TC-FG02-COMPILER-001](TEST_CASES.md#tc-fg02-compiler-001), [TC-FG02-P3P4-001](TEST_CASES.md#tc-fg02-p3p4-001), [TC-FG02-PASSAGE-001](TEST_CASES.md#tc-fg02-passage-001), [TC-FG03-DIFFICULTY-001](TEST_CASES.md#tc-fg03-difficulty-001), [TC-FG03-COMPLETE-001](TEST_CASES.md#tc-fg03-complete-001), [TC-FG04-P03-001](TEST_CASES.md#tc-fg04-p03-001), [TC-FG04-P04-001](TEST_CASES.md#tc-fg04-p04-001), [TC-FG04-P06-001](TEST_CASES.md#tc-fg04-p06-001), [TC-FG04-P07-001](TEST_CASES.md#tc-fg04-p07-001) |
 | FR-006 | [TC-FG02-DRAFT-001](TEST_CASES.md#tc-fg02-draft-001), [TC-FG02-STALE-001](TEST_CASES.md#tc-fg02-stale-001), [TC-FG02-MAPNONE-001](TEST_CASES.md#tc-fg02-mapnone-001), [TC-FG02-COMPILER-001](TEST_CASES.md#tc-fg02-compiler-001), [TC-FG02-ROLLBACK-001](TEST_CASES.md#tc-fg02-rollback-001), [TC-FG02-PASSAGE-001](TEST_CASES.md#tc-fg02-passage-001), [TC-FG03-VERSION-001](TEST_CASES.md#tc-fg03-version-001), [TC-INT-HISTORY-001](TEST_CASES.md#tc-int-history-001), [TC-INT-ROLLBACK-001](TEST_CASES.md#tc-int-rollback-001) |
@@ -114,7 +113,6 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | FR-010 | [TC-FG04-P01-001](TEST_CASES.md#tc-fg04-p01-001), [TC-FG04-P02-001](TEST_CASES.md#tc-fg04-p02-001), [TC-FG04-P03-001](TEST_CASES.md#tc-fg04-p03-001), [TC-FG04-P04-001](TEST_CASES.md#tc-fg04-p04-001), [TC-FG04-INTERRUPT-001](TEST_CASES.md#tc-fg04-interrupt-001) |
 | FR-011 | [TC-FG04-P01-001](TEST_CASES.md#tc-fg04-p01-001), [TC-FG04-P02-001](TEST_CASES.md#tc-fg04-p02-001), [TC-FG04-P03-001](TEST_CASES.md#tc-fg04-p03-001), [TC-FG04-P04-001](TEST_CASES.md#tc-fg04-p04-001), [TC-FG04-P05-001](TEST_CASES.md#tc-fg04-p05-001), [TC-FG04-P06-001](TEST_CASES.md#tc-fg04-p06-001), [TC-FG04-P07-001](TEST_CASES.md#tc-fg04-p07-001) |
 | FR-012 | [TC-FG03-DEFAULT-001](TEST_CASES.md#tc-fg03-default-001), [TC-FG03-VERSION-001](TEST_CASES.md#tc-fg03-version-001), [TC-FG03-STALESTART-001](TEST_CASES.md#tc-fg03-stalestart-001), [TC-FG03-PLACEMENT-001](TEST_CASES.md#tc-fg03-placement-001), [TC-FG04-P03-001](TEST_CASES.md#tc-fg04-p03-001), [TC-FG04-P04-001](TEST_CASES.md#tc-fg04-p04-001), [TC-FG04-P06-001](TEST_CASES.md#tc-fg04-p06-001), [TC-FG04-P07-001](TEST_CASES.md#tc-fg04-p07-001), [TC-FG04-INTERRUPT-001](TEST_CASES.md#tc-fg04-interrupt-001), [TC-FG04-GRADE-001](TEST_CASES.md#tc-fg04-grade-001), [TC-INT-DISCLOSE-001](TEST_CASES.md#tc-int-disclose-001), [TC-INT-HISTORY-001](TEST_CASES.md#tc-int-history-001) |
-| FR-013 | [TC-FG02-TEACH-001](TEST_CASES.md#tc-fg02-teach-001), [TC-FG02-VOCAB-001](TEST_CASES.md#tc-fg02-vocab-001) |
 | FR-014 | [TC-FG04-P05-001](TEST_CASES.md#tc-fg04-p05-001), [TC-INT-HISTORY-001](TEST_CASES.md#tc-int-history-001), [TC-INT-ISOLATE-001](TEST_CASES.md#tc-int-isolate-001), [TC-INT-SCHEMA-001](TEST_CASES.md#tc-int-schema-001), [TC-INT-R2CLEAN-001](TEST_CASES.md#tc-int-r2clean-001), [TC-INT-CI-001](TEST_CASES.md#tc-int-ci-001), [TC-INT-ROLLBACK-001](TEST_CASES.md#tc-int-rollback-001) |
 | FR-015 | [TC-FG03-AUDIT-001](TEST_CASES.md#tc-fg03-audit-001), [TC-FG03-NOOP-001](TEST_CASES.md#tc-fg03-noop-001), [TC-INT-CORS-001](TEST_CASES.md#tc-int-cors-001), [TC-INT-MEDIAFAIL-001](TEST_CASES.md#tc-int-mediafail-001), [TC-INT-ISOLATE-001](TEST_CASES.md#tc-int-isolate-001), [TC-INT-SCHEMA-001](TEST_CASES.md#tc-int-schema-001), [TC-INT-DML-001](TEST_CASES.md#tc-int-dml-001), [TC-INT-DRIFT-001](TEST_CASES.md#tc-int-drift-001), [TC-INT-R2CLEAN-001](TEST_CASES.md#tc-int-r2clean-001), [TC-INT-CI-001](TEST_CASES.md#tc-int-ci-001), [TC-INT-DEPLOY-001](TEST_CASES.md#tc-int-deploy-001), [TC-INT-ROLLBACK-001](TEST_CASES.md#tc-int-rollback-001) |
 | AC-01 | [TC-FG03-DEFAULT-001](TEST_CASES.md#tc-fg03-default-001), [TC-FG03-DIFFICULTY-001](TEST_CASES.md#tc-fg03-difficulty-001), [TC-FG03-MAX-001](TEST_CASES.md#tc-fg03-max-001), [TC-FG03-COMPLETE-001](TEST_CASES.md#tc-fg03-complete-001), [TC-FG03-POOL-001](TEST_CASES.md#tc-fg03-pool-001), [TC-FG03-AUDIT-001](TEST_CASES.md#tc-fg03-audit-001), [TC-FG03-NOOP-001](TEST_CASES.md#tc-fg03-noop-001) |
@@ -123,7 +121,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | AC-04 | [TC-FG03-DIFFICULTY-001](TEST_CASES.md#tc-fg03-difficulty-001), [TC-FG03-MAX-001](TEST_CASES.md#tc-fg03-max-001), [TC-FG03-COMPLETE-001](TEST_CASES.md#tc-fg03-complete-001), [TC-FG03-POOL-001](TEST_CASES.md#tc-fg03-pool-001), [TC-FG03-AUDIT-001](TEST_CASES.md#tc-fg03-audit-001), [TC-FG03-UNKNOWN-001](TEST_CASES.md#tc-fg03-unknown-001), [TC-FG03-NOOP-001](TEST_CASES.md#tc-fg03-noop-001), [TC-FG03-INVALID-001](TEST_CASES.md#tc-fg03-invalid-001), [TC-INT-ISOLATE-001](TEST_CASES.md#tc-int-isolate-001), [TC-INT-DML-001](TEST_CASES.md#tc-int-dml-001), [TC-INT-DRIFT-001](TEST_CASES.md#tc-int-drift-001) |
 | AC-05 | [TC-FG02-PART-001](TEST_CASES.md#tc-fg02-part-001), [TC-FG02-MAP-001](TEST_CASES.md#tc-fg02-map-001), [TC-FG02-MAPNONE-001](TEST_CASES.md#tc-fg02-mapnone-001) |
 | AC-06 | [TC-FG02-DRAFT-001](TEST_CASES.md#tc-fg02-draft-001), [TC-FG02-MIX-001](TEST_CASES.md#tc-fg02-mix-001), [TC-FG02-PART-001](TEST_CASES.md#tc-fg02-part-001), [TC-FG02-P3P4-001](TEST_CASES.md#tc-fg02-p3p4-001), [TC-FG02-PASSAGE-001](TEST_CASES.md#tc-fg02-passage-001), [TC-FG04-P03-001](TEST_CASES.md#tc-fg04-p03-001), [TC-FG04-P04-001](TEST_CASES.md#tc-fg04-p04-001), [TC-FG04-P06-001](TEST_CASES.md#tc-fg04-p06-001), [TC-FG04-P07-001](TEST_CASES.md#tc-fg04-p07-001) |
-| AC-07 | [TC-FG02-TEACH-001](TEST_CASES.md#tc-fg02-teach-001), [TC-FG02-VOCAB-001](TEST_CASES.md#tc-fg02-vocab-001) |
+| AC-07 | [TC-FG02-TEACH-001](TEST_CASES.md#tc-fg02-teach-001) |
 | AC-08 | [TC-FG02-DRAFT-001](TEST_CASES.md#tc-fg02-draft-001), [TC-FG02-STALE-001](TEST_CASES.md#tc-fg02-stale-001), [TC-FG02-COMPILER-001](TEST_CASES.md#tc-fg02-compiler-001), [TC-FG02-ROLLBACK-001](TEST_CASES.md#tc-fg02-rollback-001) |
 | AC-09 | [TC-FG03-STALESTART-001](TEST_CASES.md#tc-fg03-stalestart-001), [TC-FG04-P01-001](TEST_CASES.md#tc-fg04-p01-001), [TC-FG04-P05-001](TEST_CASES.md#tc-fg04-p05-001), [TC-FG04-MEDIA-001](TEST_CASES.md#tc-fg04-media-001), [TC-FG04-QUOTA-001](TEST_CASES.md#tc-fg04-quota-001), [TC-FG04-EXPIRY-001](TEST_CASES.md#tc-fg04-expiry-001), [TC-INT-CORS-001](TEST_CASES.md#tc-int-cors-001), [TC-INT-MEDIAFAIL-001](TEST_CASES.md#tc-int-mediafail-001), [TC-INT-DISCLOSE-001](TEST_CASES.md#tc-int-disclose-001) |
 | AC-10 | [TC-FG04-P01-001](TEST_CASES.md#tc-fg04-p01-001), [TC-FG04-P02-001](TEST_CASES.md#tc-fg04-p02-001), [TC-FG04-P03-001](TEST_CASES.md#tc-fg04-p03-001), [TC-FG04-P04-001](TEST_CASES.md#tc-fg04-p04-001), [TC-FG04-INTERRUPT-001](TEST_CASES.md#tc-fg04-interrupt-001) |
@@ -171,3 +169,22 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | FR-005, FR-006, FR-009, FR-012, FR-014, SC-005 | FG02 T029, FG04/API integration T024, storage owner T036 | `private_upload.go → private_upload_test.go`, `private_media.go → private_media_test.go`, `cmd/api/main.go → main_unit_test.go` | [Asset binding](TEST_CASES.md#tc-fg02-assetbind-001), [historical bytes](TEST_CASES.md#tc-int-history-001), [orphan cleanup](TEST_CASES.md#tc-int-r2clean-001). Record before/after actual response byte equality or SHA-256, version, disclosure denials and scoped orphan disposition. |
 
 Record fake-provider assertions, isolated V6 results after T035, and real private storage evidence after T036 separately. Use NOT_RUN for unexecuted tests and BLOCKED for an unavailable required environment. Neither result is a pass.
+
+| Owner / requirement | Task | Source | Case / outcome |
+| --- | --- | --- | --- |
+| FG02 FR-006 AC-06 | T006-E, T007 | content/service.go | TC-FG02-LEGACY-PUBLISH-001 / PASS (T035) / GAP-001 |
+| FG02 FR-005/006 AC-06 | T005, T006-E/I | importexam/main.go | TC-FG02-SOURCE-001 / NOT_RUN, tips deferred / GAP-008/009/011 |
+| FG04 FR-003/009/014 AC-07/09 | T006-F/G, T023, T008 | delivery/projection.go, attempts/service.go | TC-FG04-TEACH-STAGE-001 / local Lesson projection and Start cases PASS; broader placement/direct-media tests downstream / GAP-002 |
+
+T006-H is NOT_APPLICABLE. The existing Question-only codec and pinned-attempt regressions retain their coverage. Current Teaching-only and Mixed round trips are tracked under T006-F/G.
+
+
+## Local continuation evidence
+
+| Owner and requirement | Task | Rule and test |
+| --- | --- | --- |
+| FG02 FR-005/006 | T005, T006-E | Optional export difficulty and parent-owned upserts. importexam main_test.go covers nulls, valid imported metadata, invalid pairs and rollback. |
+| FG03 FR-007/008 | T013 | selection_test.go covers ten slots, source maximum, full groups, pool reuse and unknown coverage. |
+| FG04 FR-010/012 | T010, T012 | AudioPlayer.test.tsx, listening-state.test.ts and AttemptStudy.test.tsx cover retry, consumption and ordered answer writes. |
+| FG04 FR-003/014 | T023 | attempts/http_test.go and DiagnosisPage.test.tsx cover reader guidance and graded selector exclusion. |
+| FG01 FR-001/002 | T018 | admin_users_test.go covers RBAC, pagination, lifecycle and concurrent last active admin protection. Retention eligibility remains open. |

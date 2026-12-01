@@ -2,6 +2,7 @@ package content
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 	"time"
 
@@ -228,5 +229,38 @@ func TestCompilePublicationRejectsIncompleteGroupAndMissingResource(t *testing.T
 				t.Fatalf("invalid publication produced output: %v", err)
 			}
 		})
+	}
+}
+
+func TestPublicationKeepsSyntheticGroupMembershipAndResourceOrder(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	raw, err := CompilePublication(lesson)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := persistence.DecodeLesson(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lesson.Groups) != len(got.Groups) {
+		t.Fatal("group count changed")
+	}
+	for i, want := range lesson.Groups {
+		actual := got.Groups[i]
+		if actual.VersionRef != want.VersionRef || actual.Position != want.Position || len(actual.Questions) != len(want.Questions) || len(actual.Resources) != len(want.Resources) {
+			t.Fatalf("group %d changed", i)
+		}
+		for j, q := range want.Questions {
+			a := actual.Questions[j]
+			if a.VersionRef != q.VersionRef || a.Position != q.Position || !slices.Equal(a.ResourceRefs, q.ResourceRefs) || a.CorrectOptionID != q.CorrectOptionID {
+				t.Fatalf("group %d question %d changed", i, j)
+			}
+		}
+		for j, r := range want.Resources {
+			a := actual.Resources[j]
+			if a.VersionRef != r.VersionRef || a.Position != r.Position || a.Body != r.Body {
+				t.Fatalf("group %d resource %d changed", i, j)
+			}
+		}
 	}
 }

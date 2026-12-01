@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { describeError } from "../../shared/api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { getLesson, startAttempt } from "./lesson-api";
+import { getLesson, prepareLesson, startPreparedLesson } from "./lesson-api";
 import { QuestionGroup } from "./QuestionGroup";
+import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "./media-readiness";
 import type { Lesson } from "./types";
 import { sectorForPart, sectorPath } from "../world/sectors";
 
@@ -12,6 +13,13 @@ type LoadState = { status: "loading" } | { status: "error"; message: string } | 
 export function LessonStudy() {
   const { lessonId = "" } = useParams();
   const navigate = useNavigate();
+  const [query] = useSearchParams();
+  const placementId = query.get("placementId") ?? undefined;
+  const cache = useRef(new Map<string, ReadyMedia>());
+  const [prepared, setPrepared] = useState<Preparation>();
+  const [preparationError, setPreparationError] = useState("");
+  const [progress, setProgress] = useState({ loaded: 0, total: 0 });
+  const [retry, setRetry] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
@@ -19,22 +27,71 @@ export function LessonStudy() {
   const load = useCallback(async () => {
     setState({ status: "loading" });
     try {
-      setState({ status: "ready", lesson: (await getLesson(lessonId)).data });
+      setState({ status: "ready", lesson: (await getLesson(lessonId, placementId)).data });
     } catch (error) {
       setState({ status: "error", message: describeError(error) });
     }
-  }, [lessonId]);
+  }, [lessonId, placementId]);
   useEffect(() => void load(), [load]);
 
+  const version = state.status === "ready" && state.lesson.groups.length > 0 ? state.lesson.version : undefined;
+
+  useEffect(() => {
+    const resources = cache.current;
+    return () => { releaseMedia(resources); };
+  }, [lessonId, placementId, version]);
+
+  useEffect(() => {
+    setPrepared(undefined);
+    setPreparationError("");
+    setProgress({ loaded: 0, total: 0 });
+    if (version === undefined) return;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void prepareLesson(lessonId, placementId).then(async ({ data }) => {
+      signal.throwIfAborted();
+      if (data.target.id !== lessonId || data.target.version !== version || data.activityKind !== "question") {
+        throw new ApiError(409, "STALE_VERSION", "The lesson changed. Refresh before starting.");
+      }
+      await prepareMedia(data.resources, data.limits, cache.current, signal, (loaded, total) => setProgress({ loaded, total }));
+      signal.throwIfAborted();
+      setPrepared(data);
+      const expiration = Math.min(...data.resources.map(({ expiresAt }) => expiresAt ? Date.parse(expiresAt) : Infinity));
+      if (Number.isFinite(expiration)) {
+        timer = setTimeout(() => {
+          setPrepared(undefined);
+          setPreparationError("Media authorization expired. Retry preparation.");
+        }, Math.max(0, expiration - Date.now()));
+      }
+    }).catch((error: unknown) => {
+      if (!signal.aborted) setPreparationError(describeError(error));
+    });
+    return () => {
+      controller.abort();
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [lessonId, placementId, version, retry]);
+
   async function begin() {
+    if (!prepared || prepared.target.id !== lessonId || prepared.target.version !== version) return;
+    if (prepared.resources.some(({ expiresAt }) => expiresAt !== undefined && !(Date.parse(expiresAt) > Date.now()))) {
+      setPrepared(undefined);
+      setPreparationError("Media authorization expired. Retry preparation.");
+      return;
+    }
     setStarting(true);
     setStartError("");
     try {
-      const attempt = (await startAttempt(lessonId)).data;
+      const attempt = (await startPreparedLesson(lessonId, prepared.target.version, placementId)).data;
       sessionStorage.setItem(`littlebird:lesson:${lessonId}:attempt`, attempt.id);
       navigate(`/learn/attempts/${attempt.id}`);
     } catch (error) {
       setStartError(describeError(error));
+      if (error instanceof ApiError && error.code === "STALE_VERSION") {
+        setPrepared(undefined);
+        void load();
+      }
       setStarting(false);
     }
   }
@@ -46,13 +103,25 @@ export function LessonStudy() {
       <Link to={sectorPath(state.lesson.toeicPart)}>Back to {sectorForPart(state.lesson.toeicPart)?.name ?? "the map"}</Link>
       <div className="lesson-study-header">
         <div><p className="xs gold">Gig briefing · Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1 className="d d-lg">{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
-        <div className="actions lesson-start-actions">
+        {state.lesson.groups.length > 0 && <div className="actions lesson-start-actions">
           {activeAttempt && <Link className="btn" to={`/learn/attempts/${activeAttempt}`}>Resume active attempt</Link>}
-          <button className="cb gold" disabled={starting} onClick={() => void begin()}>{starting ? "Starting…" : "Accept gig"}</button>
-        </div>
+          <button className="cb gold" disabled={starting || !prepared} onClick={() => void begin()}>{starting ? "Starting…" : "Accept gig"}</button>
+        </div>}
       </div>
+      {version !== undefined && preparationError && <StatusBanner kind="error">
+        {preparationError} <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry preparation</button>
+        <button type="button" onClick={() => void load()}>Refresh lesson</button>
+      </StatusBanner>}
+      {version !== undefined && !prepared && !preparationError &&
+        <p role="status">{progress.total ? `Preparing media: ${progress.loaded} of ${progress.total} ready` : "Preparing lesson..."}</p>}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
-      <div className="preview-notice" role="note">Preview only. Start the attempt to load protected resources and save answers.</div>
+      {state.lesson.teachings?.map((section) => (
+        <article key={section.id}>
+          <h2>{section.title}</h2>
+          <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
+        </article>
+      ))}
+      {state.lesson.groups.length > 0 && <div className="preview-notice" role="note">Preview only. Start the attempt to load protected resources and save answers.</div>}
       {state.lesson.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} disabled />)}
     </section>
   );

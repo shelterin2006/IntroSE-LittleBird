@@ -180,3 +180,91 @@ Generation status is **60 NOT_RUN**, with zero execution runs. This ledger recor
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 Use PASS, FAIL, BLOCKED, SKIPPED or NOT_RUN. Record actual observations rather than copying expected results. Mark unavailable fields as N/A with the reason where needed, such as a local run with no CI URL. For staging record deployment ID and immutable image digest. Link sanitized evidence and a bug ID for each failure or known defect. A failed assertion remains recorded when a retest passes.
+
+## T006 simplified implementation, 2026-12-01
+
+Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
+
+Baseline b09f579 is retained in the historical entries above. This run used HEAD 7c3d8a649b11585eab1fc2cffec2b5c39305a6cd plus the Spec 006 revision and uncommitted implementation. Historical outcomes remain unchanged. The owner superseded the external data and historical Mixed completion gates.
+
+| Checkpoint | Status | Executed evidence |
+| --- | --- | --- |
+| T006-A/B/C | COMPLETE | Reused canonical compiler and authoritative FG02 rows. Existing compiler tests reran. |
+| T006-D | COMPLETE | TestPublicationKeepsSyntheticGroupMembershipAndResourceOrder and TestDraftCodecKeepsOrderedDefinitionsAndRejectsUnknownVersion PASS. |
+| T006-E | COMPLETE | TestImporterMixedDraftAndAdminPublishShareStoredCompiler and its Question-only and Teaching-only subtests PASS in T035. Equivalent inputs produced byte-identical JSONB. Admin now compiles compatible flat Part 5 drafts without a prior manifest. |
+| T006-F/G | COMPLETE | TestTeachingAuthoringAndCanonicalPublication, TestServiceDeliversTeachingOnlyAndMixedLessons and TestTeachingOnlyDeniesGradedStarts PASS. LessonStudy test reads ordered content without a graded Start button. |
+| T006-H | NOT_APPLICABLE | Teaching is new. Existing Question-only codec regression remains. |
+| T006-I/J | COMPLETE | Local Go, client and disposable SQL checks below. |
+
+Commands from src with a workspace Go cache: go test -count=1 ./server/..., go vet ./server/..., and go build ./server/... PASS. The later focused go test -count=1 ./server/modules/lessons/attempts PASS covers the new denial test.
+
+The first powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-t035-local.ps1 run FAILED on legacy three-choice Part 5 publication and changed legacy validation assertions. The corrected run PASS in all eight SQL packages. Fresh receipt: littlebird_local_test, littlebird_t035, PostgreSQL 180007, public empty catalog, 127.0.0.1:55432. Both runs removed the disposable container and network. Listening drafts without explicit group metadata now return a draft-definition error after other legacy validation errors are corrected.
+
+docker build --target client-builder -f docker/Dockerfile -t littlebird-t006-client:local . PASS (Node 24.22.2, TypeScript and Vite). docker run --rm littlebird-t006-client:local npm test -- LessonStudy PASS (14 tests). V6 schema guard, Spec Kit prerequisites and git diff --check PASS.
+
+Part tips JSON mapping, authentic export coverage and staging question-bank verification are deferred. The importer accepts internal teaching rows. The local dataset shape was not inferred. TC-FG02-VOCAB-001 remains outside revised acceptance. T007 and the broader authoring and delivery tasks remain open.
+
+## T006 review and staging dependency
+
+Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
+
+Local review used HEAD `7c3d8a649b11585eab1fc2cffec2b5c39305a6cd` plus the uncommitted T006 and Spec 006 changes. With both database URLs unset, `go test -count=1 ./server/modules/content ./server/modules/lessons/content ./server/modules/lessons/persistence ./server/modules/lessons/delivery ./server/modules/lessons/attempts ./server/cmd/importexam` passed. No new SQL receipt was issued. Prior T035 and frontend results apply to the earlier local working tree recorded above.
+
+The V6 guard and direct and merge-base comparisons against `65c3bed66133c67f694c3450042f2eb98c2fc37a` passed. GitHub PR #1 is a draft with head `7c3d8a6` and staging base and common ancestor `f30deb22ffe698828d62bf1b66a06b3c0fd2b76c`. The prospective staging diff adds the inherited V6 migration pairs 0010–0016 as well as inherited database test changes. **BLOCKED for merge and staging startup.** DB owner handoff is pending for the approved V6 integration, target ledger/catalog, startup inventory, deployment hold and Prompt 10 controls under T033/T034.
+
+**CI FAIL on the published head.** PR title lint rejects the `Draft:` prefix, backend runs show Go 1.27.4 against the 1.27.3 workflow assertion, and Markdown lint reports MD022 heading spacing. Client unit and frontend verification passed on that head. Build/push and deploy jobs were skipped. The local T006 changes have no hosted result. Jira linkage, explicit authorization for remote changes and an independent reviewer are pending.
+
+
+## Spec 006 implementation continuation
+
+Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
+
+Source HEAD 7c3d8a649b11585eab1fc2cffec2b5c39305a6cd plus the existing uncommitted Spec 006/T006 work and this continuation.
+
+| Task | Local disposition | Evidence |
+| --- | --- | --- |
+| T005 | IMPLEMENTATION_COMPLETE | importexam maps documented questions[].difficulty.level and review_status, preserves unknown values and favors reviewed data over estimates. TestBuildLessonsPreservesOptionalSourceDifficulty passes. The SQL parity fixture verifies stored metadata. Real export verification is deferred. |
+| T006 | Existing implementation retained; collision fix verified | Importer upserts require matching parent ownership. The foreign question case in TestImporterMixedDraftAndAdminPublishShareStoredCompiler verifies rejection and transaction rollback. Teaching/option writes have the same parent predicate. T006-H remains NOT_APPLICABLE. |
+| T010 | IMPLEMENTATION_COMPLETE | AudioPlayer and listening-state tests exercise retry before start, same-tab remount, and identity scoping. The browser marker does not enforce replay across tabs or devices. |
+| T012 | IMPLEMENTATION_COMPLETE | useAttempt serializes writes to an original question while allowing separate questions to progress independently. AttemptStudy regression verifies request ordering. Existing ownership, independent grading, save/submit race and replay tests pass. |
+| T013 | IMPLEMENTATION_COMPLETE | TestSelectDefaultUsesTenSlotsAndPrefersVerifiedPool and TestSelectDefaultSeparatesUnknownCoverageFromVerifiedShortage pass. Real pool inventory remains unverified. |
+| T018 | PARTIAL | Real API routing with session guards, account list/create/update/revoke and last-admin serialization. TestAdminIdentityAndPaginationValidation and TestAdminAccountLifecycleAndLastAdminRace pass. Permanent deletion fails closed pending affirmative retention eligibility and dependency handling. T019 remains open. |
+| T023 | IMPLEMENTATION_COMPLETE | Existing authorized Lesson reader and shared Teaching-only predicate, safe list classification, diagnostic selector filter, and guided legacy Start denial. TestTeachingOnlyStartHTTPReturnsReaderGuidance and DiagnosisPage tests pass. Prepared Starts remain T008. |
+
+Go from src: go test -count=1 ./server/..., go vet ./server/..., go build ./server/... PASS. go test -race -count=1 ./server/modules/lessons/attempts ./server/modules/profile/nexus ./server/modules/auth PASS. Database-backed cases are skipped in the database-free invocations. Configured Node 24.22.2 Docker client build includes TypeScript and Vite and passed. docker run --rm littlebird-spec006-client:local npm test passed 46 tests across 13 files.
+
+T035 command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-t035-local.ps1. Initial importer suite PASS. The interim run failed on Teaching-only HTTP fixture behavior because the memory adapter intercepted the shared eligibility rule. The corrected final run PASS in all eight SQL packages. Fresh local identity receipt: littlebird_local_test, littlebird_t035, PostgreSQL 180007, public empty catalog, 127.0.0.1:55432. Disposable container and network removed.
+
+Remaining local implementation: T007, T008, T009, T011, T014, T015, T016, T017, T018, T019, T020, T021, T022, T024, T029, T031. T036 remains externally blocked pending authorization and private immutable storage capability. Protected tasks T025-T028 and T032-T034 were not executed. No new hosted CI, release or Converge evidence.
+
+
+## Spec 006 continuation: revision, placement, prepared activities and editor
+
+Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
+
+Source HEAD 7c3d8a649b11585eab1fc2cffec2b5c39305a6cd plus the previously recorded uncommitted Repair implementation and this continuation.
+
+| Task | Local disposition | Evidence and remaining work |
+| --- | --- | --- |
+| T007 | IMPLEMENTATION_COMPLETE | Revision-aware publication reuses T006, checks current authority, and updates status, manifest and placement in one transaction. TestPublishRevisionRollsBackPlacementFailureAndRejectsStale and TestPlacedPublicationAndSectorAccess pass. |
+| T008 | PARTIAL | Lesson and NEXUS preparation and prepared Start are routed. Fixtures verify media filtering/deduplication, version drift and Teaching-only rejection. Private preflight byte delivery is still open. |
+| T009 | IMPLEMENTATION_COMPLETE | LessonStudy and DiagnosisPage gate Start on preflight and playable bounded media. media-readiness.test.ts covers deduplication, zero assets, partial response denial and object URL cleanup. |
+| T011 | PARTIAL | ImageZoomDialog covers Escape/focus return. Part 1/6/7 group layout reflows. Full Part-specific layout and browser viewport acceptance remain open. |
+| T014 | PARTIAL | V6 FormStore and admin routes support expected-current revisions, synchronized refs and immutable snapshots. SQL stale publish/rebase and existing-snapshot tests pass. Concurrent admin publication and full route-level form journeys remain open. |
+| T015 | IMPLEMENTATION_COMPLETE | Real NEXUS Start pins the current version and retains diagnostic semantics. SQL TestNexusFormExpectedCurrentAndImmutableSnapshot rejects stale Start, then grades and persists placement against the earlier 18-question fixture. |
+| T016 | PARTIAL | PlanProvisioning is a read-only deterministic planner with checksum, no-op and coverage classifications. TestProvisioningPlanSeparatesUnknownCoverageAndNoOp passes. Operator CLI, approved apply and recovery implementation remain open. |
+| T017 | IMPLEMENTATION_COMPLETE | DiagnosisPage prepares and starts the exact form revision through the real API and retains the existing sample path. Test exercises readiness and version propagation. |
+| T018 | PARTIAL | SQL fixture verifies affirmative policy allows a disposable unreferenced account to be deleted and rejects a dependent account. The live router has no approved affirmative retention provider. |
+| T019 | IMPLEMENTATION_COMPLETE | Account list, pagination, role/status, revoke and deletion feedback use the actual admin API. Tests cover endpoint shapes, privacy, restriction, stale authorization and clearing passwords. |
+| T020 | PARTIAL | Draft GET/PUT supports revision checks and metadata, group and teaching changes. TestPatchDraftDefinitionPreservesUnmodifiedCollections passes. Revision-bound question authoring and fuller group edit coverage remain open. |
+| T021 | IMPLEMENTATION_COMPLETE | FG06 map/location selection, atomic placement, ordered sector discovery, and placement checks for direct and Start routes. SQL TestPlacedPublicationAndSectorAccess confirms wrong Part rollback and archived placement denial. Placements above baseline level stay ineligible without authority from the owning progression contract. |
+| T022 | PARTIAL | Revision-aware lesson editor adds Teaching, group/resource binding and placed publication. group-builder.test.tsx passes. Full editor acceptance and registration remain open. |
+| T024 | PARTIAL | Account, authoring, preparation, NEXUS and world routes wired. Protected NEXUS form editor, private media route and integrated browser journeys remain open. |
+| T029 | PARTIAL | Reuses approved existing media by ID/version. URL and private bytes are absent from candidate output. Live registration is disabled and the fake-backed registration path remains open. |
+| T031 | PARTIAL | The available SQL regression ran and passed. Remaining integrated coverage depends on the open implementation tasks. |
+
+From src with DATABASE_URL and TEST_DATABASE_URL unset: go test -count=1 ./server/..., go vet ./server/..., go build ./server/... PASS. The database-free run skips SQL integration cases. The Node 24.22.2 client build and npm test in the configured client-builder image passed 56 tests across 18 files. Earlier UI tests failed on jsdom modal support and a content-specific access message before correction.
+
+Final powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-t035-local.ps1 PASS across all eight packages. Receipt before SQL: littlebird_local_test, littlebird_t035, PostgreSQL 180007, public empty catalog, 127.0.0.1:55432. Disposable container/network removed. Interim SQL runs exposed a package dependency cycle, a missing test import and non-UUID IDs in the NEXUS fixture. All were corrected before the passing run.
+
+V6 schema guard and direct/merge-base source comparisons against 65c3bed66133c67f694c3450042f2eb98c2fc37a are clean. git diff --check PASS. Historical test executions remain intact. T036 and the protected release gates remain open. No Converge run or hosted verification for this working tree.

@@ -514,6 +514,8 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ### TC-FG02-VOCAB-001
 
+Historical definition retained. NOT_APPLICABLE to revised Spec 006 acceptance.
+
 | Field | Definition |
 | --- | --- |
 | UC-ID | UC-FG02 |
@@ -1119,9 +1121,9 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | Classification | Go automation |
 | Target environment | Local integration |
 | Prerequisites | Active feature build and an isolated fixture/test environment. Apply any additional fixture condition below. |
-| Non-secret test data | Record each fixture as genuine persisted historical, recovered from an earlier repository revision, reconstructed legacy-format, or newly generated current-format; include Question-only and Mixed payloads where available, compiled importer payload, and an active pinned fixture |
+| Non-secret test data | Existing Question-only and pinned attempts, plus current compiled importer fixtures. |
 | Steps | Decode historical envelopes without rewriting them. Read history using baseline and candidate contracts. Capture fetched bytes or SHA-256 of a pinned resource, publish a different resource revision, restart candidate and resume/review the old attempt. Fetch both versions through authorized paths and compare the old response bytes or digest with the pre-replacement baseline. |
-| Expected result | Existing contract fields and historical results match. Old active attempt resumes with original IDs, resource versions, private keys and grade semantics. Fetched old bytes or SHA-256 match baseline; the replacement fixture has different bytes and a new start uses it. Reconstructed legacy and newly generated fixtures prove mechanics only. If no genuine historical Mixed artifact is available, record that limitation and leave the real-history acceptance gate open; do not claim staging or production compatibility. HTTP success and version labels alone cannot pass. |
+| Expected result | Existing pinned attempts retain original IDs, resource versions, private keys, byte identity and grade semantics. Historical Mixed compatibility is not applicable. |
 | Actual result | NOT_RUN |
 | Timestamp | Pending |
 | Commit SHA | Pending |
@@ -1306,7 +1308,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 - **Status** · NOT_RUN
 - **Traceability** · T023 / FR-003, FR-014
 - **Method** · Go unit and V6 integration
-- **Scenario and expected result** · Call legacy lesson, legacy diagnostic (each input position) and prepared Start with published teaching-only content. Verify each error envelope points to the reader, no attempt/result/XP mutation, no legacy discovery entry, and valid question-only and historical mixed read/resume behavior.
+- **Scenario and expected result** · Call legacy lesson, legacy diagnostic (each input position) and prepared Start with published teaching-only content. Verify each error envelope points to the reader, no attempt/result/XP mutation, no legacy discovery entry, and valid question-only and existing pinned attempts.
 
 ### TC-FG02-ASSETBIND-001
 
@@ -1358,3 +1360,11 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 - **Traceability** · T021 / T024 / T031 · FR-003, FR-004, FR-009, FR-014, SC-002
 - **Method** · Go and TypeScript companion units plus T035-gated V6 integration.
 - **Scenario and expected result** · Seed an eligible published teaching placement, an eligible question placement, an unplaced or archived lesson, a wrong-Part location and a learner lacking applicable eligibility. Verify the existing sector layout displays only eligible placements in order. Teaching opens its reader with no graded attempt writes. Questions open preparation before Start. Try direct reader, preflight and Start URLs with a missing, stale or forged placement ID, wrong role and ineligible learner. The server denies access when no eligible placement applies. A previously started owned attempt can still resume or review its pinned version after placement withdrawal. Keep legacy unplaced question routes compatible.
+
+## Revised regression cases
+
+| Case | Owner / criterion | Expected result |
+| --- | --- | --- |
+| TC-FG02-LEGACY-PUBLISH-001 | FG02 / AC-06 | Flat Part 5 without metadata writes a canonical manifest. Missing explicit metadata on other graded drafts returns a field error. |
+| TC-FG02-SOURCE-001 | FG02 / AC-06 | Persist authentic ordinal and difficulty pair. Missing difficulty stays null on creation. Test tips only with verified source shape. Equivalent retry retains identity and a changed published import leaves snapshots unchanged. |
+| TC-FG04-TEACH-STAGE-001 | FG04 / AC-07/09 | Serialize authorized instruction and submitted-owner review. Deny teaching in active assessments, cross-owner requests and unauthorized placements. Check direct resource bytes, nested secrets, and authorized Teaching-only after access. |

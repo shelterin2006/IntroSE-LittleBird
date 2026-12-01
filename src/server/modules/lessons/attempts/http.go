@@ -26,7 +26,9 @@ func (h *Handler) Routes() http.Handler {
 }
 
 func (h *Handler) Register(router chi.Router) {
+	router.With(requireLearner).Post("/lessons/{lessonID}/prepared-attempts", httpx.HandlerFunc(h.startPreparedLesson).ServeHTTP)
 	router.With(requireLearner).Post("/lessons/{lessonID}/attempts", httpx.HandlerFunc(h.start).ServeHTTP)
+	router.With(requireLearner).Post("/diagnostics/nexus/attempts", httpx.HandlerFunc(h.startPreparedDiagnostic).ServeHTTP)
 	router.With(requireLearner).Post("/diagnostics/sample/attempts", httpx.HandlerFunc(h.startSampleDiagnostic).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}", httpx.HandlerFunc(h.read).ServeHTTP)
 	router.With(requireLearner).Put("/attempts/{attemptID}/answers/{questionID}", httpx.HandlerFunc(h.save).ServeHTTP)
@@ -139,7 +141,10 @@ func decodeEmptyBody(r *http.Request) error {
 }
 
 func mapDomainError(err error) error {
+	var teachingOnly teachingOnlyStartError
 	switch {
+	case errors.As(err, &teachingOnly):
+		return httpx.NewError(http.StatusUnprocessableEntity, "CONTENT_INVALID", teachingOnly.Error(), nil)
 	case errors.Is(err, ErrNotFound):
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested resource was not found.", nil)
 	case errors.Is(err, ErrForbidden):

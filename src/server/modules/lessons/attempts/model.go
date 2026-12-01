@@ -192,19 +192,22 @@ type Question struct {
 
 type Group struct {
 	VersionRef
-	ToeicPart    int             `json:"toeicPart"`
-	Format       Format          `json:"format"`
-	Convention   GroupConvention `json:"convention"`
-	Position     int             `json:"position"`
-	Instructions string          `json:"instructions,omitempty"`
-	SpeakerCount int             `json:"speakerCount,omitempty"`
-	SourceGroup  *VersionRef     `json:"sourceGroup,omitempty"`
-	Resources    []Resource      `json:"resources"`
-	Questions    []Question      `json:"questions"`
+	LegacyFlatPart5 bool            `json:"legacyFlatPart5,omitempty"`
+	ToeicPart       int             `json:"toeicPart"`
+	Format          Format          `json:"format"`
+	Convention      GroupConvention `json:"convention"`
+	Position        int             `json:"position"`
+	Instructions    string          `json:"instructions,omitempty"`
+	SpeakerCount    int             `json:"speakerCount,omitempty"`
+	SourceGroup     *VersionRef     `json:"sourceGroup,omitempty"`
+	Resources       []Resource      `json:"resources"`
+	Questions       []Question      `json:"questions"`
 }
 
 type Lesson struct {
 	VersionRef
+	ToeicPart   int        `json:"toeicPart,omitempty"`
+	Skill       Skill      `json:"skill,omitempty"`
 	Title       string     `json:"title"`
 	Description string     `json:"description"`
 	Published   bool       `json:"published"`
@@ -213,6 +216,8 @@ type Lesson struct {
 	Kind        string     `json:"kind,omitempty"`
 	Teachings   []Teaching `json:"teachings,omitempty"`
 }
+
+func (l Lesson) IsTeachingOnly() bool { return len(l.Groups) == 0 && len(l.Teachings) > 0 }
 
 // Teaching is lesson-owned instructional content. It has no graded attempt.
 type Teaching struct {

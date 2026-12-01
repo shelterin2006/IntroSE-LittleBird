@@ -56,36 +56,6 @@ func TestDraftCodecKeepsOrderedDefinitionsAndRejectsUnknownVersion(t *testing.T)
 	}
 }
 
-// Reconstructed legacy-format fixture: no persisted historical Mixed payload was available.
-func TestReconstructedLegacyMixedEnvelopeRestoresSecrets(t *testing.T) {
-	fixture := testsupport.ExpandedLesson()
-	fixture.Groups = fixture.Groups[2:3]
-	fixture.Teachings = []attempts.Teaching{{ID: "legacy-tip", Kind: "tips_tricks", Title: "Tip", Body: "Read the prompt.", Position: 1, DisplayPhase: "before"}}
-	current, err := persistence.EncodeLesson(fixture)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var envelope map[string]json.RawMessage
-	if err := json.Unmarshal(current, &envelope); err != nil {
-		t.Fatal(err)
-	}
-	delete(envelope, "schemaVersion")
-	legacy, err := json.Marshal(envelope)
-	if err != nil {
-		t.Fatal(err)
-	}
-	decoded, err := persistence.DecodeLesson(legacy)
-	if err != nil || len(decoded.Teachings) != 1 || decoded.Teachings[0].Body != fixture.Teachings[0].Body ||
-		len(decoded.Groups) != 1 || decoded.Groups[0].ID != fixture.Groups[0].ID ||
-		decoded.Groups[0].Resources[0].Body != fixture.Groups[0].Resources[0].Body ||
-		decoded.Groups[0].Questions[0].CorrectOptionID != fixture.Groups[0].Questions[0].CorrectOptionID {
-		t.Fatalf("reconstructed legacy Mixed decode lost content: %+v %v", decoded, err)
-	}
-	if _, err := persistence.DecodeLesson([]byte(`{"schemaVersion":99,"lesson":{}}`)); err == nil {
-		t.Fatal("unknown lesson version accepted")
-	}
-}
-
 func TestLessonCodecPreservesHistoricalEnvelopeAndSecrets(t *testing.T) {
 	lesson := testsupport.ExpandedLesson()
 	raw, err := persistence.EncodeLesson(lesson)

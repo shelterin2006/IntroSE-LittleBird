@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { LessonStudy } from "./LessonStudy";
 import { QuestionGroup } from "./QuestionGroup";
 import type { AnswerState, QuestionFormat, QuestionGroup as Group } from "./types";
 
@@ -129,4 +131,24 @@ describe("Lesson format renderers", () => {
     expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
     expect(screen.getByText(/Replay is unavailable/)).toBeTruthy();
   });
+});
+
+it("renders teaching-only content through LessonStudy without a Start control", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ data: {
+      id: "lesson", title: "Study notes", toeicPart: 5, skill: "reading", version: 1,
+      groups: [], teachings: [
+        { id: "t1", kind: "grammar", title: "First rule", body: "Learn this rule.", position: 1, displayPhase: "before" },
+        { id: "t2", kind: "examples", title: "Second rule", body: "Read this example.", position: 2, displayPhase: "after" },
+      ],
+    } }),
+  }));
+  render(<MemoryRouter initialEntries={["/learn/lessons/lesson"]}>
+    <Routes><Route path="/learn/lessons/:lessonId" element={<LessonStudy />} /></Routes>
+  </MemoryRouter>);
+  await screen.findByText("Read this example.");
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First rule", "Second rule"]);
+  expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
 });

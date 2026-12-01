@@ -1,8 +1,10 @@
 package content
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"littlebird/server/modules/lessons/attempts"
@@ -35,7 +37,7 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			groups = append(groups, attempts.Group{
 				VersionRef: attempts.VersionRef{ID: q.ID, Version: 1}, ToeicPart: 5,
 				Format: attempts.FormatSentenceCompletion, Convention: attempts.ConventionStandard,
-				Position: i + 1, Questions: []attempts.Question{{VersionRef: attempts.VersionRef{ID: q.ID, Version: 1}, Position: 1, Level: attempts.LevelNewArrival, BlankRef: "__"}},
+				LegacyFlatPart5: true, Position: i + 1, Questions: []attempts.Question{{VersionRef: attempts.VersionRef{ID: q.ID, Version: 1}, Position: 1, Level: attempts.LevelNewArrival, BlankRef: "__"}},
 			})
 		}
 	}
@@ -52,6 +54,7 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 	compiled := attempts.Lesson{VersionRef: attempts.VersionRef{ID: draft.ID, Version: draft.Version}, Title: draft.Title, Description: draft.Description, Published: true, CreatedAt: draft.CreatedAt.UTC(), Kind: "question"}
 	if len(questions) == 0 {
 		compiled.Kind = "teaching"
+		compiled.ToeicPart, compiled.Skill = draft.ToeicPart, attempts.Skill(draft.Skill)
 	}
 	for _, row := range teachings {
 		if row.LessonID != draft.ID {
@@ -142,20 +145,7 @@ func PreparePublicationCandidateWithTeachings(draft Lesson, questions []Question
 // CompileTeachingDraftPublication adapts FG02 teaching rows without creating
 // graded groups or keys. The caller supplies the complete lesson-owned row set.
 func CompileTeachingDraftPublication(draft Lesson, teachings []Teaching) ([]byte, error) {
-	if draft.ID == "" || draft.Version < 1 || draft.Status != StatusDraft {
-		return nil, fmt.Errorf("compile publication: a versioned draft lesson is required")
-	}
-	if err := validateDraftClassification(draft); err != nil {
-		return nil, err
-	}
-	lesson := attempts.Lesson{VersionRef: attempts.VersionRef{ID: draft.ID, Version: draft.Version}, Title: draft.Title, Description: draft.Description, Published: true, CreatedAt: draft.CreatedAt.UTC(), Kind: "teaching"}
-	for _, row := range teachings {
-		if row.LessonID != draft.ID {
-			return nil, fmt.Errorf("compile publication: teaching %q belongs to another lesson", row.ID)
-		}
-		lesson.Teachings = append(lesson.Teachings, attempts.Teaching{ID: row.ID, Kind: row.Kind, Title: row.Title, Body: row.Body, Position: row.Position, DisplayPhase: row.DisplayPhase})
-	}
-	return CompilePublication(lesson)
+	return CompileDraftPublicationWithTeachings(draft, nil, teachings, nil)
 }
 
 func validateDraftClassification(draft Lesson) error {
@@ -171,8 +161,13 @@ func CompilePublication(lesson attempts.Lesson) ([]byte, error) {
 	if len(lesson.Groups) == 0 && len(lesson.Teachings) == 0 {
 		return nil, fmt.Errorf("compile publication: questions or teachings are required")
 	}
-	if lesson.Kind == "teaching" && len(lesson.Groups) != 0 {
-		return nil, fmt.Errorf("compile publication: teaching kind cannot contain graded groups")
+	if len(lesson.Teachings) > 0 {
+		lesson.Kind = "question"
+		if len(lesson.Groups) == 0 {
+			lesson.Kind = "teaching"
+		}
+		lesson.Teachings = slices.Clone(lesson.Teachings)
+		slices.SortFunc(lesson.Teachings, func(a, b attempts.Teaching) int { return cmp.Compare(a.Position, b.Position) })
 	}
 	if len(lesson.Teachings) > 0 {
 		if lesson.Kind != "" && lesson.Kind != "teaching" && lesson.Kind != "question" {

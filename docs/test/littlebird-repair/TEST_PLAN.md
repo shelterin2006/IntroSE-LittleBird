@@ -36,3 +36,7 @@ flowchart LR
   D --> E
   E --> F[Defects and retests]
 ```
+
+## Revised acceptance scope
+
+FG01, FG02, FG03, FG04 and FG06 own Repair acceptance. Map unit, component, API, SQL, concurrency, browser, historical and staging runs separately. TC-FG02-VOCAB-001 is retired from mandatory acceptance.
