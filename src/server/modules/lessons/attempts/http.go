@@ -254,7 +254,12 @@ func projectAttempt(attempt Attempt) attemptPublic {
 			value := *group.SourceGroup
 			gp.SourceGroup = &value
 		}
+		visibleResources := map[VersionRef]bool{}
 		for _, resource := range group.Resources {
+			if resource.Protected && attempt.Status != StatusSubmitted {
+				continue
+			}
+			visibleResources[resource.VersionRef] = true
 			gp.Resources = append(gp.Resources, resourcePublic{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Role: resource.Role, Order: resource.Position, AccessRef: resource.AccessRef, Description: resource.Description})
 		}
 		for _, question := range group.Questions {
@@ -262,9 +267,14 @@ func projectAttempt(attempt Attempt) attemptPublic {
 				ID: question.ID, Version: question.Version, GroupID: question.GroupID, Position: question.Position,
 				Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType,
 				Level: question.Level, Topic: question.Topic, SkillTags: append([]string{}, question.SkillTags...),
-				Options: []optionPublic{}, ResourceRefs: append([]VersionRef{}, question.ResourceRefs...),
+				Options: []optionPublic{}, ResourceRefs: []VersionRef{},
 				Instructions: question.Instructions, BlankRef: question.BlankRef,
 				InsertionPositions: append([]string(nil), question.InsertionPositions...),
+			}
+			for _, ref := range question.ResourceRefs {
+				if visibleResources[ref] {
+					qp.ResourceRefs = append(qp.ResourceRefs, ref)
+				}
 			}
 			if definition, ok := DefinitionForLevel(question.Level); ok {
 				qp.LevelName = definition.Name

@@ -26,6 +26,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Guard approved V6 schema and startup inventory
+        run: bash scripts/check-repair-schema.sh && bash scripts/test-repair-schema.sh
+
       - name: Scan for leaked secrets (Gitleaks)
         uses: gitleaks/gitleaks-action@v2
         env:
@@ -57,15 +60,21 @@ jobs:
           filters: |
             client:
               - 'src/client/**'
+              - 'scripts/check-client-baseline.mjs'
+              - 'requirements.txt'
               - '.github/workflows/lint.yml'
 
       - name: Set up Node.js
         if: steps.filter.outputs.client == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "24.22.2"
           cache: npm
           cache-dependency-path: src/client/package-lock.json
+
+      - name: Verify exact client baseline before install
+        if: steps.filter.outputs.client == 'true'
+        run: node scripts/check-client-baseline.mjs
 
       - name: Verify src/client (typecheck, test, build)
         if: steps.filter.outputs.client == 'true'
@@ -110,6 +119,7 @@ jobs:
         if: steps.filter.outputs.backend == 'true'
         working-directory: src
         run: |
+          test "$(go version | awk '{print $3}')" = go1.27.3
           go vet ./...
           go test -race ./...
           go build ./...

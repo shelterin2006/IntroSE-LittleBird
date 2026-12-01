@@ -31,7 +31,9 @@ jobs:
 
       - name: Run Go unit tests
         working-directory: src
-        run: go test -race -count=1 ./...
+        run: |
+          test "$(go version | awk '{print $3}')" = go1.27.3
+          go test -race -count=1 ./...
 
   client-unit-tests:
     name: Client Unit Tests (src/client)
@@ -43,9 +45,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "24.22.2"
           cache: npm
           cache-dependency-path: src/client/package-lock.json
+
+      - name: Verify exact client baseline before install
+        run: node scripts/check-client-baseline.mjs
 
       - name: Install dependencies
         working-directory: src/client

@@ -164,6 +164,9 @@ type Option struct {
 
 type Question struct {
 	VersionRef
+	SourceNumber       *int          `json:"sourceNumber,omitempty"`
+	DifficultyLevel    *int          `json:"difficultyLevel,omitempty"`
+	DifficultyStatus   *string       `json:"difficultyStatus,omitempty"`
 	GroupID            string        `json:"groupId"`
 	Position           int           `json:"position"`
 	Skill              Skill         `json:"skill"`
@@ -202,11 +205,23 @@ type Group struct {
 
 type Lesson struct {
 	VersionRef
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Published   bool      `json:"published"`
-	CreatedAt   time.Time `json:"createdAt"`
-	Groups      []Group   `json:"groups"`
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	Published   bool       `json:"published"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	Groups      []Group    `json:"groups"`
+	Kind        string     `json:"kind,omitempty"`
+	Teachings   []Teaching `json:"teachings,omitempty"`
+}
+
+// Teaching is lesson-owned instructional content. It has no graded attempt.
+type Teaching struct {
+	ID           string `json:"id"`
+	Kind         string `json:"kind"`
+	Title        string `json:"title"`
+	Body         string `json:"body"`
+	Position     int    `json:"position"`
+	DisplayPhase string `json:"displayPhase"`
 }
 
 // Manifest is the immutable source snapshot used for one attempt.

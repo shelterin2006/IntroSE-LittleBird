@@ -90,7 +90,12 @@ func ProjectLesson(lesson attempts.Lesson) LessonPublic {
 			value := *group.SourceGroup
 			gp.SourceGroup = &value
 		}
+		visibleResources := make(map[attempts.VersionRef]bool, len(group.Resources))
 		for _, resource := range group.Resources {
+			if resource.Protected {
+				continue
+			}
+			visibleResources[resource.VersionRef] = true
 			gp.Resources = append(gp.Resources, ResourcePublic{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Role: resource.Role, Order: resource.Position, AccessRef: resource.AccessRef, Description: resource.Description})
 		}
 		for _, question := range group.Questions {
@@ -98,9 +103,14 @@ func ProjectLesson(lesson attempts.Lesson) LessonPublic {
 				ID: question.ID, Version: question.Version, GroupID: question.GroupID, Position: question.Position,
 				Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType,
 				Level: question.Level, Topic: question.Topic, SkillTags: append([]string{}, question.SkillTags...),
-				Options: make([]OptionPublic, 0, len(question.Options)), ResourceRefs: append([]attempts.VersionRef{}, question.ResourceRefs...),
+				Options: make([]OptionPublic, 0, len(question.Options)), ResourceRefs: []attempts.VersionRef{},
 				Instructions: question.Instructions, BlankRef: question.BlankRef,
 				InsertionPositions: append([]string(nil), question.InsertionPositions...),
+			}
+			for _, ref := range question.ResourceRefs {
+				if visibleResources[ref] {
+					qp.ResourceRefs = append(qp.ResourceRefs, ref)
+				}
 			}
 			if definition, ok := attempts.DefinitionForLevel(question.Level); ok {
 				qp.LevelName = definition.Name

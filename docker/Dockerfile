@@ -1,7 +1,9 @@
 # Stage 1: Build React + Vite + Phaser 4 client (src/client)
-FROM node:24-alpine AS client-builder
+FROM node:24.22.2-alpine AS client-builder
 
 WORKDIR /app
+
+RUN test "$(node --version)" = "v24.22.2"
 
 COPY src/client/package.json src/client/package-lock.json ./
 RUN npm ci
@@ -10,7 +12,9 @@ COPY src/client/ ./
 RUN npm run build
 
 # Stage 2: Build Go API server and PostgreSQL migrator (src/server + src/database)
-FROM golang:1.27-bookworm AS server-builder
+FROM golang:1.27.3-bookworm AS server-builder
+
+RUN test "$(go version | awk '{print $3}')" = "go1.27.3"
 
 WORKDIR /src
 

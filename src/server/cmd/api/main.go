@@ -50,6 +50,9 @@ func run() error {
 	defer stop()
 
 	appEnv := os.Getenv("APP_ENV")
+	if err := media.ValidateConfigFromEnv(); err != nil {
+		return err
+	}
 	cfg, err := app.ConfigFromEnv()
 	if err != nil {
 		return err

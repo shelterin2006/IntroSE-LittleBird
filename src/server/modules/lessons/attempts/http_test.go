@@ -235,3 +235,36 @@ func TestResourceHTTPScopesOwnerVersionAndAttemptState(t *testing.T) {
 		t.Fatalf("submitted protected=%d %s", res.Code, res.Body.String())
 	}
 }
+
+func TestActiveAttemptJSONExcludesProtectedResourceDescriptors(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	secret := "private-review-marker-734"
+	lesson.Groups[0].Resources[0].Protected = true
+	lesson.Groups[0].Resources[0].AccessRef = secret
+	lesson.Groups[0].Resources[0].Description = secret
+	lesson.Groups[0].Questions[0].Explanation = secret
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{Value: time.Now()}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
+	service := attempts.NewService(store, ids, clock)
+	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).Routes())
+	request := httptest.NewRequest(http.MethodPost, "/lessons/"+lesson.ID+"/attempts", nil)
+	request.Header.Set(testsupport.PersonaHeader, "learnerA")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusCreated {
+		t.Fatalf("start=%d %s", response.Code, response.Body.String())
+	}
+	public := response.Body.String()
+	for _, forbidden := range []string{secret, "correctOptionId", "questionSecrets", "resourceSecrets", "reviewResourceRefs", "isCorrect", "transcript", "explanation"} {
+		if strings.Contains(public, forbidden) {
+			t.Fatalf("active response disclosed %q", forbidden)
+		}
+	}
+	if !strings.Contains(public, lesson.Groups[0].Resources[1].ID) || !strings.Contains(public, lesson.Groups[0].Questions[0].ID) {
+		t.Fatal("public response lost visible content")
+	}
+	if lesson.Groups[0].Resources[0].AccessRef != secret {
+		t.Fatal("projection mutated the authoritative lesson")
+	}
+}

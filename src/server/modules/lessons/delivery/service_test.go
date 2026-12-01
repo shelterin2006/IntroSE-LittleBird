@@ -2,6 +2,8 @@ package delivery_test
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"littlebird/server/modules/lessons/attempts"
@@ -47,6 +49,32 @@ func TestServiceProjectsAllFormatsWithoutProtectedPartOneTwoText(t *testing.T) {
 	}
 	if len(formats) != 9 {
 		t.Fatalf("formats=%d", len(formats))
+	}
+}
+
+func TestProjectLessonOmitsProtectedResourceAndNestedReference(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	group := &lesson.Groups[0]
+	secret := attempts.Resource{VersionRef: attempts.VersionRef{ID: "secret-resource-marker", Version: 9}, Kind: attempts.ResourceAudio, Role: "review", Position: 99, AccessRef: "secret-url-marker", Protected: true, Available: true}
+	group.Resources = append(group.Resources, secret)
+	group.Questions[0].ResourceRefs = append(group.Questions[0].ResourceRefs, secret.VersionRef)
+	public := delivery.ProjectLesson(lesson)
+	serialized, err := json.Marshal(public)
+	if err != nil || strings.Contains(string(serialized), "secret-resource-marker") || strings.Contains(string(serialized), "secret-url-marker") {
+		t.Fatalf("protected marker in serialized lesson: %s %v", serialized, err)
+	}
+	for _, resource := range public.Groups[0].Resources {
+		if resource.ID == secret.ID || resource.AccessRef == secret.AccessRef {
+			t.Fatal("protected resource leaked")
+		}
+	}
+	for _, ref := range public.Groups[0].Questions[0].ResourceRefs {
+		if ref == secret.VersionRef {
+			t.Fatal("protected nested resource reference leaked")
+		}
+	}
+	if len(group.Resources) != len(public.Groups[0].Resources)+1 {
+		t.Fatal("projection mutated or dropped visible resources")
 	}
 }
 

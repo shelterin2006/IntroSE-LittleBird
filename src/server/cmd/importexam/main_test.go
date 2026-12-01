@@ -1,14 +1,134 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"littlebird/database"
+	fg02content "littlebird/server/modules/content"
+	"littlebird/server/modules/lessons/persistence"
+	"littlebird/server/shared/db"
 
 	"littlebird/server/modules/lessons/attempts"
 )
+
+func TestImporterMixedDraftAndAdminPublishShareStoredCompiler(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL is not set; skipping PostgreSQL consumer parity test")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	name := make([]byte, 6)
+	if _, err := rand.Read(name); err != nil {
+		t.Fatal(err)
+	}
+	schema := "import_parity_" + hex.EncodeToString(name)
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	_ = admin.Close(ctx)
+	t.Cleanup(func() {
+		cctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
+		defer stop()
+		if conn, err := pgx.Connect(cctx, url); err == nil {
+			_, _ = conn.Exec(cctx, "DROP SCHEMA "+schema+" CASCADE")
+			_ = conn.Close(cctx)
+		}
+	})
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	adminID := "00000000-0000-4000-8000-00000000a001"
+	if _, err := pool.Exec(ctx, `INSERT INTO users (id,email,password_hash,role) VALUES ($1,'parity@example.test','!test','admin')`, adminID); err != nil {
+		t.Fatal(err)
+	}
+	lessons, err := buildLessons(smallExport(t), "/media/demo/", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lesson := lessons[1] // Explicit Part 7 source group and ordered pages.
+	lesson.Teachings = []attempts.Teaching{{ID: stableUUID("mixed-tip"), Kind: "tips_tricks", Title: "Read first", Body: "Inspect the passage.", Position: 1, DisplayPhase: "before"}}
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return writeLesson(ctx, tx, lesson, adminID) }); err != nil {
+		t.Fatalf("importer consumer: %v", err)
+	}
+	var importerPayload []byte
+	if err := pool.QueryRow(ctx, `SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1`, lesson.ID).Scan(&importerPayload); err != nil {
+		t.Fatal(err)
+	}
+	imported, err := persistence.DecodeLesson(importerPayload)
+	if err != nil || len(imported.Groups) != 1 || len(imported.Teachings) != 1 || len(imported.Groups[0].Questions) != 2 {
+		t.Fatalf("importer mixed manifest: %+v %v", imported, err)
+	}
+	invalid := lesson
+	invalid.Teachings = append([]attempts.Teaching(nil), lesson.Teachings...)
+	invalid.Teachings[0].Body = ""
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return writeLesson(ctx, tx, invalid, adminID) }); err == nil {
+		t.Fatal("importer accepted Mixed teaching with empty body")
+	}
+	audio, err := fg02content.NewAudioPolicy("https://media.example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE teachings SET body_md='' WHERE lesson_id=$1`, lesson.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fg02content.NewService(pool, audio).Publish(ctx, lesson.ID); err == nil {
+		t.Fatal("Admin accepted the same invalid Mixed teaching")
+	}
+	if _, err := pool.Exec(ctx, `UPDATE teachings SET body_md=$2 WHERE lesson_id=$1`, lesson.ID, lesson.Teachings[0].Body); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fg02content.NewService(pool, audio).Publish(ctx, lesson.ID); err != nil {
+		t.Fatalf("Admin consumer: %v", err)
+	}
+	var adminPayload []byte
+	if err := pool.QueryRow(ctx, `SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1`, lesson.ID).Scan(&adminPayload); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(importerPayload, adminPayload) {
+		i := 0
+		for i < len(importerPayload) && i < len(adminPayload) && importerPayload[i] == adminPayload[i] {
+			i++
+		}
+		start, end := i-80, i+120
+		if start < 0 {
+			start = 0
+		}
+		if end > len(importerPayload) {
+			end = len(importerPayload)
+		}
+		adminEnd := i + 120
+		if adminEnd > len(adminPayload) {
+			adminEnd = len(adminPayload)
+		}
+		t.Fatalf("Admin and importer manifests differ at byte %d: importer=%q Admin=%q", i, importerPayload[start:end], adminPayload[start:adminEnd])
+	}
+}
 
 func writeExportFile(t *testing.T, dir, name string, value any) {
 	t.Helper()
@@ -86,6 +206,11 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 	if len(lessons) != 2 || lessons[0].part != 1 || lessons[1].part != 7 || lessons[0].published {
 		t.Fatalf("lessons=%+v", lessons)
 	}
+	if lessons[0].sourceNumbers[lessons[0].Groups[0].Questions[0].ID] != 1 ||
+		lessons[1].sourceNumbers[lessons[1].Groups[0].Questions[0].ID] != 147 ||
+		lessons[1].sourceNumbers[lessons[1].Groups[0].Questions[1].ID] != 148 {
+		t.Fatal("source ordinals differ from the export manifest")
+	}
 	part1 := lessons[0].Groups[0]
 	if len(part1.Resources) != 2 || part1.Resources[0].Kind != attempts.ResourcePhoto || part1.Resources[0].Body != "/media/demo/picture/p1.png" ||
 		part1.Resources[1].Kind != attempts.ResourceAudio {
@@ -116,6 +241,25 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 	again, err := buildLessons(smallExport(t), "/media/demo/", false)
 	if err != nil || again[1].Groups[0].Questions[1].ID != part7.Questions[1].ID {
 		t.Fatalf("re-import changed identities: err=%v", err)
+	}
+}
+
+func TestBuildLessonsRejectsDuplicateSourceOrdinal(t *testing.T) {
+	dir := smallExport(t)
+	path := filepath.Join(dir, "manifest.json")
+	var manifest map[string]any
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	questions := manifest["questions"].([]any)
+	questions[1].(map[string]any)["number"] = float64(1)
+	writeExportFile(t, dir, "manifest.json", manifest)
+	if _, err := buildLessons(dir, "/media/demo/", false); err == nil || !strings.Contains(err.Error(), "duplicate source") {
+		t.Fatalf("duplicate accepted: %v", err)
 	}
 }
 
