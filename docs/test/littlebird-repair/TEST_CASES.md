@@ -1,9 +1,11 @@
 # Little Bird repair test cases
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 Each case has a persistent ID. Local fixture examples are synthetic. For real staging, resolve fixture identifiers at execution from the approved inventory. Record every run in [execution results](TEST_EXECUTION_RESULTS.md); the initial fields below describe generation status.
 
 ## NEXUS default oracle
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 For TC-FG03-DEFAULT-001 record the version, approved original IDs, group IDs, resource availability and observed scored count. Use the same oracle to review the read-only audit. These are expected slots, with no claims about staging bank contents.
@@ -24,6 +26,7 @@ For TC-FG03-DEFAULT-001 record the version, approved original IDs, group IDs, re
 Expected graded total = 12 + Part 6 group size + Part 7 group size. Also calculate it independently from the distinct approved original IDs. Any difference, including an identical ID in two slots, fails the case. The reported staging pool of 30 is a selection input and does not set the expected graded total.
 
 ## UC-FG01 — Admin account lifecycle
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ### TC-FG01-LIST-001
@@ -279,6 +282,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | Bug ID | Pending |
 
 ## UC-FG02 — Lesson publishing, teaching and world placement
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ### TC-FG02-DRAFT-001
@@ -536,6 +540,7 @@ Historical definition retained. NOT_APPLICABLE to revised Spec 006 acceptance.
 | Bug ID | Pending |
 
 ## UC-FG03 — NEXUS selection, version and placement
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ### TC-FG03-DEFAULT-001
@@ -791,6 +796,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | Bug ID | Pending |
 
 ## UC-FG04 — TOEIC delivery, answers and media
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ### TC-FG04-P01-001
@@ -1046,6 +1052,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | Bug ID | Pending |
 
 ## UC-INT — Integration, staging security, history and recovery
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ### TC-INT-CORS-001
@@ -1301,6 +1308,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | Bug ID | Pending |
 
 ## Phase D regression cases
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ### TC-FG02-LEGACYSTART-001

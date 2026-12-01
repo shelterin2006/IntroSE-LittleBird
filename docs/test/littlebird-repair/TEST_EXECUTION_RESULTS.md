@@ -1,4 +1,5 @@
 # Little Bird repair test execution results
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ## T006 checkpoint reconciliation and fresh local verification — 2026-12-01
@@ -109,6 +110,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 Source HEAD: `b09f5791a0dd573c852ee741d94534c66ddfd893` with uncommitted T002 scripts and CI edit. `C:\Program Files\Git\bin\bash.exe scripts/check-repair-schema.sh` passed against pinned V6 `65c3bed66133c67f694c3450042f2eb98c2fc37a`. `C:\Program Files\Git\bin\bash.exe scripts/test-repair-schema.sh` passed: clean disposable repository accepted; unstaged, staged, untracked, embedded-inventory, Docker-entrypoint and committed migration drift rejected. `git diff --check` passed. The fixture used a temporary local Git repository and no SQL connection. This is local evidence for TC-INT-SCHEMA-001 and TC-INT-CI-001, not a PR CI result or a live database check. ShellCheck and hosted CI were not run locally.
 
 ## Initial execution ledger
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 Generation status is **60 NOT_RUN**, with zero execution runs. This ledger records future actual outcomes. Append a row per run or retest and preserve earlier rows. Use BLOCKED only with a specific missing prerequisite, and PASS only with observed evidence.
@@ -177,6 +179,7 @@ Generation status is **60 NOT_RUN**, with zero execution runs. This ledger recor
 | [TC-INT-ROLLBACK-001](TEST_CASES.md#tc-int-rollback-001) | — | NOT_RUN | — | — | — | — | — | — | — |
 
 ## Recording rules
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 Use PASS, FAIL, BLOCKED, SKIPPED or NOT_RUN. Record actual observations rather than copying expected results. Mark unavailable fields as N/A with the reason where needed, such as a local run with no CI URL. For staging record deployment ID and immutable image digest. Link sanitized evidence and a bug ID for each failure or known defect. A failed assertion remains recorded when a retest passes.
@@ -214,7 +217,6 @@ The V6 guard and direct and merge-base comparisons against `65c3bed66133c67f694c
 
 **CI FAIL on the published head.** PR title lint rejects the `Draft:` prefix, backend runs show Go 1.27.4 against the 1.27.3 workflow assertion, and Markdown lint reports MD022 heading spacing. Client unit and frontend verification passed on that head. Build/push and deploy jobs were skipped. The local T006 changes have no hosted result. Jira linkage, explicit authorization for remote changes and an independent reviewer are pending.
 
-
 ## Spec 006 implementation continuation
 
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
@@ -236,7 +238,6 @@ Go from src: go test -count=1 ./server/..., go vet ./server/..., go build ./serv
 T035 command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-t035-local.ps1. Initial importer suite PASS. The interim run failed on Teaching-only HTTP fixture behavior because the memory adapter intercepted the shared eligibility rule. The corrected final run PASS in all eight SQL packages. Fresh local identity receipt: littlebird_local_test, littlebird_t035, PostgreSQL 180007, public empty catalog, 127.0.0.1:55432. Disposable container and network removed.
 
 Remaining local implementation: T007, T008, T009, T011, T014, T015, T016, T017, T018, T019, T020, T021, T022, T024, T029, T031. T036 remains externally blocked pending authorization and private immutable storage capability. Protected tasks T025-T028 and T032-T034 were not executed. No new hosted CI, release or Converge evidence.
-
 
 ## Spec 006 continuation: revision, placement, prepared activities and editor
 
@@ -268,3 +269,19 @@ From src with DATABASE_URL and TEST_DATABASE_URL unset: go test -count=1 ./serve
 Final powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-t035-local.ps1 PASS across all eight packages. Receipt before SQL: littlebird_local_test, littlebird_t035, PostgreSQL 180007, public empty catalog, 127.0.0.1:55432. Disposable container/network removed. Interim SQL runs exposed a package dependency cycle, a missing test import and non-UUID IDs in the NEXUS fixture. All were corrected before the passing run.
 
 V6 schema guard and direct/merge-base source comparisons against 65c3bed66133c67f694c3450042f2eb98c2fc37a are clean. git diff --check PASS. Historical test executions remain intact. T036 and the protected release gates remain open. No Converge run or hosted verification for this working tree.
+
+## Simplified MVP implementation batch, 2026-12-01
+
+Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
+
+| Task | Observed local evidence | Remaining acceptance |
+| --- | --- | --- |
+| T030-CI | Go setup selects 1.27.3 in test, lint and candidate builds. Local `go version` from `src/` confirms 1.27.3. Repair test documents pass Markdown lint with repository rules. | The broader local lint sweep reports errors outside Repair test documents. Remote PR title and exact-head checks are unverified. |
+| T011 / T024-ATTEMPT | The attempt route renders shared Question components and all members of Parts 3–4 together. A diagnostic component test confirms leave cancellation, independent selection and the original ID on save. The existing Part 5 submit case reran. | Manual viewport matrix, media journey and full answer/exit/review matrix remain open. |
+| T024-NEXUS | DiagnosisPage tests confirm displayed counts from preparation and replacement after stale Start. Delivery test confirms counts sum actual group membership. | Integrated browser and SQL journeys remain open. |
+| T014 | Companion tests cover initial ten-slot validation, variable later group count and order, duplicate rejection, and required Listening and Reading. | Protected editor and concurrent publish evidence remain open. |
+| T016-AUDIT | Planner regression confirms unchanged snapshots yield no-op and a changed pinned resource version requires review. | Operator CLI and authorized coverage audit remain open. |
+
+With database URLs unset, `go test -p 2 -count=1 ./server/...` passed before the T014 revision change. After it, the focused NEXUS, delivery and API package rerun passed. The default cache was inaccessible and the default temporary drive ran out of space. The successful commands used workspace paths for both Go caches and temporary files. SQL-backed cases did not run.
+
+In `src/client/`, `npm.cmd test` passed 58 tests across 18 files and `npm.cmd run build` passed TypeScript and Vite on Node 24.11.0. This run establishes local behavior only. The required Node 24.22.x build and full browser acceptance remain unverified. Protected access, migration execution and deployment were outside this run.

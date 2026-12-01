@@ -1,4 +1,5 @@
 # Little Bird repair staging verification
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ## T003 local configuration evidence — 2026-12-01
@@ -18,11 +19,13 @@ For any separately authorized staging fixture operation, record the operator, ap
 Local check: `go test ./server/modules/lessons/testsupport` passed with `DATABASE_URL` and `TEST_DATABASE_URL` unset and a workspace-local `GOCACHE`. The default Go cache initially returned access denied; no SQL test ran. This covers local fixture behavior for TC-INT-ISOLATE-001, TC-INT-R2CLEAN-001 and TC-FG03-POOL-001, not staging acceptance.
 
 ## Authorization and isolation
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 Initial status is **NOT_RUN**. Record the approved operator, window, expected SHA, fixture prefix, test IDs and evidence location before execution. Verify read-only catalog and selection access to `littlebird_staging` before inspection. Separate authorization is required for each write or rollback rehearsal. Use `littlebird-staging` R2 media only and never test production. Follow the [staging quickstart](../../../src/specs/006-littlebird-toeic-repair/quickstart.md).
 
 ## Evidence gates
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 | Gate | What to record | Initial status |
@@ -38,6 +41,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 Webhook acceptance is separate from a healthy matching deployment and an E2E PASS.
 
 ## Real-server journeys
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 - Accounts: isolated admin create and learner disable with session invalidation. Record credential handling without storing passwords.
@@ -46,6 +50,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 - Media and recovery: verify R2 MIME, actual bytes, CORS and cache behavior. Rehearse rollback only in an approved window or equivalent authorized staging instance. Record the dedicated case outcome in the [execution ledger](TEST_EXECUTION_RESULTS.md) and state which fixture versions the evidence covers.
 
 ## Cleanup and retention record
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 Use before/after IDs and fingerprints for approved DML. Roll back uncommitted work as a transaction. Compensate committed writes from the reviewed receipt and retain any referenced version. For objects, remove only reviewed exact run-owned keys proven unreferenced and confirm retained media still works. Never delete an entire prefix or act against shared learner or production data. Disable fixture accounts or revoke sessions where safe deletion is restricted. Capture status for each retained row or key.

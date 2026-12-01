@@ -1,7 +1,9 @@
 # Little Bird repair test plan
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ## Scope and coverage
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 The catalog defines 60 cases across five use cases, 12 each. It covers successful, denied, boundary, concurrent and recovery outcomes. Use [test cases](TEST_CASES.md), [traceability](TRACEABILITY_MATRIX.md), [staging verification](STAGING_VERIFICATION.md), [execution records](TEST_EXECUTION_RESULTS.md) and [defect records](BUG_REPORTS.md).
@@ -15,6 +17,7 @@ The catalog defines 60 cases across five use cases, 12 each. It covers successfu
 | UC-INT | Integration, staging security, history and recovery | 12 |
 
 ## Entry and review gates
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 - Use the [spec](../../../src/specs/006-littlebird-toeic-repair/spec.md), [plan](../../../src/specs/006-littlebird-toeic-repair/plan.md), [HTTP contract](../../../src/specs/006-littlebird-toeic-repair/contracts/http.md) and [provisioning contract](../../../src/specs/006-littlebird-toeic-repair/contracts/provisioning.md) as test oracles. Record a contract discrepancy as a defect or blocking decision and retain the case ID.
@@ -23,6 +26,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 - Close acceptance only when each mandatory case and companion rule has recorded evidence, applicable defects are resolved or explicitly triaged, and required CI, runtime and real staging E2E gates are independently satisfied.
 
 ## Test control and evidence
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 Use a unique run ID, exact expected SHA, isolated QA learner/admin identities and versioned fixture inventory. Capture timestamps with timezone, result, build and evidence for each run. Redact account identifiers, answer keys, credentials and signed resource queries. Keep IDs and statuses sufficient for reproduction. Store raw private evidence only in the approved access-controlled location. No destructive operations on shared learner accounts or any production database or R2 bucket.

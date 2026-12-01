@@ -1,4 +1,5 @@
 # Little Bird repair traceability matrix
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ## T006 partial implementation mapping
@@ -30,6 +31,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 T005 implements the V6 source number and source difficulty pair for FR-005/006/007 and AC-06/08. `question_metadata.go` maps to `question_metadata_test.go` for nullable values, 1/200 and 1/6 boundaries and invalid pairs; `cmd/importexam/main.go` maps to `main_test.go` for authentic export ordinals and duplicate denial. `repository.go` and `service.go` are exercised by `TestSourceMetadataRoundTripAndDuplicate` in the isolated PostgreSQL content integration suite. The later NEXUS selector must independently prove [TC-FG03-DIFFICULTY-001](TEST_CASES.md#tc-fg03-difficulty-001) and [TC-FG03-MAX-001](TEST_CASES.md#tc-fg03-max-001); T005 does not establish real bank coverage.
 
 ## Case to requirement and acceptance criterion
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 The identifiers come from the [feature spec](../../../src/specs/006-littlebird-toeic-repair/spec.md). “Delivery gate” points to the spec's staging rollout and rollback section, which has separate evidence requirements.
@@ -97,6 +99,7 @@ The identifiers come from the [feature spec](../../../src/specs/006-littlebird-t
 | UC-INT | [TC-INT-ROLLBACK-001](TEST_CASES.md#tc-int-rollback-001) | FR-006, FR-014, FR-015 | AC-03,AC-12; Delivery gate | Real staging server / Manual |
 
 ## Coverage index
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 | Spec item | Cases |
@@ -132,6 +135,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | AC-15 | [TC-FG01-DEMOTE-001](TEST_CASES.md#tc-fg01-demote-001), [TC-FG01-DISABLE-001](TEST_CASES.md#tc-fg01-disable-001), [TC-FG01-REVOKE-001](TEST_CASES.md#tc-fg01-revoke-001), [TC-FG01-DELETE-001](TEST_CASES.md#tc-fg01-delete-001), [TC-FG01-RETAIN-001](TEST_CASES.md#tc-fg01-retain-001), [TC-FG01-LAST-001](TEST_CASES.md#tc-fg01-last-001) |
 
 ## Companion business rule mapping
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 For each changed business rule, append a row with the applicable Go and TypeScript test path. Record which side owns the rule and link its run result. Placeholder values represent a mapping to be completed after implementation.
@@ -141,6 +145,7 @@ For each changed business rule, append a row with the applicable Go and TypeScri
 | Pending implementation | — | — | — | NOT_RUN |
 
 ## Phase D regression traceability
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 | Case | Task | Requirements |
@@ -154,6 +159,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 | [TC-INT-RECOVERYFAIL-001](TEST_CASES.md#tc-int-recoveryfail-001) | T032, T028 | FR-014, FR-015 |
 
 ## CHK010 media implementation evidence
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 - **T029 / FG02** — `draft_media_test.go`, `draft_media_http_test.go`, `private_upload_test.go`, `content-api.test.ts` and `group-builder.test.tsx` cover required attribution and attestation, authorization, write-once upload and unchanged publication after denial.
@@ -161,6 +167,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 - **T036 / FG02 and DevOps** — Record actual isolated storage evidence separately. A fake-provider pass does not authorize live registration.
 
 ## CHK040 placement and pinned media evidence
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 | Requirement | Owner and task | Source and direct companion | Saved case and acceptance evidence |
@@ -177,7 +184,6 @@ Record fake-provider assertions, isolated V6 results after T035, and real privat
 | FG04 FR-003/009/014 AC-07/09 | T006-F/G, T023, T008 | delivery/projection.go, attempts/service.go | TC-FG04-TEACH-STAGE-001 / local Lesson projection and Start cases PASS; broader placement/direct-media tests downstream / GAP-002 |
 
 T006-H is NOT_APPLICABLE. The existing Question-only codec and pinned-attempt regressions retain their coverage. Current Teaching-only and Mixed round trips are tracked under T006-F/G.
-
 
 ## Local continuation evidence
 
