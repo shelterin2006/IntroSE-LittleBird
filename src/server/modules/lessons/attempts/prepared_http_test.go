@@ -37,5 +37,8 @@ func TestPreparedStartRejectsStaleAndTeachingOnly(t *testing.T) {
 		if res.Code != c.status || !strings.Contains(res.Body.String(), c.code) || strings.Contains(res.Body.String(), "correctOptionId") {
 			t.Fatalf("status=%d want=%d body=%s", res.Code, c.status, res.Body.String())
 		}
+		if c.status == http.StatusCreated && !strings.Contains(res.Body.String(), `"playbackPolicy":"restricted"`) {
+			t.Fatalf("prepared attempt must restrict playback: %s", res.Body.String())
+		}
 	}
 }

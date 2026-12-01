@@ -43,7 +43,7 @@ func (s *Service) StartPreparedLesson(ctx context.Context, ownerID string, targe
 			return ErrUnavailable
 		}
 		out = Attempt{ID: s.ids.NewID(), OwnerID: ownerID, Status: StatusInProgress, StartedAt: s.clock.Now().UTC(),
-			Manifest: Manifest{Kind: AttemptLesson, Target: target, PlaybackPolicy: PlaybackUnlimited, Groups: lesson.Groups}}
+			Manifest: Manifest{Kind: AttemptLesson, Target: target, PlaybackPolicy: PlaybackRestricted, Groups: lesson.Groups}}
 		return tx.PutAttempt(ctx, out)
 	})
 	if err != nil {

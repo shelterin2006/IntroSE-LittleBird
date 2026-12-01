@@ -21,7 +21,7 @@ export function AudioPlayer({ src, label, policy = "unlimited", playbackKey }: P
 
 function RestrictedAudio({ src, label, playbackKey }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [state, setState] = useState<"ready" | "starting" | "played" | "error">(() => wasPlayed(playbackKey) ? "played" : "ready");
+  const [state, setState] = useState<"ready" | "starting" | "played" | "interrupted" | "error">(() => wasPlayed(playbackKey) ? "played" : "ready");
   const requested = useRef(false);
   const consumed = useRef(state === "played");
 
@@ -51,18 +51,24 @@ function RestrictedAudio({ src, label, playbackKey }: Props) {
 
   return <div className="audio-player" role="group" aria-label={label}>
     <audio ref={audioRef} src={src} preload="metadata" onPlaying={confirm}
+      onPause={(event) => {
+        if (consumed.current && !event.currentTarget.ended) setState("interrupted");
+      }}
       onError={() => {
-        if (!consumed.current) {
+        if (consumed.current) {
+          setState("interrupted");
+        } else {
           requested.current = false;
           setState("error");
         }
       }} />
-    {state !== "played" && <button className="btn btn-small" type="button" aria-label={state === "error" ? "Retry audio" : "Play audio"}
+    {!consumed.current && <button className="btn btn-small" type="button" aria-label={state === "error" ? "Retry audio" : "Play audio"}
       disabled={state === "starting"} onClick={() => void play()}>
       <span aria-hidden="true">&#9654;</span>
     </button>}
     <span role="status">{state === "error" ? "Audio could not be played" :
-      state === "starting" ? "Starting audio" : state === "played" ? "Playback used" : "Ready"}</span>
+      state === "starting" ? "Starting audio" : state === "played" ? "Playback used" :
+      state === "interrupted" ? "Playback was interrupted. You can continue answering." : "Ready"}</span>
     <p className="audio-player-help">Replay is unavailable for this attempt.</p>
   </div>;
 }

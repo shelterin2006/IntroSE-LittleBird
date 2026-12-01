@@ -86,6 +86,21 @@ describe("Lesson format renderers", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("retries delivery when a photo URL fails to load", async () => {
+    const fixture = group("PHOTO_DESCRIPTION", 1);
+    fixture.resources = fixture.resources.filter((resource) => resource.kind === "photo");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({ data: { id: "photo", version: 1, kind: "photo", content: "/media/photo.png" } }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<QuestionGroup group={fixture} attemptId="attempt-1" disabled />);
+    const zoom = await screen.findByRole("button", { name: "Zoom Office photo" });
+    fireEvent.error(zoom.querySelector("img")!);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Zoom Office photo" })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("loads an audio URL from the protected resource API and supports keyboard playback", async () => {
     const fixture = group("CONVERSATION", 3);
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();

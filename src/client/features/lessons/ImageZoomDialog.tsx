@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-export function ImageZoomDialog({ src, label }: { src: string; label: string }) {
+export function ImageZoomDialog({ src, label, onLoadError }: { src: string; label: string; onLoadError?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   function close() {
@@ -9,7 +9,7 @@ export function ImageZoomDialog({ src, label }: { src: string; label: string }) 
   }
   return <>
     <button ref={trigger} type="button" className="lesson-zoom-trigger" aria-label={"Zoom " + label} onClick={() => dialog.current?.showModal()}>
-      <img className="question-media" src={src} alt={label} />
+      <img className="question-media" src={src} alt={label} onError={onLoadError} />
     </button>
     <dialog ref={dialog} className="lesson-zoom-dialog" aria-label={label} onCancel={(event) => {
       event.preventDefault();

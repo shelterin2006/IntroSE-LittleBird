@@ -45,14 +45,14 @@ export function ResourceView({ resource, attemptId, groupId, playbackPolicy }: {
     return (
       <div className="audio-resource">
         <span className="resource-label">Audio · {resource.role}</span>
-        {playable ? <AudioPlayer src={content} label={resource.description || resource.role} policy={playbackPolicy} playbackKey={attemptId && groupId ? listeningKey(attemptId, groupId, resource.id, resource.version) : undefined} /> : <p className="muted">Audio resource is ready, but this fixture has no playable media URL.</p>}
+        {playable ? <AudioPlayer src={content} label={resource.description || resource.role} policy={playbackPolicy} playbackKey={attemptId && groupId ? listeningKey(attemptId, groupId, resource.id, resource.version) : undefined} /> : attemptId && <div className="resource-state resource-error" role="alert">Audio is unavailable. <button className="text-button" type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
       </div>
     );
   }
   if (resource.kind === "photo" || resource.kind === "graphic") {
     const viewable = /^(data:image|blob:|https?:|\/)/.test(content);
     return viewable
-      ? <ImageZoomDialog src={content} label={resource.description || resource.role} />
+      ? <ImageZoomDialog src={content} label={resource.description || resource.role} onLoadError={() => setState({ status: "error" })} />
       : <div className="media-placeholder" role="img" aria-label={resource.description || resource.role}>{resource.description || resource.role}</div>;
   }
   return <article className="passage-resource"><h3>{resource.description || resource.role}</h3><p>{content}</p></article>;

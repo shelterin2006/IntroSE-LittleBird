@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { AudioPlayer } from "./AudioPlayer";
@@ -22,6 +22,9 @@ it("permits a retry before start and restores the consumed state after remount",
   await userEvent.click(retry);
   await waitFor(() => expect(screen.getByText("Playback used")).toBeTruthy());
   expect(play).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("button")).toBeNull();
+  fireEvent.error(mounted.container.querySelector("audio")!);
+  expect(screen.getByRole("status").textContent).toContain("Playback was interrupted");
   expect(screen.queryByRole("button")).toBeNull();
   mounted.unmount();
   render(player);
