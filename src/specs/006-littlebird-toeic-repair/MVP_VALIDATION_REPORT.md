@@ -42,3 +42,10 @@ No visual defect or screenshot is claimed.
 ## Final MVP readiness
 
 **Not ready for MVP acceptance.** Unit, build, type, vet, and isolated SQL checks pass. Media reuse, integrated browser acceptance, provider behavior, and real-data evidence remain open. No protected database was accessed and no deployment was performed.
+
+## Staging access audit, 2026-12-02
+
+- `luongcode.zip` describes staging DB access through `https://db-littlebird.shel.id.vn` (Adminer) after Cloudflare Access email OTP. It does not provide an authenticated session or a read-only database connection for this validation run. The archive also contains R2 credentials; these were not used, logged, or committed.
+- An unauthenticated HEAD request to `https://staging-littlebird.shel.id.vn/health` returned HTTP 302 to Cloudflare Access. App/API and Adminer UX were not reached. No staging database query, migration, seed, upload, or deployment was run.
+- Learner NEXUS/FG04 and admin browser testing against staging are **BLOCKED pending authorized Cloudflare Access and test accounts**. Read-only staging data inspection also requires a usable authenticated path. A local frontend proxy would still need that access; it cannot bypass Cloudflare Access.
+- PR #23 has no submitted review, inline review, or conversation comments as checked on this date. Its Docs Lint CI failure was fixed in commit `ae1da1f`; the exact Markdown lint scope reported zero issues locally and the new Docs Lint job passed. Other required checks passed except the image build, which was pending at the last check.
