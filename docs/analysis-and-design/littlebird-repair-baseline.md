@@ -1,4 +1,5 @@
 # Little Bird repair baseline
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 ## T001 local schema-freeze receipt — 2026-12-01
@@ -10,6 +11,7 @@ The approved Unified V6 pin is `65c3bed66133c67f694c3450042f2eb98c2fc37a`; Repai
 The untracked worktree inventory at this receipt consists of `LittleBird_SpecKit_Repair_Prompts_v3_MVP.md`, `PROMPT_MVP.md`, `PROMPT_REPAIR.md`, `docs/analysis-and-design/Software_Architecture.md`, `docs/analysis-and-design/diagrams/`, `docs/analysis-and-design/evidence/`, this baseline document, `docs/test/littlebird-repair/`, and `src/specs/006-littlebird-toeic-repair/`. None is under `src/database/`. Relative to the cached `origin/staging`, inherited V6 migrations 0010–0016 and two database test files remain in the source difference. Current remote staging, its migration ledger and its live catalog are unverified and require separate DB/release owner review before integration or startup. This receipt does not authorize SQL tests or staging operations.
 
 ## Phase A update — 2026-12-01
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 This update supersedes the older checkout, branch-difference and remote-refresh observations below. The older sections are retained as historical observations, not current verification. This investigation inspected source and Git metadata only; database contents and deployed state remain unverified.
@@ -25,6 +27,7 @@ This update supersedes the older checkout, branch-difference and remote-refresh 
 The migration inventory is `0001_users`, `0002_sessions`, `0003_content`, `0004_initial_profiles`, `0005_fg04_attempts`, `0006_fg03_onboarding`, `0007_integrated_profile_characters`, `0008_backfill_learner_profiles`, `0010_world_placements`, `0011_teachings`, `0012_vocabulary_memory`, `0013_assessment_forms`, `0014_assessment_placements`, `0015_test_attempts`, and `0016_question_difficulty`, each with `.up.sql` and `.down.sql`. The [V6 notes](unified-database-v6.md#L29) reserve 0009 for FG05 and state 0010–0016 do not depend on it; the gap alone is not a failure. Repair [FR-003 and AC-07](../../src/specs/006-littlebird-toeic-repair/spec.md#L93) require no grading or FG04 XP for teaching-only completion; [T023](../../src/specs/006-littlebird-toeic-repair/tasks.md#L207) likewise avoids XP writes. No positive FG05 award or 0009 persistence dependency was identified in these requirements. Verifying unchanged XP in an environment where FG05 is installed may require its integration and an authorized test; whether 0009 is needed for that environmental assertion remains **UNVERIFIED**, not an established SQL dependency.
 
 ### Physical schema inventory at the pinned commit
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 These are migration-defined structures, not an inspected live catalog. The direct database tree comparison establishes that the linked checkout files match the selected commit.
@@ -46,6 +49,7 @@ The [entrypoint](../../docker/entrypoint.sh#L100) invokes the migrator before AP
 Audit date: 2026-12-01 (Asia/Saigon). This is a read-only investigation, not permission to deploy, import, migrate, change access, or alter live data. **Release and schema safety are not established.** No application code, database, infrastructure, or existing untracked files were changed.
 
 ## Evidence and confidence
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 - **Observed locally:** checkout `feat/littlebird-toeic-repair` at `ed5801c1bbca5fac5a18b299302c33f2548387dd`; cached `origin/staging` at `f30deb22ffe698828d62bf1b66a06b3c0fd2b76c`. No successful remote refresh was performed; the current remote staging SHA and deployed SHA are unknown. Existing untracked architecture, diagrams and evidence files were left intact.
@@ -55,6 +59,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 - Direct read-only HEAD requests to [staging health](https://staging-littlebird.shel.id.vn/health) and [staging media](https://media-staging.shel.id.vn/) failed to connect from this environment; a separate web fetch was also unavailable. This does not establish a service outage. Adminer was not entered: no approved identity or authenticated read-only session was available. No password or connection string was requested from the user or used for the audit.
 
 ## Environment matrix and deployment gate
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 | Component | Reported or source configuration | Actual state and gap |
@@ -67,6 +72,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 [Entrypoint](../../docker/entrypoint.sh) **runs `littlebird-migrate` whenever `DATABASE_URL` is set**, before the API starts. [Runner](../../src/server/shared/db/db.go) creates `schema_migrations` if absent and applies each unapplied embedded `.up.sql` in a transaction. Therefore startup can modify schema and data; schema-neutral startup is **not verified and cannot be guaranteed from this source**. Cached staging contains migrations 0001–0008; this branch adds 0010–0016. Actual embedded image and applied versions are unknown. Do not restart, deploy, or roll back an image until its embedded migration set and staging schema history have been reviewed against explicit authorization. General Notion migration guidance is not approval. Static mode without `DATABASE_URL` returns 200 for `/health` while API routes return 503, so health alone also cannot prove database-backed functionality. README's post-webhook smoke-test claim is not implemented in the inspected deploy workflow.
 
 ## Contract and code inventory
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 | Group / ownership | Contract and observed source | Gap requiring evidence or repair |
@@ -81,6 +87,7 @@ Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 The branch's [0011 teachings](../../src/database/migrations/0011_teachings.up.sql), [0013 assessment forms](../../src/database/migrations/0013_assessment_forms.up.sql), [0014 placements](../../src/database/migrations/0014_assessment_placements.up.sql), and [0015 test attempt details](../../src/database/migrations/0015_test_attempts.up.sql) are schema proposals in this checkout; they are absent from cached staging. No verified assessment-form publication/selection API, teaching compiler/player, or independent NEXUS test-attempt end-to-end implementation follows merely from those tables. Existing lesson/diagnostic attempts use the shared FG04 persistence engine; do not conflate that with a deployed independent form-backed test.
 
 ## NEXUS selection and difficulty
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 [DiagnosisPage](../../src/client/features/diagnostic/DiagnosisPage.tsx) takes the first Listening and first Reading lesson from the first 100 published results; the [service](../../src/server/modules/lessons/attempts/service.go) concatenates **all** their groups into a restricted-playback diagnostic. It does not select 30 questions or guarantee ten groups, all seven Parts, a difficulty distribution, or a specific form. Ordering follows lesson creation time and ID. The actual number and coverage depend on live content. The validator checks both skills and nonempty resources for non-Part-5 groups, but that alone does not establish playable or complete resources.
@@ -90,6 +97,7 @@ The requested staging comparison is **blocked**, not passed: no authorized authe
 [0016](../../src/database/migrations/0016_question_difficulty.up.sql) introduces nullable source `questions.difficulty_level` 1–6 and `difficulty_status` on this branch; cached staging does not contain that migration, and the live column is unverified. FG04 manifest Question Level is a separate 1–10 progression taxonomy. The [importer](../../src/server/cmd/importexam/main.go) maps source difficulty 1–6 to game levels 2–7, respectively, with a Part-based fallback for absent difficulty. The branch documentation says new columns remain empty until an importer update; no equality or interchangeability should be assumed. Verify actual provenance, nulls, mapping approval and selection criteria without inventing a cross-scale equivalence.
 
 ## Regression baseline and recovery
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 No tests or builds were run in this audit; results are **not run**, not passing. Avoid running integration tests against any existing `DATABASE_URL`: use an isolated disposable local database only after inspecting test setup. Reproducible CI commands from [test](../../.github/workflows/test.yml), [lint](../../.github/workflows/lint.yml), and [deploy](../../.github/workflows/deploy.yml):
@@ -107,6 +115,7 @@ The Go and frontend suites include auth/access, content validation, grouped reso
 **Recovery plan, not an executed or approved rollback:** identify the currently running immutable image digest, previous known-good digest and matching source, staging database migration versions and a verified restorable staging backup; capture deployment and health evidence. Have the authorized operator review schema compatibility and the automatic migration-on-start risk before changing the image. If approved, redeploy the known-good digest in Coolify and independently verify image identity, `/health`, authenticated API, representative learner flow and error logs. A tag or webhook 2xx is insufficient. An image rollback does not undo schema/data changes; database restoration or down migrations require a separately reviewed recovery plan, backup, and explicit authorization. Branch migration 0015's down path has constraints around test attempts; never assume automatic reversal is safe. Nothing here authorizes production access.
 
 ## Blockers and next evidence
+
 Performed by: Codex | Reviewed by: Pending independent review | Edited by: Codex
 
 1. Owner response to exposed Notion credentials and an approved, sanitized source export; verify rotation without sharing secrets.

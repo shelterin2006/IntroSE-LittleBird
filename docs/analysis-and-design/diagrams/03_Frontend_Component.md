@@ -1,13 +1,16 @@
 # C4 Level 3 — Frontend Components
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ## Scope and description
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 Source-based view of the full-stack configuration at commit `0028c6775049b4fdeff5ecde536680118c65e422`. Boundaries match the overview in `../Software_Architecture.md`.
 
 ## Diagram
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ```mermaid
 flowchart LR
@@ -40,10 +43,11 @@ flowchart LR
 ```
 
 ## Elements, relationships and evidence
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 | ID | Component | Responsibility / FG | Evidence |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | F1 | Shell and router | Route tree, guards, shared layout / FG01–FG06 | `src/client/app.tsx`, `shared/route-guards.tsx`, `features/shell/AppShell.tsx` |
 | F2 | Authentication | Forms, session context and stale identity / FG01 | `features/auth/auth-context.tsx`, `auth-api.ts` |
 | F3 | Content administration | Lesson and question authoring / FG02 | `features/content/lesson-editor-page.tsx`, `content-api.ts` |
@@ -57,6 +61,7 @@ Paths in this table below `features/` and `shared/` are relative to `src/client/
 The map loads Phaser and `game.js` lazily through `night-city.ts`; `WorldMap` creates and destroys the world and passes callbacks for NPC dialogue and sector navigation. `game.js` renders a generated world and handles movement and proximity interactions; the React overlay and callbacks bridge UI and game. NPC answers are ephemeral scripted examples, not persisted quests; a sector leads to published lessons and the tower leads to a diagnostic, not FG10. Static fallback exists if game loading fails. There is no verified tilemap asset or quest/reward integration.
 
 ## Known limitations
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 This view describes source and configuration, not a live deployment. Planned features and external integrations are excluded. Mermaid rendering has not been verified.

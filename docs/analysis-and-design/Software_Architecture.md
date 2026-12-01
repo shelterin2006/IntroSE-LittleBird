@@ -1,23 +1,27 @@
 # Little Bird Software Architecture
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ## 1. Introduction
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 This is a source-based snapshot, not a proposal. Baseline: repository `IntroSE-LittleBird`, branch `main`, commit `0028c6775049b4fdeff5ecde536680118c65e422`, clean working tree at inspection, 2026-11-26. Findings describe checked-in code and configuration, not an observed production deployment. Paths refer to the repository root. Functional group names follow `src/.specify/memory/constitution.md` and `docs/management/markdown/Vision_Document.md`; historical proposal numbering differs (`docs/requirements/foundation-spec.md`). Approval history of the documents was not independently verified.
 
 Status means: Implemented = reachable code and configuration for the stated responsibility; Partially Implemented = some required behaviors/layers exist; Prototype = scripted, fixture or demonstration behavior; Planned = documented but no implementation identified; Unverified = insufficient evidence. Group-level statuses are relative to the broader Vision, not proof of release readiness.
 
 ## 2. Architecture Scope and Baseline
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 The deployed build uses `src/client`; `src/frontend` is a separate earlier onboarding application, not included in the Docker build. Development commands, seeders and migration tools are not long-running containers. The C4 view represents the configured full-stack mode; static preview is described below.
 
 ## 3. Technology Stack
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 | Technology | Purpose | Version if verified | Evidence | Status |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | React / TypeScript / Vite | SPA and build | 19.3.1 / 6.0.3 / 8.3.6 declared | `src/client/package.json`, `main.tsx`, `vite.config.ts` | Implemented |
 | React Router | Client routing | 8.5.1 declared | `src/client/app.tsx` | Implemented |
 | React context and local state | Session and page state | React version above | `features/auth/auth-context.tsx`, `features/world/WorldMap.tsx` under `src/client/` | Implemented |
@@ -31,12 +35,14 @@ The deployed build uses `src/client`; `src/frontend` is a separate earlier onboa
 | External AI / email | Assistant / delivery | None verified | `src/server/cmd/api/main.go`, `src/client/features/world/WorldMap.tsx` | Planned; no active integration identified |
 
 ## 4. Architecture Overview
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 A single browser application and a modular Go API share a PostgreSQL data store. The deployment image serves the SPA through Nginx and launches the API when a database is configured. This is a modular application with mixed data-access styles, not evidence of microservices.
 
 ## 5. C4 Level 2 — Container Diagram
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ```mermaid
 flowchart LR
@@ -56,13 +62,13 @@ flowchart LR
 ```
 
 | ID | Container | Responsibility and evidence |
-|---|---|---|
+| --- | --- | --- |
 | C1 | Web application | Browser SPA for learner and admin; `src/client/main.tsx`, `src/client/app.tsx`, `docker/Dockerfile`. |
 | C2 | Backend API | Independently running Go HTTP process; `src/server/cmd/api/main.go:newAPIHandler`. |
 | C3 | Application database | Persistent PostgreSQL data; `src/database/migrations/`, `docker/docker-compose.yml`. |
 
 | Source | Destination | Protocol and format | Purpose and evidence |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | P1/P2 | C1 | Browser HTTP; HTML, JS, CSS | Use SPA; `docker/entrypoint.sh`. |
 | C1 | C2 | HTTP, JSON, cookies | API operations; `src/client/shared/api.ts:request`, `docker/entrypoint.sh`. HTTPS depends on deployment termination and is not established by this configuration. |
 | C2 | C3 | PostgreSQL protocol, SQL via pgx | Persistence; `src/server/shared/db/db.go`, `src/server/cmd/api/main.go`. |
@@ -70,7 +76,8 @@ flowchart LR
 Nginx serves assets and proxies the API; it is deployment infrastructure rather than a separately modeled application container. Both Nginx and the API are packaged in one Docker image; with no database configuration the entrypoint serves a static preview and API requests fail. The migration command runs at startup, not as a persistent worker. Media fixture serving is development-only; character images are database-backed. Content audio URLs are subject to policy; no particular production media host is established. No runtime AI or email provider is evidenced.
 
 ## 6. C4 Level 3 — Frontend Component Diagram
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ```mermaid
 flowchart LR
@@ -103,7 +110,7 @@ flowchart LR
 ```
 
 | ID | Component | Responsibility / FG | Evidence |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | F1 | Shell and router | Route tree, guards, shared layout / FG01–FG06 | `src/client/app.tsx`, `shared/route-guards.tsx`, `features/shell/AppShell.tsx` |
 | F2 | Authentication | Forms, session context and stale identity / FG01 | `features/auth/auth-context.tsx`, `auth-api.ts` |
 | F3 | Content administration | Lesson and question authoring / FG02 | `features/content/lesson-editor-page.tsx`, `content-api.ts` |
@@ -117,7 +124,8 @@ Paths in this table below `features/` and `shared/` are relative to `src/client/
 The map loads Phaser and `game.js` lazily through `night-city.ts`; `WorldMap` creates and destroys the world and passes callbacks for NPC dialogue and sector navigation. `game.js` renders a generated world and handles movement and proximity interactions; the React overlay and callbacks bridge UI and game. NPC answers are ephemeral scripted examples, not persisted quests; a sector leads to published lessons and the tower leads to a diagnostic, not FG10. Static fallback exists if game loading fails. There is no verified tilemap asset or quest/reward integration.
 
 ## 7. C4 Level 3 — Backend Component Diagram
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ```mermaid
 flowchart LR
@@ -152,7 +160,7 @@ flowchart LR
 ```
 
 | ID | Component | Responsibility / FG | Evidence |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | B1 | HTTP composition | chi router, origin protection, common middleware and module wiring / shared | `src/server/cmd/api/main.go:newAPIHandler`, `src/server/shared/httpx/` |
 | B2 | Authentication and authorization | Registration, login, session cookies, principal and role guards / FG01 | `src/server/modules/auth/`, `src/server/shared/authorization/`, `src/server/shared/auth/` |
 | B3 | Content management | Admin authoring, validation, publication and content queries / FG02 | `src/server/modules/content/handler.go`, `service.go`, `repository.go` |
@@ -163,7 +171,7 @@ flowchart LR
 | B8 | Lesson PostgreSQL store | Transaction and progress reader implementations / FG03–FG05 | `src/server/modules/lessons/persistence/postgres/store.go`, `progress.go` |
 
 | Source | Target | Interaction and purpose | Evidence |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | C1 | B1 | HTTP JSON requests | `src/client/shared/api.ts:request`; `src/server/cmd/api/main.go:newAPIHandler` |
 | B1 | B2–B7 | Registers handlers and applies session/role middleware | `src/server/cmd/api/main.go:newAPIHandler` |
 | B5 | B8 | Transaction interface: attempts, results and diagnostic persistence | `attempts/submit.go:Submit`, `persistence/postgres/store.go:WithinTransaction` |
@@ -173,15 +181,17 @@ flowchart LR
 These are grouped code responsibilities, not independently deployed services. B3 and B7 use database access within their own modules; B4 has a SQL content reader. B5 uses injected transaction and grading interfaces. There is no universal service/repository pipeline. Authorization is enforced in server middleware and handlers, not solely client guards.
 
 ## 8. Significant Architectural Decisions
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 The router composition selects the active modules. Server-side session and role checks protect routes; session context and client guards improve navigation. Attempt grading is server-side and results are stored transactionally. The world embeds an adapted prototype through browser callbacks; it shares the SPA rather than being a separate container. No separate worker or production media service is evidenced. These are observed decisions; see `docs/analysis-and-design/decisions/` for repository ADRs.
 
 ## 9. Implementation Traceability
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 | Workflow | Observed behavior and limitation |
-|---|---|
+| --- | --- |
 | A FG04 | `lesson-api.ts` lists and loads lessons, starts an attempt, saves answers and submits. `delivery/http.go`, `attempts/http.go`, `save.go`, `submit.go`, `grading/grade.go` and `persistence/postgres/store.go` implement the path. Audio is rendered by `AudioPlayer.tsx`; attempts expose resources through `resource_http.go`. Result and attempt status are saved in a transaction and returned for feedback. Full lesson coverage depends on published content. |
 | B FG05 | `progress.Load` reads lesson and per-part totals computed from persisted attempts/results (`postgres/progress.go`); the map selects an unfinished attempt or first unsubmitted lesson and identifies the lowest observed part (`WorldMap.tsx`). This is a simple client heuristic, not a personalized study plan or XP system. `Submit` returns a prior result for an already submitted attempt and the store locks attempts (`store.go`); no reward mechanism exists to verify. |
 | C FG09 | No active vocabulary save/review endpoints, persistence or scheduling implementation identified. No algorithm or review history can be traced. |
@@ -193,6 +203,7 @@ The router composition selects the active modules. Server-side session and role 
 See `evidence/Architecture_Traceability.md` for FG mappings, evidence, and relationships.
 
 ## 10. Known Limitations
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 FG01–FG06 are partial against the full Vision; FG07–FG08 contain scripted prototype behavior; FG09–FG10 are planned. No end-to-end runtime test or production inspection was performed. No Mermaid renderer was available for validation; syntax and PDF output remain for human verification. See `evidence/Architecture_Verification.md` for discrepancies, inspection limits, and review tasks.

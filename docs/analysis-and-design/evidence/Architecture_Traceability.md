@@ -1,11 +1,13 @@
 # Architecture Traceability
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ## Functional group mapping
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 | FG | Functional group | Frontend | Backend | Persistence | Spec Kit reference | Status and evidence |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | FG01 | Authentication and role-based access | F1, F2, F7 | B1, B2 | users, sessions | `src/specs/001-fg01-auth-rbac/` | Partially Implemented: register/login/logout and roles; recovery deferred in `docs/requirements/foundation-spec.md`. |
 | FG02 | Administration and content | F3, F7 | B3 | lessons, questions, keys | `src/specs/002-fg02-content-management/` | Partially Implemented: lesson/question authoring; broader user, zone and quest management not established. |
 | FG03 | Onboarding and diagnostic | F4, F5 | B5, B7, B8 | profiles, onboarding, diagnostic results | `src/specs/003-fg03-profile-diagnostic/`, `src/specs/005-integrated-client-experience/` | Partially Implemented: persisted goals, skip flag and sample diagnostic; completeness against broader requirements needs review. |
@@ -20,10 +22,11 @@
 Names and identifiers are corroborated by `src/.specify/memory/constitution.md` lines 290–299 and `docs/management/markdown/Vision_Document.md` section 5. The older proposal has different IDs; `docs/requirements/foundation-spec.md` identifies the canonical mapping. Absence is bounded by inspected runtime composition, client routes, modules and migrations, not a proof of absence everywhere.
 
 ## Container and component evidence
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 | ID | Diagram | Element | Source / symbol or configuration | Status |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | P1, P2 | Level 2 | Learner, administrator | `src/client/app.tsx:AppRoutes`, `src/server/shared/auth/principal.go` | Implemented roles |
 | C1 | Level 2, frontend | Web application | `src/client/main.tsx`, `docker/Dockerfile` | Implemented |
 | C2 | Level 2, frontend, backend | Backend API | `src/server/cmd/api/main.go:run`, `newAPIHandler` | Implemented |
@@ -45,10 +48,11 @@ Names and identifiers are corroborated by `src/.specify/memory/constitution.md` 
 | B8 | Backend | Lesson PostgreSQL store | `src/server/modules/lessons/persistence/postgres/store.go:WithinTransaction` | Implemented |
 
 ## Relationship evidence
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 | Source → target | Mechanism / data and purpose | Evidence |
-|---|---|---|
+| --- | --- | --- |
 | P1/P2 → C1 | Browser accesses UI | `docker/entrypoint.sh`, `src/client/app.tsx` |
 | C1/F7 → C2/B1 | Same-origin HTTP JSON and cookies, API operations | `src/client/shared/api.ts:request`, `docker/entrypoint.sh`, `src/server/cmd/api/main.go:newAPIHandler` |
 | C2 → C3 | pgx SQL; durable application data | `src/server/shared/db/db.go`, `src/server/cmd/api/main.go` |
@@ -64,6 +68,7 @@ Names and identifiers are corroborated by `src/.specify/memory/constitution.md` 
 Paths in the final row after `src/server/modules/` share that prefix. F6 internally loads Phaser and invokes `window.startNightCity` with callbacks; `night-city.ts` and `public/prototype/game.js` document the integration. The map reads progress through F7 and lesson operations through F4; these are separate dependencies.
 
 ## Specification references
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 `src/specs/001-fg01-auth-rbac/`, `002-fg02-content-management/`, `003-fg03-profile-diagnostic/`, `004-fg04-lessons-validation/` and `005-integrated-client-experience/` contain the relevant specifications, plans and, where present, tasks and contracts. `001-fg03-onboarding-profile/` is an earlier onboarding slice; do not infer it supersedes 003 or 005. Specification approval dates and all acceptance criteria were not independently validated.

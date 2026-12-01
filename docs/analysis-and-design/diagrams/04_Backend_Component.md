@@ -1,13 +1,16 @@
 # C4 Level 3 — Backend Components
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ## Scope and description
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 Source-based view of the full-stack configuration at commit `0028c6775049b4fdeff5ecde536680118c65e422`. Boundaries match the overview in `../Software_Architecture.md`.
 
 ## Diagram
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 ```mermaid
 flowchart LR
@@ -42,10 +45,11 @@ flowchart LR
 ```
 
 ## Elements, relationships and evidence
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 | ID | Component | Responsibility / FG | Evidence |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | B1 | HTTP composition | chi router, origin protection, common middleware and module wiring / shared | `src/server/cmd/api/main.go:newAPIHandler`, `src/server/shared/httpx/` |
 | B2 | Authentication and authorization | Registration, login, session cookies, principal and role guards / FG01 | `src/server/modules/auth/`, `src/server/shared/authorization/`, `src/server/shared/auth/` |
 | B3 | Content management | Admin authoring, validation, publication and content queries / FG02 | `src/server/modules/content/handler.go`, `service.go`, `repository.go` |
@@ -56,7 +60,7 @@ flowchart LR
 | B8 | Lesson PostgreSQL store | Transaction and progress reader implementations / FG03–FG05 | `src/server/modules/lessons/persistence/postgres/store.go`, `progress.go` |
 
 | Source | Target | Interaction and purpose | Evidence |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | C1 | B1 | HTTP JSON requests | `src/client/shared/api.ts:request`; `src/server/cmd/api/main.go:newAPIHandler` |
 | B1 | B2–B7 | Registers handlers and applies session/role middleware | `src/server/cmd/api/main.go:newAPIHandler` |
 | B5 | B8 | Transaction interface: attempts, results and diagnostic persistence | `attempts/submit.go:Submit`, `persistence/postgres/store.go:WithinTransaction` |
@@ -66,6 +70,7 @@ flowchart LR
 These are grouped code responsibilities, not independently deployed services. B3 and B7 use database access within their own modules; B4 has a SQL content reader. B5 uses injected transaction and grading interfaces. There is no universal service/repository pipeline. Authorization is enforced in server middleware and handlers, not solely client guards.
 
 ## Known limitations
-*Performed by: TBD | Reviewed by: TBD | Edited by: TBD*
+
+Performed by: TBD | Reviewed by: TBD | Edited by: TBD
 
 This view describes source and configuration, not a live deployment. Planned features and external integrations are excluded. Mermaid rendering has not been verified.
