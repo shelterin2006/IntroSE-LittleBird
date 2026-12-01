@@ -36,11 +36,12 @@ type PreparationLimits struct {
 }
 
 type Preparation struct {
-	Target       PreparedTarget     `json:"target"`
-	ActivityKind string             `json:"activityKind"`
-	Composition  string             `json:"composition,omitempty"`
-	Resources    []PreparedResource `json:"resources"`
-	Limits       PreparationLimits  `json:"limits"`
+	Target        PreparedTarget     `json:"target"`
+	ActivityKind  string             `json:"activityKind"`
+	Composition   string             `json:"composition,omitempty"`
+	QuestionCount int                `json:"questionCount"`
+	Resources     []PreparedResource `json:"resources"`
+	Limits        PreparationLimits  `json:"limits"`
 }
 
 type PreflightAccess interface {
@@ -58,6 +59,7 @@ func DescribePreparation(target PreparedTarget, activity, composition string, gr
 		origin = nil
 	}
 	for _, g := range groups {
+		output.QuestionCount += len(g.Questions)
 		for _, item := range g.Resources {
 			if item.Protected {
 				continue

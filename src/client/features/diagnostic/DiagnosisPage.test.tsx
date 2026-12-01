@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../shared/api";
 import { readProfile, type ProfileOverview } from "../profile/profile-api";
 import { listLessons, prepareNexus, startPreparedNexus, startSampleDiagnostic } from "../lessons/lesson-api";
 import { DiagnosisPage } from "./DiagnosisPage";
@@ -49,14 +50,14 @@ describe("DiagnosisPage", () => {
     ] });
     vi.mocked(startSampleDiagnostic).mockRejectedValue(new Error("Fixture stops at Start"));
     render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole("button", { name: "Enter the training sectors" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open legacy sample" }));
     await waitFor(() => expect(startSampleDiagnostic).toHaveBeenCalledWith("listening", "reading"));
   });
 
   it("starts the exact prepared NEXUS revision after readiness", async () => {
     vi.mocked(readProfile).mockResolvedValue(base);
     vi.mocked(prepareNexus).mockResolvedValue({ data: {
-      target: { id: "form", version: 3, kind: "diagnostic" }, activityKind: "diagnostic", resources: [],
+      target: { id: "form", version: 3, kind: "diagnostic" }, activityKind: "diagnostic", resources: [], questionCount: 19,
       limits: { maxAssetBytes: 1024, maxTotalBytes: 1024, concurrency: 1, perRequestTimeoutMs: 50, totalTimeoutMs: 100 },
     } });
     vi.mocked(startPreparedNexus).mockRejectedValue(new Error("Fixture stops at Start"));
@@ -66,8 +67,34 @@ describe("DiagnosisPage", () => {
     expect(start.disabled).toBe(true);
     fireEvent.click(prepare);
     await waitFor(() => expect(start.disabled).toBe(false));
+    expect(screen.getByText(/19 questions/)).toBeTruthy();
     fireEvent.click(start);
     await waitFor(() => expect(startPreparedNexus).toHaveBeenCalledWith("form", 3));
+  });
+
+  it("discards stale preparation and starts the replacement revision", async () => {
+    vi.mocked(readProfile).mockResolvedValue(base);
+    const prepared = {
+      activityKind: "diagnostic" as const, resources: [],
+      limits: { maxAssetBytes: 1024, maxTotalBytes: 1024, concurrency: 1, perRequestTimeoutMs: 50, totalTimeoutMs: 100 },
+    };
+    vi.mocked(prepareNexus)
+      .mockResolvedValueOnce({ data: { ...prepared, target: { id: "old", version: 1, kind: "diagnostic" }, questionCount: 17 } })
+      .mockResolvedValueOnce({ data: { ...prepared, target: { id: "new", version: 2, kind: "diagnostic" }, questionCount: 20 } });
+    vi.mocked(startPreparedNexus)
+      .mockRejectedValueOnce(new ApiError(409, "STALE_VERSION", "Stale version"))
+      .mockRejectedValueOnce(new Error("Fixture stops at Start"));
+    render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", { name: "Prepare NEXUS" }));
+    expect(await screen.findByText(/17 questions/)).toBeTruthy();
+    const start = screen.getByRole("button", { name: "Start NEXUS" }) as HTMLButtonElement;
+    fireEvent.click(start);
+    expect(await screen.findByText(/Prepare the current version/)).toBeTruthy();
+    expect(start.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Prepare NEXUS" }));
+    expect(await screen.findByText(/20 questions/)).toBeTruthy();
+    fireEvent.click(start);
+    await waitFor(() => expect(startPreparedNexus).toHaveBeenLastCalledWith("new", 2));
   });
 
 });

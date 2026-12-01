@@ -11,9 +11,12 @@ import (
 func TestDescribePreparationDeduplicatesMediaAndOmitsProtectedBytes(t *testing.T) {
 	image := attempts.Resource{VersionRef: attempts.VersionRef{ID: "image", Version: 1}, Kind: attempts.ResourcePhoto, Role: "photograph", Available: true, Body: "/media/fixtures/lesson.png"}
 	hidden := attempts.Resource{VersionRef: attempts.VersionRef{ID: "private", Version: 1}, Kind: attempts.ResourceAudio, Protected: true, Available: true, Body: "https://private.example/secret.mp3"}
-	groups := []attempts.Group{{Resources: []attempts.Resource{image, hidden, image}}}
+	groups := []attempts.Group{
+		{Resources: []attempts.Resource{image, hidden, image}, Questions: make([]attempts.Question, 3)},
+		{Questions: make([]attempts.Question, 4)},
+	}
 	got, err := DescribePreparation(PreparedTarget{attempts.VersionRef{ID: "lesson", Version: 1}, "lesson"}, "question", "mixed", groups, "https://media.example")
-	if err != nil || len(got.Resources) != 1 || got.Resources[0].MIME != "image/png" || got.Limits.Concurrency != 3 {
+	if err != nil || got.QuestionCount != 7 || len(got.Resources) != 1 || got.Resources[0].MIME != "image/png" || got.Limits.Concurrency != 3 {
 		t.Fatalf("preparation: %+v %v", got, err)
 	}
 	raw, err := json.Marshal(got)

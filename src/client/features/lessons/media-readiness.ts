@@ -21,6 +21,7 @@ export interface Preparation {
   target: { id: string; version: number; kind: "lesson" | "diagnostic" };
   activityKind: "question" | "teaching" | "diagnostic";
   composition?: "question" | "teaching" | "mixed";
+  questionCount?: number;
   resources: PreparedMedia[];
   limits: MediaLimits;
 }

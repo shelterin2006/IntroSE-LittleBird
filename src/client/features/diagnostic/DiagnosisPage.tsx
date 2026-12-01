@@ -37,6 +37,7 @@ export function DiagnosisPage() {
     setPreparing(true);
     setPrepared(undefined);
     setPreparationError("");
+    setStartState({ pending: false, error: null });
     setMediaProgress({ loaded: 0, total: 0 });
     try {
       const { data } = await prepareNexus();
@@ -67,7 +68,9 @@ export function DiagnosisPage() {
         setPrepared(undefined);
         releaseMedia(cache.current);
       }
-      setStartState({ pending: false, error: describeError(error) });
+      setStartState({ pending: false, error: error instanceof ApiError && error.code === "STALE_VERSION"
+        ? "The assessment changed. Prepare the current version to continue."
+        : describeError(error) });
     }
   }
 
@@ -100,8 +103,7 @@ export function DiagnosisPage() {
       <div className="diagnosis-officer card">
         <div className="panel-ornate diagnosis-portrait"><canvas data-person="ben" data-scale="7" /></div>
         <p className="xs gold">City Gate · NEXUS intake</p><h1 className="d d-lg">Diagnosis Scan</h1>
-        <p>Officer Ben checks Listening and Reading evidence. Answers are saved by FG04 and placement is calculated by the FG03 adapter on the server.</p>
-        <div className="vstack sm diagnosis-rules"><span><b>Listening</b> · restricted playback</span><span><b>Reading</b> · immutable question membership</span><span><b>Result</b> · server-authoritative only</span></div>
+        <p>Take the Listening and Reading assessment to find your starting stage. Each listening group can be played once.</p>
       </div>
       <div className="diagnosis-console panel">
         {result.status === "submitted" ? <>
@@ -109,10 +111,10 @@ export function DiagnosisPage() {
           <div className="diagnosis-score"><strong>{formatAccuracy(result.accuracy)}</strong><span>{result.correctCount} / {result.totalCount} correct</span></div>
           <div className="result-section"><h3>Starting stage</h3><p className="d d-sm gold">{result.startingStage?.replaceAll("_", " ")}</p><p>Focus: {result.weakSkills.length ? result.weakSkills.join(", ") : "no weak skill identified"}</p><p className="mono muted">Scoring rule {result.scoringVersion}</p></div>
           <Link className="cb gold" to="/learn/profile">Open Hero sheet</Link>
+          <Link className="cb" to="/learn/map">Open training map</Link>
         </> : <>
           <p className="xs gold">SCAN REQUIRED</p><h2 className="d d-md">Your first NEXUS rating</h2>
-          <p>This sample composes published Listening and Reading lessons into a real diagnostic attempt. FG03 calculates the placement after submission.</p>
-          <StatusBanner kind="warning">No completed diagnostic attempt was found. Start the sample scan to create a real FG03 diagnostic attempt.</StatusBanner>
+          <p>No completed diagnostic attempt yet. Prepare the published NEXUS assessment to load its media before you start.</p>
           <div className="actions">
             <button className="cb gold" type="button" disabled={preparing || startState.pending} onClick={() => void prepareDefault()}>
               {preparing ? "Preparing media..." : prepared ? "Refresh NEXUS" : "Prepare NEXUS"}
@@ -120,10 +122,11 @@ export function DiagnosisPage() {
             <button className="cb" type="button" disabled={!prepared || preparing || startState.pending} onClick={() => void startDefault()}>Start NEXUS</button>
           </div>
           {preparing && mediaProgress.total > 0 && <p role="status">{mediaProgress.loaded} of {mediaProgress.total} media ready</p>}
+          {prepared && <p role="status">{prepared.questionCount !== undefined && `${prepared.questionCount} questions · `}Ready to start</p>}
           {preparationError && <StatusBanner kind="error">{preparationError}</StatusBanner>}
           {startState.error && <StatusBanner kind="error">{startState.error}</StatusBanner>}
-          <button className="cb gold" type="button" disabled={startState.pending} onClick={() => void startScan()}>
-            {startState.pending ? "Preparing NEXUS scan..." : "Enter the training sectors"}
+          <button className="cb" type="button" disabled={preparing || startState.pending} onClick={() => void startScan()}>
+            Open legacy sample
           </button>
           <Link className="cb" to="/learn/map">Return to map</Link>
         </>}
