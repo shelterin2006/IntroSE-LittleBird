@@ -193,6 +193,12 @@ func TestSubmitHTTPReturnsOwnerOnlyStableFeedbackAndRejectsProtectedBody(t *test
 	}
 }
 
+type pinnedMediaReaderFunc func(context.Context, attempts.Resource) ([]byte, string, error)
+
+func (f pinnedMediaReaderFunc) ReadPinnedMedia(ctx context.Context, resource attempts.Resource) ([]byte, string, error) {
+	return f(ctx, resource)
+}
+
 func TestResourceHTTPScopesOwnerVersionAndAttemptState(t *testing.T) {
 	lesson := testsupport.ExpandedLesson()
 	lesson.Groups[0].Resources[0].Protected = true
@@ -201,7 +207,12 @@ func TestResourceHTTPScopesOwnerVersionAndAttemptState(t *testing.T) {
 	clock := testsupport.FixedClock{Value: time.Now()}
 	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
 	service := attempts.NewService(store, ids, clock, attempts.WithGrader(grading.Grade))
-	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).Routes())
+	var reads []attempts.VersionRef
+	reader := pinnedMediaReaderFunc(func(_ context.Context, resource attempts.Resource) ([]byte, string, error) {
+		reads = append(reads, resource.VersionRef)
+		return []byte("pinned photo fixture"), "image/png", nil
+	})
+	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).WithPinnedMedia(reader).Routes())
 	owner := "00000000-0000-0000-0000-0000000000a1"
 	started, err := service.StartLesson(context.Background(), owner, lesson.ID)
 	if err != nil {
@@ -209,8 +220,8 @@ func TestResourceHTTPScopesOwnerVersionAndAttemptState(t *testing.T) {
 	}
 	protected := started.Manifest.Groups[0].Resources[0]
 	active := started.Manifest.Groups[0].Resources[1]
-	request := func(persona string, resource attempts.Resource, version int) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodGet, "/attempts/"+started.ID+"/resources/"+resource.ID+"?version="+strconv.Itoa(version), nil)
+	request := func(persona string, resource attempts.Resource, version int, suffix ...string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/attempts/"+started.ID+"/resources/"+resource.ID+strings.Join(suffix, "")+"?version="+strconv.Itoa(version), nil)
 		req.Header.Set(testsupport.PersonaHeader, persona)
 		res := httptest.NewRecorder()
 		handler.ServeHTTP(res, req)
@@ -228,11 +239,29 @@ func TestResourceHTTPScopesOwnerVersionAndAttemptState(t *testing.T) {
 	if res := request("learnerA", active, active.Version); res.Code != http.StatusOK {
 		t.Fatalf("active media=%d %s", res.Code, res.Body.String())
 	}
+	for _, scenario := range []struct {
+		persona string
+		version int
+		status  int
+	}{{"learnerB", protected.Version, http.StatusNotFound}, {"learnerA", protected.Version + 1, http.StatusNotFound}, {"learnerA", protected.Version, http.StatusConflict}} {
+		if res := request(scenario.persona, protected, scenario.version, "/bytes"); res.Code != scenario.status {
+			t.Fatalf("private bytes denial: %d %s", res.Code, res.Body.String())
+		}
+	}
+	if len(reads) != 0 {
+		t.Fatalf("denied requests reached storage: %v", reads)
+	}
 	if _, err := service.Submit(context.Background(), owner, started.ID); err != nil {
 		t.Fatal(err)
 	}
 	if res := request("learnerA", protected, protected.Version); res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "protected review payload") {
 		t.Fatalf("submitted protected=%d %s", res.Code, res.Body.String())
+	}
+	res := request("learnerA", protected, protected.Version, "/bytes")
+	if res.Code != http.StatusOK || res.Body.String() != "pinned photo fixture" ||
+		res.Header().Get("Cache-Control") != "private, no-store" || res.Header().Get("Content-Type") != "image/png" ||
+		len(reads) != 1 || reads[0] != protected.VersionRef {
+		t.Fatalf("pinned photo: %d %s %v", res.Code, res.Body.String(), reads)
 	}
 }
 

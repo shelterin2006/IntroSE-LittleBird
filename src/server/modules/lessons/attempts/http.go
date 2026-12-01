@@ -15,7 +15,10 @@ import (
 	"littlebird/server/shared/httpx"
 )
 
-type Handler struct{ service *Service }
+type Handler struct {
+	service *Service
+	media   PinnedMediaReader
+}
 
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
 
@@ -34,6 +37,7 @@ func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Put("/attempts/{attemptID}/answers/{questionID}", httpx.HandlerFunc(h.save).ServeHTTP)
 	router.With(requireLearner).Post("/attempts/{attemptID}/submit", httpx.HandlerFunc(h.submit).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}/resources/{resourceID}", httpx.HandlerFunc(h.resource).ServeHTTP)
+	router.With(requireLearner).Get("/attempts/{attemptID}/resources/{resourceID}/bytes", httpx.HandlerFunc(h.resourceBytes).ServeHTTP)
 }
 
 type startSampleDiagnosticRequest struct {
