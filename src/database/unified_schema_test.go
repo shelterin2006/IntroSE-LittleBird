@@ -305,6 +305,44 @@ func migrationsBefore(t *testing.T, version string) fs.FS {
 	return out
 }
 
+func TestPracticeListeningApprovalUpgradeAndRollback(t *testing.T) {
+	const migration = "0018_practice_listening_completeness"
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, migration), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	fixture(t, pool)
+	mustExec(t, pool,
+		`INSERT INTO practice_bank_groups (lesson_id, content_version, group_id, group_version, review_ref, rights_basis)
+		 VALUES ('`+lessonID+`', 1, 'legacy', 1, 'legacy review', 'original')`)
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM practice_bank_groups
+		WHERE group_id='legacy' AND listening_completeness_ref IS NULL AND listening_descriptor_digest IS NULL`); n != 1 {
+		t.Fatalf("legacy unverified approval count = %d, want 1", n)
+	}
+	for _, setting := range []string{
+		`listening_completeness_ref = 'review'`,
+		`listening_descriptor_digest = decode(repeat('11', 32), 'hex')`,
+		`listening_completeness_ref = ' ', listening_descriptor_digest = decode(repeat('11', 32), 'hex')`,
+		`listening_completeness_ref = 'review', listening_descriptor_digest = decode('11', 'hex')`,
+	} {
+		expectState(t, pool, "23514", `UPDATE practice_bank_groups SET `+setting)
+	}
+	mustExec(t, pool, `UPDATE practice_bank_groups SET listening_completeness_ref = 'source review',
+		listening_descriptor_digest = decode(repeat('11', 32), 'hex') WHERE group_id='legacy'`)
+	down, err := fs.ReadFile(database.Migrations, "migrations/"+migration+".down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, string(down))
+	if n := count(t, pool, `SELECT count(*) FROM practice_bank_groups WHERE group_id='legacy' AND review_ref='legacy review'`); n != 1 {
+		t.Fatalf("original approval after rollback count = %d, want 1", n)
+	}
+}
+
 // TestV6MigrationsUpgradeAndRollBackPopulatedDatabase applies 0010+ on top of existing content and
 // attempts, checks nothing existing changes, then runs the down files and re-applies the up files.
 func TestV6MigrationsUpgradeAndRollBackPopulatedDatabase(t *testing.T) {
