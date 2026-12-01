@@ -43,6 +43,7 @@ All admin writes require the active session, applicable admin permission and req
 | POST `/admin/lessons/{id}/publish-revision` | `{baseRevision,mapId:uuid,locationId:uuid}` | 200 `{lessonId,version}`. Shared compiler and FG06 placement complete before visibility |
 | GET `/admin/assessments/nexus/forms` | Optional lifecycle filter | 200 revisions with ID, slug, kind, version, status and safe draft membership |
 | GET `/admin/assessments/nexus/forms/{id}` | Form ID | 200 authorized revision detail and current revision metadata |
+| GET `/admin/assessments/nexus/forms/candidates` | `part:1..7, after?:uuid` | 200 `{groups: (FormGroup with lessonTitle)[], next?:uuid}` from published lessons. References only, with no answers, media bodies or storage locations. |
 | POST `/admin/assessments/nexus/forms` | `{baseFormId?:uuid, expectedCurrent:CurrentRef, title:string, groups:FormGroup[]}` | 201 draft with `draftRevision` and `expectedCurrent` |
 | PUT `/admin/assessments/nexus/forms/{id}` | `{draftRevision, title:string, groups:FormGroup[], expectedCurrent?:CurrentRef}` | 200 updated draft |
 | POST `/admin/assessments/nexus/forms/{id}/publish` | `{draftRevision, expectedCurrent}` | 200 `{id,slug,version,schemaVersion,contentHash,status:"published"}` |

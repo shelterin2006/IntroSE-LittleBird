@@ -12,6 +12,7 @@ import { LessonStudy } from "./features/lessons/LessonStudy";
 import { AppShell } from "./features/shell/AppShell";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { DiagnosisPage } from "./features/diagnostic/DiagnosisPage";
+import { NexusFormsPage } from "./features/diagnostic/NexusFormsPage";
 import { PrototypeLanding } from "./features/prototype/PrototypeLanding";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { SectorPage } from "./features/world/SectorPage";
@@ -71,6 +72,7 @@ function AppRoutes() {
         <Route element={<AppShell />}>
           <Route path="/admin/lessons" element={<LessonListPage />} />
           <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/assessments/nexus" element={<NexusFormsPage />} />
           <Route path="/admin/lessons/new" element={<NewLessonPage />} />
           <Route path="/admin/lessons/:id" element={<LessonEditorRoute />} />
         </Route>

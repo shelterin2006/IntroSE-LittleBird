@@ -190,4 +190,42 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM assessment_question_refs WHERE form_id=$1", next.ID).Scan(&count); err != nil || count != 18 {
 		t.Fatalf("projection: %d %v", count, err)
 	}
+
+	revised := []attempts.Group{groups[9], groups[4]}
+	left, err := s.CreateDraft(ctx, actor, "Left", &next.VersionRef, revised, allow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	right, err := s.CreateDraft(ctx, actor, "Right", &next.VersionRef, revised, allow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type publication struct {
+		id  string
+		err error
+	}
+	start := make(chan struct{})
+	outcomes := make(chan publication, 2)
+	for _, draft := range []nexus.FormRevision{left, right} {
+		go func(draft nexus.FormRevision) {
+			<-start
+			_, err := s.Publish(ctx, draft.ID, draft.Draft.Revision, &next.VersionRef, allow)
+			outcomes <- publication{draft.ID, err}
+		}(draft)
+	}
+	close(start)
+	winner, loser := <-outcomes, <-outcomes
+	if winner.err != nil {
+		winner, loser = loser, winner
+	}
+	if winner.err != nil || !errors.Is(loser.err, nexus.ErrStaleForm) {
+		t.Fatalf("expected one successful publication and one conflict: %v / %v", winner.err, loser.err)
+	}
+	if err := pool.QueryRow(ctx, "SELECT status FROM assessment_forms WHERE id=$1", loser.id).Scan(&status); err != nil || status != "draft" {
+		t.Fatalf("losing revision must remain a draft: %s %v", status, err)
+	}
+	current, err := nexus.CurrentManifest(ctx, pool, false)
+	if err != nil || current.Target.ID != winner.id || len(current.Groups) != 2 || current.Groups[0].ID != revised[0].ID {
+		t.Fatalf("winning snapshot: %+v %v", current.Target, err)
+	}
 }

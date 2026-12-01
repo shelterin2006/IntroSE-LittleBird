@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -45,6 +46,7 @@ func RegisterAdmin(r chi.Router, store *FormStore, guard func(http.Handler) http
 	h := adminForms{store, authorize}
 	const route = "/api/v1/admin/assessments/nexus/forms"
 	r.With(guard).Get(route, httpx.HandlerFunc(h.list).ServeHTTP)
+	r.With(guard).Get(route+"/candidates", httpx.HandlerFunc(h.candidates).ServeHTTP)
 	r.With(guard).Get(route+"/{id}", httpx.HandlerFunc(h.detail).ServeHTTP)
 	r.With(guard).Post(route, httpx.HandlerFunc(h.create).ServeHTTP)
 	r.With(guard).Put(route+"/{id}", httpx.HandlerFunc(h.replace).ServeHTTP)
@@ -162,20 +164,74 @@ func (h adminForms) view(ctx context.Context, row FormRevision) (formView, error
 		return out, err
 	}
 	for _, source := range manifest.Groups {
-		g := groupSelection{VersionRef: source.VersionRef, ToeicPart: source.ToeicPart, Format: source.Format}
-		for _, q := range source.Questions {
-			g.QuestionIDs = append(g.QuestionIDs, q.ID)
-		}
-		for _, r := range source.Resources {
-			g.Resources = append(g.Resources, struct {
-				attempts.VersionRef
-				Role     string `json:"role"`
-				Position int    `json:"position"`
-			}{r.VersionRef, r.Role, r.Position})
-		}
-		out.Groups = append(out.Groups, g)
+		out.Groups = append(out.Groups, describeSelection(source))
 	}
 	return out, nil
+}
+
+func describeSelection(source attempts.Group) groupSelection {
+	g := groupSelection{VersionRef: source.VersionRef, ToeicPart: source.ToeicPart, Format: source.Format}
+	for _, q := range source.Questions {
+		g.QuestionIDs = append(g.QuestionIDs, q.ID)
+	}
+	for _, r := range source.Resources {
+		g.Resources = append(g.Resources, struct {
+			attempts.VersionRef
+			Role     string `json:"role"`
+			Position int    `json:"position"`
+		}{r.VersionRef, r.Role, r.Position})
+	}
+	return g
+}
+
+func (h adminForms) candidates(w http.ResponseWriter, r *http.Request) error {
+	part, err := strconv.Atoi(r.URL.Query().Get("part"))
+	after := r.URL.Query().Get("after")
+	if err != nil || part < 1 || part > 7 || (after != "" && !validFormID(after)) {
+		return httpx.NewError(422, "VALIDATION_ERROR", "Select a TOEIC Part and a valid page cursor.", nil)
+	}
+	rows, err := h.store.pool.Query(r.Context(), `SELECT l.id::text,l.title,m.payload
+FROM lessons l JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
+WHERE l.status='published' AND l.toeic_part=$1 AND (NULLIF($2,'')::uuid IS NULL OR l.id > NULLIF($2,'')::uuid)
+ORDER BY l.id LIMIT 21`, part, after)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	type candidate struct {
+		groupSelection
+		LessonTitle string `json:"lessonTitle"`
+	}
+	out := struct {
+		Groups []candidate `json:"groups"`
+		Next   string      `json:"next,omitempty"`
+	}{Groups: []candidate{}}
+	last := ""
+	for i := 0; rows.Next(); i++ {
+		if i == 20 {
+			out.Next = last
+			break
+		}
+		var title string
+		var payload []byte
+		if err := rows.Scan(&last, &title, &payload); err != nil {
+			return err
+		}
+		lesson, err := persistence.DecodeLesson(payload)
+		if err != nil {
+			return err
+		}
+		for _, group := range lesson.Groups {
+			if group.ToeicPart == part && group.Convention == attempts.ConventionStandard && len(group.Questions) > 0 {
+				out.Groups = append(out.Groups, candidate{describeSelection(group), title})
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	httpx.WriteData(w, 200, out)
+	return nil
 }
 
 func (h adminForms) read(ctx context.Context, id string) (FormRevision, error) {

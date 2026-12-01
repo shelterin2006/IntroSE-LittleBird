@@ -35,7 +35,7 @@ export function AppShell() {
           {user?.role === "learner" && <NavLink to="/learn/map">Map</NavLink>}
           {user?.role === "learner" && <NavLink to="/learn/diagnosis">NEXUS Scan</NavLink>}
           {user?.role === "learner" && <NavLink to="/learn/profile">Hero</NavLink>}
-          {user?.role === "admin" && <><NavLink to="/admin/lessons">Gig Editor</NavLink><NavLink to="/admin/users">Accounts</NavLink></>}
+          {user?.role === "admin" && <><NavLink to="/admin/lessons">Gig Editor</NavLink><NavLink to="/admin/assessments/nexus">NEXUS Forms</NavLink><NavLink to="/admin/users">Accounts</NavLink></>}
         </nav>
         <div className="spacer" />
         <div className="me">

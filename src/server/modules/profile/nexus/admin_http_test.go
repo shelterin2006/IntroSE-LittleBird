@@ -2,10 +2,20 @@ package nexus
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"littlebird/server/modules/lessons/attempts"
 )
+
+func TestSelectionProjectionExcludesPrivatePayload(t *testing.T) {
+	group := sourceGroups()[0]
+	group.Resources[0].Body = "private-storage-object"
+	raw, err := json.Marshal(describeSelection(group))
+	if err != nil || !strings.Contains(string(raw), group.Questions[0].ID) || strings.Contains(string(raw), "private-storage-object") {
+		t.Fatalf("candidate projection: %s %v", raw, err)
+	}
+}
 
 func TestFormRevisionKeepsCompleteGroupsInRequestedOrder(t *testing.T) {
 	groups, err := SelectDefault(Inventory{Groups: sourceGroups(), Complete: true})
