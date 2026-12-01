@@ -17,12 +17,16 @@ type practicePolicy struct {
 	policyVersion   int
 	blueprintID     string
 	alphaHundredths int
+	title           string
+	worldPublished  bool
 }
 
 type practiceGroupApproval struct {
 	attempts.VersionRef
-	ReviewRef   string `json:"reviewRef"`
-	RightsBasis string `json:"rightsBasis"`
+	ReviewRef                string `json:"reviewRef"`
+	RightsBasis              string `json:"rightsBasis"`
+	ListeningCompletenessRef string `json:"listeningCompletenessRef"`
+	ListeningDigest          string `json:"listeningDigest"`
 }
 
 func loadPracticePolicy(ctx context.Context, tx pgx.Tx, locationID string, target practiceDraftRequest) (practicePolicy, error) {
@@ -30,23 +34,23 @@ func loadPracticePolicy(ctx context.Context, tx pgx.Tx, locationID string, targe
 	policy.level = target.TargetLevel
 	// Serialize generation within a location before selecting the next revision
 	// number. Locks on the chosen configuration keep it stable through the draft write.
-	err := tx.QueryRow(ctx, `SELECT loc.map_id::text, loc.toeic_part
+	err := tx.QueryRow(ctx, `SELECT loc.map_id::text, loc.toeic_part, loc.status='published' AND m.status='published'
 		FROM map_locations loc JOIN game_maps m ON m.id = loc.map_id
 		WHERE loc.id = $1 AND loc.kind = 'training' AND loc.status <> 'archived' AND m.status <> 'archived'
-		FOR UPDATE OF loc FOR SHARE OF m`, locationID).Scan(&policy.mapID, &policy.part)
+		FOR UPDATE OF loc FOR SHARE OF m`, locationID).Scan(&policy.mapID, &policy.part, &policy.worldPublished)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return practicePolicy{}, ErrNotFound
 	}
 	if err != nil {
 		return practicePolicy{}, err
 	}
-	err = tx.QueryRow(ctx, `SELECT b.id::text, b.knowledge_tags, b.min_items, b.max_items,
+	err = tx.QueryRow(ctx, `SELECT b.id::text, b.title, b.knowledge_tags, b.min_items, b.max_items,
 			p.version, p.alpha_hundredths
 		FROM practice_set_blueprints b CROSS JOIN practice_map_policies p
 		WHERE b.location_id = $1 AND b.target_level = $2 AND b.set_key = $3 AND b.active
 			AND p.map_id = $4 AND p.active
 		FOR SHARE OF b, p`, locationID, int(target.TargetLevel), target.SetKey, policy.mapID).
-		Scan(&policy.blueprintID, &policy.tags, &policy.minItems, &policy.maxItems, &policy.policyVersion, &policy.alphaHundredths)
+		Scan(&policy.blueprintID, &policy.title, &policy.tags, &policy.minItems, &policy.maxItems, &policy.policyVersion, &policy.alphaHundredths)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return practicePolicy{}, ErrNotFound
 	}
@@ -54,12 +58,18 @@ func loadPracticePolicy(ctx context.Context, tx pgx.Tx, locationID string, targe
 }
 
 func loadPracticeBank(ctx context.Context, tx pgx.Tx, part int) ([]ratedPracticeGroup, error) {
+	return loadPracticeBankSources(ctx, tx, part, nil)
+}
+
+func loadPracticeBankSources(ctx context.Context, tx pgx.Tx, part int, sourceIDs []string) ([]ratedPracticeGroup, error) {
 	// A single statement reads ratings, approval and source descriptors in the
 	// same MVCC snapshot. Keep the selected ratings in the draft membership.
 	rows, err := tx.Query(ctx, `WITH approved AS (
 			SELECT lesson_id, content_version,
 				jsonb_agg(jsonb_build_object('id', group_id, 'version', group_version,
-					'reviewRef', review_ref, 'rightsBasis', rights_basis)) AS groups
+					'reviewRef', review_ref, 'rightsBasis', rights_basis,
+					'listeningCompletenessRef', listening_completeness_ref,
+					'listeningDigest', encode(listening_descriptor_digest,'hex'))) AS groups
 			FROM practice_bank_groups WHERE active GROUP BY lesson_id, content_version
 		)
 		SELECT l.id::text, m.content_version, m.payload, a.groups,
@@ -70,7 +80,8 @@ func loadPracticeBank(ctx context.Context, tx pgx.Tx, part int) ([]ratedPractice
 		JOIN fg04_lesson_manifests m ON m.lesson_id = a.lesson_id AND m.content_version = a.content_version
 		JOIN lessons l ON l.id = m.lesson_id AND l.version = m.content_version
 		WHERE l.status = 'published' AND l.toeic_part = $1
-		  AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id = l.id)`, part)
+		  AND ($2::text[] IS NULL OR l.id::text=ANY($2))
+		  AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id = l.id)`, part, sourceIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -138,12 +149,12 @@ func savePracticeDraft(ctx context.Context, tx pgx.Tx, authorID, key string, pol
 	}
 	err = tx.QueryRow(ctx, `INSERT INTO practice_set_revisions
 		(series_id, revision, created_by, idempotency_key, blueprint_id, map_id, policy_version,
-		 alpha_hundredths, item_count, difficulty_hundredths, groups)
-		SELECT $1, COALESCE(max(revision), 0) + 1, $2, NULLIF($3, ''), $4, $5, $6, $7, $8, $9, $10
+		 alpha_hundredths, item_count, difficulty_hundredths, groups, source_digests)
+		SELECT $1, COALESCE(max(revision), 0) + 1, $2, NULLIF($3, ''), $4, $5, $6, $7, $8, $9, $10, $11
 		FROM practice_set_revisions WHERE series_id = $1
 		RETURNING id::text, revision, status`,
 		seriesID, authorID, key, policy.blueprintID, policy.mapID, policy.policyVersion,
-		policy.alphaHundredths, draft.ItemCount, draft.DifficultyHundredths, draft.Groups).
+		policy.alphaHundredths, draft.ItemCount, draft.DifficultyHundredths, draft.Groups, draft.sourceDigests).
 		Scan(&draft.RevisionID, &draft.Revision, &draft.Status)
 	if err != nil {
 		return err

@@ -103,6 +103,9 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 	if got := check("GET", "/api/v1/lessons?toeicPart=5", "", qualified, 200); strings.Contains(got, lessonID) {
 		t.Fatalf("generated set in unscoped list: %s", got)
 	}
+	if got := check("GET", "/api/v1/progress/me/recommendations", "", other, 200); strings.Contains(got, lessonID) {
+		t.Fatalf("generated set in unscoped recommendations: %s", got)
+	}
 	check("GET", "/api/v1/lessons/"+lessonID, "", qualified, 404)
 	check("POST", "/api/v1/lessons/"+lessonID+"/attempts", "{}", qualified, 404)
 	check("POST", "/api/v1/diagnostics/sample/attempts", `{"listeningLessonId":"`+lessonID+`","readingLessonId":"`+lessonID+`"}`, qualified, 404)
@@ -110,6 +113,9 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 	check("POST", path(zone)+"/"+placement+"/attempts", "{}", other, 404)
 	detail := check("GET", path(zone)+"/"+placement, "", qualified, 200)
 	started := check("POST", path(zone)+"/"+placement+"/attempts", "{}", qualified, 201)
+	if !strings.Contains(started, `"practicePlacement":{"locationId":"`+zone+`","placementId":"`+placement+`"`) {
+		t.Fatalf("scoped attempt did not retain the placement needed for a replay: %s", started)
+	}
 	for _, response := range []string{list, detail, started} {
 		if strings.Contains(response, "correctOptionId") || strings.Contains(response, "difficultyHundredths") {
 			t.Fatalf("protected metadata disclosed: %s", response)

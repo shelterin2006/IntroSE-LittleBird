@@ -3,6 +3,7 @@ package content
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"regexp"
 	"strings"
@@ -17,6 +18,86 @@ import (
 )
 
 var practiceIdempotencyKey = regexp.MustCompile(`^[!-~]{1,128}$`)
+
+func (h *handler) approvePracticeListeningGroup(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", "private, no-store")
+	lessonID := strings.ToLower(chi.URLParam(r, "id"))
+	if !validID(lessonID) {
+		return toHTTP(ErrNotFound)
+	}
+	var request listeningApprovalRequest
+	if err := httpx.DecodeJSON(w, r, &request); err != nil {
+		return err
+	}
+	request.ReviewRef = strings.TrimSpace(request.ReviewRef)
+	if request.ContentVersion < 1 || request.GroupVersion < 1 || !validID(request.GroupID) ||
+		request.ReviewRef == "" || len(request.ReviewRef) > 1000 {
+		return httpx.NewError(http.StatusBadRequest, "INVALID_LISTENING_APPROVAL", "Provide an exact source group version and its completeness review reference.", nil)
+	}
+	if err := h.svc.approveListeningGroup(r.Context(), lessonID, request); err != nil {
+		return practicePublicationError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, request)
+	return nil
+}
+
+func (h *handler) reviewPracticeSet(w http.ResponseWriter, r *http.Request) error {
+	revisionID, err := practiceActionRequest(w, r)
+	if err != nil {
+		return err
+	}
+	principal, _ := auth.FromContext(r.Context())
+	if err := h.svc.reviewPracticeDraft(r.Context(), principal.UserID, revisionID); err != nil {
+		return practicePublicationError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, map[string]string{"revisionId": revisionID, "status": "reviewed"})
+	return nil
+}
+
+func (h *handler) publishPracticeSet(w http.ResponseWriter, r *http.Request) error {
+	revisionID, err := practiceActionRequest(w, r)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	binding, err := h.svc.publishPracticeDraft(ctx, revisionID)
+	if err != nil {
+		return practicePublicationError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, binding)
+	return nil
+}
+
+func practiceActionRequest(w http.ResponseWriter, r *http.Request) (string, error) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	id := strings.ToLower(chi.URLParam(r, "revisionId"))
+	if !validID(id) {
+		return "", toHTTP(ErrNotFound)
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
+	if err != nil {
+		return "", httpx.NewError(http.StatusBadRequest, "INVALID_PRACTICE_SET_REQUEST", "Provide an empty request body.", nil)
+	}
+	body := strings.TrimSpace(string(raw))
+	if body != "" && body != "{}" {
+		return "", httpx.NewError(http.StatusBadRequest, "INVALID_PRACTICE_SET_REQUEST", "Provide an empty request body.", nil)
+	}
+	return id, nil
+}
+
+func practicePublicationError(err error) error {
+	switch {
+	case errors.Is(err, errPracticeReviewRequired):
+		return httpx.NewError(http.StatusConflict, "PRACTICE_SET_REVIEW_REQUIRED", "Review this exact revision before publishing.", nil)
+	case errors.Is(err, errPracticeStale):
+		return httpx.NewError(http.StatusConflict, "PRACTICE_SET_STALE", "This revision can no longer be published. Generate and review a new draft.", nil)
+	case errors.Is(err, context.DeadlineExceeded), pgconn.SafeToRetry(err):
+		return httpx.NewError(http.StatusServiceUnavailable, "PRACTICE_SET_UNAVAILABLE", "Practice set publication is temporarily unavailable.", nil)
+	default:
+		return toHTTP(err)
+	}
+}
 
 func (h *handler) generatePracticeSet(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Cache-Control", "private, no-store")

@@ -83,6 +83,44 @@ func TestSelectPracticeSetUsesExactBandBoundaries(t *testing.T) {
 	}
 }
 
+func TestSelectPracticeSetRespectsEveryLevelBand(t *testing.T) {
+	bands := [][2]int{{0, 199}, {200, 499}, {500, 999}, {1000, 1699}, {1700, 2499},
+		{2500, 3499}, {3500, 4699}, {4700, 5999}, {6000, 7499}, {7500, -1}}
+	for i, band := range bands {
+		level := attempts.QuestionLevel(i + 1)
+		pool := make([]ratedPracticeGroup, 20)
+		for j := range pool {
+			pool[j] = practiceQuestionGroup(fmt.Sprintf("group-%02d", j), 5)
+			pool[j].group.Questions[0].Level = level
+		}
+		blueprint := practiceBlueprint{part: 5, level: level, tags: []string{"grammar"}, minItems: 20, maxItems: 20}
+		type boundary struct {
+			score    int
+			accepted bool
+		}
+		tests := []boundary{{max(1, band[0]), true}}
+		if band[0] > 0 {
+			tests = append(tests, boundary{band[0] - 1, false})
+		}
+		if band[1] >= 0 {
+			tests = append(tests, boundary{band[1], true}, boundary{band[1] + 1, false})
+		}
+		for _, tc := range tests {
+			t.Run(fmt.Sprintf("level-%d/score-%d", level, tc.score), func(t *testing.T) {
+				// 20 items at rating 5 yield 100 units: alpha in hundredths
+				// is numerically the same as the expected whole-number score here.
+				selection, err := selectPracticeSet(context.Background(), blueprint, tc.score, pool)
+				if tc.accepted && (err != nil || selection.difficultyHundredths != tc.score*100) {
+					t.Fatalf("passing score lost: %v, %d", err, selection.difficultyHundredths)
+				}
+				if !tc.accepted && !errors.Is(err, errNoMatchingPracticeSet) {
+					t.Fatalf("out-of-band score outcome: %v", err)
+				}
+			})
+		}
+	}
+}
+
 func TestSelectPracticeSetFindsCombinationAndBreaksTiesByStableGroupOrder(t *testing.T) {
 	blueprint := practiceBlueprint{part: 5, level: 2, tags: []string{"grammar"}, minItems: 2, maxItems: 2}
 	pool := []ratedPracticeGroup{

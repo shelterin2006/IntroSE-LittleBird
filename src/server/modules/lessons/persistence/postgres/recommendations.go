@@ -66,7 +66,7 @@ func recentPractice(ctx context.Context, tx pgx.Tx, ownerID string) ([]progress.
 func studyCandidates(ctx context.Context, tx pgx.Tx) ([]progress.StudyLesson, error) {
 	rows, err := tx.Query(ctx, `SELECT l.id::text, m.payload FROM lessons l
 		JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.status='published'`)
+		WHERE l.status='published' AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)`)
 	if err != nil {
 		return nil, err
 	}

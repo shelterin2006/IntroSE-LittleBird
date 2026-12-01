@@ -18,11 +18,12 @@ type practiceDraftRequest struct {
 
 type practiceDraftGroup struct {
 	attempts.VersionRef
-	Source      attempts.VersionRef   `json:"source"`
-	ReviewRef   string                `json:"reviewRef"`
-	RightsBasis string                `json:"rightsBasis"`
-	Questions   []attempts.VersionRef `json:"questions"`
-	Resources   []attempts.VersionRef `json:"resources"`
+	Source                   attempts.VersionRef   `json:"source"`
+	ReviewRef                string                `json:"reviewRef"`
+	RightsBasis              string                `json:"rightsBasis"`
+	Questions                []attempts.VersionRef `json:"questions"`
+	Resources                []attempts.VersionRef `json:"resources"`
+	ListeningCompletenessRef string                `json:"listeningCompletenessRef,omitempty"`
 }
 
 type practiceDraft struct {
@@ -36,6 +37,7 @@ type practiceDraft struct {
 	ItemCount            int                    `json:"itemCount"`
 	DifficultyHundredths int                    `json:"difficultyHundredths"`
 	Groups               []practiceDraftGroup   `json:"groups"`
+	sourceDigests        map[string]string
 }
 
 func (s *Service) generatePracticeDraft(ctx context.Context, authorID, locationID, key string, request practiceDraftRequest) (practiceDraft, bool, error) {
@@ -75,23 +77,19 @@ func (s *Service) generatePracticeDraft(ctx context.Context, authorID, locationI
 		draft = practiceDraft{
 			LocationID: locationID, TargetLevel: request.TargetLevel, SetKey: request.SetKey,
 			PolicyVersion: policy.policyVersion, DifficultyHundredths: selection.difficultyHundredths,
-			Groups: make([]practiceDraftGroup, 0, len(selection.groups)),
+			Groups:        make([]practiceDraftGroup, 0, len(selection.groups)),
+			sourceDigests: make(map[string]string),
 		}
 		var ratings []int
 		for _, selected := range selection.groups {
-			group := selected.group
-			references := practiceDraftGroup{
-				VersionRef: group.VersionRef, Source: selected.source,
-				ReviewRef: selected.approval.ReviewRef, RightsBasis: selected.approval.RightsBasis,
-				Questions: make([]attempts.VersionRef, 0, len(group.Questions)),
-				Resources: make([]attempts.VersionRef, 0, len(group.Resources)),
+			references := practiceReferences(selected)
+			digest, err := practiceGroupDigest(selected.group)
+			if err != nil {
+				return err
 			}
-			for _, question := range group.Questions {
-				references.Questions = append(references.Questions, question.VersionRef)
-				ratings = append(ratings, selected.ratings[question.VersionRef])
-			}
-			for _, resource := range group.Resources {
-				references.Resources = append(references.Resources, resource.VersionRef)
+			draft.sourceDigests[references.ID] = digest
+			for _, question := range references.Questions {
+				ratings = append(ratings, selected.ratings[question])
 			}
 			draft.Groups = append(draft.Groups, references)
 		}
@@ -102,4 +100,24 @@ func (s *Service) generatePracticeDraft(ctx context.Context, authorID, locationI
 		return practiceDraft{}, false, err
 	}
 	return draft, replay, nil
+}
+
+func practiceReferences(selected ratedPracticeGroup) practiceDraftGroup {
+	group := orderPracticeGroup(selected.group)
+	references := practiceDraftGroup{
+		VersionRef: group.VersionRef, Source: selected.source,
+		ReviewRef: selected.approval.ReviewRef, RightsBasis: selected.approval.RightsBasis,
+		Questions: make([]attempts.VersionRef, 0, len(group.Questions)),
+		Resources: make([]attempts.VersionRef, 0, len(group.Resources)),
+	}
+	if group.ToeicPart <= 4 {
+		references.ListeningCompletenessRef = selected.approval.ListeningCompletenessRef
+	}
+	for _, question := range group.Questions {
+		references.Questions = append(references.Questions, question.VersionRef)
+	}
+	for _, resource := range group.Resources {
+		references.Resources = append(references.Resources, resource.VersionRef)
+	}
+	return references
 }

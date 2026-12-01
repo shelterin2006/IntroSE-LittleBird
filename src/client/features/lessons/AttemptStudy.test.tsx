@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../shared/api";
 import * as lessonApi from "./lesson-api";
 import { AttemptStudy } from "./AttemptStudy";
-import type { AttemptPublic, SavedAnswer } from "./types";
+import type { AttemptPublic, QuestionPublic, SavedAnswer } from "./types";
 import { useAttempt } from "./useAttempt";
 
 vi.mock("./lesson-api", async () => {
@@ -16,6 +16,47 @@ const attempt: AttemptPublic = {
   id: "attempt-1", kind: "lesson", targetId: "lesson-1", contentVersion: 1, playbackPolicy: "unlimited", status: "in_progress",
   groups: [], answers: [], startedAt: "2026-11-19T00:00:00Z", submittedAt: null,
 };
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("keeps the same full audio player and required visual across all three questions", async () => {
+  const media = { audio: "/media/fixtures/full-conversation-v1.mp3", graphic: "/media/fixtures/conversation-map-v1.png" };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const content = url.includes("/audio?") ? media.audio : media.graphic;
+    return Response.json({ data: { content } });
+  }));
+  const questions: QuestionPublic[] = [1, 2, 3].map((position) => ({
+    id: `q-${position}`, version: 1, groupId: "g", position, skill: "listening", toeicPart: 3,
+    format: "CONVERSATION", answerType: "SINGLE_CHOICE", level: 2, levelName: "Street Kid", topic: "directions",
+    skillTags: ["main-idea"], resourceRefs: [{ id: "audio", version: 1 }, { id: "graphic", version: 1 }],
+    prompt: `Conversation question ${position}`, options: [{ id: `a-${position}`, label: "A", text: "Platform three" }],
+  }));
+  const practice: AttemptPublic = {
+    ...attempt,
+    practicePlacement: { locationId: "conversation-zone", placementId: "placement", title: "Full conversation" },
+    groups: [{
+      id: "g", version: 1, position: 1, toeicPart: 3, format: "CONVERSATION", convention: "standard", questions,
+      resources: [
+        { id: "audio", version: 1, kind: "audio", role: "Full recording", order: 1, accessRef: "/api/v1/attempts/{attemptId}/resources/audio" },
+        { id: "graphic", version: 1, kind: "graphic", role: "Station map", order: 2, accessRef: "/api/v1/attempts/{attemptId}/resources/graphic" },
+      ],
+    }],
+  };
+  vi.mocked(lessonApi.getAttempt).mockResolvedValueOnce({ data: practice });
+  render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}>
+    <Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes>
+  </MemoryRouter>);
+  const recording = await screen.findByRole("group", { name: "Full recording" });
+  const audio = recording.querySelector("audio");
+  expect(audio?.getAttribute("src")).toBe(media.audio);
+  expect((await screen.findByRole("img", { name: "Station map" })).getAttribute("src")).toBe(media.graphic);
+  for (const position of [2, 3]) {
+    fireEvent.click(screen.getByRole("button", { name: `Question ${position}` }));
+    expect(screen.getByText(`Conversation question ${position}`)).toBeTruthy();
+    expect(recording.querySelector("audio")).toBe(audio);
+    expect(screen.getByRole("img", { name: "Station map" })).toBeTruthy();
+  }
+});
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

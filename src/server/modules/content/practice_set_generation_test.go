@@ -127,6 +127,25 @@ func TestPracticeSetGenerationConcurrentRetriesCommitOneDraft(t *testing.T) {
 	}
 }
 
+func TestPracticeSetGenerationDistinguishesUnavailableBankAndRollsBackWriteFailure(t *testing.T) {
+	e := newTestEnv(t)
+	seedPracticePolicy(t, e)
+	lessonID, group, _ := seedPracticeBank(t, e)
+	practiceExec(t, e, `INSERT INTO practice_bank_groups (lesson_id,content_version,group_id,group_version,review_ref,rights_basis)
+		VALUES ($1,1,$2,1,'review','project-authored')`, lessonID, group.ID)
+	body := `{"targetLevel":2,"setKey":"grammar"}`
+	practiceExec(t, e, `ALTER TABLE practice_bank_groups RENAME TO temporarily_missing_practice_bank`)
+	e.expect(e.admin(http.MethodPost, practiceTestPath, body), 503, "PRACTICE_SET_UNAVAILABLE", nil)
+	practiceExec(t, e, `ALTER TABLE temporarily_missing_practice_bank RENAME TO practice_bank_groups`)
+	practiceExec(t, e, `ALTER TABLE practice_set_members ADD CONSTRAINT test_abort_member_write CHECK (difficulty_level <> 2)`)
+	e.expect(e.admin(http.MethodPost, practiceTestPath, body), 500, "", nil)
+	var count int
+	if err := e.pool.QueryRow(context.Background(), `SELECT (SELECT count(*) FROM practice_set_series)
+		+ (SELECT count(*) FROM practice_set_revisions) + (SELECT count(*) FROM lesson_placements)`).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("failed draft wrote %d rows, query error %v", count, err)
+	}
+}
+
 func seedPracticePolicy(t *testing.T, e *testEnv) {
 	t.Helper()
 	practiceExec(t, e, `INSERT INTO game_maps (id, slug, title, asset_key) VALUES ($1, 'practice', 'Practice', 'practice')`, practiceTestMap)
@@ -141,11 +160,17 @@ func seedPracticePolicy(t *testing.T, e *testEnv) {
 func seedPracticeBank(t *testing.T, e *testEnv) (string, attempts.Group, string) {
 	t.Helper()
 	lesson, questions := e.publishedReadingLesson("practice-bank")
-	group := practiceQuestionGroup("group-grammar", 2).group
+	group := practiceQuestionGroup("00000000-0000-4000-8000-000000000043", 2).group
 	q := &group.Questions[0]
 	q.ID = questions[0].ID
-	q.CorrectOptionID = "project-authored-test-answer"
-	q.Options[0].ID = q.CorrectOptionID
+	q.CorrectOptionID = questions[0].CorrectOptionID
+	for i := range questions[0].Options {
+		q.Options[i].ID = questions[0].Options[i].ID
+	}
+	if err := e.pool.QueryRow(context.Background(), `INSERT INTO question_options (question_id,label,text)
+		VALUES ($1,'D','Fourth fixture option') RETURNING id::text`, q.ID).Scan(&q.Options[3].ID); err != nil {
+		t.Fatal(err)
+	}
 	payload, err := persistence.EncodeLesson(attempts.Lesson{
 		VersionRef: attempts.VersionRef{ID: lesson.ID, Version: lesson.Version},
 		Title:      lesson.Title, Published: true, Groups: []attempts.Group{group},

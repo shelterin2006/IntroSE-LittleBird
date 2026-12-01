@@ -313,15 +313,27 @@ func TestPracticeListeningApprovalUpgradeAndRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	fixture(t, pool)
+	worldFixture(t, pool)
 	mustExec(t, pool,
 		`INSERT INTO practice_bank_groups (lesson_id, content_version, group_id, group_version, review_ref, rights_basis)
-		 VALUES ('`+lessonID+`', 1, 'legacy', 1, 'legacy review', 'original')`)
+		 VALUES ('`+lessonID+`', 1, 'legacy', 1, 'legacy review', 'original')`,
+		`INSERT INTO practice_map_policies (map_id,version,alpha_hundredths,active) VALUES ('`+mapID+`',1,12000,true)`,
+		`INSERT INTO practice_set_blueprints (location_id,target_level,set_key,version,title,knowledge_tags,min_items,max_items,active)
+			VALUES ('`+trainingID+`',2,'legacy',1,'Legacy',ARRAY['grammar'],1,1,true)`,
+		`INSERT INTO practice_set_series (location_id,target_level,set_key) VALUES ('`+trainingID+`',2,'legacy')`,
+		`INSERT INTO practice_set_revisions (series_id,revision,created_by,blueprint_id,map_id,policy_version,alpha_hundredths,item_count,difficulty_hundredths,groups)
+			SELECT s.id,1,'`+adminID+`',b.id,'`+mapID+`',1,12000,1,24000,'[{"id":"legacy"}]'
+			FROM practice_set_series s JOIN practice_set_blueprints b USING (location_id,target_level,set_key)`)
 	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
 		t.Fatal(err)
 	}
 	if n := count(t, pool, `SELECT count(*) FROM practice_bank_groups
 		WHERE group_id='legacy' AND listening_completeness_ref IS NULL AND listening_descriptor_digest IS NULL`); n != 1 {
 		t.Fatalf("legacy unverified approval count = %d, want 1", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM practice_set_revisions
+		WHERE status='draft' AND reviewed_by IS NULL AND source_digests='{}' AND groups->0->>'id'='legacy'`); n != 1 {
+		t.Fatalf("legacy unpublished and unreviewed draft count = %d, want 1", n)
 	}
 	for _, setting := range []string{
 		`listening_completeness_ref = 'review'`,
@@ -340,6 +352,9 @@ func TestPracticeListeningApprovalUpgradeAndRollback(t *testing.T) {
 	mustExec(t, pool, string(down))
 	if n := count(t, pool, `SELECT count(*) FROM practice_bank_groups WHERE group_id='legacy' AND review_ref='legacy review'`); n != 1 {
 		t.Fatalf("original approval after rollback count = %d, want 1", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM practice_set_revisions WHERE status='draft' AND difficulty_hundredths=24000`); n != 1 {
+		t.Fatalf("original draft after rollback count = %d, want 1", n)
 	}
 }
 

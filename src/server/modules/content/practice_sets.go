@@ -145,7 +145,13 @@ func eligiblePracticeGroups(ctx context.Context, blueprint practiceBlueprint, ta
 			}
 			weight += rating
 		}
-		if weight == 0 || lessoncontent.ValidateGroup(group) != nil {
+		if weight == 0 {
+			continue
+		}
+		if group.ToeicPart <= 4 && !verifiedListeningGroup(candidate) {
+			continue
+		}
+		if group.ToeicPart > 4 && lessoncontent.ValidateGroup(group) != nil {
 			continue
 		}
 		if groupIDs[group.ID] {
