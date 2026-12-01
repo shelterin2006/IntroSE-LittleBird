@@ -32,9 +32,21 @@ func NewService(transactions Transactor, ids IDGenerator, clock Clock, options .
 }
 
 func (s *Service) StartLesson(ctx context.Context, ownerID, lessonID string) (Attempt, error) {
+	return s.startLesson(ctx, ownerID, func(tx Transaction) (Lesson, error) {
+		return tx.LessonForStart(ctx, lessonID)
+	})
+}
+
+func (s *Service) StartPractice(ctx context.Context, ownerID, locationID, placementID string) (Attempt, error) {
+	return s.startLesson(ctx, ownerID, func(tx Transaction) (Lesson, error) {
+		return tx.PracticeLessonForStart(ctx, ownerID, locationID, placementID)
+	})
+}
+
+func (s *Service) startLesson(ctx context.Context, ownerID string, load func(Transaction) (Lesson, error)) (Attempt, error) {
 	var created Attempt
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		lesson, err := tx.LessonForStart(ctx, lessonID)
+		lesson, err := load(tx)
 		if err != nil {
 			return err
 		}

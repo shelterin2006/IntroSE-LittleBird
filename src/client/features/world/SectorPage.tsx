@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { listLessons, startAttempt } from "../lessons/lesson-api";
+import { listLessons, listPracticeSets, resolveTrainingZone, startAttempt, startPracticeSet } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { readProgress, type LearnerProgress, type LessonProgress } from "./progress-api";
 import { TILE, sectorForPart } from "./sectors";
 
+type SectorLesson = LessonSummary & { placementId?: string };
+
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; lessons: LessonSummary[]; progress: LearnerProgress };
+  | { status: "ready"; key: string; locationId: string | null; lessons: SectorLesson[]; progress: LearnerProgress };
 
 function GigStep({ index, lesson, progress, starting, onStart }: {
   index: number;
@@ -46,27 +48,45 @@ export function SectorPage() {
   const navigate = useNavigate();
   const part = Number(useParams().part);
   const sector = sectorForPart(part);
+  const [params] = useSearchParams();
+  const linkedLocation = params.get("locationId");
+  const requestKey = `${part}:${linkedLocation ?? ""}`;
   const [state, setState] = useState<State>({ status: "loading" });
+  const [loadVersion, setLoadVersion] = useState(0);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
 
-  const load = useCallback(async () => {
+  useEffect(() => {
     if (!sector) return;
+    let current = true;
     setState({ status: "loading" });
-    try {
-      const [lessons, progress] = await Promise.all([listLessons(1, 100, sector.part), readProgress()]);
-      setState({ status: "ready", lessons: lessons.data, progress });
-    } catch (error) {
-      setState({ status: "error", message: describeError(error) });
+    async function load() {
+      try {
+        const locationId = linkedLocation ?? (await resolveTrainingZone("night-city", part)).data.locationId;
+        const [lessons, progress] = await Promise.all([
+          locationId ? listPracticeSets(locationId) : listLessons(1, 100, part),
+          readProgress(),
+        ]);
+        if (current) {
+          setState({ status: "ready", key: requestKey, locationId, lessons: lessons.data.filter((lesson) => lesson.toeicPart === part), progress });
+        }
+      } catch (error) {
+        if (current) setState({ status: "error", message: describeError(error) });
+      }
     }
-  }, [sector]);
-  useEffect(() => void load(), [load]);
+    void load();
+    return () => { current = false; };
+  }, [sector, part, linkedLocation, requestKey, loadVersion]);
 
   async function start(lessonId: string) {
+    const lesson = ready?.lessons.find((item) => item.id === lessonId);
+    if (!ready || !lesson || (ready.locationId && !lesson.placementId)) return;
     setStarting(true);
     setStartError("");
     try {
-      const attempt = (await startAttempt(lessonId)).data;
+      const attempt = (await (ready.locationId && lesson.placementId
+        ? startPracticeSet(ready.locationId, lesson.placementId)
+        : startAttempt(lessonId))).data;
       navigate(`/learn/attempts/${attempt.id}`);
     } catch (error) {
       setStartError(describeError(error));
@@ -77,7 +97,7 @@ export function SectorPage() {
   if (!sector) {
     return <StatusBanner kind="error">This sector does not exist. <Link to="/learn/map">Back to the map</Link></StatusBanner>;
   }
-  const ready = state.status === "ready" ? state : null;
+  const ready = state.status === "ready" && state.key === requestKey ? state : null;
   const byLesson = new Map(ready?.progress.lessons.map((item) => [item.lessonId, item]));
   const completed = ready ? ready.lessons.filter((lesson) => (byLesson.get(lesson.id)?.submittedCount ?? 0) > 0).length : 0;
   const partProgress = ready?.progress.parts.find((item) => item.toeicPart === sector.part);
@@ -101,8 +121,10 @@ export function SectorPage() {
       <div className="sector-layout">
         <div className="card sector-gigs">
           {state.status === "loading" && <StatusBanner kind="info">Loading gigs…</StatusBanner>}
-          {state.status === "error" && <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>}
-          {ready && ready.lessons.length === 0 && <p className="mute">No gigs are published for Part {sector.part} yet.</p>}
+          {state.status === "error" && <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => setLoadVersion((version) => version + 1)}>Retry</button></StatusBanner>}
+          {ready && ready.lessons.length === 0 && <p className="mute">{ready.locationId
+            ? "No practice sets are available at your level in this zone."
+            : `No gigs are published for Part ${sector.part} yet.`}</p>}
           {ready && ready.lessons.length > 0 && (
             <ol className="timeline" aria-label={`${sector.name} gigs`}>
               {ready.lessons.map((lesson, index) => (

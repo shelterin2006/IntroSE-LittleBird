@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"littlebird/server/modules/lessons/attempts"
+	lessoncontent "littlebird/server/modules/lessons/content"
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
 )
 
@@ -40,7 +41,9 @@ func (t *transaction) LessonForStart(ctx context.Context, lessonID string) (atte
 	var completionEXP int
 	err := t.tx.QueryRow(ctx, `SELECT m.payload, l.completion_exp FROM lessons l
 		JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.id=$1 AND l.status='published' FOR KEY SHARE OF l`, lessonID).Scan(&raw, &completionEXP)
+		WHERE l.id=$1 AND l.status='published'
+			AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
+		FOR KEY SHARE OF l`, lessonID).Scan(&raw, &completionEXP)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return attempts.Lesson{}, attempts.ErrNotFound
 	}
@@ -50,6 +53,21 @@ func (t *transaction) LessonForStart(ctx context.Context, lessonID string) (atte
 	lesson, err := lessonpersistence.DecodeLesson(raw)
 	lesson.CompletionEXP = completionEXP
 	return lesson, err
+}
+
+func (t *transaction) PracticeLessonForStart(ctx context.Context, ownerID, locationID, placementID string) (attempts.Lesson, error) {
+	if placementID == "" {
+		return attempts.Lesson{}, attempts.ErrNotFound
+	}
+	items, err := lessonpersistence.ReadPracticePlacements(ctx, t.tx, ownerID, locationID, placementID)
+	if err != nil {
+		return attempts.Lesson{}, err
+	}
+	lesson := items[0].Lesson
+	if err := lessoncontent.ValidateLesson(lesson); err != nil {
+		return attempts.Lesson{}, err
+	}
+	return lesson, nil
 }
 
 func (t *transaction) Attempt(ctx context.Context, attemptID string) (attempts.Attempt, error) {

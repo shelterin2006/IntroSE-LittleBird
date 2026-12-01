@@ -131,6 +131,10 @@ func (m *Memory) ReplaceLesson(lesson attempts.Lesson) {
 
 type memoryTx memoryState
 
+func (tx *memoryTx) PracticeLessonForStart(context.Context, string, string, string) (attempts.Lesson, error) {
+	return attempts.Lesson{}, attempts.ErrNotFound
+}
+
 func (tx *memoryTx) LessonForStart(ctx context.Context, lessonID string) (attempts.Lesson, error) {
 	if err := ctx.Err(); err != nil {
 		return attempts.Lesson{}, err
