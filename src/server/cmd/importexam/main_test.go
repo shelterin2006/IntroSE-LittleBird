@@ -71,9 +71,13 @@ func smallExport(t *testing.T) string {
 	writeExportFile(t, dir, "text/demo-q001.json", map[string]any{"presentation": "audio_only", "answer": "A",
 		"choices": []choice{{"A", nil}, {"B", nil}, {"C", nil}, {"D", nil}}})
 	for _, id := range []string{"demo-q147", "demo-q148"} {
-		writeExportFile(t, dir, "text/"+id+".json", map[string]any{"presentation": "printed", "answer": "C",
+		file := map[string]any{"presentation": "printed", "answer": "C",
 			"stem":    "Where is the information found?" + id,
-			"choices": []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}}})
+			"choices": []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}}}
+		if id == "demo-q147" {
+			file["explanation"] = map[string]any{"text": "Fixture explanation text.", "source": "Demo guide p.1"}
+		}
+		writeExportFile(t, dir, "text/"+id+".json", file)
 	}
 	return dir
 }
@@ -108,6 +112,12 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 		part7.Questions[0].Options[2].ID != part7.Questions[0].CorrectOptionID {
 		t.Fatalf("part 7 questions out of order or wrong key: %+v", part7.Questions)
 	}
+	if got := part7.Questions[0].Explanation; got != "Fixture explanation text.\n\nNguồn: Demo guide p.1" {
+		t.Fatalf("reviewed explanation=%q", got)
+	}
+	if got := part7.Questions[1].Explanation; !strings.HasPrefix(got, "Correct answer: (C), from the official answer key.") {
+		t.Fatalf("placeholder explanation=%q", got)
+	}
 	passage := part7.Resources[2]
 	if passage.Kind != attempts.ResourcePassage || passage.Body != "First page.\n\nSecond page." {
 		t.Fatalf("passage=%+v", passage)
@@ -116,6 +126,86 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 	again, err := buildLessons(smallExport(t), "/media/demo/", false)
 	if err != nil || again[1].Groups[0].Questions[1].ID != part7.Questions[1].ID {
 		t.Fatalf("re-import changed identities: err=%v", err)
+	}
+}
+
+func TestBuildLessonsRejectsIncompleteOrOversizedExplanations(t *testing.T) {
+	cases := map[string]struct {
+		explanation map[string]any
+		want        string
+	}{
+		"missing source": {map[string]any{"text": "Fixture explanation text.", "source": " "}, "needs both text and source"},
+		"missing text":   {map[string]any{"text": "", "source": "Demo guide p.2"}, "needs both text and source"},
+		"too long":       {map[string]any{"text": strings.Repeat("x", 10001), "source": "Demo guide p.2"}, "the limit is 10000"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := smallExport(t)
+			writeExportFile(t, dir, "text/demo-q148.json", map[string]any{"presentation": "printed", "answer": "C", "stem": "Where?",
+				"choices":     []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}},
+				"explanation": tc.explanation})
+			if _, err := buildLessons(dir, "/m/", false); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("err=%v want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// withManifest rewrites the small export's manifest.json through edit.
+func withManifest(t *testing.T, dir string, edit func(map[string]any)) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest map[string]any
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	edit(manifest)
+	writeExportFile(t, dir, "manifest.json", manifest)
+}
+
+func setDifficulty(manifest map[string]any, questionID string, level int) {
+	for _, q := range manifest["questions"].([]any) {
+		if question := q.(map[string]any); question["id"] == questionID {
+			question["difficulty"] = map[string]any{"level": level, "review_status": "automatic_estimate"}
+		}
+	}
+}
+
+func TestBuildLessonsUsesDifficultyAndOrdersTests(t *testing.T) {
+	test1, err := buildLessons(smallExport(t), "/m/", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := smallExport(t)
+	withManifest(t, dir, func(m map[string]any) {
+		m["exam"] = map[string]any{"id": "demo-t03", "title": "Demo Test 3", "test_number": 3}
+		setDifficulty(m, "demo-q147", 6)
+		setDifficulty(m, "demo-q148", 1)
+	})
+	test3, err := buildLessons(dir, "/m/", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if test1[0].Title != "Demo — Test 1 · Part 1" || test3[0].Title != "Demo — Test 3 · Part 1" {
+		t.Fatalf("titles %q / %q, want one exam naming style", test1[0].Title, test3[0].Title)
+	}
+	if !test3[0].CreatedAt.After(test1[1].CreatedAt) {
+		t.Fatalf("Test 3 Part 1 (%v) must list after Test 1 Part 7 (%v)", test3[0].CreatedAt, test1[1].CreatedAt)
+	}
+	part7 := test3[1].Groups[0].Questions
+	if part7[0].Level != attempts.LevelEliteMerc || part7[1].Level != attempts.LevelStreetKid {
+		t.Fatalf("levels from difficulty 6/1 = %d/%d", part7[0].Level, part7[1].Level)
+	}
+	if got := test1[1].Groups[0].Questions[0].Level; got != partLevels[7] {
+		t.Fatalf("export without difficulty: level %d, want part fallback %d", got, partLevels[7])
+	}
+
+	withManifest(t, dir, func(m map[string]any) { setDifficulty(m, "demo-q147", 7) })
+	if _, err := buildLessons(dir, "/m/", false); err == nil || !strings.Contains(err.Error(), "outside 1-6") {
+		t.Fatalf("difficulty 7 accepted: err=%v", err)
 	}
 }
 
