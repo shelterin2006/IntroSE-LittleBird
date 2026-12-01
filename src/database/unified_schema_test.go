@@ -341,7 +341,8 @@ func TestV6MigrationsUpgradeAndRollBackPopulatedDatabase(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename IN
 		('game_maps','map_locations','lesson_placements','teachings','vocabulary_entries','teaching_vocabulary','vocabulary_contexts',
 		 'learner_vocabulary','vocabulary_review_events','assessment_forms','assessment_manifests','assessment_question_refs',
-		 'assessment_placements','assessment_attempt_details','assessment_score_summaries','question_difficulty_levels')`); n != 0 {
+		 'assessment_placements','assessment_attempt_details','assessment_score_summaries','question_difficulty_levels',
+		 'media_assets','question_media')`); n != 0 {
 		t.Fatalf("%d v6 tables left after rollback", n)
 	}
 	if n := count(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
@@ -381,6 +382,46 @@ func TestQuestionDifficultyAndSourceNumber(t *testing.T) {
 	if err := pool.QueryRow(context.Background(), `SELECT qc.difficulty_level, d.label_vi FROM question_classification qc
 		JOIN question_difficulty_levels d ON d.level = qc.difficulty_level WHERE qc.question_id = $1`, question1).Scan(&level, &label); err != nil || level != 4 || label != "Khá khó" {
 		t.Fatalf("classification difficulty = %d %q (err %v), want 4 Khá khó", level, label, err)
+	}
+}
+
+// TestMediaAssetsAndQuestionLinks covers 0017: the registry of files in R2 or local storage and the
+// links from questions. Deleting a draft lesson removes links but never the file records.
+func TestMediaAssetsAndQuestionLinks(t *testing.T) {
+	pool := newSchema(t)
+	fixture(t, pool)
+	const audioID, pageID = "90000000-0000-4000-8000-00000000aaa1", "90000000-0000-4000-8000-00000000aaa2"
+	sha := strings.Repeat("ab", 32)
+	asset := `INSERT INTO media_assets (id, storage, bucket, object_key, public_url, kind, mime_type, byte_size, sha256, duration_ms, width, height) VALUES `
+	mustExec(t, pool,
+		asset+`('`+audioID+`', 'r2', 'littlebird-staging', 'ets2024/t01/audio/a.mp3', 'https://m.test/ets2024/t01/audio/a.mp3', 'audio', 'audio/mpeg', 10, '`+sha+`', 25400, NULL, NULL)`,
+		asset+`('`+pageID+`', 'r2', 'littlebird-staging', 'ets2024/t01/picture/p.png', 'https://m.test/ets2024/t01/picture/p.png', 'image', 'image/png', 20, '`+sha+`', NULL, 800, 600)`,
+		// One shared audio for two questions, as in Parts 3 and 4.
+		`INSERT INTO question_media (question_id, media_asset_id, role, position) VALUES
+			('`+question1+`', '`+audioID+`', 'audio', 1), ('`+question2+`', '`+audioID+`', 'audio', 1), ('`+question2+`', '`+pageID+`', 'page', 2)`)
+
+	row := func(key, kind, mime, extra string) string {
+		return asset + `(gen_random_uuid(), 'r2', 'littlebird-staging', '` + key + `', 'https://m.test/x', '` + kind + `', '` + mime + `', 1, '` + sha + `', ` + extra + `)`
+	}
+	cases := []struct{ name, state, sql string }{
+		{"same object twice in a bucket", "23505", row("ets2024/t01/audio/a.mp3", "audio", "audio/mpeg", "NULL, NULL, NULL")},
+		{"key starting with a slash", "23514", row("/x.mp3", "audio", "audio/mpeg", "NULL, NULL, NULL")},
+		{"image MIME on an audio file", "23514", row("k1", "audio", "image/png", "NULL, NULL, NULL")},
+		{"duration on an image", "23514", row("k2", "image", "image/png", "100, 1, 1")},
+		{"width without height", "23514", row("k3", "image", "image/png", "NULL, 5, NULL")},
+		{"uppercase or short sha256", "23514", asset + `(gen_random_uuid(), 'r2', 'b', 'k4', 'u', 'audio', 'audio/mpeg', 1, 'ABC', NULL, NULL, NULL)`},
+		{"unknown storage", "23514", asset + `(gen_random_uuid(), 's3', 'b', 'k5', 'u', 'audio', 'audio/mpeg', 1, '` + sha + `', NULL, NULL, NULL)`},
+		{"two files at one position", "23505", `INSERT INTO question_media VALUES ('` + question1 + `', '` + pageID + `', 'page', 1)`},
+		{"unknown role", "23514", `INSERT INTO question_media VALUES ('` + question1 + `', '` + pageID + `', 'video', 2)`},
+		{"deleting a file still linked", "23001", `DELETE FROM media_assets WHERE id = '` + audioID + `'`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) { expectState(t, pool, tc.state, tc.sql) })
+	}
+
+	mustExec(t, pool, `DELETE FROM lessons WHERE id = '`+lessonID+`'`)
+	if links, files := count(t, pool, `SELECT count(*) FROM question_media`), count(t, pool, `SELECT count(*) FROM media_assets`); links != 0 || files != 2 {
+		t.Fatalf("after lesson delete: links=%d files=%d, want 0 links and both files kept", links, files)
 	}
 }
 
