@@ -2,6 +2,8 @@
 
 This operator tool is a planned implementation. Each command receives the same operator-approved staging manifest and reads `DATABASE_URL` through the authorized environment. The target database must be `littlebird_staging`. Use a read-only role for inspection and a separate least-privilege role for explicitly approved apply. No production target, schema command or automatic startup invocation is supported.
 
+The read-only command accepts a reviewed `--selection` JSON object with `role`, `verifiedPool` (30 independently verified original question UUIDs or an empty array), `verifiedMedia` (independently verified resource ID/version pairs), and `inventoryComplete`. The audit verifies the connected database, role and embedded up-migration ledger and uses a repeatable-read, read-only transaction. Owner authorization, catalog parity, target identity and the provenance of these attestations are separate prerequisites. The existing-content dry run emits the current version, slot selection and candidate checksum. Fixture planning and all write commands remain pending.
+
 | Operation | Input | Evidence and effect |
 | --- | --- | --- |
 | `audit` | `--selection <approved-provenance.json>` | Read-only transaction. Verify target, inspect the reported selection and bank, classify each slot as covered, missing or unknown. Emit only candidate IDs, Parts, source difficulty, group IDs, resource availability and applicable reasons. |
