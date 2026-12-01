@@ -13,10 +13,12 @@ export const getLesson = (id: string) => request<LessonDetail>("GET", `/admin/le
 export const createLesson = (body: LessonWrite) => request<Lesson>("POST", "/admin/lessons", body);
 export const updateLesson = (id: string, body: Partial<LessonWrite>) => request<Lesson>("PATCH", `/admin/lessons/${enc(id)}`, body);
 export const deleteLesson = (id: string) => request<void>("DELETE", `/admin/lessons/${enc(id)}`);
-export const createQuestion = (lessonId: string, body: QuestionWrite) =>
-  request<AuthoringQuestion>("POST", `/admin/lessons/${enc(lessonId)}/questions`, body);
-export const updateQuestion = (id: string, body: QuestionWrite) => request<AuthoringQuestion>("PATCH", `/admin/questions/${enc(id)}`, body);
-export const deleteQuestion = (id: string) => request<void>("DELETE", `/admin/questions/${enc(id)}`);
+export const createQuestion = (lessonId: string, body: QuestionWrite, baseRevision?: number) =>
+  request<AuthoringQuestion>("POST", `/admin/lessons/${enc(lessonId)}/questions`, { ...body, baseRevision });
+export const updateQuestion = (id: string, body: QuestionWrite, baseRevision?: number) =>
+  request<AuthoringQuestion>("PATCH", `/admin/questions/${enc(id)}`, { ...body, baseRevision });
+export const deleteQuestion = (id: string, baseRevision?: number) =>
+  request<void>("DELETE", `/admin/questions/${enc(id)}${baseRevision === undefined ? "" : "?" + new URLSearchParams({ baseRevision: String(baseRevision) })}`);
 export const publishLesson = (id: string) => request<Lesson>("POST", `/admin/lessons/${enc(id)}/publish`);
 export const archiveLesson = (id: string) => request<Lesson>("POST", `/admin/lessons/${enc(id)}/archive`);
 

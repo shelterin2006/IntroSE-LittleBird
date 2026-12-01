@@ -98,6 +98,61 @@ func (s *Service) GetLesson(ctx context.Context, id string) (Lesson, []Question,
 	return l, questions, err
 }
 
+func (s *Service) authoringLessonDetail(ctx context.Context, id string) (LessonDetailDTO, error) {
+	if !validID(id) {
+		return LessonDetailDTO{}, ErrNotFound
+	}
+	var result LessonDetailDTO
+	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		lesson, err := getLesson(ctx, tx, id, noLock)
+		if err != nil {
+			return err
+		}
+		questions, err := loadQuestions(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		result = toLessonDetailDTO(lesson, questions)
+		if lesson.Status == StatusDraft {
+			result.DraftRevision, err = questionEditRevision(ctx, tx, lesson, questions)
+		}
+		return err
+	})
+	return result, err
+}
+
+func questionEditRevision(ctx context.Context, tx pgx.Tx, lesson Lesson, questions []Question) (int64, error) {
+	teachings, err := loadTeachings(ctx, tx, lesson.ID)
+	if err != nil {
+		return 0, err
+	}
+	var raw []byte
+	err = tx.QueryRow(ctx, "SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1", lesson.ID).Scan(&raw)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, err
+	}
+	return draftRevision(lesson, questions, teachings, raw)
+}
+
+func checkQuestionEditRevision(ctx context.Context, tx pgx.Tx, lessonID string, base *int64) error {
+	lesson, err := lockDraft(ctx, tx, lessonID)
+	if err != nil || base == nil {
+		return err
+	}
+	if *base < 1 {
+		return invalid(FieldErrors{"baseRevision": "Required positive integer"})
+	}
+	questions, err := loadQuestions(ctx, tx, lessonID)
+	if err != nil {
+		return err
+	}
+	revision, err := questionEditRevision(ctx, tx, lesson, questions)
+	if err == nil && revision != *base {
+		return ErrStaleDraft
+	}
+	return err
+}
+
 // CreateLesson creates a draft lesson at version 1 owned by actorID.
 func (s *Service) CreateLesson(ctx context.Context, actorID string, in LessonCreate) (Lesson, error) {
 	normalizeLessonCreate(&in)
@@ -164,7 +219,7 @@ func (s *Service) CreateQuestion(ctx context.Context, lessonID string, in Questi
 	}
 	var out Question
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
-		if _, err := lockDraft(ctx, tx, lessonID); err != nil {
+		if err := checkQuestionEditRevision(ctx, tx, lessonID, in.BaseRevision); err != nil {
 			return err
 		}
 		id, err := insertQuestion(ctx, tx, lessonID, in)
@@ -196,7 +251,7 @@ func (s *Service) UpdateQuestion(ctx context.Context, questionID string, in Ques
 		if err != nil {
 			return err
 		}
-		if _, err := lockDraft(ctx, tx, lessonID); err != nil {
+		if err := checkQuestionEditRevision(ctx, tx, lessonID, in.BaseRevision); err != nil {
 			return err
 		}
 		if err := updateQuestionRow(ctx, tx, questionID, in); err != nil {
@@ -214,6 +269,10 @@ func (s *Service) UpdateQuestion(ctx context.Context, questionID string, in Ques
 
 // DeleteQuestion removes an unreferenced question from a draft lesson.
 func (s *Service) DeleteQuestion(ctx context.Context, questionID string) error {
+	return s.deleteQuestion(ctx, questionID, nil)
+}
+
+func (s *Service) deleteQuestion(ctx context.Context, questionID string, base *int64) error {
 	if !validID(questionID) {
 		return ErrNotFound
 	}
@@ -222,7 +281,7 @@ func (s *Service) DeleteQuestion(ctx context.Context, questionID string) error {
 		if err != nil {
 			return err
 		}
-		if _, err := lockDraft(ctx, tx, lessonID); err != nil {
+		if err := checkQuestionEditRevision(ctx, tx, lessonID, base); err != nil {
 			return err
 		}
 		return mapDeleteError(deleteQuestionRow(ctx, tx, questionID))

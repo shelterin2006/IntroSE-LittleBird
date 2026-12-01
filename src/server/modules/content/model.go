@@ -105,6 +105,7 @@ type OptionWrite struct {
 
 // QuestionWrite is the complete question payload for create and update.
 type QuestionWrite struct {
+	BaseRevision       *int64        `json:"baseRevision,omitempty"`
 	Prompt             string        `json:"prompt"`
 	Position           int           `json:"position"`
 	Type               string        `json:"type"`
@@ -186,7 +187,8 @@ type LessonSummaryDTO struct {
 // LessonDetailDTO is the authoring lesson with every question, key and explanation (admin only).
 type LessonDetailDTO struct {
 	LessonDTO
-	Questions []AuthoringQuestionDTO `json:"questions"`
+	Questions     []AuthoringQuestionDTO `json:"questions"`
+	DraftRevision int64                  `json:"draftRevision,omitempty"`
 }
 
 // AuthoringQuestionDTO exposes the answer key and explanation; it is only served behind RequireAdmin.

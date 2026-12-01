@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,31 @@ import (
 )
 
 const missingID = "00000000-0000-4000-8000-000000000999"
+
+func TestQuestionEditsRequireMatchingDraftRevisionWhenProvided(t *testing.T) {
+	e := newTestEnv(t)
+	lesson := e.createLesson("revision-bound-questions", 5, SkillReading)
+	lessonRoute := "/api/v1/admin/lessons/" + lesson.ID
+	var snapshot LessonDetailDTO
+	e.expect(e.admin(http.MethodGet, lessonRoute, nil), http.StatusOK, "", &snapshot)
+	if snapshot.DraftRevision < 1 {
+		t.Fatalf("draft revision missing: %+v", snapshot)
+	}
+	stale := snapshot.DraftRevision
+	item := QuestionWrite{BaseRevision: &stale, Prompt: "She ___ early.", Position: 1, Type: TypeSingleChoice, Explanation: "Grammar", CorrectOptionLabel: "B", Options: []OptionWrite{{"A", "arrive"}, {"B", "arrives"}, {"C", "arriving"}, {"D", "arrival"}}}
+	var question AuthoringQuestionDTO
+	e.expect(e.admin(http.MethodPost, lessonRoute+"/questions", item), http.StatusCreated, "", &question)
+	questionRoute := "/api/v1/admin/questions/" + question.ID
+	item.Prompt = "Changed prompt"
+	e.expect(e.admin(http.MethodPatch, questionRoute, item), http.StatusConflict, "STALE_VERSION", nil)
+	e.expect(e.admin(http.MethodDelete, questionRoute+"?baseRevision="+strconv.FormatInt(stale, 10), nil), http.StatusConflict, "STALE_VERSION", nil)
+	e.expect(e.admin(http.MethodGet, lessonRoute, nil), http.StatusOK, "", &snapshot)
+	if len(snapshot.Questions) != 1 || snapshot.Questions[0].Prompt == item.Prompt || snapshot.DraftRevision == stale {
+		t.Fatalf("stale edits changed the stored draft: %+v", snapshot)
+	}
+	item.BaseRevision = &snapshot.DraftRevision
+	e.expect(e.admin(http.MethodPatch, questionRoute, item), http.StatusOK, "", &question)
+}
 
 func TestAdminPublishCompilesPersistedDraftDefinition(t *testing.T) {
 	e := newTestEnv(t)

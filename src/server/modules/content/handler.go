@@ -50,6 +50,9 @@ type handler struct {
 
 // toHTTP maps domain errors to API errors; anything else becomes a logged 500.
 func toHTTP(err error) error {
+	if errors.Is(err, ErrStaleDraft) {
+		return httpx.NewError(409, "STALE_VERSION", "Refresh the draft before retrying.", nil)
+	}
 	var verr *ValidationError
 	var cerr *ConflictError
 	var lerr *LifecycleError
@@ -115,11 +118,11 @@ func (h *handler) listLessons(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) getLesson(w http.ResponseWriter, r *http.Request) error {
-	l, questions, err := h.svc.GetLesson(r.Context(), pathID(r))
+	detail, err := h.svc.authoringLessonDetail(r.Context(), pathID(r))
 	if err != nil {
 		return toHTTP(err)
 	}
-	httpx.WriteData(w, http.StatusOK, toLessonDetailDTO(l, questions))
+	httpx.WriteData(w, http.StatusOK, detail)
 	return nil
 }
 
@@ -185,7 +188,15 @@ func (h *handler) updateQuestion(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) deleteQuestion(w http.ResponseWriter, r *http.Request) error {
-	if err := h.svc.DeleteQuestion(r.Context(), pathID(r)); err != nil {
+	var base *int64
+	if r.URL.Query().Has("baseRevision") {
+		value, err := strconv.ParseInt(r.URL.Query().Get("baseRevision"), 10, 64)
+		if err != nil || value < 1 {
+			return toHTTP(invalid(FieldErrors{"baseRevision": "Required positive integer"}))
+		}
+		base = &value
+	}
+	if err := h.svc.deleteQuestion(r.Context(), pathID(r), base); err != nil {
 		return toHTTP(err)
 	}
 	w.WriteHeader(http.StatusNoContent)

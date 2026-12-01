@@ -150,7 +150,7 @@ function LessonEditorPage({ id }: { id: string }) {
   async function onDeleteQuestion(question: AuthoringQuestion) {
     if (!window.confirm(`Delete question ${question.position}?`)) return;
     setPublishErrors(NO_PUBLISH_ERRORS);
-    await run(() => deleteQuestion(question.id), "Question deleted.");
+    await run(() => deleteQuestion(question.id, lesson.draftRevision), "Question deleted.");
   }
 
   async function onQuestionSaved() {
@@ -236,6 +236,7 @@ function LessonEditorPage({ id }: { id: string }) {
       {editing === "new" && (
         <QuestionForm
           lessonId={lesson.id}
+          baseRevision={lesson.draftRevision}
           skill={lesson.skill}
           defaultPosition={nextPosition}
           onSaved={() => void onQuestionSaved()}
@@ -257,6 +258,7 @@ function LessonEditorPage({ id }: { id: string }) {
               <li key={question.id}>
                 <QuestionForm
                   lessonId={lesson.id}
+                  baseRevision={lesson.draftRevision}
                   skill={lesson.skill}
                   question={question}
                   defaultPosition={question.position}
@@ -313,7 +315,7 @@ function LessonEditorPage({ id }: { id: string }) {
           );
         })}
       </ol>
-      {isDraft && <DraftPublicationPanel id={lesson.id} questions={lesson.questions} onPublished={async () => { setPublishErrors(NO_PUBLISH_ERRORS); await load(); }}
+      {isDraft && <DraftPublicationPanel key={lesson.draftRevision} id={lesson.id} questions={lesson.questions} onDraftSaved={load} onPublished={async () => { setPublishErrors(NO_PUBLISH_ERRORS); await load(); }}
         onPublishError={(failure) => {
           if (failure instanceof ApiError && failure.code === "PUBLICATION_INVALID") setPublishErrors(mapPublishErrors(failure.fields, lesson.questions));
         }}

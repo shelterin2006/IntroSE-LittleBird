@@ -12,8 +12,8 @@ function newTeaching(position: number): TeachingDraft {
   return { kind: "grammar", title: "", body: "", position, displayPhase: "before" };
 }
 
-export function DraftPublicationPanel({ id, questions, onPublished, onPublishError, disabled }: {
-  id: string; questions: { id: string; position: number }[]; onPublished: () => Promise<void>; onPublishError: (failure: unknown) => void; disabled: boolean;
+export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished, onPublishError, disabled }: {
+  id: string; questions: { id: string; position: number }[]; onDraftSaved: () => Promise<void>; onPublished: () => Promise<void>; onPublishError: (failure: unknown) => void; disabled: boolean;
 }) {
   const [draft, setDraft] = useState<DraftDefinition>();
   const [groups, setGroups] = useState<DraftGroup[]>([]);
@@ -53,6 +53,7 @@ export function DraftPublicationPanel({ id, questions, onPublished, onPublishErr
       const { data } = await patchDraftDefinition(id, draft.revision, changes);
       setDraft(data);
       if (changes.groups) setGroups(data.groups);
+      await onDraftSaved();
       if (changes.teachings) setTeaching(newTeaching(Math.max(0, ...data.teachings.map((item) => item.position)) + 1));
       setStatus("Draft saved.");
     } catch (failure) { setError(describeError(failure)); }

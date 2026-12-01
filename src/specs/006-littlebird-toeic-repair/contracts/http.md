@@ -22,11 +22,15 @@ Proposed additive design under `/api/v1`. Retain existing auth, content, lesson,
 
 `PreparedStart` is `{targetId:uuid, version:int>=1, placementId?:uuid}`. The placement field applies to lesson Starts only. Existing request bodies remain valid. The server reauthorizes and rechecks the current published version in the start transaction. The browser readiness gate checks complete usable bytes before sending Start. The API makes no claim that it can verify browser buffers or playback counts. On version conflict, discard readiness for changed identities. On expiry, fetch a fresh descriptor for the same version or reprepare against the new publication.
 
+Preparation also returns an additive `questionCount` derived from the selected snapshot's complete group membership. A prepared lesson uses the restricted playback policy. Existing legacy attempt routes and previously stored playback policies keep their behavior.
+
 The readiness manager streams GET bytes with abort and size accounting, validates MIME and declared size where available, confirms complete image decode or playable audio from the downloaded bytes, and retains usable blobs for the active preparation. Confirmed unchanged assets can survive retry within the active view. Release object URLs on teardown or replacement. Default limits are 24 MiB per asset, 96 MiB total, three concurrent loads, 30 seconds per load, and 180 seconds total. Treat missing or unusable bodies, eviction and exceeded limits as failures. MVP preparation requests a complete response without Range. A partial response never counts as ready. Preflight metadata and protected resources use private, no-store responses. Public approved immutable bytes may use R2 cache headers. A normal listening play is consumed on confirmed start and shared by all questions rendered in the display group.
 
 ## Administrator operations
 
 All admin writes require the active session, applicable admin permission and request-origin checks below. New JSON endpoints reject unknown fields. Lesson draft mutations use `baseRevision:positive integer`. NEXUS edits use `draftRevision`, with `expectedCurrent` required for explicit rebase and publication.
+
+Admin lesson detail returns `draftRevision` for the same snapshot as its draft questions. The editor sends it as `baseRevision` in question create and update JSON, or in the question delete query. Stale edits return 409 with no changes. Existing legacy payloads that omit this field remain supported.
 
 | Method and path | Request | Success |
 | --- | --- | --- |
