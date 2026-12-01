@@ -84,3 +84,47 @@ explanations) imported twice into a disposable PostgreSQL 18 database: 7 draft l
 questions, 17 keys, 17 sourced explanations, unchanged on re-run. The full 200-question export
 also imports with the updated importer. Details in [SAMPLE_REVIEW.md](SAMPLE_REVIEW.md); field
 definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
+
+## ETS 2024 Tests 1–10 (FullTest-Grade bundle) with R2 media
+
+Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
+
+Source: Phúc's Drive folder "FullTest-Grade", containing ten exports (`ets2024-t01` to
+`ets2024-t10`). Each has manifest schema 2.0, 200 questions, 103 groups, 54 audio clips and 33
+pictures. The exports stay outside Git.
+
+Test 1 uses the revision 3 export merged with the reviewed sample (below) at field level. Fields the
+reviewer changed take priority: explanation, review record, corrected stem and choices, and the
+script-checked transcripts. The revision 3 passages keep their `_______[n]` blank markers.
+
+The importer writes the following for every exam (see [DATA_MAPPING.md](DATA_MAPPING.md)):
+
+- the exam question number, difficulty and difficulty status of each question;
+- one Vietnamese Part-tips teaching per lesson;
+- one `media_assets` row per audio or picture file, with its R2 key `ets2024/<exam>/<path>`;
+- the `question_media` links from each question to its files.
+
+**Local result.** PostgreSQL 18.7, starting from a copy of the staging state (Test 1 from the first
+export):
+
+| Rows | Count |
+| :--- | ---: |
+| Published lessons | 70 |
+| Questions | 2000 |
+| Options | 7750 |
+| Answer keys | 2000 |
+| Tips teachings | 70 |
+| Media files (816 MB) | 870 |
+| Question–file links | 2060 |
+
+- The 17 sourced explanations were kept.
+- The per-exam SQL bundles generated from that database produced the same counts twice on a second
+  copy.
+
+**Not yet on the server.** Two steps remain, and both need staging credentials that are not in this
+repository:
+
+1. Upload the 870 files to the R2 bucket `littlebird-staging`.
+2. Run the SQL bundles through Adminer after migration `0017` has been deployed.
+
+Until both are done, staging still holds Test 1 from the first export.

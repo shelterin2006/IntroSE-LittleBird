@@ -119,7 +119,7 @@ Asset roles: `stimulus` (photo or page image), `listening` (audio clip), `transc
 | `<group>-transcript.json` | `segments[]` (`text`, `start_ms`, `end_ms`, `source_start`, `source_end`), `engine`, `alignment` | Machine (faster-whisper small.en); server-only, may repeat overlapping segments |
 | `<group>-passage.json` | `sections[]` (`position`, `text`, `source`), `source_images_are_authoritative` | One section per source page, not per document; Part 6 blanks written as `-------(131)` after review |
 
-## 4. FG02 tables (migration `0003_content`)
+## 4. FG02 tables (migrations `0003_content`, `0011`, `0016`, `0017`)
 
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
@@ -138,6 +138,11 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 | `questions.explanation` | ≤10000, not blank | Reviewed explanation, or the key-only placeholder (section 7) |
 | `question_options.label` / `text` | `A`–`D` / ≤2000, not blank | Choice text; spoken text kept server-only |
 | `answer_keys.correct_option_id` | FK to an option of the same question | Exactly one key per question |
+| `questions.source_number` | 1–200, nullable, unique per lesson (`0016`) | Exam question number; Part 6 markers `_______[n]` refer to it |
+| `questions.difficulty_level` / `difficulty_status` | 1–6 → `question_difficulty_levels` / `automatic_estimate` \| `reviewed`, both or neither (`0016`) | Export difficulty estimate; separate from the learner-facing FG04 `level` |
+| `teachings` (kind `tips_tricks`) | one per lesson, position 1, phase `before` (`0011`) | Vietnamese Part tips from `study_guidance.part_tips` |
+| `media_assets` | `storage` `r2`\|`local`, `bucket`, `object_key` (unique per bucket), `public_url`, `kind` `audio`\|`image`, `mime_type`, `byte_size`, `sha256`, `duration_ms` (audio), `width`/`height` (image), `source_ref` (export asset ID), `review_status` (`0017`) | One row per stored file; files are never deleted through the database |
+| `question_media` | `question_id` (CASCADE), `media_asset_id` (RESTRICT), `role` `audio`\|`photo`\|`page`, `position` (`0017`) | Which files a question uses; a shared Part 3/4 audio is linked to three questions |
 
 ## 5. FG04 manifest (`fg04_lesson_manifests.payload`)
 
@@ -182,7 +187,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 | Item | Where it lives | Key / URL |
 | --- | --- | --- |
 | Original PDFs and MP3 | Shared Drive (`ETS 2017-2024/ETS 2024/...`) | `sources[].sha256` |
-| Exported audio, photos, page images | Export folder; later object storage (R2) | Relative `path`, e.g. `audio/ets2024-t01-p3-g001-audio01.mp3`; URL = `-media-base` + `path` |
+| Exported audio, photos, page images | Export folder; Cloudflare R2 bucket `littlebird-staging` on staging | R2 key `ets2024/<exam>/<path>` (`media_assets.object_key`), URL `https://media-staging.shel.id.vn/` + key (`media_assets.public_url`); local development URL = `-media-base` + `path` |
 | Answer keys | Answer-key PDFs on Drive | `answer_source` (PDF, page, test, question) |
 | Official transcripts | `TRANSCRIPT ETS 2024/SCRIPT LC.pdf`, `SCRIPT RC.pdf` on Drive (image-only) | Test and page number in the transcript's `review.reference` |
 | Explanations | `EBOOK GIẢI CHI TIẾT 10 TEST/` on Drive (Dr. English TOEIC, Vietnamese; text layer unreadable, read from page images) | `explanation.source` with page; without it the placeholder `Correct answer: (X), from the official answer key. A reviewed explanation has not been added yet.` is stored. Never AI-generated for ETS content |

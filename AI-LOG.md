@@ -8,6 +8,25 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-01: R2 media registry and ETS 2024 Tests 1–10 data load (migration 0017)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
+- **Request:** Phúc (via Tạ Đức Dũng) noted that the v6 change only created schema: the data was not
+  inserted and the R2 static-file storage was missing. Patch both, targeting staging.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `0017_media_assets` (`media_assets` file registry for R2/local storage and
+  `question_media` links). `importexam` now writes the question number, difficulty, Part tips
+  teaching, media rows and links. It has R2 flags (`-media-storage`, `-media-bucket`,
+  `-media-key-prefix`), checks file size and SHA-256 against the manifest, and normalizes lesson
+  titles and order. Schema and importer tests, including a PostgreSQL import run twice. Data docs
+  and `unified-database-v6.md` updated.
+- **Validation:** Full `go test -count=1 ./...` against PostgreSQL 18.7. All ten tests were imported
+  locally over a copy of the staging state: 70 lessons, 2000 questions, 870 files (816 MB), 2060
+  links, 70 tips, and the 17 sourced explanations kept. The SQL bundles were re-applied twice with
+  identical counts.
+- **Open:** The R2 upload and the staging insert wait for staging credentials and the deployment of
+  `0017`.
+
 ## 2026-12-01: Fit the v6 schema to the ETS 2024 Tests 1–10 data (migration 0016)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 

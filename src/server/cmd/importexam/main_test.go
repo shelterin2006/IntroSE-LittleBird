@@ -1,14 +1,50 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"littlebird/database"
 	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/shared/db"
 )
+
+func localMedia(base string) mediaConfig {
+	return mediaConfig{base: base, storage: "local", bucket: "fixtures"}
+}
+
+func writeRawFile(t *testing.T, dir, name string, raw []byte) {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func pngBytes(t *testing.T, width, height int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewGray(image.Rect(0, 0, width, height))); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
 
 func writeExportFile(t *testing.T, dir, name string, value any) {
 	t.Helper()
@@ -53,7 +89,8 @@ func smallExport(t *testing.T) string {
 		},
 		"assets": []any{
 			map[string]any{"id": "p1-img", "kind": "picture", "path": "picture/p1.png", "review_status": "source_crop"},
-			map[string]any{"id": "p1-audio", "kind": "audio", "path": "audio/p1.mp3", "review_status": "asr_cut"},
+			map[string]any{"id": "p1-audio", "kind": "audio", "path": "audio/p1.mp3", "mime_type": "audio/mpeg", "review_status": "asr_cut",
+				"source": map[string]any{"start_ms": 1000, "end_ms": 26400}},
 			map[string]any{"id": "p1-transcript", "kind": "text", "path": "text/p1-transcript.json", "review_status": "machine"},
 			map[string]any{"id": "p7-img01", "kind": "picture", "path": "picture/p7-1.png", "review_status": "source_crop"},
 			map[string]any{"id": "p7-img02", "kind": "picture", "path": "picture/p7-2.png", "review_status": "source_crop"},
@@ -79,11 +116,15 @@ func smallExport(t *testing.T) string {
 		}
 		writeExportFile(t, dir, "text/"+id+".json", file)
 	}
+	writeRawFile(t, dir, "picture/p1.png", pngBytes(t, 4, 3))
+	writeRawFile(t, dir, "picture/p7-1.png", pngBytes(t, 2, 2))
+	writeRawFile(t, dir, "picture/p7-2.png", pngBytes(t, 2, 1))
+	writeRawFile(t, dir, "audio/p1.mp3", []byte("ID3 fixture audio"))
 	return dir
 }
 
 func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
-	lessons, err := buildLessons(smallExport(t), "/media/demo/", false)
+	lessons, err := buildLessons(smallExport(t), localMedia("/media/demo/"), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +164,7 @@ func TestBuildLessonsMapsPartsToValidLessons(t *testing.T) {
 		t.Fatalf("passage=%+v", passage)
 	}
 
-	again, err := buildLessons(smallExport(t), "/media/demo/", false)
+	again, err := buildLessons(smallExport(t), localMedia("/media/demo/"), false)
 	if err != nil || again[1].Groups[0].Questions[1].ID != part7.Questions[1].ID {
 		t.Fatalf("re-import changed identities: err=%v", err)
 	}
@@ -144,7 +185,7 @@ func TestBuildLessonsRejectsIncompleteOrOversizedExplanations(t *testing.T) {
 			writeExportFile(t, dir, "text/demo-q148.json", map[string]any{"presentation": "printed", "answer": "C", "stem": "Where?",
 				"choices":     []choice{{"A", new("On a door")}, {"B", new("On a receipt")}, {"C", new("In a box")}, {"D", new("On a Web site")}},
 				"explanation": tc.explanation})
-			if _, err := buildLessons(dir, "/m/", false); err == nil || !strings.Contains(err.Error(), tc.want) {
+			if _, err := buildLessons(dir, localMedia("/m/"), false); err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("err=%v want %q", err, tc.want)
 			}
 		})
@@ -152,9 +193,199 @@ func TestBuildLessonsRejectsIncompleteOrOversizedExplanations(t *testing.T) {
 }
 
 func TestRunRefusesMismatchedDatabaseBeforeConnecting(t *testing.T) {
-	err := run(options{dir: smallExport(t), mediaBase: "/m/", database: "littlebird", adminEmail: "a@b.c"},
+	err := run(options{dir: smallExport(t), media: localMedia("/m/"), database: "littlebird", adminEmail: "a@b.c"},
 		"postgres://user@must-not-connect.invalid/production")
 	if err == nil || !strings.Contains(err.Error(), "does not match") {
 		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestMediaConfigRequiresURLToMatchR2Key(t *testing.T) {
+	cases := map[string]struct {
+		media mediaConfig
+		want  string
+	}{
+		"r2 url and key agree": {mediaConfig{"https://media.test/ets2024/t02/", "r2", "bucket", "ets2024/t02/"}, ""},
+		"r2 url elsewhere":     {mediaConfig{"https://media.test/other/", "r2", "bucket", "ets2024/t02/"}, "must end with /<media-key-prefix>"},
+		"prefix without slash": {mediaConfig{"https://media.test/ets2024/", "r2", "bucket", "ets2024"}, "must end with /"},
+		"unknown storage":      {mediaConfig{"/m/", "s3", "bucket", ""}, "local or r2"},
+		"empty bucket":         {mediaConfig{"/m/", "local", " ", ""}, "-media-bucket"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			err := tc.media.validate()
+			if (tc.want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("err=%v want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// withManifest rewrites the small export's manifest.json through edit.
+func withManifest(t *testing.T, dir string, edit func(map[string]any)) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest map[string]any
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	edit(manifest)
+	writeExportFile(t, dir, "manifest.json", manifest)
+}
+
+// fullTestExport is the small export shaped like the FullTest-Grade bundle: test number, per-question
+// difficulty and Vietnamese Part tips.
+func fullTestExport(t *testing.T) string {
+	dir := smallExport(t)
+	withManifest(t, dir, func(m map[string]any) {
+		m["exam"] = map[string]any{"id": "demo-t03", "title": "Demo Test 3", "test_number": 3}
+		levels := map[string]int{"demo-q001": 2, "demo-q147": 6, "demo-q148": 1}
+		for _, q := range m["questions"].([]any) {
+			question := q.(map[string]any)
+			question["difficulty"] = map[string]any{"level": levels[question["id"].(string)], "review_status": "automatic_estimate"}
+		}
+		m["study_guidance"] = map[string]any{"part_tips": []any{
+			map[string]any{"part": 1, "tips": []string{"Quan sát người và vật.", "Chú ý giới từ."}}}}
+	})
+	return dir
+}
+
+func TestBuildLessonsRecordsSourceFieldsMediaAndTips(t *testing.T) {
+	test1, err := buildLessons(smallExport(t), localMedia("/m/"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lessons, err := buildLessons(fullTestExport(t), mediaConfig{"https://media.test/ets2024/demo-t03/", "r2", "littlebird-staging", "ets2024/demo-t03/"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	part1, part7 := lessons[0], lessons[1]
+	if part1.Title != "Demo — Test 3 · Part 1" || test1[0].Title != "Demo — Test 1 · Part 1" {
+		t.Fatalf("titles %q / %q, want one naming style", part1.Title, test1[0].Title)
+	}
+	if !part1.CreatedAt.After(test1[1].CreatedAt) {
+		t.Fatalf("Test 3 Part 1 must list after Test 1 Part 7")
+	}
+
+	q1 := part1.Groups[0].Questions[0]
+	src := part1.source[q1.ID]
+	if src.number != 1 || src.difficultyLevel == nil || *src.difficultyLevel != 2 || *src.difficultyStatus != "automatic_estimate" {
+		t.Fatalf("question 1 source fields = %+v", src)
+	}
+	if q1.Level != partLevels[1] {
+		t.Fatalf("learner-facing level %d changed; difficulty belongs in difficulty_level", q1.Level)
+	}
+	if len(src.media) != 2 || src.media[0] != (mediaLink{"p1-img", "photo"}) || src.media[1] != (mediaLink{"p1-audio", "audio"}) {
+		t.Fatalf("question 1 media links = %+v", src.media)
+	}
+	byRef := map[string]mediaAsset{}
+	for _, file := range part1.media {
+		byRef[file.sourceRef] = file
+	}
+	photo, audio := byRef["p1-img"], byRef["p1-audio"]
+	if photo.kind != "image" || photo.mimeType != "image/png" || *photo.width != 4 || *photo.height != 3 ||
+		photo.objectKey != "ets2024/demo-t03/picture/p1.png" || photo.publicURL != "https://media.test/ets2024/demo-t03/picture/p1.png" {
+		t.Fatalf("photo = %+v", photo)
+	}
+	if audio.kind != "audio" || *audio.durationMS != 25400 || audio.byteSize != int64(len("ID3 fixture audio")) || len(audio.sha256) != 64 {
+		t.Fatalf("audio = %+v", audio)
+	}
+	pages := part7.source[part7.Groups[0].Questions[1].ID].media
+	if len(pages) != 2 || pages[0].role != "page" || pages[1].assetID != "p7-img02" {
+		t.Fatalf("part 7 question 148 media = %+v", pages)
+	}
+	if part1.tips == nil || part1.tips.title != "Mẹo Part 1" || part1.tips.body != "- Quan sát người và vật.\n- Chú ý giới từ." || part7.tips != nil {
+		t.Fatalf("tips part1=%+v part7=%+v", part1.tips, part7.tips)
+	}
+}
+
+func TestBuildLessonsRejectsBadDifficultyAndChangedMedia(t *testing.T) {
+	dir := fullTestExport(t)
+	withManifest(t, dir, func(m map[string]any) {
+		m["questions"].([]any)[0].(map[string]any)["difficulty"] = map[string]any{"level": 7, "review_status": "automatic_estimate"}
+	})
+	if _, err := buildLessons(dir, localMedia("/m/"), false); err == nil || !strings.Contains(err.Error(), "outside 1-6") {
+		t.Fatalf("difficulty 7 accepted: err=%v", err)
+	}
+
+	dir = fullTestExport(t)
+	withManifest(t, dir, func(m map[string]any) {
+		m["assets"].([]any)[1].(map[string]any)["sha256"] = strings.Repeat("0", 64)
+	})
+	if _, err := buildLessons(dir, localMedia("/m/"), false); err == nil || !strings.Contains(err.Error(), "does not match the manifest") {
+		t.Fatalf("changed audio file accepted: err=%v", err)
+	}
+}
+
+// TestImportWritesMediaDifficultyAndTips runs the importer twice against a migrated PostgreSQL
+// schema and checks the FG02 rows, media registry, links and tips teaching; a re-run must not
+// duplicate anything.
+func TestImportWritesMediaDifficultyAndTips(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL is not set; skipping PostgreSQL import test")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	buf := make([]byte, 6)
+	_, _ = rand.Read(buf)
+	schema := "import_test_" + hex.EncodeToString(buf)
+	conn, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = conn.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE")
+		_ = conn.Close(context.Background())
+	})
+	sep := "?"
+	if strings.Contains(url, "?") {
+		sep = "&"
+	}
+	dsn := url + sep + "search_path=" + schema
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO users (email,password_hash,role) VALUES ('importer@test.invalid','!x','admin')`); err != nil {
+		t.Fatal(err)
+	}
+	opts := options{dir: fullTestExport(t), database: cfg.ConnConfig.Database, adminEmail: "importer@test.invalid", publish: true,
+		media: mediaConfig{"https://media.test/ets2024/demo-t03/", "r2", "littlebird-staging", "ets2024/demo-t03/"}}
+	for attempt := range 2 {
+		if err := run(opts, dsn); err != nil {
+			t.Fatalf("import %d: %v", attempt+1, err)
+		}
+	}
+	var lessons, questions, files, links, tips, rated int
+	var key, url1 string
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM lessons), (SELECT count(*) FROM questions),
+		(SELECT count(*) FROM media_assets), (SELECT count(*) FROM question_media),
+		(SELECT count(*) FROM teachings WHERE kind='tips_tricks'),
+		(SELECT count(*) FROM questions WHERE source_number IS NOT NULL AND difficulty_status='automatic_estimate'),
+		(SELECT object_key FROM media_assets WHERE source_ref='p1-audio'),
+		(SELECT q.audio_url FROM questions q WHERE q.source_number=1)`).Scan(&lessons, &questions, &files, &links, &tips, &rated, &key, &url1); err != nil {
+		t.Fatal(err)
+	}
+	// 3 questions; files: p1 photo + audio, two Part 7 pages; links: q1 2, q147 2, q148 2.
+	if lessons != 2 || questions != 3 || files != 4 || links != 6 || tips != 1 || rated != 3 {
+		t.Fatalf("lessons=%d questions=%d files=%d links=%d tips=%d rated=%d", lessons, questions, files, links, tips, rated)
+	}
+	if key != "ets2024/demo-t03/audio/p1.mp3" || url1 != "https://media.test/ets2024/demo-t03/audio/p1.mp3" {
+		t.Fatalf("audio key %q url %q", key, url1)
 	}
 }

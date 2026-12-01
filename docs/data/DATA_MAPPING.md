@@ -72,6 +72,11 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 | `answer` | `answer_keys.correct_option_id` / `correctOptionId` | Must match one choice label, otherwise import fails |
 | `explanation.text` + `explanation.source` | `questions.explanation` / secret `explanation` | `text`, a blank line, `Nguồn: <source>`; both parts required or the import fails. Without `explanation`, the key-only placeholder is stored |
 | – | `level`, `topic`, `skillTags` | Provisional by Part (`level` 2–6, `topic` `TOEIC Part n`, tag `part-n`) until reviewers classify items |
+| `questions[].number` | `questions.source_number` | Exam question number 1–200; Part 6 markers `_______[n]` resolve through it |
+| `questions[].difficulty.{level,review_status}` | `questions.difficulty_level`, `difficulty_status` | 1–6 and `automatic_estimate` / `reviewed`; anything else fails the import. Does not change the learner `level` |
+| `study_guidance.part_tips[part]` | `teachings` (kind `tips_tricks`, phase `before`, position 1, title `Mẹo Part n`) | One per lesson; body is the tips as a Markdown list |
+| `assets[]` audio / picture | `media_assets` + `question_media` | Key `<media-key-prefix><path>`, URL `<media-base><path>`; size and SHA-256 recomputed from the file and checked against the manifest; audio `duration_ms` = clip end − start; image width/height from the file; roles `audio`, `photo` (Part 1), `page` |
+| `exam.title`, `exam.test_number` | lesson `title`, `created_at` | `<series> — Test N · Part P`; `created_at` offset by test number so lists run Test 1 Parts 1–7, then Test 2 |
 
 ## Media URLs
 
@@ -80,7 +85,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 | Environment | `-media-base` | Serving |
 | --- | --- | --- |
 | Local development | `/media/fixtures/<export folder>/` | API with `APP_ENV=development`, `MEDIA_FIXTURES_DIR=<export parent>` (audio, PNG/JPEG/WebP only) |
-| Server | `https://<media host>/<prefix>/` (e.g. R2) | Host must be added to `AUDIO_ALLOWED_ORIGINS`; not configured yet |
+| Server (staging) | `https://media-staging.shel.id.vn/ets2024/<exam>/` with `-media-storage r2 -media-bucket littlebird-staging -media-key-prefix ets2024/<exam>/` | Cloudflare R2 public bucket; the URL must end with the key prefix |
 
 ## Run
 
@@ -90,6 +95,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
 # from src/, DATABASE_URL pointing at the target database
 go run ./server/cmd/importexam -dir <export folder> -media-base /media/fixtures/<export folder>/ `
   -database littlebird -admin-email dev-admin@littlebird.invalid [-publish]
+# R2: add -media-storage r2 -media-bucket <bucket> -media-key-prefix <prefix>/ and a matching -media-base
 ```
 
 The command refuses to run when `-database` does not match the database in `DATABASE_URL`.
