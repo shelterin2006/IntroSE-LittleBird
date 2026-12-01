@@ -24,8 +24,9 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
   locally over a copy of the staging state: 70 lessons, 2000 questions, 870 files (816 MB), 2060
   links, 70 tips, and the 17 sourced explanations kept. The SQL bundles were re-applied twice with
   identical counts.
-- **Open:** The R2 upload and the staging insert wait for staging credentials and the deployment of
-  `0017`.
+- **Staging:** 870 files uploaded to R2. `0017` was applied by hand through Adminer and recorded in
+  `schema_migrations`; the ten bundles were loaded. Counts match the local load, and the learner API
+  check passed (Test 7 Part 3 audio plays; the Part 6 markers are present).
 
 ## 2026-12-01: Fit the v6 schema to the ETS 2024 Tests 1–10 data (migration 0016)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code

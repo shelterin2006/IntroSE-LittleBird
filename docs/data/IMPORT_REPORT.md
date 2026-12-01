@@ -121,10 +121,18 @@ export):
 - The per-exam SQL bundles generated from that database produced the same counts twice on a second
   copy.
 
-**Not yet on the server.** Two steps remain, and both need staging credentials that are not in this
-repository:
+**Staging (2026-12-01).**
 
-1. Upload the 870 files to the R2 bucket `littlebird-staging`.
-2. Run the SQL bundles through Adminer after migration `0017` has been deployed.
-
-Until both are done, staging still holds Test 1 from the first export.
+- All 870 files were uploaded to R2 `littlebird-staging`. The object list matched all 870 keys and
+  sizes. A sample of public URLs returned 200 with matching SHA-256.
+- Migration `0017_media_assets` was applied by hand through Adminer before this PR merged, and
+  recorded in `schema_migrations`, so the deploy runner skips it. If review changes `0017`, a new
+  corrective migration is needed.
+- The ten bundles were then run through Adminer. Staging now matches the local result: 70 lessons,
+  2000 questions, 7750 options, 2000 keys, 70 tips, 870 files, 2060 links and 17 sourced
+  explanations. No question points at the old `ets2024-t01-full/` prefix. The 10 existing attempts
+  were kept.
+- Learner check through the staging API:
+  - 70 ETS lessons are listed in Test then Part order.
+  - A Test 7 Part 3 attempt plays its R2 audio (78.9 s).
+  - The Test 5 Part 6 passage shows `_______[131]` … `[134]`.
