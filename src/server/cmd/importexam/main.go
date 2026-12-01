@@ -4,9 +4,7 @@
 // The export stays outside Git. Audio and pictures are referenced by URL: -media-base is prefixed
 // to each relative file path (for local development, point MEDIA_FIXTURES_DIR at the export's parent
 // folder and use /media/fixtures/<export folder>/). All lessons are written in one transaction and
-// re-running the command with the same export updates the same rows. A per-question
-// difficulty.level (1-6 automatic estimate) sets the question level; older exports fall back to a
-// provisional level per part.
+// re-running the command with the same export updates the same rows.
 //
 //	go run ./server/cmd/importexam -dir D:/data/ets2024-t01-full \
 //	  -media-base /media/fixtures/ets2024-t01-full/ -database littlebird \
@@ -25,7 +23,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -107,9 +104,8 @@ func run(opts options, dsn string) error {
 type exportManifest struct {
 	SchemaVersion string `json:"schema_version"`
 	Exam          struct {
-		ID         string `json:"id"`
-		Title      string `json:"title"`
-		TestNumber int    `json:"test_number"`
+		ID    string `json:"id"`
+		Title string `json:"title"`
 	} `json:"exam"`
 	Groups []struct {
 		ID        string     `json:"id"`
@@ -119,13 +115,10 @@ type exportManifest struct {
 		AssetRefs []assetRef `json:"asset_refs"`
 	} `json:"groups"`
 	Questions []struct {
-		ID         string `json:"id"`
-		Number     int    `json:"number"`
-		Part       int    `json:"part"`
-		GroupID    string `json:"group_id"`
-		Difficulty *struct {
-			Level int `json:"level"`
-		} `json:"difficulty"`
+		ID      string `json:"id"`
+		Number  int    `json:"number"`
+		Part    int    `json:"part"`
+		GroupID string `json:"group_id"`
 	} `json:"questions"`
 	Assets []exportAsset `json:"assets"`
 }
@@ -153,11 +146,6 @@ type questionFile struct {
 	Answer       string `json:"answer"`
 	BlankNumber  *int   `json:"blank_number"`
 	ReviewStatus string `json:"review_status"`
-	// Explanation is copied from a published explanation source during review; it is never generated.
-	Explanation *struct {
-		Text   string `json:"text"`
-		Source string `json:"source"`
-	} `json:"explanation"`
 }
 
 type transcriptFile struct {
@@ -209,20 +197,11 @@ var partFormats = map[int]attempts.Format{
 	7: attempts.FormatSinglePassage,
 }
 
-// partLevels is the provisional level by part for exports without a per-question difficulty.
+// partLevels is a provisional difficulty by part until reviewers classify each question.
 var partLevels = map[int]attempts.QuestionLevel{
 	1: attempts.LevelStreetKid, 2: attempts.LevelMercenary, 3: attempts.LevelSolo, 4: attempts.LevelSolo,
 	5: attempts.LevelAfterlifeRegular, 6: attempts.LevelAfterlifeRegular, 7: attempts.LevelNetrunner,
 }
-
-// difficultyLevels maps the export's automatic difficulty estimate (1 very easy … 6 very hard) onto
-// the app's ten-level progression. The estimate is rule-based and not reviewed per question.
-var difficultyLevels = map[int]attempts.QuestionLevel{
-	1: attempts.LevelStreetKid, 2: attempts.LevelMercenary, 3: attempts.LevelAfterlifeRegular,
-	4: attempts.LevelNetrunner, 5: attempts.LevelSolo, 6: attempts.LevelEliteMerc,
-}
-
-var examTestNumber = regexp.MustCompile(`^(.*?)\s*(?:—\s*)?Test\s+(\d+)`)
 
 var spokenChoice = regexp.MustCompile(`^\(?([A-D])[.)]\s*(.+)$`)
 
@@ -240,25 +219,9 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 	}
 	questionsByGroup := map[string][]int{}
 	questionIDs := map[int]string{}
-	levels := map[int]attempts.QuestionLevel{}
 	for _, q := range manifest.Questions {
 		questionsByGroup[q.GroupID] = append(questionsByGroup[q.GroupID], q.Number)
 		questionIDs[q.Number] = q.ID
-		levels[q.Number] = partLevels[q.Part]
-		if q.Difficulty != nil {
-			level, ok := difficultyLevels[q.Difficulty.Level]
-			if !ok {
-				return nil, fmt.Errorf("question %d: difficulty level %d is outside 1-6", q.Number, q.Difficulty.Level)
-			}
-			levels[q.Number] = level
-		}
-	}
-	examTitle, testNumber := examShortTitle(manifest.Exam.Title), manifest.Exam.TestNumber
-	if match := examTestNumber.FindStringSubmatch(manifest.Exam.Title); match != nil {
-		examTitle = match[1] + " — Test " + match[2]
-		if testNumber == 0 {
-			testNumber, _ = strconv.Atoi(match[2])
-		}
 	}
 	groups := manifest.Groups
 	sort.Slice(groups, func(i, j int) bool { return groups[i].First < groups[j].First })
@@ -271,8 +234,7 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 		}
 	}
 	byPart := map[int]*importedLesson{}
-	// Lessons list in (created_at, id) order: Test 1 Part 1-7, then Test 2, and so on.
-	created := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC).Add(time.Duration(testNumber) * time.Minute)
+	created := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)
 	for _, g := range groups {
 		format, ok := partFormats[g.Part]
 		if !ok {
@@ -283,7 +245,7 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 			slug := fmt.Sprintf("%s-part-%d", manifest.Exam.ID, g.Part)
 			lesson = &importedLesson{slug: slug, part: g.Part, published: publish, audioURLs: map[string]string{}, first: g.First}
 			lesson.VersionRef = attempts.VersionRef{ID: stableUUID(slug), Version: 1}
-			lesson.Title = fmt.Sprintf("%s · Part %d", examTitle, g.Part)
+			lesson.Title = fmt.Sprintf("%s · Part %d", examShortTitle(manifest.Exam.Title), g.Part)
 			lesson.Published = true // The FG04 manifest is validated as startable; lessons.status gates visibility.
 			lesson.CreatedAt = created.Add(time.Duration(g.Part) * time.Second)
 			byPart[g.Part] = lesson
@@ -346,10 +308,10 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 			group.Resources = append(group.Resources, resource)
 		}
 		switch g.Part {
-		case 3:
-			group.Instructions = fmt.Sprintf("Questions %s refer to the following conversation.", questionRange(g.First, g.Last))
-		case 4:
-			group.Instructions = fmt.Sprintf("Questions %s refer to the following talk.", questionRange(g.First, g.Last))
+		case 3, 4:
+			if lines := strings.SplitN(transcript, "\n", 2); len(lines) > 0 && strings.HasPrefix(lines[0], "Questions") {
+				group.Instructions = lines[0]
+			}
 		case 6:
 			group.Instructions = fmt.Sprintf("Questions %s refer to the following text.", questionRange(g.First, g.Last))
 		case 7:
@@ -368,7 +330,7 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 		numbers := questionsByGroup[g.ID]
 		sort.Ints(numbers)
 		for position, number := range numbers {
-			question, err := buildQuestion(dir, questionIDs[number], number, position+1, levels[number], group, transcript, resourceRefs)
+			question, err := buildQuestion(dir, questionIDs[number], number, position+1, group, transcript, resourceRefs)
 			if err != nil {
 				return nil, err
 			}
@@ -403,7 +365,7 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 	return out, nil
 }
 
-func buildQuestion(dir, externalID string, number, position int, level attempts.QuestionLevel, group attempts.Group, transcript string, refs []attempts.VersionRef) (attempts.Question, error) {
+func buildQuestion(dir, externalID string, number, position int, group attempts.Group, transcript string, refs []attempts.VersionRef) (attempts.Question, error) {
 	var file questionFile
 	if err := readJSON(filepath.Join(dir, "text", externalID+".json"), &file); err != nil {
 		return attempts.Question{}, err
@@ -415,19 +377,9 @@ func buildQuestion(dir, externalID string, number, position int, level attempts.
 	question := attempts.Question{
 		VersionRef: attempts.VersionRef{ID: stableUUID(externalID), Version: 1}, GroupID: group.ID, Position: position,
 		Skill: skill, ToeicPart: group.ToeicPart, Format: group.Format, AnswerType: attempts.AnswerSingleChoice,
-		Level: level, Topic: fmt.Sprintf("TOEIC Part %d", group.ToeicPart),
+		Level: partLevels[group.ToeicPart], Topic: fmt.Sprintf("TOEIC Part %d", group.ToeicPart),
 		SkillTags: []string{fmt.Sprintf("part-%d", group.ToeicPart)}, Transcript: transcript, ResourceRefs: refs,
 		Explanation: fmt.Sprintf("Correct answer: (%s), from the official answer key. A reviewed explanation has not been added yet.", file.Answer),
-	}
-	if file.Explanation != nil {
-		text, source := strings.TrimSpace(file.Explanation.Text), strings.TrimSpace(file.Explanation.Source)
-		if text == "" || source == "" {
-			return attempts.Question{}, fmt.Errorf("question %d: an explanation needs both text and source", number)
-		}
-		question.Explanation = text + "\n\nNguồn: " + source
-		if n := len([]rune(question.Explanation)); n > 10000 {
-			return attempts.Question{}, fmt.Errorf("question %d: explanation has %d characters, the limit is 10000", number, n)
-		}
 	}
 	if file.Stem != nil {
 		question.Prompt = strings.TrimSpace(*file.Stem)
@@ -503,36 +455,6 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 		lesson.ID, lesson.slug, lesson.Title, lesson.Description, lesson.part, skill, status, lesson.Version,
 		adminID, publishedAt, lesson.CreatedAt); err != nil {
 		return err
-	}
-	// A re-import may update rows but never silently shrink a lesson: FG02 would keep questions that
-	// the new FG04 manifest no longer contains.
-	keep := map[string]bool{}
-	for _, group := range lesson.Groups {
-		for _, question := range group.Questions {
-			keep[question.ID] = true
-		}
-	}
-	rows, err := tx.Query(ctx, `SELECT id::text FROM questions WHERE lesson_id=$1`, lesson.ID)
-	if err != nil {
-		return err
-	}
-	stale := 0
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		if !keep[id] {
-			stale++
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	if stale > 0 {
-		return fmt.Errorf("the database already has %d question(s) in this lesson that the export does not contain; import the complete export instead", stale)
 	}
 	position := 0
 	for _, group := range lesson.Groups {
