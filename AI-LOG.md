@@ -8,6 +8,23 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-01: Map-by-level UI spec and UI–Tech handoff (SCRUM-53, SCRUM-56)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (UI and Tech leads) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to complete the UX/UI tickets SCRUM-53 (map by level: locked and
+  unlocked sectors, paths, click interactions, too-low-level handling, in sync with Tech) and
+  SCRUM-56 (UI–Tech handoff: screens, components, endpoints, fields, states).
+- **Tool:** Claude Code, Claude Opus 5.5 (two read-only research subagents for client and server facts).
+- **Changes:** New `docs/analysis-and-design/ui-design/map-by-level.md` and `ui-tech-handoff.md`
+  (with PDFs). `ui-design.md` v0.8 now follows the code: one sector per TOEIC Part, with locks
+  from data-driven required levels. Open question 3 moved to handoff decision D1.
+- **Findings:** No level locks exist in the React client. With completion EXP only (PR #16), the 70
+  lessons reach at most Lv 3–5, so "sector N at Lv N" would lock Parts 6–7. Diagnostic accuracy is
+  shown ×100 (server already returns a percentage). Seven code mismatches are listed for Tech.
+- **Validation:** Facts traced to files on `staging` and PR #16/#18 diffs; markdownlint passes. No
+  code changed.
+- **Review:** Both leads sign the handoff (section 1) before implementation.
+
 ## 2026-11-20: Import ETS 2024 Test 1 from the Kaggle export
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
