@@ -74,7 +74,7 @@ func expectedCurrent(raw json.RawMessage, required bool) (*attempts.VersionRef, 
 }
 
 func (s *FormStore) resolveSelection(ctx context.Context, input []groupSelection) ([]attempts.Group, error) {
-	if len(input) != len(defaultSlots) {
+	if len(input) == 0 {
 		return nil, ErrInsufficientCoverage
 	}
 	out := make([]attempts.Group, 0, len(input))
@@ -219,7 +219,7 @@ func (h adminForms) respond(w http.ResponseWriter, r *http.Request, status int, 
 		return httpx.NewError(404, "NOT_FOUND", "Assessment form was not found.", nil)
 	}
 	if errors.Is(err, ErrInsufficientCoverage) || errors.Is(err, ErrUnknownCoverage) {
-		return httpx.NewError(422, "INVALID_FORM", "Select all ten compatible assessment groups.", nil)
+		return httpx.NewError(422, "INVALID_FORM", "Select compatible, complete Listening and Reading groups. The initial default requires all ten approved slots.", nil)
 	}
 	if err != nil {
 		var apiErr *httpx.Error

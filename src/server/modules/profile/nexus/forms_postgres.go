@@ -7,12 +7,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"littlebird/server/modules/lessons/attempts"
+	lessoncontent "littlebird/server/modules/lessons/content"
 	"littlebird/server/modules/lessons/persistence"
 )
 
@@ -47,10 +49,35 @@ func sameCurrent(a, b *attempts.VersionRef) bool {
 	return *a == *b
 }
 
-func validateForm(title string, groups []attempts.Group) (string, []attempts.Group, error) {
+func validateForm(title string, groups []attempts.Group, initial bool) (string, []attempts.Group, error) {
 	title = strings.TrimSpace(title)
 	if title == "" || utf8.RuneCountInString(title) > 200 {
-		return "", nil, errors.New("NEXUS title must contain 1 to 200 characters")
+		return "", nil, fmt.Errorf("%w: NEXUS title must contain 1 to 200 characters", ErrInsufficientCoverage)
+	}
+	if !initial {
+		ordered := slices.Clone(groups)
+		seenGroups, seenQuestions := map[string]bool{}, map[string]bool{}
+		for i, group := range ordered {
+			if group.Convention != attempts.ConventionStandard || seenGroups[group.ID] {
+				return "", nil, ErrInsufficientCoverage
+			}
+			group.Position = 1
+			if err := lessoncontent.ValidateLesson(attempts.Lesson{VersionRef: attempts.VersionRef{ID: "nexus-source", Version: 1}, Title: title, Published: true, Groups: []attempts.Group{group}}); err != nil {
+				return "", nil, fmt.Errorf("%w: %v", ErrInsufficientCoverage, err)
+			}
+			seenGroups[group.ID] = true
+			for _, question := range group.Questions {
+				if seenQuestions[question.ID] {
+					return "", nil, ErrInsufficientCoverage
+				}
+				seenQuestions[question.ID] = true
+			}
+			ordered[i].Position = i + 1
+		}
+		if err := attempts.ValidateDiagnosticManifest(attempts.Manifest{Kind: attempts.AttemptDiagnostic, PlaybackPolicy: attempts.PlaybackRestricted, Groups: ordered}); err != nil {
+			return "", nil, fmt.Errorf("%w: %v", ErrInsufficientCoverage, err)
+		}
+		return title, ordered, nil
 	}
 	if len(groups) != len(defaultSlots) {
 		return "", nil, ErrInsufficientCoverage
@@ -61,7 +88,7 @@ func validateForm(title string, groups []attempts.Group) (string, []attempts.Gro
 	}
 	for i, g := range groups {
 		if g.VersionRef != ordered[i].VersionRef {
-			return "", nil, fmt.Errorf("group at slot %d is incompatible", i+1)
+			return "", nil, fmt.Errorf("%w: group at slot %d is incompatible", ErrInsufficientCoverage, i+1)
 		}
 	}
 	return title, ordered, nil
@@ -94,7 +121,7 @@ func (s *FormStore) write(ctx context.Context, authorize FormAuthority, fn func(
 
 // CreateDraft accepts groups resolved by a trusted source adapter.
 func (s *FormStore) CreateDraft(ctx context.Context, actor, title string, expected *attempts.VersionRef, groups []attempts.Group, authorize FormAuthority) (FormRevision, error) {
-	title, groups, err := validateForm(title, groups)
+	title, groups, err := validateForm(title, groups, expected == nil)
 	if err != nil {
 		return FormRevision{}, err
 	}
@@ -172,12 +199,8 @@ func readDraft(ctx context.Context, tx pgx.Tx, id string) (FormRevision, error) 
 // UpdateDraft preserves the existing expected-current value unless the caller
 // explicitly rebases from a freshly observed value.
 func (s *FormStore) UpdateDraft(ctx context.Context, id, title string, revision int, rebase bool, expected *attempts.VersionRef, groups []attempts.Group, authorize FormAuthority) (FormRevision, error) {
-	title, groups, err := validateForm(title, groups)
-	if err != nil {
-		return FormRevision{}, err
-	}
 	var out FormRevision
-	err = s.write(ctx, authorize, func(tx pgx.Tx, current *attempts.VersionRef) error {
+	err := s.write(ctx, authorize, func(tx pgx.Tx, current *attempts.VersionRef) error {
 		row, err := readDraft(ctx, tx, id)
 		if err != nil {
 			return err
@@ -191,6 +214,10 @@ func (s *FormStore) UpdateDraft(ctx context.Context, id, title string, revision 
 			}
 		} else {
 			expected = row.Draft.ExpectedCurrent
+		}
+		title, groups, err := validateForm(title, groups, expected == nil)
+		if err != nil {
+			return err
 		}
 		draft, err := encodeFormDraft(row.VersionRef, revision+1, expected, groups)
 		if err != nil {
@@ -233,7 +260,7 @@ func (s *FormStore) Publish(ctx context.Context, id string, revision int, expect
 		if snapshot.Target != row.VersionRef || snapshot.Kind != attempts.AttemptDiagnostic {
 			return errors.New("invalid NEXUS draft snapshot")
 		}
-		if _, _, err := validateForm(row.Title, snapshot.Groups); err != nil {
+		if _, _, err := validateForm(row.Title, snapshot.Groups, expected == nil); err != nil {
 			return err
 		}
 		if current != nil {
