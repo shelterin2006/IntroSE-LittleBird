@@ -48,7 +48,20 @@ Run these scenarios on an authorized validation environment with browser-accessi
 
 Performed by: OpenCode (AI-assisted) | Reviewed by: Pending team review | Edited by: OpenCode
 
-[PR #18](https://github.com/shelterin2006/IntroSE-LittleBird/pull/18) merged into `staging` at `d82501a`. The project owner confirmed the schema is on the Staging database. [PR #16](https://github.com/shelterin2006/IntroSE-LittleBird/pull/16) is still open and was integrated locally to validate the existing EXP path. Staging inventory and real audio playback were not verified: the database endpoint was unreachable from this workspace. No Staging data was changed.
+[PR #18](https://github.com/shelterin2006/IntroSE-LittleBird/pull/18) merged into `staging` at `d82501a`. The project owner confirmed the schema is on the Staging database. [PR #16](https://github.com/shelterin2006/IntroSE-LittleBird/pull/16) was integrated locally to validate the existing EXP path. The contributor ran a read-only inventory query in Staging Adminer and supplied its results. Real audio playback was not tested. No Staging data was changed.
+
+| TOEIC Part | Published questions | Published questions with eligible ratings | Published manifest groups | Listening groups passing the initial screen |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 6 | 0 | 6 | 0 |
+| 2 | 25 | 0 | 25 | 0 |
+| 3 | 39 | 0 | 13 | 0 |
+| 4 | 30 | 0 | 10 | 0 |
+| 5 | 30 | 0 | 30 | Not applicable |
+| 6 | 16 | 0 | 4 | Not applicable |
+| 7 | 54 | 0 | 15 | Not applicable |
+| **Total** | **200** | **0** | **103** | **0** |
+
+All seven Parts had zero published training zones and zero groups with every member rated and tagged. Staging did not expose the practice map policies, blueprints, bank approvals, or listening completeness proof. The existing 13 Part 3 and 10 Part 4 manifest groups establish that grouping exists, but do not verify full recordings or completeness approvals. Exact coverage by zone and level cannot be measured until approved ratings and practice configuration are available.
 
 Staging static media is served from the `littlebird-staging` Cloudflare R2 bucket at `https://media-staging.shel.id.vn`. Include that public HTTPS origin in Coolify's existing `AUDIO_ALLOWED_ORIGINS`. Store the full exercise audio and each required visual under distinct versioned object keys that are never overwritten. FG04 descriptors keep the attempt-scoped resource path in `accessRef` and the approved public media URL in the protected resource body. API playback needs no R2 credentials. The automated check covers allowlist enforcement; the CDN root responded, but playback still requires a known, approved object URL.
 
