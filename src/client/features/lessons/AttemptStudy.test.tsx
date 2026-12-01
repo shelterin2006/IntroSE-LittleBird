@@ -111,4 +111,32 @@ describe("attempt save state", () => {
     expect(await screen.findByRole("heading", { name: "Gig complete!" })).toBeTruthy();
     expect(lessonApi.saveAnswer).toHaveBeenLastCalledWith("attempt-1", "q2", "q2-a");
   });
+
+  it("renders a listening group together and saves the selected member by original ID", async () => {
+    const questions = ["original-1", "original-2", "original-3"].map((id, index) => ({
+      id, version: 1, groupId: "g1", position: index + 1, skill: "listening" as const, toeicPart: 3,
+      format: "CONVERSATION" as const, answerType: "SINGLE_CHOICE" as const, level: 1, levelName: "Street Kid",
+      topic: "conversation", skillTags: [], resourceRefs: [], prompt: `Prompt ${index + 1}`,
+      options: [{ id: `${id}-a`, label: "A" as const, text: `Choice for ${index + 1}` }],
+    }));
+    vi.mocked(lessonApi.getAttempt).mockResolvedValue({ data: {
+      ...attempt, kind: "diagnostic", groups: [{ id: "g1", version: 1, toeicPart: 3, format: "CONVERSATION",
+        convention: "standard", position: 1, resources: [], questions: questions.reverse() }],
+    } });
+    vi.mocked(lessonApi.saveAnswer).mockImplementation(async (_, questionId, selectedOptionId) => ({ data: { questionId, selectedOptionId } }));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    try {
+      render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}><Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes></MemoryRouter>);
+      expect(await screen.findByText("Prompt 1")).toBeTruthy();
+      expect(screen.getByText("Prompt 3")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      expect(confirm).toHaveBeenCalledOnce();
+      fireEvent.click(screen.getByRole("radio", { name: /Choice for 2/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Lock answer" }));
+      expect(lessonApi.saveAnswer).toHaveBeenCalledWith("attempt-1", "original-2", "original-2-a");
+      expect(await screen.findByText("Saved")).toBeTruthy();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
 });

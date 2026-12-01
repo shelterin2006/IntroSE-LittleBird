@@ -8,6 +8,7 @@ import { getAttempt, getLesson, startAttempt, submitAttempt } from "./lesson-api
 import { AttemptFeedback } from "./AttemptFeedback";
 import { gigSteps, type GigStep } from "./gig-steps";
 import { ResourceView } from "./QuestionGroup";
+import { Question } from "./Question";
 import type { AttemptPublic, QuestionPublic } from "./types";
 import { useAttempt } from "./useAttempt";
 
@@ -34,11 +35,14 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
   const [submitting, setSubmitting] = useState(false);
   const [replaying, setReplaying] = useState(false);
   const [message, setMessage] = useState("");
-  const questionRef = useRef<HTMLHeadingElement>(null);
+  const questionRef = useRef<HTMLDivElement>(null);
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
   const context = gigContext(attempt, steps);
   const title = meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
+  function leave() {
+    if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) navigate(context.exit);
+  }
 
   useEffect(() => setAttempt(initial), [initial]);
   useEffect(() => questionRef.current?.focus(), [index]);
@@ -73,13 +77,15 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
   const { group, question } = step;
   const answer = answers[question.id];
   const selected = choices[question.id] ?? answer?.selectedOptionId;
-  const locked = (q: QuestionPublic) => Boolean(answers[q.id]?.confirmedOptionId) || answers[q.id]?.status === "saving";
+  const locked = (q: QuestionPublic) => answers[q.id]?.status === "confirmed";
   const lockedCount = steps.filter((item) => locked(item.question)).length;
-  const currentLocked = locked(question) && (choices[question.id] === undefined || choices[question.id] === answer?.selectedOptionId);
+  const currentLocked = choices[question.id] === undefined && (locked(question) || answer?.status === "saving");
   const isLast = index === steps.length - 1;
   const unanswered = steps.length - lockedCount;
   const resources = [...group.resources].sort((a, b) => a.order - b.order);
-  const prompt = question.prompt || (question.toeicPart <= 2 ? "Listen, then choose the best answer." : "Choose the best answer.");
+  const visibleSteps = group.toeicPart === 3 || group.toeicPart === 4
+    ? steps.filter((item) => item.group.id === group.id)
+    : [step];
 
   function lock() {
     if (!selected) return;
@@ -121,14 +127,14 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
   return (
     <div className="gig-scene">
       <header className="topnav gig-topnav">
-        <Link className="logo" to={context.exit} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></Link>
+        <button type="button" className="logo text-button" onClick={leave} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></button>
         <div className="crumb">{context.place} / <b>{title}</b></div>
         <div className="meter green gig-meter" role="progressbar" aria-label="Answers locked" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={lockedCount}>
           <i style={{ width: `${(lockedCount / steps.length) * 100}%` }} />
         </div>
         <span className="sm mute" aria-live="polite">Q {index + 1} / {steps.length}{pendingCount > 0 ? " · saving…" : ""}</span>
         <span className="spacer" />
-        <Link className="cb sm" to={context.exit}>Esc · Leave</Link>
+        <button type="button" className="cb sm" onClick={leave}>Leave</button>
       </header>
       <div className="gig-split">
         <aside className="pane" aria-label="Gig briefing">
@@ -164,33 +170,36 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
               <p className="gig-line">“{group.instructions || DIRECTIONS[group.format]}”</p>
             </div>
           </div>
-          <div className="gig-question">
+          <div className="gig-question" data-toeic-part={group.toeicPart}>
             {message && <StatusBanner kind="error">{message} <button className="btn btn-small" onClick={() => void onReload()}>Check server status</button></StatusBanner>}
             {resources.length > 0 && (
               <div className={`group-resources resources-${group.format.toLowerCase()}`}>
                 {resources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attempt.id} groupId={group.id} playbackPolicy={attempt.playbackPolicy} />)}
               </div>
             )}
-            <h2 className="gig-q" id={`question-${question.id}`} tabIndex={-1} ref={questionRef}>
-              <span className="d d-sm gold">Q{index + 1}</span>
-              <span>{prompt}{question.blankRef && <span className="blank-marker" aria-label={`Blank ${question.blankRef}`}> ___ </span>}</span>
-            </h2>
-            {question.instructions && <p className="sm mute">{question.instructions}</p>}
-            <div role="radiogroup" aria-labelledby={`question-${question.id}`}>
-              {question.options.map((option) => (
-                <button key={option.id} type="button" role="radio" aria-checked={selected === option.id}
-                  className={`opt${selected === option.id ? " sel" : ""}`} onClick={() => setChoices((current) => ({ ...current, [question.id]: option.id }))}>
-                  <span className="k">{option.label}</span><span>{option.text ?? ""}</span>
-                </button>
-              ))}
+            <div className="gig-items">
+              {visibleSteps.map((item) => {
+                const itemIndex = steps.indexOf(item);
+                const itemId = item.question.id;
+                const saved = answers[itemId];
+                const draft = choices[itemId];
+                return (
+                  <div key={itemId} tabIndex={-1} ref={itemIndex === index ? questionRef : undefined}>
+                    <Question
+                      question={item.question}
+                      displayNumber={itemIndex + 1}
+                      answer={draft === undefined ? saved : { selectedOptionId: draft, status: "idle" }}
+                      disabled={submitting}
+                      onAnswer={(questionId, optionId) => {
+                        setChoices((current) => ({ ...current, [questionId]: optionId }));
+                        setIndex(itemIndex);
+                      }}
+                      onRetry={retry}
+                    />
+                  </div>
+                );
+              })}
             </div>
-            {answer && (
-              <div className={`save-state save-${answer.status}`} role="status" aria-live="polite">
-                {answer.status === "saving" && "Saving…"}
-                {answer.status === "confirmed" && "Locked and saved"}
-                {answer.status === "failed" && <><span>{answer.message ?? "Not saved."}</span> <button className="text-button" type="button" onClick={() => retry(question.id)}>Retry save</button></>}
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -198,7 +207,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
         <div><div className="gig-bottom-title">{title}</div><div className="xs mute">{context.place} · Part {group.toeicPart}</div></div>
         <span className="spacer" />
         <button className="cb sm" type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
-        {!currentLocked && <button className="cb gold" type="button" disabled={!selected} onClick={lock}>Lock answer</button>}
+        {!currentLocked && <button className="cb gold" type="button" disabled={!selected || submitting} onClick={lock}>Lock answer</button>}
         {currentLocked && !isLast && <button className="cb" type="button" onClick={() => setIndex(index + 1)}>Next</button>}
         {isLast && currentLocked && (
           <button className="cb gold" type="button" disabled={submitting || pendingCount > 0} onClick={() => void submit()}>
