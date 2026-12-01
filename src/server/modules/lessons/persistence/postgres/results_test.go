@@ -13,6 +13,7 @@ import (
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/grading"
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
+	"littlebird/server/modules/lessons/progress"
 )
 
 func storedEstimate(result attempts.Result, _ attempts.Manifest) attempts.PracticeScoreEstimate {
@@ -241,6 +242,15 @@ func TestSQLStorePersistsFG03PlacementWithBaseResultAtomically(t *testing.T) {
 	replayed, err := restarted.Submit(context.Background(), storeLearnerA, attemptID)
 	if err != nil || !reflect.DeepEqual(result, replayed) {
 		t.Fatalf("replayed=%+v err=%v", replayed, err)
+	}
+	ctx := context.Background()
+	summary, err := progress.Load(ctx, store, storeLearnerA)
+	if err != nil || summary.TotalEXP != 0 || summary.Level != 1 || len(summary.Lessons) != 0 ||
+		summary.Parts[1].TotalCount != 1 || summary.Parts[4].TotalCount != 1 {
+		t.Fatalf("diagnostic progress: %+v, %v", summary, err)
+	}
+	if history, err := store.LessonHistory(ctx, storeLearnerA, nil, 20); err != nil || len(history) != 0 {
+		t.Fatalf("diagnostic history: %+v, %v", history, err)
 	}
 }
 

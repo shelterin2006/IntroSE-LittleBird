@@ -12,5 +12,5 @@ export function validateEditableProfile(input: EditableProfile): Record<string, 
 }
 
 export function formatAccuracy(value: number | null | undefined): string {
-  return value == null ? "Not assessed" : `${Math.round(value * 100)}%`;
+  return value == null ? "Not assessed" : `${value}%`;
 }

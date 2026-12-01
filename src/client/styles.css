@@ -817,6 +817,9 @@ a.cb { text-decoration: none; }
 .chip-row-body { flex: 1; min-width: 0; }
 .chip-row-link { display: inline-block; margin-top: 4px; font-size: 13px; }
 .hero-side { gap: 20px; }
+.study-recommendations-list { padding-inline-start: 1.5em; margin: 0; overflow-wrap: anywhere; }
+.study-recommendations-list li::marker { color: var(--sh-muted); }
+.study-recommendation-skill { text-transform: capitalize; }
 
 @media (max-width: 1100px) {
   .hero-grid { grid-template-columns: 1fr 1fr; }

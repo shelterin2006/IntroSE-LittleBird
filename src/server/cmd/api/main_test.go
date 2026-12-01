@@ -177,6 +177,34 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/attempts/"+attemptID, "", "", learnerA); res.Code != http.StatusOK {
 		t.Fatalf("owned attempt: %d %s", res.Code, res.Body.String())
 	}
+	for _, tc := range []struct {
+		path   string
+		cookie *http.Cookie
+		status int
+	}{
+		{"/api/v1/attempts/" + attemptID + "/reward", learnerA, http.StatusConflict},
+		{"/api/v1/attempts/" + attemptID + "/reward", learnerB, http.StatusNotFound},
+		{"/api/v1/attempts/" + attemptID + "/reward", nil, http.StatusUnauthorized},
+		{"/api/v1/progress/me/recommendations", learnerA, http.StatusOK},
+		{"/api/v1/progress/me/recommendations", nil, http.StatusUnauthorized},
+	} {
+		var cookies []*http.Cookie
+		if tc.cookie != nil {
+			cookies = append(cookies, tc.cookie)
+		}
+		res := apiRequest(handler, http.MethodGet, tc.path, "", "", cookies...)
+		if res.Code != tc.status || res.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatalf("%s: %d %v %s", tc.path, res.Code, res.Header(), res.Body.String())
+		}
+	}
+	if res := apiRequest(handler, http.MethodGet, "/api/v1/progress/me", "", "", learnerA); res.Code != http.StatusOK ||
+		!strings.Contains(res.Body.String(), `"submittedCount":0`) || !strings.Contains(res.Body.String(), `"totalExp":0`) {
+		t.Fatalf("in-progress summary: %d %s", res.Code, res.Body.String())
+	}
+	if res := apiRequest(handler, http.MethodGet, "/api/v1/progress/me/history", "", "", learnerA); res.Code != http.StatusOK ||
+		!strings.Contains(res.Body.String(), `"items":[]`) {
+		t.Fatalf("in-progress history: %d %s", res.Code, res.Body.String())
+	}
 
 	denied := apiRequest(handler, http.MethodPost, "/api/v1/lessons/10000000-0000-4000-8000-000000000001/attempts", "{}", "https://evil.example", learnerA)
 	if denied.Code != http.StatusForbidden || !strings.Contains(denied.Body.String(), `"code":"ORIGIN_DENIED"`) {
@@ -188,6 +216,9 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 	}
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/lessons", "", "", learnerB); res.Code != http.StatusForbidden {
 		t.Fatalf("admin used learner route: %d %s", res.Code, res.Body.String())
+	}
+	if res := apiRequest(handler, http.MethodGet, "/api/v1/progress/me/history", "", "", learnerB); res.Code != http.StatusForbidden {
+		t.Fatalf("admin used learner history: %d %s", res.Code, res.Body.String())
 	}
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/character-assets", "", "", learnerB); res.Code != http.StatusForbidden {
 		t.Fatalf("admin used learner character route: %d %s", res.Code, res.Body.String())
@@ -207,6 +238,9 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 	}
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/lessons", "", "", learnerA); res.Code != http.StatusUnauthorized {
 		t.Fatalf("expired session: %d %s", res.Code, res.Body.String())
+	}
+	if res := apiRequest(handler, http.MethodGet, "/api/v1/progress/me/history", "", "", learnerA); res.Code != http.StatusUnauthorized {
+		t.Fatalf("expired learner history session: %d %s", res.Code, res.Body.String())
 	}
 	if _, err := pool.Exec(context.Background(), `UPDATE sessions SET expires_at=now()+interval '1 hour',revoked_at=now() WHERE user_id=$1`, learnerAID); err != nil {
 		t.Fatal(err)

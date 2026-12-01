@@ -23,6 +23,7 @@ type memoryState struct {
 	lessons     map[string]attempts.Lesson
 	attempts    map[string]attempts.Attempt
 	results     map[string]attempts.Result
+	awards      map[[2]string]int
 	diagnostics map[string]attempts.DiagnosticResult
 }
 
@@ -38,6 +39,7 @@ func newMemoryState() memoryState {
 	return memoryState{
 		lessons: map[string]attempts.Lesson{}, attempts: map[string]attempts.Attempt{},
 		results: map[string]attempts.Result{}, diagnostics: map[string]attempts.DiagnosticResult{},
+		awards: map[[2]string]int{},
 	}
 }
 
@@ -206,6 +208,21 @@ func (tx *memoryTx) PutDiagnosticResult(ctx context.Context, result attempts.Dia
 	return nil
 }
 
+func (tx *memoryTx) AwardLessonCompletion(ctx context.Context, attemptID string, amount int) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	attempt := tx.attempts[attemptID]
+	if _, ok := tx.results[attemptID]; !ok || attempt.Status != attempts.StatusSubmitted || attempt.Manifest.Kind != attempts.AttemptLesson {
+		return attempts.ErrConflict
+	}
+	key := [2]string{attempt.OwnerID, attempt.Manifest.Target.ID}
+	if _, exists := tx.awards[key]; !exists {
+		tx.awards[key] = amount
+	}
+	return nil
+}
+
 func lessonHasPart(lesson attempts.Lesson, part int) bool {
 	for _, group := range lesson.Groups {
 		if group.ToeicPart == part {
@@ -225,6 +242,9 @@ func cloneState(source memoryState) memoryState {
 	}
 	for id, result := range source.results {
 		copy.results[id] = cloneResult(result)
+	}
+	for key, amount := range source.awards {
+		copy.awards[key] = amount
 	}
 	for id, diagnostic := range source.diagnostics {
 		d := diagnostic

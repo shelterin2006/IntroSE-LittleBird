@@ -75,6 +75,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
   const selected = choices[question.id] ?? answer?.selectedOptionId;
   const locked = (q: QuestionPublic) => Boolean(answers[q.id]?.confirmedOptionId) || answers[q.id]?.status === "saving";
   const lockedCount = steps.filter((item) => locked(item.question)).length;
+  const savedCount = steps.filter(({ question: item }) => answers[item.id]?.confirmedOptionId !== undefined).length;
   const currentLocked = locked(question) && (choices[question.id] === undefined || choices[question.id] === answer?.selectedOptionId);
   const isLast = index === steps.length - 1;
   const unanswered = steps.length - lockedCount;
@@ -123,8 +124,8 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
       <header className="topnav gig-topnav">
         <Link className="logo" to={context.exit} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></Link>
         <div className="crumb">{context.place} / <b>{title}</b></div>
-        <div className="meter green gig-meter" role="progressbar" aria-label="Answers locked" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={lockedCount}>
-          <i style={{ width: `${(lockedCount / steps.length) * 100}%` }} />
+        <div className="meter green gig-meter" role="progressbar" aria-label="Answers saved" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={savedCount}>
+          <i style={{ width: `${(savedCount / steps.length) * 100}%` }} />
         </div>
         <span className="sm mute" aria-live="polite">Q {index + 1} / {steps.length}{pendingCount > 0 ? " · saving…" : ""}</span>
         <span className="spacer" />
@@ -140,7 +141,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
           </div>
           <div className="pane-h">Your task</div>
           <div className="pane-b vstack sm">
-            <div className="hstack"><span className={`box${unanswered === 0 ? " on" : ""}`} aria-hidden="true" />Lock {steps.length} answer{steps.length === 1 ? "" : "s"} <span className="mute">({lockedCount} / {steps.length})</span></div>
+            <div className="hstack"><span className={`box${savedCount === steps.length ? " on" : ""}`} aria-hidden="true" />Answers saved <span className="mute" aria-live="polite">({savedCount} / {steps.length})</span></div>
             <div className="hstack"><span className="box" aria-hidden="true" />Submit the gig for grading</div>
           </div>
           <div className="pane-h">Questions</div>

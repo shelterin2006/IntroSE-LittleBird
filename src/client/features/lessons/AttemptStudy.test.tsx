@@ -102,9 +102,18 @@ describe("attempt save state", () => {
     fireEvent.click(lock);
     expect(lessonApi.saveAnswer).toHaveBeenCalledWith("attempt-1", "q1", "q1-b");
     expect(await screen.findByText("Prompt 2 ___.")).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "Answers saved" }).getAttribute("aria-valuenow")).toBe("1"));
     expect(screen.queryByRole("button", { name: /Submit gig/ })).toBeNull();
+    const secondSave = deferred<{ data: SavedAnswer }>();
+    vi.mocked(lessonApi.saveAnswer).mockReturnValueOnce(secondSave.promise);
     fireEvent.click(screen.getByRole("radio", { name: /is/ }));
     fireEvent.click(screen.getByRole("button", { name: "Lock answer" }));
+    expect(screen.getByRole("progressbar", { name: "Answers saved" }).getAttribute("aria-valuenow")).toBe("1");
+    await act(async () => secondSave.reject(new ApiError(0, "NETWORK_ERROR", "offline")));
+    expect(screen.getByRole("progressbar", { name: "Answers saved" }).getAttribute("aria-valuenow")).toBe("1");
+    expect(screen.queryByText(/EXP/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry save" }));
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "Answers saved" }).getAttribute("aria-valuenow")).toBe("2"));
     fireEvent.click(await screen.findByRole("button", { name: "Submit gig" }));
     expect(await screen.findByRole("heading", { name: "Gig complete!" })).toBeTruthy();
     expect(lessonApi.saveAnswer).toHaveBeenLastCalledWith("attempt-1", "q2", "q2-a");
