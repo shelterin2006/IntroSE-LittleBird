@@ -19,6 +19,18 @@ func (e *ValidationError) Error() string                 { return "invalid lesso
 func (e *ValidationError) ValidationIssues() []Issue     { return append([]Issue(nil), e.Issues...) }
 func (e *ValidationError) ValidationIssuesPresent() bool { return len(e.Issues) > 0 }
 
+// ValidateGroup checks a standalone bank group without inventing a lesson envelope.
+func ValidateGroup(group attempts.Group) error {
+	var issues []Issue
+	validateGroup(group, "group", func(path, message string) {
+		issues = append(issues, Issue{Path: path, Message: message})
+	})
+	if len(issues) != 0 {
+		return &ValidationError{Issues: issues}
+	}
+	return nil
+}
+
 func ValidateLesson(lesson attempts.Lesson) error {
 	issues := []Issue{}
 	add := func(path, message string) { issues = append(issues, Issue{Path: path, Message: message}) }

@@ -195,6 +195,12 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/admin/lessons", "", "", learnerB); res.Code != http.StatusOK {
 		t.Fatalf("admin content route: %d %s", res.Code, res.Body.String())
 	}
+	practicePath := "/api/v1/admin/map-locations/10000000-0000-4000-8000-000000000001/practice-sets"
+	draftBody := `{"targetLevel":2,"setKey":"grammar"}`
+	if res := apiRequest(handler, http.MethodPost, practicePath, draftBody, "https://evil.example", learnerB); res.Code != http.StatusForbidden ||
+		!strings.Contains(res.Body.String(), `"code":"ORIGIN_DENIED"`) {
+		t.Fatalf("cross-origin practice draft: %d %s", res.Code, res.Body.String())
+	}
 
 	if _, err := pool.Exec(context.Background(), `UPDATE sessions SET expires_at=now()-interval '1 second' WHERE user_id=$1`, learnerAID); err != nil {
 		t.Fatal(err)

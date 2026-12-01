@@ -30,6 +30,7 @@ func Register(r chi.Router, svc *Service, requireAdmin func(http.Handler) http.H
 		r.Method(http.MethodPost, "/lessons/{id}/questions", httpx.HandlerFunc(h.createQuestion))
 		r.Method(http.MethodPost, "/lessons/{id}/publish", httpx.HandlerFunc(h.publish))
 		r.Method(http.MethodPost, "/lessons/{id}/archive", httpx.HandlerFunc(h.archive))
+		r.Method(http.MethodPost, "/map-locations/{locationId}/practice-sets", httpx.HandlerFunc(h.generatePracticeSet))
 		r.Method(http.MethodPatch, "/questions/{id}", httpx.HandlerFunc(h.updateQuestion))
 		r.Method(http.MethodDelete, "/questions/{id}", httpx.HandlerFunc(h.deleteQuestion))
 	})
