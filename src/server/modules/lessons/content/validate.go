@@ -165,7 +165,7 @@ func validateQuestion(q attempts.Question, group attempts.Group, expectedSkill a
 		add(path+".explanation", "an original explanation is required")
 	}
 	expectedOptions := 4
-	if group.ToeicPart == 2 {
+	if group.ToeicPart == 2 || (group.ToeicPart == 5 && group.LegacyFlatPart5 && len(q.Options) == 3) {
 		expectedOptions = 3
 	}
 	if len(q.Options) != expectedOptions {

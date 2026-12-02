@@ -17,8 +17,12 @@ export function useAttempt(attempt: AttemptPublic) {
   const revisions = useRef<Record<string, number>>({});
   const pending = useRef(new Set<Promise<void>>());
   const failed = useRef(new Set<string>());
+  const tails = useRef(new Map<string, Promise<void>>());
+  const generation = useRef(0);
 
   useEffect(() => {
+    generation.current++;
+    tails.current.clear();
     setAnswers(initialAnswers(attempt));
     revisions.current = {};
     pending.current.clear();
@@ -34,26 +38,40 @@ export function useAttempt(attempt: AttemptPublic) {
     setAnswers((current) => ({ ...current, [questionId]: {
       ...current[questionId], selectedOptionId, status: "saving", message: undefined,
     } }));
-    let operation: Promise<void>;
-    operation = saveAnswerRequest(attempt.id, questionId, selectedOptionId)
+    const currentGeneration = generation.current;
+    const previous = tails.current.get(questionId);
+    const send = () => currentGeneration === generation.current
+      ? saveAnswerRequest(attempt.id, questionId, selectedOptionId)
+      : undefined;
+    const response = previous ? previous.then(send) : Promise.resolve(send());
+    const operation = response
       .then((response) => {
-        if (revisions.current[questionId] !== revision) return;
+        if (!response || currentGeneration !== generation.current) return;
+        if (revisions.current[questionId] !== revision) {
+          setAnswers((current) => ({ ...current, [questionId]: {
+            ...current[questionId]!, confirmedOptionId: response.data.selectedOptionId,
+          } }));
+          return;
+        }
         failed.current.delete(questionId);
         setAnswers((current) => ({ ...current, [questionId]: {
           selectedOptionId, confirmedOptionId: response.data.selectedOptionId, status: "confirmed",
         } }));
       })
       .catch((error: unknown) => {
-        if (revisions.current[questionId] !== revision) return;
+        if (currentGeneration !== generation.current || revisions.current[questionId] !== revision) return;
         failed.current.add(questionId);
         setAnswers((current) => ({ ...current, [questionId]: {
           ...current[questionId], selectedOptionId, status: "failed", message: describeError(error),
         } }));
       })
       .finally(() => {
+        if (currentGeneration !== generation.current) return;
+        if (tails.current.get(questionId) === operation) tails.current.delete(questionId);
         pending.current.delete(operation);
         setPendingCount(pending.current.size);
       });
+    tails.current.set(questionId, operation);
     pending.current.add(operation);
     setPendingCount(pending.current.size);
   }, [attempt.id, attempt.status]);

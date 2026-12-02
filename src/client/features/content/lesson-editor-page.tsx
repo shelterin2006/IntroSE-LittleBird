@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner, type BannerKind } from "../../shared/status-banner";
-import { archiveLesson, deleteLesson, deleteQuestion, getLesson, publishLesson } from "./content-api";
+import { archiveLesson, deleteLesson, deleteQuestion, getLesson } from "./content-api";
+import { DraftPublicationPanel } from "./DraftPublicationPanel";
 import { LessonForm } from "./lesson-form";
 import { QuestionForm } from "./question-form";
 import { SkillBadge, StatusBadge } from "./status-badge";
@@ -129,19 +130,6 @@ function LessonEditorPage({ id }: { id: string }) {
   const isDraft = lesson.status === "draft";
   const nextPosition = lesson.questions.reduce((max, q) => Math.max(max, q.position), 0) + 1;
 
-  async function onPublish() {
-    if (!window.confirm(`Publish "${lesson.title}"? Published content can no longer be edited.`)) return;
-    const snapshot = lesson.questions;
-    setPublishErrors(NO_PUBLISH_ERRORS);
-    await run(
-      () => publishLesson(lesson.id),
-      "Lesson published. Learners can now discover it.",
-      (err) => {
-        if (err instanceof ApiError && err.code === "PUBLICATION_INVALID") setPublishErrors(mapPublishErrors(err.fields, snapshot));
-      },
-    );
-  }
-
   async function onArchive() {
     if (!window.confirm(`Archive "${lesson.title}"? Learners cannot start it anymore; existing attempts keep working.`)) return;
     await run(() => archiveLesson(lesson.id), "Lesson archived.");
@@ -162,7 +150,7 @@ function LessonEditorPage({ id }: { id: string }) {
   async function onDeleteQuestion(question: AuthoringQuestion) {
     if (!window.confirm(`Delete question ${question.position}?`)) return;
     setPublishErrors(NO_PUBLISH_ERRORS);
-    await run(() => deleteQuestion(question.id), "Question deleted.");
+    await run(() => deleteQuestion(question.id, lesson.draftRevision), "Question deleted.");
   }
 
   async function onQuestionSaved() {
@@ -188,15 +176,6 @@ function LessonEditorPage({ id }: { id: string }) {
         <div className="actions">
           {isDraft && (
             <>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void onPublish()}
-                disabled={busy || editing !== null || lessonDirty}
-                aria-describedby={lessonDirty ? "publish-blocked" : undefined}
-              >
-                Publish
-              </button>
               <button type="button" className="btn btn-danger" onClick={() => void onDeleteLesson()} disabled={busy}>
                 Delete draft
               </button>
@@ -257,6 +236,7 @@ function LessonEditorPage({ id }: { id: string }) {
       {editing === "new" && (
         <QuestionForm
           lessonId={lesson.id}
+          baseRevision={lesson.draftRevision}
           skill={lesson.skill}
           defaultPosition={nextPosition}
           onSaved={() => void onQuestionSaved()}
@@ -278,6 +258,7 @@ function LessonEditorPage({ id }: { id: string }) {
               <li key={question.id}>
                 <QuestionForm
                   lessonId={lesson.id}
+                  baseRevision={lesson.draftRevision}
                   skill={lesson.skill}
                   question={question}
                   defaultPosition={question.position}
@@ -334,6 +315,12 @@ function LessonEditorPage({ id }: { id: string }) {
           );
         })}
       </ol>
+      {isDraft && <DraftPublicationPanel key={lesson.draftRevision} id={lesson.id} questions={lesson.questions} onDraftSaved={load} onPublished={async () => { setPublishErrors(NO_PUBLISH_ERRORS); await load(); }}
+        onPublishError={(failure) => {
+          if (failure instanceof ApiError && failure.code === "PUBLICATION_INVALID") setPublishErrors(mapPublishErrors(failure.fields, lesson.questions));
+        }}
+        disabled={busy || lessonDirty || editing !== null} />}
+
     </section>
   );
 }

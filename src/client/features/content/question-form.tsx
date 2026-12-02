@@ -7,6 +7,7 @@ import { OPTION_LABELS, type AuthoringQuestion, type OptionWrite, type QuestionW
 
 interface Props {
   lessonId: string;
+  baseRevision?: number;
   skill: Skill;
   /** Present when editing. */
   question?: AuthoringQuestion;
@@ -50,7 +51,7 @@ function initialValues(question: AuthoringQuestion | undefined, defaultPosition:
   };
 }
 
-export function QuestionForm({ lessonId, skill, question, defaultPosition, initialErrors, onSaved, onCancel }: Props) {
+export function QuestionForm({ lessonId, baseRevision, skill, question, defaultPosition, initialErrors, onSaved, onCancel }: Props) {
   const [values, setValues] = useState<FormValues>(() => initialValues(question, defaultPosition));
   const [errors, setErrors] = useState<Record<string, string>>(() => initialErrors ?? {});
   const [message, setMessage] = useState<string | null>(null);
@@ -101,7 +102,7 @@ export function QuestionForm({ lessonId, skill, question, defaultPosition, initi
     setSaving(true);
     setMessage(null);
     try {
-      const result = question ? await updateQuestion(question.id, body) : await createQuestion(lessonId, body);
+      const result = question ? await updateQuestion(question.id, body, baseRevision) : await createQuestion(lessonId, body, baseRevision);
       setErrors({});
       onSaved(result.data);
     } catch (err) {

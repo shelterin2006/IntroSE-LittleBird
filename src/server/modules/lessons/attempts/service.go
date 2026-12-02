@@ -38,6 +38,14 @@ func (s *Service) StartLesson(ctx context.Context, ownerID, lessonID string) (At
 		if err != nil {
 			return err
 		}
+		if access, ok := tx.(PreparedLessonAccess); ok {
+			if err := access.AuthorizePreparedLesson(ctx, ownerID, lessonID, ""); err != nil {
+				return err
+			}
+		}
+		if lesson.IsTeachingOnly() {
+			return teachingOnlyStartError{}
+		}
 		created = Attempt{
 			ID: s.ids.NewID(), OwnerID: ownerID, Status: StatusInProgress, StartedAt: s.clock.Now().UTC(),
 			Manifest: Manifest{Kind: AttemptLesson, Target: lesson.VersionRef, PlaybackPolicy: PlaybackUnlimited, Groups: lesson.Groups},
@@ -60,6 +68,17 @@ func (s *Service) StartSampleDiagnostic(ctx context.Context, ownerID, listeningL
 		reading, err := tx.LessonForStart(ctx, readingLessonID)
 		if err != nil {
 			return err
+		}
+		if access, ok := tx.(PreparedLessonAccess); ok {
+			if err := access.AuthorizePreparedLesson(ctx, ownerID, listeningLessonID, ""); err != nil {
+				return err
+			}
+			if err := access.AuthorizePreparedLesson(ctx, ownerID, readingLessonID, ""); err != nil {
+				return err
+			}
+		}
+		if listening.IsTeachingOnly() || reading.IsTeachingOnly() {
+			return teachingOnlyStartError{}
 		}
 		groups := append([]Group{}, listening.Groups...)
 		groups = append(groups, reading.Groups...)
@@ -106,3 +125,8 @@ func (s *Service) Read(ctx context.Context, ownerID, attemptID string) (Attempt,
 	})
 	return found, err
 }
+
+type teachingOnlyStartError struct{}
+
+func (teachingOnlyStartError) Error() string                 { return "Open the lesson to read its teachings." }
+func (teachingOnlyStartError) ValidationIssuesPresent() bool { return true }

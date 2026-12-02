@@ -4,12 +4,15 @@ import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { DIRECTIONS, formatLabel, sectorForPart, sectorPath } from "../world/sectors";
-import { getAttempt, getLesson, startAttempt, submitAttempt } from "./lesson-api";
+import { getAttempt, getLesson, submitAttempt } from "./lesson-api";
 import { AttemptFeedback } from "./AttemptFeedback";
 import { gigSteps, type GigStep } from "./gig-steps";
-import { ResourceView } from "./QuestionGroup";
+import { orderedGroupResources, ResourceView } from "./QuestionGroup";
+import { Question } from "./Question";
 import type { AttemptPublic, QuestionPublic } from "./types";
 import { useAttempt } from "./useAttempt";
+import { mediaKey, releaseAttemptMedia, takeMedia } from "./prepared-attempt-media";
+import type { ReadyMedia } from "./media-readiness";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; attempt: AttemptPublic };
 
@@ -25,34 +28,30 @@ function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
   return { sector, place: sector?.name ?? "Night City", exit: sector ? sectorPath(sector.part) : "/learn/map", host: sector?.host ?? "rook" };
 }
 
-function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: GigMeta | null; onReload: () => Promise<void> }) {
+function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigMeta | null; media?: Map<string, ReadyMedia> }) {
   usePrototypeArt();
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(initial);
   const [index, setIndex] = useState(0);
   const [choices, setChoices] = useState<Record<string, string>>({});
+  const [skipped, setSkipped] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [replaying, setReplaying] = useState(false);
   const [message, setMessage] = useState("");
-  const questionRef = useRef<HTMLHeadingElement>(null);
+  const [uncertainSubmission, setUncertainSubmission] = useState(false);
+  const questionRef = useRef<HTMLDivElement>(null);
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
   const context = gigContext(attempt, steps);
   const title = meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
+  function leave() {
+    if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) navigate(context.exit);
+  }
 
   useEffect(() => setAttempt(initial), [initial]);
   useEffect(() => questionRef.current?.focus(), [index]);
-
-  async function replay() {
-    setReplaying(true);
-    try {
-      const next = (await startAttempt(attempt.targetId)).data;
-      navigate(`/learn/attempts/${next.id}`);
-    } catch (error) {
-      setMessage(describeError(error));
-      setReplaying(false);
-    }
-  }
+  useEffect(() => {
+    if (attempt.status === "submitted" && media) releaseAttemptMedia(attempt.id);
+  }, [attempt.status, attempt.id, media]);
 
   if (attempt.status === "submitted") {
     return (
@@ -60,7 +59,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
         <AttemptFeedback attempt={attempt} title={title} place={context.place} actions={
           <>
             <Link className="cb" to={context.exit}>Back to {context.place}</Link>
-            {attempt.kind === "lesson" && <button className="cb gold" type="button" disabled={replaying} onClick={() => void replay()}>{replaying ? "Starting…" : "Replay gig"}</button>}
+            {attempt.kind === "lesson" && <Link className="cb gold" to={`/learn/lessons/${encodeURIComponent(attempt.targetId)}`}>Replay gig</Link>}
           </>
         } />
         {message && <StatusBanner kind="error">{message}</StatusBanner>}
@@ -73,18 +72,26 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
   const { group, question } = step;
   const answer = answers[question.id];
   const selected = choices[question.id] ?? answer?.selectedOptionId;
-  const locked = (q: QuestionPublic) => Boolean(answers[q.id]?.confirmedOptionId) || answers[q.id]?.status === "saving";
+  const locked = (q: QuestionPublic) => answers[q.id]?.status === "confirmed";
   const lockedCount = steps.filter((item) => locked(item.question)).length;
-  const currentLocked = locked(question) && (choices[question.id] === undefined || choices[question.id] === answer?.selectedOptionId);
+  const failedCount = Object.values(answers).filter(({ status }) => status === "failed").length;
+  const currentLocked = choices[question.id] === undefined && (locked(question) || answer?.status === "saving" || skipped[question.id]);
   const isLast = index === steps.length - 1;
   const unanswered = steps.length - lockedCount;
-  const resources = [...group.resources].sort((a, b) => a.order - b.order);
-  const prompt = question.prompt || (question.toeicPart <= 2 ? "Listen, then choose the best answer." : "Choose the best answer.");
+  const resources = orderedGroupResources(group);
+  const visibleSteps = group.toeicPart === 3 || group.toeicPart === 4
+    ? steps.filter((item) => item.group.id === group.id)
+    : [step];
 
   function lock() {
-    if (!selected) return;
-    save(question.id, selected);
-    setChoices(({ [question.id]: _, ...rest }) => rest);
+    const visibleIds = new Set(visibleSteps.map((item) => item.question.id));
+    for (const item of visibleSteps) {
+      const id = item.question.id;
+      const option = choices[id] ?? answers[id]?.selectedOptionId;
+      if (option && (choices[id] !== undefined || answers[id]?.status !== "confirmed")) save(id, option);
+      if (!option) setSkipped((current) => ({ ...current, [id]: true }));
+    }
+    setChoices((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !visibleIds.has(id))));
     if (!isLast) setIndex(index + 1);
   }
 
@@ -111,6 +118,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
           // Preserve the original uncertain-network message below.
         }
         setMessage("Submission status is uncertain. Reconnect and use “Check server status” before trying again.");
+        setUncertainSubmission(true);
       } else {
         setMessage(describeError(error));
       }
@@ -118,17 +126,29 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
     }
   }
 
+  async function checkStatus() {
+    try {
+      const { data } = await getAttempt(attempt.id);
+      setUncertainSubmission(false);
+      if (data.status === "submitted") setAttempt(data);
+      else setMessage("The attempt is still open. You can continue or submit again.");
+    } catch (error) {
+      setMessage(describeError(error));
+    }
+  }
+
   return (
     <div className="gig-scene">
       <header className="topnav gig-topnav">
-        <Link className="logo" to={context.exit} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></Link>
+        <button type="button" className="logo text-button" onClick={leave} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></button>
         <div className="crumb">{context.place} / <b>{title}</b></div>
         <div className="meter green gig-meter" role="progressbar" aria-label="Answers locked" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={lockedCount}>
           <i style={{ width: `${(lockedCount / steps.length) * 100}%` }} />
         </div>
         <span className="sm mute" aria-live="polite">Q {index + 1} / {steps.length}{pendingCount > 0 ? " · saving…" : ""}</span>
+        {failedCount > 0 && <span role="status">{failedCount} unsaved {failedCount === 1 ? "answer" : "answers"}</span>}
         <span className="spacer" />
-        <Link className="cb sm" to={context.exit}>Esc · Leave</Link>
+        <button type="button" className="cb sm" onClick={leave}>Leave</button>
       </header>
       <div className="gig-split">
         <aside className="pane" aria-label="Gig briefing">
@@ -164,33 +184,38 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
               <p className="gig-line">“{group.instructions || DIRECTIONS[group.format]}”</p>
             </div>
           </div>
-          <div className="gig-question">
-            {message && <StatusBanner kind="error">{message} <button className="btn btn-small" onClick={() => void onReload()}>Check server status</button></StatusBanner>}
+          <div className="gig-question" data-toeic-part={group.toeicPart}>
+            {message && <StatusBanner kind={uncertainSubmission ? "warning" : "info"}>{message} {uncertainSubmission &&
+              <button className="btn btn-small" type="button" onClick={() => void checkStatus()}>Check server status</button>}</StatusBanner>}
             {resources.length > 0 && (
               <div className={`group-resources resources-${group.format.toLowerCase()}`}>
-                {resources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attempt.id} playbackPolicy={attempt.playbackPolicy} />)}
+                {resources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attempt.id} groupId={group.id} playbackPolicy={attempt.playbackPolicy} preparedURL={media?.get(mediaKey(resource.id, resource.version))?.objectURL} />)}
               </div>
             )}
-            <h2 className="gig-q" id={`question-${question.id}`} tabIndex={-1} ref={questionRef}>
-              <span className="d d-sm gold">Q{index + 1}</span>
-              <span>{prompt}{question.blankRef && <span className="blank-marker" aria-label={`Blank ${question.blankRef}`}> ___ </span>}</span>
-            </h2>
-            {question.instructions && <p className="sm mute">{question.instructions}</p>}
-            <div role="radiogroup" aria-labelledby={`question-${question.id}`}>
-              {question.options.map((option) => (
-                <button key={option.id} type="button" role="radio" aria-checked={selected === option.id}
-                  className={`opt${selected === option.id ? " sel" : ""}`} onClick={() => setChoices((current) => ({ ...current, [question.id]: option.id }))}>
-                  <span className="k">{option.label}</span><span>{option.text ?? ""}</span>
-                </button>
-              ))}
+            <div className="gig-items">
+              {visibleSteps.map((item) => {
+                const itemIndex = steps.indexOf(item);
+                const itemId = item.question.id;
+                const saved = answers[itemId];
+                const draft = choices[itemId];
+                return (
+                  <div key={itemId} tabIndex={-1} ref={itemIndex === index ? questionRef : undefined}>
+                    <Question
+                      question={item.question}
+                      displayNumber={itemIndex + 1}
+                      answer={draft === undefined ? saved : { selectedOptionId: draft, status: "idle" }}
+                      disabled={submitting}
+                      onAnswer={(questionId, optionId) => {
+                        setChoices((current) => ({ ...current, [questionId]: optionId }));
+                        setSkipped((current) => ({ ...current, [questionId]: false }));
+                        setIndex(itemIndex);
+                      }}
+                      onRetry={retry}
+                    />
+                  </div>
+                );
+              })}
             </div>
-            {answer && (
-              <div className={`save-state save-${answer.status}`} role="status" aria-live="polite">
-                {answer.status === "saving" && "Saving…"}
-                {answer.status === "confirmed" && "Locked and saved"}
-                {answer.status === "failed" && <><span>{answer.message ?? "Not saved."}</span> <button className="text-button" type="button" onClick={() => retry(question.id)}>Retry save</button></>}
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -198,10 +223,11 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
         <div><div className="gig-bottom-title">{title}</div><div className="xs mute">{context.place} · Part {group.toeicPart}</div></div>
         <span className="spacer" />
         <button className="cb sm" type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
-        {!currentLocked && <button className="cb gold" type="button" disabled={!selected} onClick={lock}>Lock answer</button>}
+        {!currentLocked && <button className="cb gold" type="button" disabled={submitting} onClick={lock}>Lock answer</button>}
+        {!currentLocked && !selected && !isLast && <button className="cb" type="button" disabled={submitting} onClick={() => setIndex(index + 1)}>Skip question</button>}
         {currentLocked && !isLast && <button className="cb" type="button" onClick={() => setIndex(index + 1)}>Next</button>}
         {isLast && currentLocked && (
-          <button className="cb gold" type="button" disabled={submitting || pendingCount > 0} onClick={() => void submit()}>
+          <button className="cb gold" type="button" disabled={submitting || pendingCount > 0 || uncertainSubmission} onClick={() => void submit()}>
             {submitting ? "Submitting…" : unanswered > 0 ? `Submit gig (${unanswered} unanswered)` : "Submit gig"}
           </button>
         )}
@@ -212,6 +238,7 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
 
 export function AttemptStudy() {
   const { attemptId = "" } = useParams();
+  const [media] = useState(() => takeMedia(attemptId));
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [meta, setMeta] = useState<GigMeta | null>(null);
   const load = useCallback(async () => {
@@ -229,7 +256,11 @@ export function AttemptStudy() {
     }
   }, [attemptId]);
   useEffect(() => void load(), [load]);
+  useEffect(() => {
+    takeMedia(attemptId);
+    return () => { if (media) releaseAttemptMedia(attemptId); };
+  }, [attemptId, media]);
   if (state.status === "loading") return <main className="app-main" id="main"><StatusBanner kind="info">Loading your saved attempt…</StatusBanner></main>;
   if (state.status === "error") return <main className="app-main" id="main"><StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner><Link to="/learn/map">Return to the map</Link></main>;
-  return <main id="main"><GigScene key={`${state.attempt.id}:${state.attempt.status}`} initial={state.attempt} meta={meta} onReload={load} /></main>;
+  return <main id="main"><GigScene key={`${state.attempt.id}:${state.attempt.status}`} initial={state.attempt} meta={meta} media={media} /></main>;
 }
