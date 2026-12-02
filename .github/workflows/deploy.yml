@@ -1,5 +1,4 @@
-
-name: Build and Deploy
+name: CI and Deployment
 
 on:
   workflow_dispatch:
@@ -13,205 +12,145 @@ on:
     branches:
       - main
       - staging
+    types: [opened, edited, reopened, synchronize, ready_for_review]
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  # 1. VERIFY
+  pr-policy:
+    name: Pull Request Policy
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/pr-checks.yml
+
+  lint:
+    name: Tooling Lint
+    uses: ./.github/workflows/lint.yml
+
+  security:
+    name: Source and Secret Security
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/security.yml
+
   verify:
     name: Pre-Deploy Verification
-    runs-on: ubuntu-latest
+    uses: ./.github/workflows/reusable-verify.yml
 
+  pr-image:
+    name: Build and Scan PR Image
+    needs: [verify, lint, security]
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/reusable-image.yml
+
+  ci-gate:
+    name: CI Gate
+    needs: [pr-policy, verify, lint, security, pr-image]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.27.3"
-          cache-dependency-path: src/go.sum
-
-      - name: Verify Go backend
-        working-directory: src
+      - name: Require all PR checks to pass
+        env:
+          POLICY: ${{ needs.pr-policy.result }}
+          VERIFY: ${{ needs.verify.result }}
+          LINT: ${{ needs.lint.result }}
+          SECURITY: ${{ needs.security.result }}
+          IMAGE: ${{ needs.pr-image.result }}
         run: |
-          test "$(go version | awk '{print $3}')" = go1.27.3
-          go vet ./...
-          go test -race ./...
-          go build ./...
+          printf 'PR policy: %s\nVerification: %s\nLint: %s\nSecurity: %s\nImage: %s\n' \
+            "$POLICY" "$VERIFY" "$LINT" "$SECURITY" "$IMAGE"
+          [[ "$POLICY" == success && "$VERIFY" == success && "$LINT" == success && \
+             "$SECURITY" == success && "$IMAGE" == success ]]
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24.22.2"
-          cache: npm
-          cache-dependency-path: src/client/package-lock.json
-
-      - name: Verify exact client baseline before install
-        run: node scripts/check-client-baseline.mjs
-
-      - name: Verify client build and tests
-        working-directory: src/client
-        run: |
-          npm ci
-          npm run typecheck
-          npm test
-          npm run build
-          grep -q "Little Bird" dist/index.html
-
-  # 2. BUILD AND PUSH DOCKER IMAGE
   build-and-push:
-    name: Build & Push Docker Image
-    needs: verify
-
-    if: >-
-      ${{
-        github.event_name != 'workflow_dispatch' ||
-        github.ref_name == 'main' ||
-        github.ref_name == 'staging'
-      }}
-
-    runs-on: ubuntu-latest
-
+    name: Build, Scan and Push Image
+    needs: [verify, lint, security]
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
     permissions:
       contents: read
       packages: write
+    uses: ./.github/workflows/reusable-image.yml
+    with:
+      publish: true
 
+  promote-production:
+    name: Prepare Production Assets
+    needs: build-and-push
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/promote-r2.yml
+    secrets:
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_STAGING_ACCESS_KEY_ID: ${{ secrets.R2_STAGING_ACCESS_KEY_ID }}
+      R2_STAGING_SECRET_ACCESS_KEY: ${{ secrets.R2_STAGING_SECRET_ACCESS_KEY }}
+      R2_PROD_ACCESS_KEY_ID: ${{ secrets.R2_PROD_ACCESS_KEY_ID }}
+      R2_PROD_SECRET_ACCESS_KEY: ${{ secrets.R2_PROD_SECRET_ACCESS_KEY }}
+
+  release-image:
+    name: Publish Production Image Tags
+    needs: [build-and-push, promote-production]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      packages: write
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Promote the scanned image digest
+        env:
+          IMAGE_REF: ${{ needs.build-and-push.outputs.image-ref }}
+        run: |
+          : "${IMAGE_REF:?Missing scanned image reference}"
+          image="${IMAGE_REF%@*}"
+          docker buildx imagetools create --prefer-index=false \
+            --tag "$image:main" --tag "$image:latest" "$IMAGE_REF"
+          printf 'Production release image %s\n' "$IMAGE_REF" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Extract Docker metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest,enable=${{ github.event_name != 'pull_request' && github.ref_name == 'main' }}
-            type=raw,value=main,enable=${{ github.event_name != 'pull_request' && github.ref_name == 'main' }}
-            type=raw,value=staging,enable=${{ github.event_name != 'pull_request' && github.ref_name == 'staging' }}
-            type=sha
-
-      - name: Build and push image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./docker/Dockerfile
-          platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
-
-  # 3. DEPLOY PRODUCTION
   deploy-production:
     name: Deploy Production
-    needs: build-and-push
-
+    needs: release-image
     if: >-
       ${{
         github.event_name != 'pull_request' &&
         github.ref == 'refs/heads/main'
       }}
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    environment:
-      name: production
-
     permissions:
       contents: read
+    uses: ./.github/workflows/reusable-coolify.yml
+    with:
+      environment-name: production
+    secrets:
+      COOLIFY_WEBHOOK_URL_PROD: ${{ secrets.COOLIFY_WEBHOOK_URL_PROD }}
+      COOLIFY_API_TOKEN_PROD: ${{ secrets.COOLIFY_API_TOKEN_PROD }}
 
-    steps:
-      - name: Trigger Coolify Production
-        env:
-          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL_PROD }}
-          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN_PROD }}
-
-        run: |
-          set -euo pipefail
-
-          if [ -z "$COOLIFY_WEBHOOK_URL" ]; then
-            echo "::error::Missing COOLIFY_WEBHOOK_URL_PROD"
-            exit 1
-          fi
-
-          if [ -z "$COOLIFY_API_TOKEN" ]; then
-            echo "::error::Missing COOLIFY_API_TOKEN_PROD"
-            exit 1
-          fi
-
-          echo "Triggering Coolify Production deployment..."
-
-          curl --fail-with-body --silent --show-error \
-            --max-time 30 \
-            --request POST "$COOLIFY_WEBHOOK_URL" \
-            --header "Authorization: Bearer $COOLIFY_API_TOKEN"
-
-          echo "Production deployment request accepted."
-
-  # 4. DEPLOY STAGING
   deploy-staging:
     name: Deploy Staging
     needs: build-and-push
-
     if: >-
       ${{
         github.event_name != 'pull_request' &&
         github.ref == 'refs/heads/staging'
       }}
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    environment:
-      name: staging
-
     permissions:
       contents: read
-
-    steps:
-      - name: Trigger Coolify Staging
-        env:
-          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL_STAGING }}
-          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN_STAGING }}
-
-        run: |
-          set -euo pipefail
-
-          if [ -z "$COOLIFY_WEBHOOK_URL" ]; then
-            echo "::error::Missing COOLIFY_WEBHOOK_URL_STAGING"
-            exit 1
-          fi
-
-          if [ -z "$COOLIFY_API_TOKEN" ]; then
-            echo "::error::Missing COOLIFY_API_TOKEN_STAGING"
-            exit 1
-          fi
-
-          echo "Triggering Coolify Staging deployment..."
-
-          curl --fail-with-body --silent --show-error \
-            --max-time 30 \
-            --request POST "$COOLIFY_WEBHOOK_URL" \
-            --header "Authorization: Bearer $COOLIFY_API_TOKEN"
-
-          echo "Staging deployment request accepted."
+    uses: ./.github/workflows/reusable-coolify.yml
+    with:
+      environment-name: staging
+    secrets:
+      COOLIFY_WEBHOOK_URL_STAGING: ${{ secrets.COOLIFY_WEBHOOK_URL_STAGING }}
+      COOLIFY_API_TOKEN_STAGING: ${{ secrets.COOLIFY_API_TOKEN_STAGING }}
