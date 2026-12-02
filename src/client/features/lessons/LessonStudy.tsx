@@ -5,6 +5,7 @@ import { StatusBanner } from "../../shared/status-banner";
 import { getLesson, prepareLesson, startPreparedLesson } from "./lesson-api";
 import { QuestionGroup } from "./QuestionGroup";
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "./media-readiness";
+import { handOffMedia } from "./prepared-attempt-media";
 import type { Lesson } from "./types";
 import { sectorForPart, sectorPath } from "../world/sectors";
 
@@ -38,7 +39,7 @@ export function LessonStudy() {
 
   useEffect(() => {
     const resources = cache.current;
-    return () => { releaseMedia(resources); };
+    return () => { if (cache.current === resources) releaseMedia(resources); };
   }, [lessonId, placementId, version]);
 
   useEffect(() => {
@@ -85,6 +86,8 @@ export function LessonStudy() {
     try {
       const attempt = (await startPreparedLesson(lessonId, prepared.target.version, placementId)).data;
       sessionStorage.setItem(`littlebird:lesson:${lessonId}:attempt`, attempt.id);
+      handOffMedia(attempt.id, cache.current);
+      cache.current = new Map();
       navigate(`/learn/attempts/${attempt.id}`);
     } catch (error) {
       setStartError(describeError(error));
@@ -113,7 +116,11 @@ export function LessonStudy() {
         <button type="button" onClick={() => void load()}>Refresh lesson</button>
       </StatusBanner>}
       {version !== undefined && !prepared && !preparationError &&
-        <p role="status">{progress.total ? `Preparing media: ${progress.loaded} of ${progress.total} ready` : "Preparing lesson..."}</p>}
+        <div className="media-wait" role="status" aria-live="polite">
+          <div className="media-wait-panel panel"><span className="media-wait-spinner" aria-hidden="true" />
+            <h2>Preparing your gig</h2><p>{progress.total ? `Checking media: ${progress.loaded} of ${progress.total} ready` : "Loading lesson media..."}</p>
+          </div>
+        </div>}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
       {state.lesson.teachings?.map((section) => (
         <article key={section.id}>

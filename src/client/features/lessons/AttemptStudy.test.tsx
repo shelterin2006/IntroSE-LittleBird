@@ -80,6 +80,16 @@ describe("attempt save state", () => {
     expect(await screen.findByText("This attempt does not exist or belongs to another learner.", { exact: false })).toBeTruthy();
   });
 
+  it("sends replay through lesson preparation instead of the legacy start endpoint", async () => {
+    vi.mocked(lessonApi.getAttempt).mockResolvedValue({ data: { ...attempt, status: "submitted", submittedAt: "2026-11-19T01:00:00Z", result: {
+      schemaVersion: 1, attemptId: "attempt-1", totalCount: 0, correctCount: 0, incorrectAnsweredCount: 0,
+      unansweredCount: 0, accuracy: 0, skillResults: [], partResults: [], feedback: [],
+    } } });
+    vi.mocked(lessonApi.getLesson).mockRejectedValue(new ApiError(404, "NOT_FOUND", "archived"));
+    render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}><Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes></MemoryRouter>);
+    expect((await screen.findByRole("link", { name: "Replay gig" })).getAttribute("href")).toBe("/learn/lessons/lesson-1");
+  });
+
   it("locks one question at a time and submits after the last answer", async () => {
     const question = (id: string, position: number) => ({
       id, version: 1, groupId: "g1", position, skill: "reading" as const, toeicPart: 5, format: "SENTENCE_COMPLETION" as const,
@@ -98,7 +108,7 @@ describe("attempt save state", () => {
 
     expect(await screen.findByText("Prompt 1 ___.")).toBeTruthy();
     const lock = screen.getByRole("button", { name: "Lock answer" }) as HTMLButtonElement;
-    expect(lock.disabled).toBe(true);
+    expect(lock.disabled).toBe(false);
     fireEvent.click(screen.getByRole("radio", { name: /are/ }));
     expect(lessonApi.saveAnswer).not.toHaveBeenCalled();
     fireEvent.click(lock);
@@ -128,7 +138,7 @@ describe("attempt save state", () => {
       .mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", "offline"))
       .mockResolvedValueOnce({ data: {
         schemaVersion: 1, attemptId: "attempt-1", totalCount: 3, correctCount: 1, incorrectAnsweredCount: 0,
-        unansweredCount: 2, accuracy: 33, skillResults: [], partResults: [], feedback: [],
+        unansweredCount: 1, accuracy: 33, skillResults: [], partResults: [], feedback: [],
       } });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     try {
@@ -137,20 +147,22 @@ describe("attempt save state", () => {
       expect(screen.getByText("Prompt 3")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Leave" }));
       expect(confirm).toHaveBeenCalledOnce();
+      fireEvent.click(screen.getByRole("radio", { name: /Choice for 1/ }));
       fireEvent.click(screen.getByRole("radio", { name: /Choice for 2/ }));
       fireEvent.click(screen.getByRole("button", { name: "Lock answer" }));
+      expect(lessonApi.saveAnswer).toHaveBeenCalledWith("attempt-1", "original-1", "original-1-a");
       expect(lessonApi.saveAnswer).toHaveBeenCalledWith("attempt-1", "original-2", "original-2-a");
-      expect(await screen.findByText("Saved")).toBeTruthy();
-      expect(lessonApi.saveAnswer).toHaveBeenCalledTimes(1);
+      expect((await screen.findAllByText("Saved")).length).toBe(2);
+      expect(lessonApi.saveAnswer).toHaveBeenCalledTimes(2);
       confirm.mockReturnValue(true);
-      const finish = screen.getByRole("button", { name: "Finish with unanswered questions" }) as HTMLButtonElement;
+      const finish = screen.getByRole("button", { name: /Submit gig \(1 unanswered\)/ }) as HTMLButtonElement;
       fireEvent.click(finish);
       fireEvent.click(await screen.findByRole("button", { name: "Check server status" }));
       expect(await screen.findByText(/The attempt is still open/)).toBeTruthy();
-      expect(screen.getByText("Saved")).toBeTruthy();
+      expect(screen.getAllByText("Saved").length).toBe(2);
       fireEvent.click(finish);
       expect(await screen.findByRole("heading", { name: "Scan complete!" })).toBeTruthy();
-      expect(screen.getByText(/2 unanswered/)).toBeTruthy();
+      expect(screen.getByText(/1 unanswered/)).toBeTruthy();
     } finally {
       confirm.mockRestore();
     }

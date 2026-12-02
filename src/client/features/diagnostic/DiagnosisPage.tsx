@@ -8,6 +8,7 @@ import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { listLessons, prepareNexus, startPreparedNexus, startSampleDiagnostic } from "../lessons/lesson-api";
 
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "../lessons/media-readiness";
+import { handOffMedia } from "../lessons/prepared-attempt-media";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; profile: ProfileOverview };
 
@@ -26,7 +27,7 @@ export function DiagnosisPage() {
     const owned = cache.current;
     return () => {
       controller.current?.abort();
-      releaseMedia(owned);
+      if (cache.current === owned) releaseMedia(owned);
     };
   }, []);
 
@@ -62,6 +63,8 @@ export function DiagnosisPage() {
     setStartState({ pending: true, error: null });
     try {
       const { data } = await startPreparedNexus(prepared.target.id, prepared.target.version);
+      handOffMedia(data.id, cache.current);
+      cache.current = new Map();
       navigate(`/learn/attempts/${data.id}`);
     } catch (error) {
       if (error instanceof ApiError && error.code === "STALE_VERSION") {
@@ -100,6 +103,11 @@ export function DiagnosisPage() {
   const result = state.profile.diagnostic;
   return (
     <section className="diagnosis-screen">
+      {preparing && <div className="media-wait" role="status" aria-live="polite">
+        <div className="media-wait-panel panel"><span className="media-wait-spinner" aria-hidden="true" />
+          <h2>Preparing NEXUS</h2><p>{mediaProgress.total ? `Checking media: ${mediaProgress.loaded} of ${mediaProgress.total} ready` : "Loading assessment media..."}</p>
+        </div>
+      </div>}
       <div className="diagnosis-officer card">
         <div className="panel-ornate diagnosis-portrait"><canvas data-person="ben" data-scale="7" /></div>
         <p className="xs gold">City Gate · NEXUS intake</p><h1 className="d d-lg">Diagnosis Scan</h1>

@@ -97,7 +97,7 @@ func run() error {
 	}
 
 	server := &http.Server{
-		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia), MaxHeaderBytes: 16 * 1024,
+		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia, nil), MaxHeaderBytes: 16 * 1024,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute,
 	}
@@ -124,7 +124,7 @@ func run() error {
 // composition separate from process startup lets integration tests exercise the same middleware
 // and route tree that production serves.
 func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Handler) http.Handler,
-	fixture *auth.Principal, audio content.AudioPolicy, fixtureMedia http.Handler) http.Handler {
+	fixture *auth.Principal, audio content.AudioPolicy, fixtureMedia http.Handler, mediaClient *http.Client) http.Handler {
 	router := chi.NewRouter()
 	router.NotFound(httpx.NotFound)
 	router.MethodNotAllowed(httpx.MethodNotAllowed)
@@ -157,7 +157,8 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				api.Use(func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, next) })
 			}
 			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithMediaOrigin(os.Getenv("R2_PUBLIC_URL"))).Register(api)
-			lessonattempts.NewHandler(lessonService).Register(api)
+			lessonattempts.NewHandler(lessonService).WithPinnedMedia(
+				lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient)).Register(api)
 			lessonprogress.NewHandler(lessonStore).Register(api)
 			profile.NewHandler(pool).Register(api)
 			world.RegisterLearner(api, pool)

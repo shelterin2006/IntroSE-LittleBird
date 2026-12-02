@@ -25,10 +25,14 @@ function resourceURL(resource: ResourcePublic, attemptId?: string): string {
   return `${resolved}${separator}version=${resource.version}`;
 }
 
-export function ResourceView({ resource, attemptId, groupId, playbackPolicy }: { resource: ResourcePublic; attemptId?: string; groupId?: string; playbackPolicy: PlaybackPolicy }) {
+export function ResourceView({ resource, attemptId, groupId, playbackPolicy, preparedURL }: { resource: ResourcePublic; attemptId?: string; groupId?: string; playbackPolicy: PlaybackPolicy; preparedURL?: string }) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ status: "loading" } | { status: "error" } | { status: "ready"; content: string }>({ status: "loading" });
   useEffect(() => {
+    if (preparedURL) {
+      setState({ status: "ready", content: preparedURL });
+      return;
+    }
     if (!attemptId) {
       setState({ status: "ready", content: resource.description ?? `${resource.kind} is available after the attempt starts.` });
       return;
@@ -45,7 +49,7 @@ export function ResourceView({ resource, attemptId, groupId, playbackPolicy }: {
         if (!controller.signal.aborted && !(error instanceof DOMException && error.name === "AbortError")) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [attemptId, resource, revision]);
+  }, [attemptId, resource, revision, preparedURL]);
 
   if (state.status === "loading") return <div className="resource-state" role="status">Loading {resource.role}…</div>;
   if (state.status === "error") return <div className="resource-state resource-error" role="alert">Could not load {resource.role}. <button className="text-button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>;
