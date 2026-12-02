@@ -80,6 +80,18 @@ func emptySchema(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
+func TestPracticeMigrationsFollowStagingMediaVersion(t *testing.T) {
+	pool := newSchema(t)
+	var count int
+	err := pool.QueryRow(context.Background(), `
+		SELECT count(*) FROM schema_migrations
+		WHERE version IN ('0018_practice_sets', '0019_practice_listening_completeness', '0020_practice_publication')
+	`).Scan(&count)
+	if err != nil || count != 3 {
+		t.Fatalf("expected all three practice migrations after staging media migration, got %d: %v", count, err)
+	}
+}
+
 func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
 	ctx := context.Background()
 	prior := fstest.MapFS{}

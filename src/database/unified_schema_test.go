@@ -306,7 +306,7 @@ func migrationsBefore(t *testing.T, version string) fs.FS {
 }
 
 func TestPracticeListeningApprovalUpgradeAndRollback(t *testing.T) {
-	const migration = "0018_practice_listening_completeness"
+	const migration = "0019_practice_listening_completeness"
 	pool := emptySchema(t)
 	ctx := context.Background()
 	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, migration), "migrations"); err != nil {
