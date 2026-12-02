@@ -155,6 +155,7 @@ export interface AttemptPublic {
   startedAt: string;
   submittedAt: string | null;
   result?: AttemptResult;
+  questContext?: unknown;
 }
 
 export type SaveStatus = "idle" | "saving" | "confirmed" | "failed";

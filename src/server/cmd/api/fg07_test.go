@@ -1,0 +1,174 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"littlebird/database/dev/fg07"
+	"littlebird/server/app"
+	"littlebird/server/internal/fg07devtest"
+	"littlebird/server/modules/content"
+	"littlebird/server/modules/lessons/attempts"
+	lessonpersistence "littlebird/server/modules/lessons/persistence"
+	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
+	"littlebird/server/modules/lessons/testsupport"
+	questdev "littlebird/server/modules/quests/dev"
+	"littlebird/server/shared/db"
+)
+
+func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testing.T) {
+	pool := fg07devtest.OpenDatabase(t)
+	ctx := context.Background()
+	options := app.Config{Auth: authConfigForTest()}
+	audio, err := content.NewAudioPolicy("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	passThrough := func(next http.Handler) http.Handler { return next }
+	const base = "/api/v1/dev/fg07/v0"
+	const collection = base + "/quests"
+	if _, err := configureQuestDevelopment(ctx, pool, true); err == nil {
+		t.Fatal("configured Quest development without its schema")
+	}
+	ordinary := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, nil)
+	owner := registerAndLogin(t, ordinary, "quest-owner@example.test", "Quest owner")
+	foreign := registerAndLogin(t, ordinary, "quest-foreign@example.test", "Quest foreign learner")
+	admin := registerAndLogin(t, ordinary, "quest-admin@example.test", "Quest admin")
+	requireStatus(t, apiRequest(ordinary, http.MethodGet, collection, "", "", owner), http.StatusNotFound)
+	if _, err := pool.Exec(ctx, "UPDATE users SET role = 'admin' WHERE email = 'quest-admin@example.test'"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ApplyMigrations(ctx, pool, fg07.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	lesson := seedQuestRouterLessons(t, pool)
+	if err := questdev.Seed(ctx, pool, []string{"quest-owner@example.test"}); err != nil {
+		t.Fatal(err)
+	}
+	quest, err := configureQuestDevelopment(ctx, pool, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, quest)
+	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, collection, "", ""), http.StatusUnauthorized)
+	requireStatus(t, apiRequest(handler, http.MethodGet, collection, "", "", admin), http.StatusForbidden)
+	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, collection, "", "", owner), http.StatusOK)
+	const launch = collection + "/dev-starter/checkpoints/dev-first-briefing/launch"
+	const launchBody = `{"action":"start","operationId":"router-start"}`
+	requirePrivateStatus(t, apiRequest(handler, http.MethodPost, launch, launchBody, "https://other.example", owner), http.StatusForbidden)
+	requireStatus(t, apiRequest(handler, http.MethodPost, launch, launchBody, "http://example.com", foreign), http.StatusNotFound)
+	bound := apiRequest(handler, http.MethodPost, launch, launchBody, "http://example.com", owner)
+	requireStatus(t, bound, http.StatusOK)
+	var launched struct {
+		Data attempts.QuestContext `json:"data"`
+	}
+	if err := json.Unmarshal(bound.Body.Bytes(), &launched); err != nil || launched.Data.AttemptID == "" {
+		t.Fatalf("bad launch result: %s (%v)", bound.Body, err)
+	}
+	attemptPath := "/api/v1/attempts/" + launched.Data.AttemptID
+	read := apiRequest(handler, http.MethodGet, attemptPath, "", "", owner)
+	requireStatus(t, read, http.StatusOK)
+	var activity struct {
+		Data struct {
+			QuestContext *attempts.QuestContext `json:"questContext"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(read.Body.Bytes(), &activity); err != nil || activity.Data.QuestContext == nil || *activity.Data.QuestContext != launched.Data {
+		t.Fatalf("authoritative activity context missing: %s (%v)", read.Body, err)
+	}
+	requireStatus(t, apiRequest(handler, http.MethodGet, attemptPath, "", "", foreign), http.StatusNotFound)
+	requireStatus(t, apiRequest(handler, http.MethodPost, attemptPath+"/submit", "", "http://example.com", owner), http.StatusNotFound)
+	boundSubmit := base + "/attempts/" + launched.Data.AttemptID + "/submit"
+	requireStatus(t, apiRequest(handler, http.MethodPost, boundSubmit, "", "http://example.com", foreign), http.StatusNotFound)
+	requireStatus(t, apiRequest(handler, http.MethodGet, collection+"?attemptId="+launched.Data.AttemptID, "", "", foreign), http.StatusNotFound)
+	var intents int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM fg07_dev.intents").Scan(&intents); err != nil || intents != 0 {
+		t.Fatalf("rejected request changed intents: count=%d err=%v", intents, err)
+	}
+	question := lesson.Groups[0].Questions[0]
+	answerPath := attemptPath + "/answers/" + question.ID
+	answerBody := `{"selectedOptionId":"` + question.CorrectOptionID + `"}`
+	requireStatus(t, apiRequest(handler, http.MethodPut, answerPath, answerBody, "http://example.com", foreign), http.StatusNotFound)
+	requireStatus(t, apiRequest(handler, http.MethodPut, answerPath, answerBody, "http://example.com", owner), http.StatusOK)
+	submit := apiRequest(handler, http.MethodPost, boundSubmit, "", "http://example.com", owner)
+	requireStatus(t, submit, http.StatusOK)
+	if !strings.Contains(submit.Body.String(), `"status":"submitted"`) {
+		t.Fatalf("expected scoped FG04 result: %s", submit.Body)
+	}
+	requireStatus(t, apiRequest(handler, http.MethodPut, answerPath, answerBody, "http://example.com", owner), http.StatusConflict)
+
+	start := apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+lesson.ID+"/attempts", "", "http://example.com", owner)
+	requireStatus(t, start, http.StatusCreated)
+	var standalone struct{ Data attempts.Attempt }
+	if err := json.Unmarshal(start.Body.Bytes(), &standalone); err != nil || standalone.Data.ID == "" || standalone.Data.QuestContext != nil {
+		t.Fatalf("standalone start changed: %s (%v)", start.Body, err)
+	}
+	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+standalone.Data.ID+"/submit", "", "http://example.com", owner), http.StatusOK)
+	if _, err := pool.Exec(ctx, "UPDATE sessions SET expires_at = now() WHERE user_id = (SELECT id FROM users WHERE email = 'quest-owner@example.test')"); err != nil {
+		t.Fatal(err)
+	}
+	requireStatus(t, apiRequest(handler, http.MethodGet, collection, "", "", owner), http.StatusUnauthorized)
+}
+
+func requirePrivateStatus(t *testing.T, response *httptest.ResponseRecorder, want int) {
+	t.Helper()
+	requireStatus(t, response, want)
+	if got := response.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Fatalf("private Quest response returned Cache-Control %q", got)
+	}
+}
+
+func requireStatus(t *testing.T, response *httptest.ResponseRecorder, want int) {
+	t.Helper()
+	if response.Code != want {
+		t.Fatalf("status %d, want %d: %s", response.Code, want, response.Body)
+	}
+}
+
+func seedQuestRouterLessons(t *testing.T, pool *pgxpool.Pool) attempts.Lesson {
+	t.Helper()
+	ctx := context.Background()
+	ids := lessonpostgres.UUIDGenerator{}
+	lessons := make([]attempts.Lesson, 0, 2)
+	for _, id := range []string{"50000000-0000-4000-8000-000000000001", "50000000-0000-4000-8000-000000000002"} {
+		lesson := testsupport.ExpandedLesson()
+		// Part 5 has one project-authored reading question with no media.
+		group := lesson.Groups[5]
+		group.ID, group.Position = ids.NewID(), 1
+		question := &group.Questions[0]
+		question.ID, question.GroupID = ids.NewID(), group.ID
+		for index := range question.Options {
+			question.Options[index].ID = ids.NewID()
+		}
+		question.CorrectOptionID = question.Options[0].ID
+		lesson.ID, lesson.Groups = id, []attempts.Group{group}
+		if _, err := pool.Exec(ctx, `INSERT INTO lessons (id, slug, title, toeic_part, skill, status, created_by)
+			VALUES ($1, $2, 'Quest router test lesson', 5, 'reading', 'published',
+				(SELECT id FROM users WHERE email = 'quest-admin@example.test'))`, id, "quest-test-"+id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, "INSERT INTO questions (id, lesson_id, prompt, position, explanation) VALUES ($1, $2, $3, $4, $5)", question.ID, id, question.Prompt, question.Position, question.Explanation); err != nil {
+			t.Fatal(err)
+		}
+		for _, option := range question.Options {
+			if _, err := pool.Exec(ctx, "INSERT INTO question_options (id, question_id, label, text) VALUES ($1, $2, $3, $4)", option.ID, question.ID, option.Label, option.Text); err != nil {
+				t.Fatal(err)
+			}
+		}
+		payload, err := lessonpersistence.EncodeLesson(lesson)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, "INSERT INTO fg04_lesson_manifests (lesson_id, content_version, payload) VALUES ($1, 1, $2)", id, payload); err != nil {
+			t.Fatal(err)
+		}
+		lessons = append(lessons, lesson)
+	}
+	return lessons[0]
+}

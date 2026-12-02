@@ -25,12 +25,9 @@ func (h *Handler) WithPinnedMedia(reader PinnedMediaReader) *Handler {
 func (s *Service) ReadResource(ctx context.Context, ownerID, attemptID string, ref VersionRef) (Resource, error) {
 	var found Resource
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		attempt, err := tx.Attempt(ctx, attemptID)
+		attempt, err := s.ownedAttempt(ctx, tx, ownerID, attemptID, AttemptAccessResource)
 		if err != nil {
 			return err
-		}
-		if attempt.OwnerID != ownerID {
-			return ErrNotFound
 		}
 		matched := false
 		for _, group := range attempt.Manifest.Groups {

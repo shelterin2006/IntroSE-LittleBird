@@ -28,6 +28,19 @@ type Transactor interface {
 	WithinTransaction(ctx context.Context, fn func(Transaction) error) error
 }
 
+type AttemptAccessAction string
+
+const (
+	AttemptAccessRead     AttemptAccessAction = "read"
+	AttemptAccessResource AttemptAccessAction = "resource"
+	AttemptAccessSave     AttemptAccessAction = "save"
+	AttemptAccessSubmit   AttemptAccessAction = "submit"
+)
+
+// AttemptAccessGuard runs in the attempt transaction after ownership is verified.
+// Read may additionally return the attempt's authoritative Quest binding.
+type AttemptAccessGuard func(context.Context, Transaction, string, string, AttemptAccessAction) (*QuestContext, error)
+
 type GradeFunc func(attemptID string, manifest Manifest, answers []Answer) (Result, error)
 type EstimateFunc func(result Result, manifest Manifest) PracticeScoreEstimate
 

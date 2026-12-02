@@ -197,6 +197,7 @@ type attemptPublic struct {
 	StartedAt      string        `json:"startedAt"`
 	SubmittedAt    *string       `json:"submittedAt"`
 	Result         *Result       `json:"result,omitempty"`
+	QuestContext   *QuestContext `json:"questContext,omitempty"`
 }
 
 type groupPublic struct {
@@ -249,6 +250,7 @@ type optionPublic struct {
 func projectAttempt(attempt Attempt) attemptPublic {
 	out := attemptPublic{ID: attempt.ID, Kind: attempt.Manifest.Kind, TargetID: attempt.Manifest.Target.ID, ContentVersion: attempt.Manifest.Target.Version, PlaybackPolicy: attempt.Manifest.PlaybackPolicy, Status: attempt.Status, Answers: append([]Answer{}, attempt.Answers...), StartedAt: attempt.StartedAt.UTC().Format(time.RFC3339Nano), Groups: []groupPublic{}}
 	out.Result = attempt.Result
+	out.QuestContext = attempt.QuestContext
 	if attempt.SubmittedAt != nil {
 		value := attempt.SubmittedAt.UTC().Format(time.RFC3339Nano)
 		out.SubmittedAt = &value

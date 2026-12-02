@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { RequestScope } from "../../shared/api";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
@@ -87,9 +88,10 @@ interface Props {
   title?: string;
   place?: string;
   actions?: ReactNode;
+  createScope?: () => RequestScope;
 }
 
-export function AttemptFeedback({ attempt, title, place, actions }: Props) {
+export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
   const result = attempt.result;
@@ -134,7 +136,7 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
               return item && <ReviewItem key={question.id} number={index + 1} prompt={question.prompt || `Part ${question.toeicPart} question`} options={question.options} item={item} />;
             })}
           </div>
-          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled />)}
+          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled createScope={createScope} />)}
         </article>
       </div>
     </section>

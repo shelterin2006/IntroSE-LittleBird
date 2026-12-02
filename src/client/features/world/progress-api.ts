@@ -1,4 +1,4 @@
-import { request } from "../../shared/api";
+import { request, type RequestScope } from "../../shared/api";
 import type { Skill } from "../lessons/types";
 
 export interface LessonProgress {
@@ -25,6 +25,6 @@ export interface LearnerProgress {
   parts: PartProgress[];
 }
 
-export async function readProgress(): Promise<LearnerProgress> {
-  return (await request<LearnerProgress>("GET", "/progress/me")).data;
+export async function readProgress(scope?: RequestScope): Promise<LearnerProgress> {
+  return (await request<LearnerProgress>("GET", "/progress/me", undefined, scope)).data;
 }

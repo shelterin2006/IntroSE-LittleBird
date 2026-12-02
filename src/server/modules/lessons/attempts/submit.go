@@ -8,12 +8,9 @@ import (
 func (s *Service) Submit(ctx context.Context, ownerID, attemptID string) (Result, error) {
 	var result Result
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		attempt, err := tx.Attempt(ctx, attemptID)
+		attempt, err := s.ownedAttempt(ctx, tx, ownerID, attemptID, AttemptAccessSubmit)
 		if err != nil {
 			return err
-		}
-		if attempt.OwnerID != ownerID {
-			return ErrNotFound
 		}
 		if attempt.Status == StatusSubmitted {
 			result, err = tx.Result(ctx, attemptID)

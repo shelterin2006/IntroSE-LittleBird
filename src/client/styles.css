@@ -761,6 +761,31 @@ a.cb { text-decoration: none; }
 .timeline .step { grid-template-columns: 40px 60px minmax(0, 1fr) auto; height: auto; min-height: 52px; padding: 4px 0; }
 .step-actions { display: flex; gap: 8px; }
 
+/* Quest list, checkpoints and confirmed outcomes. */
+.quest-page { max-width: 66rem; margin: 0 auto; overflow-wrap: anywhere; }
+.quest-page h1 { margin: 0; font-size: 2.25rem; }
+.quest-content { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 18px; }
+.quest-list { flex: 1 1 35rem; min-width: 0; display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.quest-page .panel { margin: 0; }
+.quest-item-header, .quest-banner-content { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; }
+.quest-banner-content { justify-content: space-between; align-items: center; }
+.quest-item-header h2, .quest-item-header h3 { flex: 1 1 12rem; margin: 0; }
+.quest-item-header h2, .quest-outcomes h2 { font-size: 1.25rem; }
+.quest-item-header h3 { font-size: 1rem; }
+.quest-progress { border: 1px solid var(--sh-muted); border-radius: 999px; color: var(--sh-text); padding: 2px 8px; }
+.quest-progress[data-status="available"] { border-color: var(--sh-cyan); }
+.quest-progress[data-status="in_progress"] { border-color: var(--sh-gold); }
+.quest-progress[data-status="locked"] { border-color: var(--sh-red); }
+.quest-progress[data-status="completed"] { border-color: var(--sh-lime); }
+.quest-lock-reason { margin: 6px 0 0; color: var(--sh-muted); }
+.quest-checkpoints { display: grid; gap: 12px; margin: 16px 0 0; padding-left: 1.65rem; }
+.quest-checkpoints > li::marker { color: var(--sh-cyan); font-weight: 700; }
+.quest-checkpoint { border: 1px solid var(--sh-line); border-radius: var(--radius); padding: 12px; background: var(--sh-card-2); }
+.quest-actions { margin-top: 8px; }
+.quest-outcomes { flex: 0 1 17rem; min-width: 0; display: grid; gap: 16px; }
+.quest-outcomes h2 { margin: 0 0 6px; }
+.quest-outcomes ul { margin: 0; padding-left: 1.4rem; }
+
 /* Gig scene (STORY 06): story pane, world view with dialogue, one question at a time. */
 .gig-scene { min-height: 100vh; display: flex; flex-direction: column; background: var(--sh-bg); }
 .gig-topnav { position: sticky; top: 0; }

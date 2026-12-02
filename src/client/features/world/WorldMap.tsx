@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
-import { describeError } from "../../shared/api";
+import { describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { useAuth } from "../auth/auth-context";
 import { listLessons } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
@@ -123,7 +124,17 @@ function cityPeople(talk: Talk, facts: () => MapFacts, go: (path: string) => voi
 
 type CityMode = "loading" | "walk" | "static";
 
-export function WorldMap() {
+export function WorldMap({ enableDevQuests = false }: { enableDevQuests?: boolean } = {}) {
+  const { sessionGeneration, isCurrentSession } = useAuth();
+  return <WorldMapSession key={sessionGeneration} enableDevQuests={enableDevQuests}
+    sessionGeneration={sessionGeneration} isCurrentSession={isCurrentSession} />;
+}
+
+function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession }: {
+  enableDevQuests: boolean;
+  sessionGeneration: number;
+  isCurrentSession: (generation: number) => boolean;
+}) {
   usePrototypeArt();
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -132,14 +143,28 @@ export function WorldMap() {
   const stageRef = useRef<HTMLDivElement>(null);
   const tagLayerRef = useRef<HTMLDivElement>(null);
   const factsRef = useRef<MapFacts>({ gig: null, weakestPart: null });
+  const activeRead = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
+    if (!isCurrentSession(sessionGeneration)) return;
+    activeRead.current?.abort();
+    const controller = new AbortController();
+    activeRead.current = controller;
+    const scope: RequestScope = {
+      signal: controller.signal,
+      isCurrent: () => activeRead.current === controller && !controller.signal.aborted && isCurrentSession(sessionGeneration),
+    };
     setState({ status: "loading" });
     try {
-      const [lessons, progress] = await Promise.all([listLessons(1, 100), readProgress()]);
-      setState({ status: "ready", lessons: lessons.data, progress });
+      const [lessons, progress] = await Promise.all([listLessons(1, 100, undefined, scope), readProgress(scope)]);
+      if (scope.isCurrent()) setState({ status: "ready", lessons: lessons.data, progress });
     } catch (error) {
-      setState({ status: "error", message: describeError(error) });
+      if (scope.isCurrent()) setState({ status: "error", message: describeError(error) });
     }
+  }, [isCurrentSession, sessionGeneration]);
+  // Invalidate the read as soon as Map leaves the committed route.
+  useLayoutEffect(() => () => {
+    activeRead.current?.abort();
+    activeRead.current = null;
   }, []);
   useEffect(() => void load(), [load]);
 
@@ -223,6 +248,7 @@ export function WorldMap() {
       )}
       <div className="toasts" aria-live="polite">{toasts.map((item) => <div key={item.id} className={`toast${item.kind ? ` ${item.kind}` : ""}`}>{item.text}</div>)}</div>
       <aside className="world-map-hud" aria-label="Mission status">
+        {enableDevQuests && <div className="card"><Link className="cb gold wide" to="/learn/quests">Open quests</Link></div>}
         {state.status === "loading" && <StatusBanner kind="info">Scanning Night City…</StatusBanner>}
         {state.status === "error" && <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>}
         {ready && (
