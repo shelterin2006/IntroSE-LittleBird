@@ -31,6 +31,17 @@ export function SaveVocabularyModal({ open, prefill, onClose, onSaved }: Props) 
   const [submitError, setSubmitError] = useState("");
   const [duplicateInfo, setDuplicateInfo] = useState<{ word: string; meaningVi: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [dirtyFields, setDirtyFields] = useState<{
+    partOfSpeech: boolean;
+    meaningVi: boolean;
+    ipa: boolean;
+    definitionEn: boolean;
+  }>({
+    partOfSpeech: Boolean(prefill.partOfSpeech),
+    meaningVi: Boolean(prefill.meaningVi),
+    ipa: Boolean(prefill.ipa),
+    definitionEn: Boolean(prefill.definitionEn),
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -48,6 +59,12 @@ export function SaveVocabularyModal({ open, prefill, onClose, onSaved }: Props) 
     setSubmitError("");
     setDuplicateInfo(null);
     setSaving(false);
+    setDirtyFields({
+      partOfSpeech: Boolean(prefill.partOfSpeech),
+      meaningVi: Boolean(prefill.meaningVi),
+      ipa: Boolean(prefill.ipa),
+      definitionEn: Boolean(prefill.definitionEn),
+    });
   }, [open, prefill]);
 
   useEffect(() => {
@@ -66,10 +83,15 @@ export function SaveVocabularyModal({ open, prefill, onClose, onSaved }: Props) 
     setDuplicateInfo(null);
     const match = lookupStaticGlossary(nextWord);
     if (match) {
-      if (!meaningVi.trim()) setMeaningVi(match.meaningVi);
-      if (!ipa.trim()) setIpa(match.ipa);
-      if (!definitionEn.trim()) setDefinitionEn(match.definitionEn);
-      setPartOfSpeech(match.partOfSpeech);
+      if (!dirtyFields.meaningVi) setMeaningVi(match.meaningVi);
+      if (!dirtyFields.ipa) setIpa(match.ipa);
+      if (!dirtyFields.definitionEn) setDefinitionEn(match.definitionEn);
+      if (!dirtyFields.partOfSpeech) setPartOfSpeech(match.partOfSpeech);
+    } else {
+      if (!dirtyFields.meaningVi) setMeaningVi("");
+      if (!dirtyFields.ipa) setIpa("");
+      if (!dirtyFields.definitionEn) setDefinitionEn("");
+      if (!dirtyFields.partOfSpeech) setPartOfSpeech("noun");
     }
   }
 
@@ -86,6 +108,7 @@ export function SaveVocabularyModal({ open, prefill, onClose, onSaved }: Props) 
       definitionEn: definitionEn.trim() || undefined,
       note: note.trim() || undefined,
       context: {
+        attemptId: prefill.attemptId || undefined,
         lessonId: prefill.lessonId || undefined,
         questionId: prefill.questionId || undefined,
         sourceType: prefill.sourceType ?? "lesson",
@@ -180,7 +203,10 @@ export function SaveVocabularyModal({ open, prefill, onClose, onSaved }: Props) 
                 id="vocab-pos"
                 name="partOfSpeech"
                 value={partOfSpeech}
-                onChange={(e) => setPartOfSpeech(e.target.value)}
+                onChange={(e) => {
+                  setPartOfSpeech(e.target.value);
+                  setDirtyFields((prev) => ({ ...prev, partOfSpeech: true }));
+                }}
                 aria-invalid={Boolean(fieldErrors.partOfSpeech)}
               >
                 {PARTS_OF_SPEECH.map((pos) => (
@@ -198,7 +224,10 @@ export function SaveVocabularyModal({ open, prefill, onClose, onSaved }: Props) 
               name="meaningVi"
               type="text"
               value={meaningVi}
-              onChange={(e) => setMeaningVi(e.target.value)}
+              onChange={(e) => {
+                setMeaningVi(e.target.value);
+                setDirtyFields((prev) => ({ ...prev, meaningVi: e.target.value.trim().length > 0 }));
+              }}
               placeholder="Ví dụ: hóa đơn, hoàn tiền"
               aria-invalid={Boolean(fieldErrors.meaningVi)}
             />
@@ -207,6 +236,9 @@ export function SaveVocabularyModal({ open, prefill, onClose, onSaved }: Props) 
 
           <div className="field">
             <label htmlFor="vocab-context">Source Sentence / Context *</label>
+            {!contextText.trim() && (
+              <p className="xs mute" role="note">Missing source sentence — enter the original sentence where this word appeared.</p>
+            )}
             <textarea
               id="vocab-context"
               name="contextText"

@@ -6,8 +6,9 @@ import (
 )
 
 var (
-	ErrNotFound     = errors.New("vocabulary entry not found")
-	ErrInvalidInput = errors.New("invalid vocabulary input")
+	ErrNotFound          = errors.New("vocabulary entry not found")
+	ErrInvalidInput      = errors.New("invalid vocabulary input")
+	ErrRestrictedContext = errors.New("saving vocabulary is not allowed in restricted assessment contexts")
 )
 
 // ValidationError carries field-level validation failures for 422 responses.
@@ -26,6 +27,7 @@ func (e *AlreadySavedError) Error() string { return "vocabulary entry already sa
 
 // VocabularyContextInput describes the optional lesson/question/teaching source context for a word.
 type VocabularyContextInput struct {
+	AttemptID   string `json:"attemptId,omitempty"`
 	LessonID    string `json:"lessonId,omitempty"`
 	QuestionID  string `json:"questionId,omitempty"`
 	TeachingID  string `json:"teachingId,omitempty"`

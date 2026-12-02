@@ -107,6 +107,14 @@ func mapError(err error) error {
 			},
 		)
 	}
+	if errors.Is(err, ErrRestrictedContext) {
+		return httpx.NewError(
+			http.StatusForbidden,
+			"VOCABULARY_CONTEXT_RESTRICTED",
+			"Saving vocabulary is not allowed during Placement, Zone Trial, or Mock assessments.",
+			nil,
+		)
+	}
 	if errors.Is(err, ErrNotFound) {
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The vocabulary entry was not found.", nil)
 	}

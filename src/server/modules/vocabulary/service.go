@@ -25,6 +25,7 @@ type Store interface {
 }
 
 type normalizedContextInput struct {
+	AttemptID   *string
 	LessonID    *string
 	QuestionID  *string
 	TeachingID  *string
@@ -141,11 +142,13 @@ func validateAndNormalizeSaveInput(input SaveVocabularyInput) (normalizedSaveInp
 			fields["context.toeicPart"] = "TOEIC part must be between 1 and 7."
 		}
 
+		attemptID := optionalUUID(input.Context.AttemptID, "context.attemptId", fields)
 		lessonID := optionalUUID(input.Context.LessonID, "context.lessonId", fields)
 		questionID := optionalUUID(input.Context.QuestionID, "context.questionId", fields)
 		teachingID := optionalUUID(input.Context.TeachingID, "context.teachingId", fields)
 
 		normCtx = &normalizedContextInput{
+			AttemptID:   attemptID,
 			LessonID:    lessonID,
 			QuestionID:  questionID,
 			TeachingID:  teachingID,
@@ -266,18 +269,22 @@ func (p *PostgresStore) Save(ctx context.Context, userID string, input normalize
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// Find or insert the canonical published vocabulary entry by (normalized_lemma, part_of_speech, sense_key).
+	if err := validateContextNotRestricted(ctx, tx, userID, input.Context); err != nil {
+		return VocabularyItem{}, err
+	}
+
+	// Find or insert a draft vocabulary sense key by (normalized_lemma, part_of_speech, sense_key).
+	// status='published' is reserved strictly for approved learning content (FG08); learner-entered
+	// meaning/example/IPA live on the learner's own learner_vocabulary snapshot.
 	var vocabID string
 	err = tx.QueryRow(ctx, `
 		INSERT INTO vocabulary_entries (
-			lemma, normalized_lemma, part_of_speech, sense_key,
-			meaning_vi, definition_en, ipa, example_en, example_vi, status
+			lemma, normalized_lemma, part_of_speech, sense_key, status
 		)
-		VALUES ($1, lower(btrim($2::text)), $3, $4, $5, $6, $7, $8, $9, 'published')
+		VALUES ($1, lower(btrim($2::text)), $3, $4, 'draft')
 		ON CONFLICT (normalized_lemma, part_of_speech, sense_key) DO NOTHING
 		RETURNING id::text`,
 		input.Word, input.Word, input.PartOfSpeech, input.SenseKey,
-		input.MeaningVi, input.DefinitionEn, input.IPA, input.ExampleEn, input.ExampleVi,
 	).Scan(&vocabID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = tx.QueryRow(ctx, `
@@ -293,15 +300,66 @@ func (p *PostgresStore) Save(ctx context.Context, userID string, input normalize
 		return VocabularyItem{}, err
 	}
 
+	var (
+		ctxLessonID    *string
+		ctxQuestionID  *string
+		ctxTeachingID  *string
+		ctxSourceType  *string
+		ctxText        *string
+		ctxLessonTitle *string
+		ctxToeicPart   *int16
+		ctxSavedAt     *time.Time
+	)
+	if input.Context != nil {
+		now := time.Now().UTC()
+		part := int16(input.Context.ToeicPart)
+		ctxLessonID = input.Context.LessonID
+		ctxQuestionID = input.Context.QuestionID
+		ctxTeachingID = input.Context.TeachingID
+		ctxSourceType = &input.Context.SourceType
+		ctxText = &input.Context.ContextText
+		ctxLessonTitle = &input.Context.LessonTitle
+		ctxToeicPart = &part
+		ctxSavedAt = &now
+	}
+
 	// Enforce per-learner deduplication via PRIMARY KEY (user_id, vocabulary_id).
-	// Existing SRS columns (state, ease_factor, interval_days, repetitions, lapses, due_at) use their table defaults.
+	// Soft-deleted cards (deleted_at IS NOT NULL) are restored cleanly on re-save while preserving
+	// T07 vocabulary_review_events. Existing SRS columns use their table defaults.
 	var savedAt time.Time
 	err = tx.QueryRow(ctx, `
-		INSERT INTO learner_vocabulary (user_id, vocabulary_id, note)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (user_id, vocabulary_id) DO NOTHING
+		INSERT INTO learner_vocabulary (
+			user_id, vocabulary_id, note,
+			meaning_vi, definition_en, ipa, example_en, example_vi,
+			context_lesson_id, context_question_id, context_teaching_id,
+			context_source_type, context_text, context_lesson_title, context_toeic_part, context_saved_at,
+			deleted_at
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NULL)
+		ON CONFLICT (user_id, vocabulary_id) DO UPDATE
+		SET note = EXCLUDED.note,
+			meaning_vi = EXCLUDED.meaning_vi,
+			definition_en = EXCLUDED.definition_en,
+			ipa = EXCLUDED.ipa,
+			example_en = EXCLUDED.example_en,
+			example_vi = EXCLUDED.example_vi,
+			context_lesson_id = EXCLUDED.context_lesson_id,
+			context_question_id = EXCLUDED.context_question_id,
+			context_teaching_id = EXCLUDED.context_teaching_id,
+			context_source_type = EXCLUDED.context_source_type,
+			context_text = EXCLUDED.context_text,
+			context_lesson_title = EXCLUDED.context_lesson_title,
+			context_toeic_part = EXCLUDED.context_toeic_part,
+			context_saved_at = EXCLUDED.context_saved_at,
+			deleted_at = NULL,
+			created_at = now(),
+			updated_at = now()
+		WHERE learner_vocabulary.deleted_at IS NOT NULL
 		RETURNING created_at`,
 		userID, vocabID, input.Note,
+		input.MeaningVi, input.DefinitionEn, input.IPA, input.ExampleEn, input.ExampleVi,
+		ctxLessonID, ctxQuestionID, ctxTeachingID,
+		ctxSourceType, ctxText, ctxLessonTitle, ctxToeicPart, ctxSavedAt,
 	).Scan(&savedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		existing, fetchErr := queryItemByID(ctx, tx, userID, vocabID)
@@ -311,34 +369,13 @@ func (p *PostgresStore) Save(ctx context.Context, userID string, input normalize
 		return VocabularyItem{}, &AlreadySavedError{Existing: existing}
 	}
 	if err != nil {
-		return VocabularyItem{}, err
-	}
-
-	if input.Context != nil {
-		_, err = tx.Exec(ctx, `
-			INSERT INTO vocabulary_contexts (
-				vocabulary_id, lesson_id, question_id, teaching_id,
-				source_type, context_text, source_title_snapshot, source_part_snapshot
-			)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-			vocabID,
-			input.Context.LessonID,
-			input.Context.QuestionID,
-			input.Context.TeachingID,
-			input.Context.SourceType,
-			input.Context.ContextText,
-			input.Context.LessonTitle,
-			input.Context.ToeicPart,
-		)
-		if err != nil {
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.Code == "23503" {
-				return VocabularyItem{}, &ValidationError{
-					Fields: map[string]string{"context": "Referenced lesson, question, or teaching does not exist."},
-				}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			return VocabularyItem{}, &ValidationError{
+				Fields: map[string]string{"context": "Referenced lesson, question, or teaching does not exist."},
 			}
-			return VocabularyItem{}, err
 		}
+		return VocabularyItem{}, err
 	}
 
 	item, err := queryItemByID(ctx, tx, userID, vocabID)
@@ -349,6 +386,81 @@ func (p *PostgresStore) Save(ctx context.Context, userID string, input normalize
 		return VocabularyItem{}, err
 	}
 	return item, nil
+}
+
+// validateContextNotRestricted enforces FG09 BR-004 on the server by rejecting saves originating
+// from Placement (diagnostic), Zone Trial, or Mock assessment contexts.
+func validateContextNotRestricted(ctx context.Context, q rowQuerier, userID string, input *normalizedContextInput) error {
+	if input == nil {
+		return nil
+	}
+	if input.AttemptID != nil {
+		var kind string
+		err := q.QueryRow(ctx, `
+			SELECT kind
+			FROM lesson_attempts
+			WHERE id = $1 AND owner_id = $2`,
+			*input.AttemptID, userID,
+		).Scan(&kind)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return &ValidationError{
+				Fields: map[string]string{"context.attemptId": "Referenced attempt does not exist."},
+			}
+		}
+		if err != nil {
+			return err
+		}
+		if kind != "lesson" {
+			return ErrRestrictedContext
+		}
+	}
+	if input.LessonID != nil {
+		var isRestricted bool
+		err := q.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM assessment_forms WHERE id = $1)
+				OR EXISTS (SELECT 1 FROM lesson_attempts WHERE target_id = $1 AND kind IN ('diagnostic', 'test'))`,
+			*input.LessonID,
+		).Scan(&isRestricted)
+		if err != nil {
+			return err
+		}
+		if isRestricted {
+			return ErrRestrictedContext
+		}
+	}
+	if input.QuestionID != nil {
+		var inRestrictedForm bool
+		err := q.QueryRow(ctx, `
+			SELECT EXISTS (
+				SELECT 1
+				FROM assessment_question_refs aqr
+				JOIN assessment_forms af ON af.id = aqr.form_id
+				WHERE aqr.question_id = $1
+				  AND af.kind IN ('nexus_checkpoint', 'nexus_advanced', 'mock_partial', 'mock_full', 'zone_trial')
+			)`,
+			*input.QuestionID,
+		).Scan(&inRestrictedForm)
+		if err != nil {
+			return err
+		}
+		if inRestrictedForm {
+			if input.LessonID == nil {
+				return ErrRestrictedContext
+			}
+			var inLesson bool
+			err := q.QueryRow(ctx, `
+				SELECT EXISTS (SELECT 1 FROM lessons WHERE id = $1)`,
+				*input.LessonID,
+			).Scan(&inLesson)
+			if err != nil {
+				return err
+			}
+			if !inLesson {
+				return ErrRestrictedContext
+			}
+		}
+	}
+	return nil
 }
 
 func (p *PostgresStore) List(ctx context.Context, userID string, filter ListFilter) ([]VocabularyItem, error) {
@@ -370,52 +482,32 @@ func (p *PostgresStore) List(ctx context.Context, userID string, filter ListFilt
 			ve.normalized_lemma,
 			ve.part_of_speech,
 			ve.sense_key,
-			ve.meaning_vi,
-			ve.definition_en,
-			ve.ipa,
-			ve.example_en,
-			ve.example_vi,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.meaning_vi ELSE ve.meaning_vi END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.definition_en ELSE ve.definition_en END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.ipa ELSE ve.ipa END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.example_en ELSE ve.example_en END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.example_vi ELSE ve.example_vi END,
 			lv.note,
 			lv.state,
 			lv.created_at,
-			ctx.id::text,
-			ctx.lesson_id::text,
-			ctx.question_id::text,
-			ctx.teaching_id::text,
-			ctx.source_type,
-			ctx.context_text,
-			ctx.source_title_snapshot,
-			ctx.source_part_snapshot,
-			ctx.created_at
+			CASE WHEN lv.context_text IS NOT NULL THEN lv.vocabulary_id::text ELSE NULL END,
+			lv.context_lesson_id::text,
+			lv.context_question_id::text,
+			lv.context_teaching_id::text,
+			lv.context_source_type,
+			lv.context_text,
+			lv.context_lesson_title,
+			lv.context_toeic_part,
+			COALESCE(lv.context_saved_at, lv.created_at)
 		FROM learner_vocabulary lv
 		JOIN vocabulary_entries ve ON ve.id = lv.vocabulary_id
-		LEFT JOIN LATERAL (
-			SELECT
-				vc.id,
-				vc.lesson_id,
-				vc.question_id,
-				vc.teaching_id,
-				vc.source_type,
-				vc.context_text,
-				vc.source_title_snapshot,
-				vc.source_part_snapshot,
-				vc.created_at
-			FROM vocabulary_contexts vc
-			WHERE vc.vocabulary_id = lv.vocabulary_id
-			ORDER BY vc.created_at DESC, vc.id DESC
-			LIMIT 1
-		) ctx ON true
 		WHERE lv.user_id = $1
-		  AND ($2::uuid IS NULL OR EXISTS (
-				SELECT 1
-				FROM vocabulary_contexts vcf
-				WHERE vcf.vocabulary_id = lv.vocabulary_id
-				  AND vcf.lesson_id = $2::uuid
-		  ))
+		  AND lv.deleted_at IS NULL
+		  AND ($2::uuid IS NULL OR lv.context_lesson_id = $2::uuid)
 		  AND ($3::text IS NULL OR (
 				ve.lemma ILIKE $3 ESCAPE '\'
 				OR ve.normalized_lemma ILIKE $3 ESCAPE '\'
-				OR ve.meaning_vi ILIKE $3 ESCAPE '\'
+				OR (CASE WHEN lv.meaning_vi <> '' THEN lv.meaning_vi ELSE ve.meaning_vi END) ILIKE $3 ESCAPE '\'
 				OR lv.note ILIKE $3 ESCAPE '\'
 		  ))
 		ORDER BY lv.created_at DESC, ve.normalized_lemma ASC`,
@@ -446,8 +538,9 @@ func (p *PostgresStore) GetByID(ctx context.Context, userID, vocabularyID string
 
 func (p *PostgresStore) Delete(ctx context.Context, userID, vocabularyID string) error {
 	tag, err := p.pool.Exec(ctx, `
-		DELETE FROM learner_vocabulary
-		WHERE user_id = $1 AND vocabulary_id = $2`,
+		UPDATE learner_vocabulary
+		SET deleted_at = now(), updated_at = now()
+		WHERE user_id = $1 AND vocabulary_id = $2 AND deleted_at IS NULL`,
 		userID, vocabularyID,
 	)
 	if err != nil {
@@ -471,42 +564,26 @@ func queryItemByID(ctx context.Context, q rowQuerier, userID, vocabularyID strin
 			ve.normalized_lemma,
 			ve.part_of_speech,
 			ve.sense_key,
-			ve.meaning_vi,
-			ve.definition_en,
-			ve.ipa,
-			ve.example_en,
-			ve.example_vi,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.meaning_vi ELSE ve.meaning_vi END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.definition_en ELSE ve.definition_en END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.ipa ELSE ve.ipa END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.example_en ELSE ve.example_en END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.example_vi ELSE ve.example_vi END,
 			lv.note,
 			lv.state,
 			lv.created_at,
-			ctx.id::text,
-			ctx.lesson_id::text,
-			ctx.question_id::text,
-			ctx.teaching_id::text,
-			ctx.source_type,
-			ctx.context_text,
-			ctx.source_title_snapshot,
-			ctx.source_part_snapshot,
-			ctx.created_at
+			CASE WHEN lv.context_text IS NOT NULL THEN lv.vocabulary_id::text ELSE NULL END,
+			lv.context_lesson_id::text,
+			lv.context_question_id::text,
+			lv.context_teaching_id::text,
+			lv.context_source_type,
+			lv.context_text,
+			lv.context_lesson_title,
+			lv.context_toeic_part,
+			COALESCE(lv.context_saved_at, lv.created_at)
 		FROM learner_vocabulary lv
 		JOIN vocabulary_entries ve ON ve.id = lv.vocabulary_id
-		LEFT JOIN LATERAL (
-			SELECT
-				vc.id,
-				vc.lesson_id,
-				vc.question_id,
-				vc.teaching_id,
-				vc.source_type,
-				vc.context_text,
-				vc.source_title_snapshot,
-				vc.source_part_snapshot,
-				vc.created_at
-			FROM vocabulary_contexts vc
-			WHERE vc.vocabulary_id = lv.vocabulary_id
-			ORDER BY vc.created_at DESC, vc.id DESC
-			LIMIT 1
-		) ctx ON true
-		WHERE lv.user_id = $1 AND lv.vocabulary_id = $2`,
+		WHERE lv.user_id = $1 AND lv.vocabulary_id = $2 AND lv.deleted_at IS NULL`,
 		userID, vocabularyID,
 	)
 	item, err := scanVocabularyItem(row)

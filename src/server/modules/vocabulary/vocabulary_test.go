@@ -41,29 +41,40 @@ type memoryVocabEntry struct {
 type memoryLearnerCard struct {
 	UserID       string
 	VocabularyID string
+	MeaningVi    string
+	DefinitionEn string
+	IPA          string
+	ExampleEn    string
+	ExampleVi    string
 	Note         string
 	State        string
 	SavedAt      time.Time
+	DeletedAt    *time.Time
+	Context      *VocabularyContext
 }
 
 type memoryStore struct {
-	mu       sync.Mutex
-	seq      int
-	entries  map[string]memoryVocabEntry      // id -> entry
-	bySense  map[string]string                // normalized|pos|sense -> id
-	cards    map[string]memoryLearnerCard     // userID|vocabID -> card
-	contexts map[string][]VocabularyContext   // vocabID -> contexts (append order)
-	now      func() time.Time
+	mu                sync.Mutex
+	seq               int
+	entries           map[string]memoryVocabEntry  // id -> entry
+	bySense           map[string]string            // normalized|pos|sense -> id
+	cards             map[string]memoryLearnerCard // userID|vocabID -> card
+	restrictedAttempt map[string]string            // attemptID -> kind ('diagnostic', 'zone_trial', 'mock_full', etc.)
+	restrictedLesson  map[string]string            // formID -> kind
+	restrictedQ       map[string]string            // questionID -> kind
+	now               func() time.Time
 }
 
 func newMemoryStore() *memoryStore {
 	base := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
 	step := 0
 	return &memoryStore{
-		entries:  map[string]memoryVocabEntry{},
-		bySense:  map[string]string{},
-		cards:    map[string]memoryLearnerCard{},
-		contexts: map[string][]VocabularyContext{},
+		entries:           map[string]memoryVocabEntry{},
+		bySense:           map[string]string{},
+		cards:             map[string]memoryLearnerCard{},
+		restrictedAttempt: map[string]string{},
+		restrictedLesson:  map[string]string{},
+		restrictedQ:       map[string]string{},
 		now: func() time.Time {
 			step++
 			return base.Add(time.Duration(step) * time.Second)
@@ -84,18 +95,18 @@ func (m *memoryStore) buildItemLocked(card memoryLearnerCard) VocabularyItem {
 		NormalizedWord: entry.NormalizedWord,
 		PartOfSpeech:   entry.PartOfSpeech,
 		SenseKey:       entry.SenseKey,
-		MeaningVi:      entry.MeaningVi,
-		DefinitionEn:   entry.DefinitionEn,
-		IPA:            entry.IPA,
-		ExampleEn:      entry.ExampleEn,
-		ExampleVi:      entry.ExampleVi,
+		MeaningVi:      card.MeaningVi,
+		DefinitionEn:   card.DefinitionEn,
+		IPA:            card.IPA,
+		ExampleEn:      card.ExampleEn,
+		ExampleVi:      card.ExampleVi,
 		Note:           card.Note,
 		State:          card.State,
 		SavedAt:        card.SavedAt,
 	}
-	if ctxs := m.contexts[entry.ID]; len(ctxs) > 0 {
-		latest := ctxs[len(ctxs)-1]
-		item.Context = &latest
+	if card.Context != nil {
+		ctxCopy := *card.Context
+		item.Context = &ctxCopy
 	}
 	return item
 }
@@ -103,6 +114,24 @@ func (m *memoryStore) buildItemLocked(card memoryLearnerCard) VocabularyItem {
 func (m *memoryStore) Save(_ context.Context, userID string, input normalizedSaveInput) (VocabularyItem, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	if input.Context != nil {
+		if input.Context.AttemptID != nil {
+			if _, restricted := m.restrictedAttempt[*input.Context.AttemptID]; restricted {
+				return VocabularyItem{}, ErrRestrictedContext
+			}
+		}
+		if input.Context.LessonID != nil {
+			if _, restricted := m.restrictedLesson[*input.Context.LessonID]; restricted {
+				return VocabularyItem{}, ErrRestrictedContext
+			}
+		}
+		if input.Context.QuestionID != nil && input.Context.LessonID == nil {
+			if _, restricted := m.restrictedQ[*input.Context.QuestionID]; restricted {
+				return VocabularyItem{}, ErrRestrictedContext
+			}
+		}
+	}
 
 	sense := input.NormalizedWord + "|" + input.PartOfSpeech + "|" + input.SenseKey
 	vocabID, ok := m.bySense[sense]
@@ -114,32 +143,19 @@ func (m *memoryStore) Save(_ context.Context, userID string, input normalizedSav
 			NormalizedWord: input.NormalizedWord,
 			PartOfSpeech:   input.PartOfSpeech,
 			SenseKey:       input.SenseKey,
-			MeaningVi:      input.MeaningVi,
-			DefinitionEn:   input.DefinitionEn,
-			IPA:            input.IPA,
-			ExampleEn:      input.ExampleEn,
-			ExampleVi:      input.ExampleVi,
 		}
 		m.bySense[sense] = vocabID
 	}
 
 	cardKey := userID + "|" + vocabID
-	if existing, exists := m.cards[cardKey]; exists {
+	if existing, exists := m.cards[cardKey]; exists && existing.DeletedAt == nil {
 		return VocabularyItem{}, &AlreadySavedError{Existing: m.buildItemLocked(existing)}
 	}
 
-	card := memoryLearnerCard{
-		UserID:       userID,
-		VocabularyID: vocabID,
-		Note:         input.Note,
-		State:        "new",
-		SavedAt:      m.now(),
-	}
-	m.cards[cardKey] = card
-
+	var savedCtx *VocabularyContext
 	if input.Context != nil {
-		m.contexts[vocabID] = append(m.contexts[vocabID], VocabularyContext{
-			ID:          m.nextUUID(),
+		savedCtx = &VocabularyContext{
+			ID:          vocabID,
 			LessonID:    input.Context.LessonID,
 			QuestionID:  input.Context.QuestionID,
 			TeachingID:  input.Context.TeachingID,
@@ -148,8 +164,25 @@ func (m *memoryStore) Save(_ context.Context, userID string, input normalizedSav
 			LessonTitle: input.Context.LessonTitle,
 			ToeicPart:   input.Context.ToeicPart,
 			CreatedAt:   m.now(),
-		})
+		}
 	}
+
+	card := memoryLearnerCard{
+		UserID:       userID,
+		VocabularyID: vocabID,
+		MeaningVi:    input.MeaningVi,
+		DefinitionEn: input.DefinitionEn,
+		IPA:          input.IPA,
+		ExampleEn:    input.ExampleEn,
+		ExampleVi:    input.ExampleVi,
+		Note:         input.Note,
+		State:        "new",
+		SavedAt:      m.now(),
+		DeletedAt:    nil,
+		Context:      savedCtx,
+	}
+	m.cards[cardKey] = card
+
 	return m.buildItemLocked(card), nil
 }
 
@@ -160,19 +193,12 @@ func (m *memoryStore) List(_ context.Context, userID string, filter ListFilter) 
 	queryLower := strings.ToLower(filter.Query)
 	items := make([]VocabularyItem, 0)
 	for _, card := range m.cards {
-		if card.UserID != userID {
+		if card.UserID != userID || card.DeletedAt != nil {
 			continue
 		}
 		item := m.buildItemLocked(card)
 		if filter.LessonID != "" {
-			matchedLesson := false
-			for _, c := range m.contexts[card.VocabularyID] {
-				if c.LessonID != nil && *c.LessonID == filter.LessonID {
-					matchedLesson = true
-					break
-				}
-			}
-			if !matchedLesson {
+			if card.Context == nil || card.Context.LessonID == nil || *card.Context.LessonID != filter.LessonID {
 				continue
 			}
 		}
@@ -198,7 +224,7 @@ func (m *memoryStore) GetByID(_ context.Context, userID, vocabularyID string) (V
 	defer m.mu.Unlock()
 
 	card, ok := m.cards[userID+"|"+vocabularyID]
-	if !ok {
+	if !ok || card.DeletedAt != nil {
 		return VocabularyItem{}, ErrNotFound
 	}
 	return m.buildItemLocked(card), nil
@@ -209,10 +235,13 @@ func (m *memoryStore) Delete(_ context.Context, userID, vocabularyID string) err
 	defer m.mu.Unlock()
 
 	key := userID + "|" + vocabularyID
-	if _, ok := m.cards[key]; !ok {
+	card, ok := m.cards[key]
+	if !ok || card.DeletedAt != nil {
 		return ErrNotFound
 	}
-	delete(m.cards, key)
+	now := m.now()
+	card.DeletedAt = &now
+	m.cards[key] = card
 	return nil
 }
 
@@ -569,5 +598,283 @@ func TestPostgresVocabularyPersistenceAndOwnership(t *testing.T) {
 	}
 	if after := doRequest(router, pA, http.MethodGet, "/api/v1/vocabulary/"+saved.Data.VocabularyID, ""); after.Code != http.StatusNotFound {
 		t.Fatalf("pg detail after delete = %d, want 404", after.Code)
+	}
+}
+
+func TestVocabularyPerLearnerIsolationAndBR004(t *testing.T) {
+	store := newMemoryStore()
+	placementAttemptID := "30000000-0000-4000-8000-000000000001"
+	zoneTrialFormID := "30000000-0000-4000-8000-000000000002"
+	mockQuestionID := "30000000-0000-4000-8000-000000000003"
+	store.restrictedAttempt[placementAttemptID] = "diagnostic"
+	store.restrictedLesson[zoneTrialFormID] = "zone_trial"
+	store.restrictedQ[mockQuestionID] = "mock_full"
+
+	router := newTestRouter(store)
+	learnerA := &auth.Principal{UserID: "00000000-0000-4000-8000-0000000000a1", Role: auth.RoleLearner}
+	learnerB := &auth.Principal{UserID: "00000000-0000-4000-8000-0000000000b2", Role: auth.RoleLearner}
+	lessonA := "20000000-0000-4000-8000-000000000011"
+	lessonB := "20000000-0000-4000-8000-000000000022"
+
+	// Two learners save the same sense with different meanings, sentences, and lesson IDs.
+	resA := doRequest(router, learnerA, http.MethodPost, "/api/v1/vocabulary", `{
+		"word": "Invoice",
+		"partOfSpeech": "noun",
+		"meaningVi": "hóa đơn của A",
+		"context": {
+			"lessonId": "`+lessonA+`",
+			"sourceType": "lesson",
+			"contextText": "Sentence belonging to learner A.",
+			"lessonTitle": "Lesson A",
+			"toeicPart": 7
+		}
+	}`)
+	if resA.Code != http.StatusCreated {
+		t.Fatalf("learner A save = %d (%s)", resA.Code, resA.Body.String())
+	}
+	resB := doRequest(router, learnerB, http.MethodPost, "/api/v1/vocabulary", `{
+		"word": "invoice",
+		"partOfSpeech": "noun",
+		"meaningVi": "hóa đơn của B",
+		"context": {
+			"lessonId": "`+lessonB+`",
+			"sourceType": "lesson",
+			"contextText": "Sentence belonging to learner B.",
+			"lessonTitle": "Lesson B",
+			"toeicPart": 6
+		}
+	}`)
+	if resB.Code != http.StatusCreated {
+		t.Fatalf("learner B save = %d (%s)", resB.Code, resB.Body.String())
+	}
+
+	var envA, envB struct {
+		Data VocabularyItem `json:"data"`
+	}
+	_ = json.Unmarshal(resA.Body.Bytes(), &envA)
+	_ = json.Unmarshal(resB.Body.Bytes(), &envB)
+
+	// Detail for A must not leak B's meaning or sentence.
+	detA := doRequest(router, learnerA, http.MethodGet, "/api/v1/vocabulary/"+envA.Data.VocabularyID, "")
+	if detA.Code != http.StatusOK {
+		t.Fatalf("learner A detail = %d", detA.Code)
+	}
+	var gotA struct {
+		Data VocabularyItem `json:"data"`
+	}
+	_ = json.Unmarshal(detA.Body.Bytes(), &gotA)
+	if gotA.Data.MeaningVi != "hóa đơn của A" || gotA.Data.Context == nil || gotA.Data.Context.ContextText != "Sentence belonging to learner A." {
+		t.Fatalf("learner A leaked data: %+v", gotA.Data)
+	}
+
+	// Filtering A by lessonB must return 0 items (no cross-learner context match).
+	listAByLessonB := doRequest(router, learnerA, http.MethodGet, "/api/v1/vocabulary?lesson_id="+lessonB, "")
+	var listEnv struct {
+		Data VocabularyListResponse `json:"data"`
+	}
+	_ = json.Unmarshal(listAByLessonB.Body.Bytes(), &listEnv)
+	if len(listEnv.Data.Items) != 0 {
+		t.Fatalf("learner A filtered by lesson B = %d items, want 0", len(listEnv.Data.Items))
+	}
+
+	// BR-004: Placement, Zone Trial, and Mock contexts must be rejected with 403.
+	for name, body := range map[string]string{
+		"placement": `{"word":"Agenda","partOfSpeech":"noun","meaningVi":"chương trình","context":{"attemptId":"` + placementAttemptID + `","sourceType":"question","contextText":"Placement sentence.","lessonTitle":"Placement","toeicPart":5}}`,
+		"zoneTrial": `{"word":"Agenda","partOfSpeech":"noun","meaningVi":"chương trình","context":{"lessonId":"` + zoneTrialFormID + `","sourceType":"question","contextText":"Zone trial sentence.","lessonTitle":"Zone Trial","toeicPart":5}}`,
+		"mock":      `{"word":"Agenda","partOfSpeech":"noun","meaningVi":"chương trình","context":{"questionId":"` + mockQuestionID + `","sourceType":"question","contextText":"Mock sentence.","lessonTitle":"Mock Test","toeicPart":5}}`,
+	} {
+		rec := doRequest(router, learnerA, http.MethodPost, "/api/v1/vocabulary", body)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("BR-004 %s status = %d, want 403 (%s)", name, rec.Code, rec.Body.String())
+		}
+		if !strings.Contains(rec.Body.String(), "VOCABULARY_CONTEXT_RESTRICTED") {
+			t.Fatalf("BR-004 %s expected VOCABULARY_CONTEXT_RESTRICTED, got %s", name, rec.Body.String())
+		}
+	}
+}
+
+func TestPostgresVocabularyIsolationSoftDeleteAndBR004(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var suffix [8]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		t.Fatal(err)
+	}
+	schema := "vocab_iso_" + hex.EncodeToString(suffix[:])
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
+		_ = admin.Close(ctx)
+	})
+
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+
+	userA := "00000000-0000-4000-8000-0000000000a1"
+	userB := "00000000-0000-4000-8000-0000000000b2"
+	for _, u := range []struct{ id, email string }{{userA, "a@test.local"}, {userB, "b@test.local"}} {
+		if _, err := pool.Exec(ctx, `INSERT INTO users (id, email, password_hash, role, status) VALUES ($1, $2, 'hash', 'learner', 'active')`, u.id, u.email); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lessonA := "20000000-0000-4000-8000-000000000011"
+	lessonB := "20000000-0000-4000-8000-000000000022"
+	for _, l := range []struct{ id, slug, title string }{
+		{lessonA, "lesson-a", "Lesson A"},
+		{lessonB, "lesson-b", "Lesson B"},
+	} {
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO lessons (id, slug, title, description, toeic_part, skill, status, created_by)
+			VALUES ($1, $2, $3, 'desc', 7, 'reading', 'published', $4)`,
+			l.id, l.slug, l.title, userA); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Create Placement (diagnostic) attempt, Zone Trial form, and Mock form + question ref.
+	placementAttemptID := "30000000-0000-4000-8000-000000000001"
+	placementTargetID := "30000000-0000-4000-8000-000000000010"
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO lesson_attempts (id, owner_id, kind, target_id, content_version, status, manifest, started_at)
+		VALUES ($1, $2, 'diagnostic', $3, 1, 'in_progress', '{}'::jsonb, now())`,
+		placementAttemptID, userA, placementTargetID); err != nil {
+		t.Fatal(err)
+	}
+	zoneTrialFormID := "30000000-0000-4000-8000-000000000002"
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO assessment_forms (id, slug, title, version, kind, status, required_level, created_by, draft_definition)
+		VALUES ($1, 'zone-trial-1', 'Zone Trial 1', 1, 'zone_trial', 'draft', 1, $2, '{}'::jsonb)`,
+		zoneTrialFormID, userA); err != nil {
+		t.Fatal(err)
+	}
+	mockFormID := "30000000-0000-4000-8000-000000000003"
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO assessment_forms (id, slug, title, version, kind, status, required_level, created_by, draft_definition)
+		VALUES ($1, 'mock-full-1', 'Mock Full 1', 1, 'mock_full', 'draft', 1, $2, '{}'::jsonb)`,
+		mockFormID, userA); err != nil {
+		t.Fatal(err)
+	}
+
+	router := chi.NewRouter()
+	router.Use(httpx.RequestID)
+	router.Route("/api/v1", func(api chi.Router) {
+		NewHandler(pool).Register(api)
+	})
+
+	pA := &auth.Principal{UserID: userA, Role: auth.RoleLearner}
+	pB := &auth.Principal{UserID: userB, Role: auth.RoleLearner}
+
+	// 1. Two learners save same sense with different meanings, sentences, and lesson IDs.
+	resA := doRequest(router, pA, http.MethodPost, "/api/v1/vocabulary", `{
+		"word": "Invoice",
+		"partOfSpeech": "noun",
+		"meaningVi": "hóa đơn A",
+		"context": {"lessonId": "`+lessonA+`", "sourceType": "lesson", "contextText": "Context A", "lessonTitle": "Lesson A", "toeicPart": 7}
+	}`)
+	if resA.Code != http.StatusCreated {
+		t.Fatalf("pg save A = %d (%s)", resA.Code, resA.Body.String())
+	}
+	resB := doRequest(router, pB, http.MethodPost, "/api/v1/vocabulary", `{
+		"word": "invoice",
+		"partOfSpeech": "noun",
+		"meaningVi": "hóa đơn B",
+		"context": {"lessonId": "`+lessonB+`", "sourceType": "lesson", "contextText": "Context B", "lessonTitle": "Lesson B", "toeicPart": 6}
+	}`)
+	if resB.Code != http.StatusCreated {
+		t.Fatalf("pg save B = %d (%s)", resB.Code, resB.Body.String())
+	}
+	var envA struct {
+		Data VocabularyItem `json:"data"`
+	}
+	_ = json.Unmarshal(resA.Body.Bytes(), &envA)
+
+	// 2. Canonical vocabulary_entries.status must remain 'draft' (not 'published').
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM vocabulary_entries WHERE id = $1`, envA.Data.VocabularyID).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "draft" {
+		t.Fatalf("canonical vocabulary_entries.status = %q, want draft", status)
+	}
+
+	// 3. Learner A detail and ?lesson_id= filter must not leak Learner B's snapshot.
+	detA := doRequest(router, pA, http.MethodGet, "/api/v1/vocabulary/"+envA.Data.VocabularyID, "")
+	var gotA struct {
+		Data VocabularyItem `json:"data"`
+	}
+	_ = json.Unmarshal(detA.Body.Bytes(), &gotA)
+	if gotA.Data.MeaningVi != "hóa đơn A" || gotA.Data.Context == nil || gotA.Data.Context.ContextText != "Context A" {
+		t.Fatalf("pg learner A leaked B data: %+v", gotA.Data)
+	}
+	listAByB := doRequest(router, pA, http.MethodGet, "/api/v1/vocabulary?lesson_id="+lessonB, "")
+	var listEnv struct {
+		Data VocabularyListResponse `json:"data"`
+	}
+	_ = json.Unmarshal(listAByB.Body.Bytes(), &listEnv)
+	if len(listEnv.Data.Items) != 0 {
+		t.Fatalf("pg learner A ?lesson_id=lessonB returned %d items, want 0", len(listEnv.Data.Items))
+	}
+
+	// 4. BR-004: Placement, Zone Trial, and Mock must return 403.
+	for name, body := range map[string]string{
+		"placement": `{"word":"Agenda","partOfSpeech":"noun","meaningVi":"chương trình","context":{"attemptId":"` + placementAttemptID + `","sourceType":"question","contextText":"Placement","lessonTitle":"Placement","toeicPart":5}}`,
+		"zoneTrial": `{"word":"Agenda","partOfSpeech":"noun","meaningVi":"chương trình","context":{"lessonId":"` + zoneTrialFormID + `","sourceType":"question","contextText":"Zone Trial","lessonTitle":"Zone Trial","toeicPart":5}}`,
+		"mock":      `{"word":"Agenda","partOfSpeech":"noun","meaningVi":"chương trình","context":{"lessonId":"` + mockFormID + `","sourceType":"question","contextText":"Mock","lessonTitle":"Mock","toeicPart":5}}`,
+	} {
+		rec := doRequest(router, pA, http.MethodPost, "/api/v1/vocabulary", body)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("pg BR-004 %s status = %d, want 403 (%s)", name, rec.Code, rec.Body.String())
+		}
+	}
+
+	// 5. Soft-delete preserves T07 vocabulary_review_events (ON DELETE RESTRICT) and allows re-save.
+	reviewEventID := "40000000-0000-4000-8000-000000000001"
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO vocabulary_review_events (
+			id, user_id, vocabulary_id, rating,
+			previous_due_at, next_due_at, previous_interval_days, next_interval_days, scheduler_version
+		)
+		VALUES ($1, $2, $3, 'good', now(), now() + interval '1 day', 0, 1, 'sm2-v1')`,
+		reviewEventID, userA, envA.Data.VocabularyID); err != nil {
+		t.Fatal(err)
+	}
+	if del := doRequest(router, pA, http.MethodDelete, "/api/v1/vocabulary/"+envA.Data.VocabularyID, ""); del.Code != http.StatusNoContent {
+		t.Fatalf("pg soft-delete with review event = %d, want 204 (%s)", del.Code, del.Body.String())
+	}
+	var eventCount int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM vocabulary_review_events WHERE id = $1`, reviewEventID).Scan(&eventCount); err != nil {
+		t.Fatal(err)
+	}
+	if eventCount != 1 {
+		t.Fatalf("expected review event to be preserved, got count=%d", eventCount)
+	}
+	resave := doRequest(router, pA, http.MethodPost, "/api/v1/vocabulary", `{
+		"word": "Invoice",
+		"partOfSpeech": "noun",
+		"meaningVi": "hóa đơn A mới"
+	}`)
+	if resave.Code != http.StatusCreated {
+		t.Fatalf("pg re-save after soft-delete = %d, want 201 (%s)", resave.Code, resave.Body.String())
 	}
 }

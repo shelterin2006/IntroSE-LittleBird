@@ -1,25 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { describeError } from "../../shared/api";
+import { Link, useParams } from "react-router";
+import { describeError, request } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { listLessons, startAttempt } from "../lessons/lesson-api";
-import type { LessonSummary } from "../lessons/types";
+import { listLessons } from "../lessons/lesson-api";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { readProgress, type LearnerProgress, type LessonProgress } from "./progress-api";
 import { TILE, sectorForPart } from "./sectors";
 
+type SectorLesson = { id: string; title: string; description?: string; placementId?: string; teachingOnly?: boolean };
+type Activity = { lessonId: string; placementId: string; title: string; kind: "teaching" | "question" };
+
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; lessons: LessonSummary[]; progress: LearnerProgress };
+  | { status: "ready"; lessons: SectorLesson[]; progress: LearnerProgress };
 
-function GigStep({ index, lesson, progress, starting, onStart }: {
+function GigStep({ index, lesson, progress }: {
   index: number;
-  lesson: LessonSummary;
+  lesson: SectorLesson;
   progress?: LessonProgress;
-  starting: boolean;
-  onStart: (lessonId: string) => void;
 }) {
+  const lessonURL = `/learn/lessons/${encodeURIComponent(lesson.id)}${lesson.placementId ? "?" + new URLSearchParams({ placementId: lesson.placementId }) : ""}`;
   const done = (progress?.submittedCount ?? 0) > 0;
   const active = progress?.activeAttemptId ?? null;
   const best = done && progress?.bestTotalCount ? `Best ${progress.bestCorrectCount}/${progress.bestTotalCount}` : null;
@@ -35,7 +36,7 @@ function GigStep({ index, lesson, progress, starting, onStart }: {
       <span className="step-actions">
         {active && <Link className="cb gold sm" to={`/learn/attempts/${active}`}>Continue</Link>}
         {!active && done && progress?.lastSubmittedAttemptId && <Link className="cb sm" to={`/learn/attempts/${progress.lastSubmittedAttemptId}`}>Review</Link>}
-        {!active && <button className={`cb sm${done ? "" : " gold"}`} type="button" disabled={starting} onClick={() => onStart(lesson.id)}>{done ? "Replay" : "Start"}</button>}
+        {!active && <Link className={`cb sm${done ? "" : " gold"}`} to={lessonURL}>{lesson.teachingOnly ? "Read" : done ? "Replay" : "Prepare"}</Link>}
       </span>
     </li>
   );
@@ -43,36 +44,29 @@ function GigStep({ index, lesson, progress, starting, onStart }: {
 
 export function SectorPage() {
   usePrototypeArt();
-  const navigate = useNavigate();
   const part = Number(useParams().part);
   const sector = sectorForPart(part);
   const [state, setState] = useState<State>({ status: "loading" });
-  const [starting, setStarting] = useState(false);
-  const [startError, setStartError] = useState("");
 
   const load = useCallback(async () => {
     if (!sector) return;
     setState({ status: "loading" });
     try {
-      const [lessons, progress] = await Promise.all([listLessons(1, 100, sector.part), readProgress()]);
-      setState({ status: "ready", lessons: lessons.data, progress });
+      const [lessons, placed, progress] = await Promise.all([
+        listLessons(1, 100, sector.part),
+        request<Activity[]>("GET", `/world/sectors/${sector.part}/activities`),
+        readProgress(),
+      ]);
+      const placedIDs = new Set(placed.data.map((item) => item.lessonId));
+      const activities: SectorLesson[] = placed.data.map((item) => ({
+        id: item.lessonId, title: item.title, placementId: item.placementId, teachingOnly: item.kind === "teaching",
+      }));
+      setState({ status: "ready", lessons: [...activities, ...lessons.data.filter((lesson) => !placedIDs.has(lesson.id))], progress });
     } catch (error) {
       setState({ status: "error", message: describeError(error) });
     }
   }, [sector]);
   useEffect(() => void load(), [load]);
-
-  async function start(lessonId: string) {
-    setStarting(true);
-    setStartError("");
-    try {
-      const attempt = (await startAttempt(lessonId)).data;
-      navigate(`/learn/attempts/${attempt.id}`);
-    } catch (error) {
-      setStartError(describeError(error));
-      setStarting(false);
-    }
-  }
 
   if (!sector) {
     return <StatusBanner kind="error">This sector does not exist. <Link to="/learn/map">Back to the map</Link></StatusBanner>;
@@ -97,7 +91,6 @@ export function SectorPage() {
           </div>
         </div>
       </div>
-      {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
       <div className="sector-layout">
         <div className="card sector-gigs">
           {state.status === "loading" && <StatusBanner kind="info">Loading gigs…</StatusBanner>}
@@ -106,7 +99,7 @@ export function SectorPage() {
           {ready && ready.lessons.length > 0 && (
             <ol className="timeline" aria-label={`${sector.name} gigs`}>
               {ready.lessons.map((lesson, index) => (
-                <GigStep key={lesson.id} index={index} lesson={lesson} progress={byLesson.get(lesson.id)} starting={starting} onStart={(id) => void start(id)} />
+                <GigStep key={lesson.id} index={index} lesson={lesson} progress={byLesson.get(lesson.id)} />
               ))}
             </ol>
           )}

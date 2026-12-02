@@ -16,6 +16,7 @@ export interface VersionRef {
 }
 
 export interface LessonSummary extends VersionRef {
+  teachingOnly?: boolean;
   title: string;
   description: string;
   toeicPart: number;
@@ -67,6 +68,7 @@ export interface QuestionGroup extends VersionRef {
 }
 
 export interface Lesson extends LessonSummary {
+  teachings?: { id: string; kind: string; title: string; body: string; position: number; displayPhase: "before" | "after" | "both" }[];
   groups: QuestionGroup[];
 }
 

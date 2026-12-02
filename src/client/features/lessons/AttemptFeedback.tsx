@@ -4,6 +4,7 @@ import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
 import type { AttemptPublic, CategoryResult, ItemFeedback, PracticeScoreEstimate } from "./types";
 import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
+import { extractSelectionContext } from "../vocabulary/selection-context";
 import type { VocabularyPrefill } from "../vocabulary/types";
 import { canSaveVocabularyInContext } from "../vocabulary/validation";
 
@@ -153,15 +154,16 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
                   options={question.options}
                   item={item}
                   onSaveWord={allowSaveVocab ? () => {
-                    const selectedText = typeof window !== "undefined" ? window.getSelection()?.toString().trim() : "";
+                    const { word, sentence } = extractSelectionContext();
                     setSavePrefill({
-                      word: selectedText || undefined,
+                      word,
+                      attemptId: attempt.id,
                       lessonId: attempt.targetId,
                       questionId: item.questionId,
                       sourceType: "question",
                       lessonTitle: title || place || "Practice Lesson",
                       toeicPart: item.toeicPart,
-                      contextText: item.evidence || questionPrompt,
+                      contextText: sentence || item.evidence || questionPrompt,
                     });
                   } : undefined}
                 />

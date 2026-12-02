@@ -10,6 +10,7 @@ export type LearningContextKind =
   | "mock_test";
 
 export interface VocabularyContextInput {
+  attemptId?: string;
   lessonId?: string;
   questionId?: string;
   teachingId?: string;
@@ -71,6 +72,7 @@ export interface VocabularyPrefill {
   meaningVi?: string;
   ipa?: string;
   definitionEn?: string;
+  attemptId?: string;
   lessonId?: string;
   questionId?: string;
   sourceType?: VocabularySourceType;
