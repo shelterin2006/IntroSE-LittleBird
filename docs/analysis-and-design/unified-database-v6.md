@@ -1,4 +1,4 @@
-# Unified Database v6 – Implemented Schema (migrations 0010–0016)
+# Unified Database v6 – Implemented Schema (migrations 0010–0017)
 
 > **Project:** Little Bird – Virtual World English Learning Platform
 > **Status:** Schema implemented and tested on disposable PostgreSQL 18; backend slices pending · **Date:** 2026-12-01
@@ -43,6 +43,7 @@ Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
 | `0014_assessment_placements` | §5 | `assessment_placements` |
 | `0015_test_attempts` | §8.4, §9.5 | `lesson_attempts.kind` gains `test`, `UNIQUE (id, kind)`, `assessment_attempt_details`, `assessment_score_summaries` |
 | `0016_question_difficulty` | data fit (§5) | `question_difficulty_levels` (1–6 scale), nullable `questions.source_number`, `difficulty_level`, `difficulty_status`; `question_classification` gains the difficulty |
+| `0017_media_assets` | data fit (§5) | `media_assets` (registry of audio and image files in Cloudflare R2 or local fixtures) and `question_media` (question ↔ file, role, order) |
 
 Every migration only adds tables, views, columns and constraints; none rewrites existing rows. `0015`
 swaps one CHECK and adds a unique index on `lesson_attempts`; `0016` adds nullable columns and a
@@ -56,6 +57,8 @@ erDiagram
     lessons ||--o{ teachings : owns
     lessons ||--o{ questions : owns
     question_difficulty_levels ||--o{ questions : rates
+    questions ||--o{ question_media : uses
+    media_assets ||--o{ question_media : linked
     teachings ||--o{ teaching_vocabulary : lists
     vocabulary_entries ||--o{ teaching_vocabulary : linked
     vocabulary_entries ||--o{ vocabulary_contexts : occurs_in
@@ -92,6 +95,8 @@ Performed by: Tạ Đức Dũng (with Claude) | Reviewed by: | Edited by:
 | `assessment_question_refs.question_id → questions` | RESTRICT | A question used by any draft or published form cannot be deleted, and neither can its lesson |
 | `assessment_question_refs.form_id → assessment_forms` | CASCADE | Deleting an eligible draft form removes only its derived refs |
 | `assessment_manifests.form_id`, `assessment_placements.*`, `assessment_attempt_details.*`, `assessment_score_summaries.*` | RESTRICT | Published forms, placements and test history are protected |
+| `question_media.question_id → questions` | CASCADE | Deleting a draft question removes only its file links |
+| `question_media.media_asset_id → media_assets` | RESTRICT | A file record cannot disappear while a question uses it; files in R2 are never deleted through the database |
 
 ## 4. Decisions beyond the v6 SQL sketch
 
@@ -137,6 +142,8 @@ Phúc's FullTest-Grade bundle contains ten exports. Each has manifest schema 2.0
 | `questions[].number` | `questions.source_number`, unique per lesson | Identifies "Test N, question n"; FG02 `position` restarts in every Part lesson |
 | Part 6 `blanks[]` and marker `_______[n]` | Marker kept in the passage text; `n` = `questions.source_number` | The marker resolves to exactly one question in its lesson; no extra table |
 | `study_guidance.part_tips` (Vietnamese) | `teachings` with kind `tips_tricks`, phase `before`, one per lesson | Identical in all ten tests. Option A stores one copy per Part lesson (10 copies per Part), the accepted cost of lesson-owned teaching |
+| `assets[]` of kind `audio` / `picture` (path, MIME, size, SHA-256, source clip times) | `media_assets`: `storage` `r2`, `bucket` `littlebird-staging`, `object_key` `ets2024/<exam>/<path>`, `public_url`, `byte_size`, `sha256`, `duration_ms` (clip end − start), `width`/`height` (read from the PNG) | One row per file; the importer recomputes size and SHA-256 from the file and rejects a mismatch with the manifest |
+| Group `asset_refs` (listening, stimulus) | `question_media` with role `audio`, `photo` (Part 1) or `page` (Parts 6–7 source pages) | A shared Part 3/4 audio is one file linked to its three questions |
 
 The `difficulty_status` value says whether a level is an estimate or a reviewed classification.
 
@@ -148,8 +155,27 @@ The `difficulty_status` value says whether a level is an estimate or a reviewed 
 - each lesson received one tips teaching, 70 in total;
 - in all 10 Part 6 lessons, the markers matched the questions' `source_number` values exactly.
 
-An importer update that writes these columns and teachings waits until both this schema and the
-importer PR are merged.
+`server/cmd/importexam` writes all of these: the question number, difficulty and status, one tips
+teaching per lesson, the `media_assets` rows and the `question_media` links. The FG04
+learner-facing `level` stays per Part. The new flags are
+`-media-storage r2 -media-bucket <bucket> -media-key-prefix ets2024/<exam>/`. The URL in
+`-media-base` must end with the same key prefix.
+
+**Load result (PostgreSQL 18.7, a copy of the staging state with Test 1 from the first export).**
+All ten tests were imported:
+
+| Rows | Count |
+| :--- | ---: |
+| Published lessons | 70 |
+| Questions (each with difficulty and exam number) | 2000 |
+| Tips teachings | 70 |
+| Media files (540 audio, 330 images, 816 MB) | 870 |
+| Question–file links (audio 1000, page 1000, photo 60) | 2060 |
+
+- The 17 sourced explanations were kept.
+- No question still points at the old `ets2024-t01-full/` prefix.
+- The per-exam SQL bundles generated from that database gave the same counts on a second copy,
+  twice. They refuse to run before `0017` is applied or when no administrator exists.
 
 ## 6. Verification
 
@@ -167,6 +193,8 @@ in an isolated schema:
 | `TestTestAttemptDetails` | `test` kind accepted, unknown kinds rejected; details cannot attach to diagnostic attempts or unpublished forms; test attempts cannot be re-kinded or deleted; score summary rules |
 | `TestV6MigrationsUpgradeAndRollBackPopulatedDatabase` | Applies 0010+ on a populated pre-v6 schema without changing existing rows; down files remove every v6 object (tables and question columns) and restore the two-kind CHECK; re-applying succeeds |
 | `TestQuestionDifficultyAndSourceNumber` | Existing question INSERTs work without the new columns; difficulty must exist in the scale and always comes with a status; exam number unique per lesson and at most 200; a scale level in use cannot be deleted; the view returns the difficulty |
+| `TestMediaAssetsAndQuestionLinks` | One object per bucket key; key, MIME/kind, duration-only-for-audio, paired width/height and SHA-256 format checks; one file per question position; a linked file cannot be deleted; deleting a draft lesson removes links but keeps files |
+| `importexam` tests | Source fields, R2 keys and URLs, picture size, audio duration, links and tips from a FullTest-shaped export; difficulty 7 and changed files rejected; URL/key prefix agreement; two runs against PostgreSQL give the same rows |
 
 Results are recorded in the pull request.
 
