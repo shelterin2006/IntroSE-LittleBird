@@ -32,6 +32,7 @@ import (
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 	lessonprogress "littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/profile"
+	"littlebird/server/modules/vocabulary"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
 	"littlebird/server/shared/httpx"
@@ -152,6 +153,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			lessonprogress.NewHandler(lessonStore).Register(api)
 			profile.NewHandler(pool).Register(api)
 			characters.NewHandler(pool).Register(api)
+			vocabulary.NewHandler(pool).Register(api)
 		})
 		if fixtureMedia != nil {
 			r.Handle("/media/fixtures/*", fixtureMedia)

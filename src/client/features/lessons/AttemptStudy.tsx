@@ -10,6 +10,9 @@ import { gigSteps, type GigStep } from "./gig-steps";
 import { ResourceView } from "./QuestionGroup";
 import type { AttemptPublic, QuestionPublic } from "./types";
 import { useAttempt } from "./useAttempt";
+import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
+import type { VocabularyPrefill } from "../vocabulary/types";
+import { canSaveVocabularyInContext } from "../vocabulary/validation";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; attempt: AttemptPublic };
 
@@ -34,7 +37,10 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
   const [submitting, setSubmitting] = useState(false);
   const [replaying, setReplaying] = useState(false);
   const [message, setMessage] = useState("");
+  const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
+  const [savedNotice, setSavedNotice] = useState("");
   const questionRef = useRef<HTMLHeadingElement>(null);
+  const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "practice_lesson" : "placement_test");
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
   const context = gigContext(attempt, steps);
@@ -175,6 +181,29 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
               <span className="d d-sm gold">Q{index + 1}</span>
               <span>{prompt}{question.blankRef && <span className="blank-marker" aria-label={`Blank ${question.blankRef}`}> ___ </span>}</span>
             </h2>
+            {allowSaveVocab && (
+              <div className="vocab-trigger-bar">
+                <button
+                  className="cb sm"
+                  type="button"
+                  onClick={() => {
+                    const selectedText = typeof window !== "undefined" ? window.getSelection()?.toString().trim() : "";
+                    setSavePrefill({
+                      word: selectedText || undefined,
+                      lessonId: attempt.targetId,
+                      questionId: question.id,
+                      sourceType: "question",
+                      lessonTitle: title,
+                      toeicPart: group.toeicPart,
+                      contextText: prompt,
+                    });
+                  }}
+                >
+                  Save Word
+                </button>
+                {savedNotice && <span className="vocab-saved-toast xs" role="status">{savedNotice}</span>}
+              </div>
+            )}
             {question.instructions && <p className="sm mute">{question.instructions}</p>}
             <div role="radiogroup" aria-labelledby={`question-${question.id}`}>
               {question.options.map((option) => (
@@ -206,6 +235,14 @@ function GigScene({ initial, meta, onReload }: { initial: AttemptPublic; meta: G
           </button>
         )}
       </footer>
+      {allowSaveVocab && savePrefill && (
+        <SaveVocabularyModal
+          open={true}
+          prefill={savePrefill}
+          onClose={() => setSavePrefill(null)}
+          onSaved={(item) => setSavedNotice(`Saved “${item.word}” to Vocabulary Notebook.`)}
+        />
+      )}
     </div>
   );
 }
