@@ -33,6 +33,9 @@ func NewService(transactions Transactor, ids IDGenerator, clock Clock, options .
 
 func (s *Service) StartLesson(ctx context.Context, ownerID, lessonID string) (Attempt, error) {
 	return s.startLesson(ctx, ownerID, nil, func(tx Transaction) (Lesson, error) {
+		if err := tx.AuthorizeLessonStart(ctx, ownerID, lessonID); err != nil {
+			return Lesson{}, err
+		}
 		return tx.LessonForStart(ctx, lessonID)
 	})
 }

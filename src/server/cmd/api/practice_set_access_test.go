@@ -41,7 +41,7 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 		  VALUES ('84000000-0000-4000-8000-000000000006',1,1,1,0,0,'{}');
 		INSERT INTO lesson_exp_awards (owner_id,lesson_id,attempt_id,amount,policy_version)
 		  SELECT owner_id,target_id,id,200,'test' FROM lesson_attempts WHERE id='84000000-0000-4000-8000-000000000006';
-		INSERT INTO game_maps (id,slug,title,asset_key,status) VALUES ('84000000-0000-4000-8000-000000000008','night-city','Night City','night-city','published');
+		INSERT INTO game_maps (id,slug,title,asset_key,status) VALUES ('84000000-0000-4000-8000-000000000008','practice-night-city','Practice Night City','night-city','published');
 		INSERT INTO map_locations (id,map_id,slug,title,kind,toeic_part,x,y,position,status) VALUES
 		  ('`+zone+`','84000000-0000-4000-8000-000000000008','grammar','Grammar','training',5,0,0,1,'published'),
 		  ('`+emptyZone+`','84000000-0000-4000-8000-000000000008','photos','Photos','training',1,0,0,2,'published');
@@ -85,9 +85,18 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 		}
 		return res.Body.String()
 	}
+	if _, err := pool.Exec(ctx, `UPDATE game_maps SET required_level=3 WHERE slug='practice-night-city'`); err != nil {
+		t.Fatal(err)
+	}
+	check("GET", path(zone), "", qualified, 403)
+	check("POST", path(zone)+"/"+placement+"/attempts", "{}", qualified, 403)
+	check("GET", "/api/v1/maps/practice-night-city/training-zones/5", "", qualified, 403)
+	if _, err := pool.Exec(ctx, `UPDATE game_maps SET required_level=1 WHERE slug='practice-night-city'`); err != nil {
+		t.Fatal(err)
+	}
 	check("GET", path(zone), "", nil, 401)
 	check("GET", path(zone), "", admin, 403)
-	binding := check("GET", "/api/v1/maps/night-city/training-zones/5", "", qualified, 200)
+	binding := check("GET", "/api/v1/maps/practice-night-city/training-zones/5", "", qualified, 200)
 	if !strings.Contains(binding, zone) {
 		t.Fatalf("map sector did not resolve its zone: %s", binding)
 	}

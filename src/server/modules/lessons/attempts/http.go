@@ -159,6 +159,8 @@ func mapDomainError(err error) error {
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested resource was not found.", nil)
 	case errors.Is(err, ErrForbidden):
 		return httpx.NewError(http.StatusForbidden, "FORBIDDEN", "This operation is not allowed.", nil)
+	case errors.Is(err, ErrMapLocked):
+		return httpx.NewError(http.StatusForbidden, "MAP_LOCKED", "This map requires a higher level.", nil)
 	case errors.Is(err, ErrConflict):
 		return httpx.NewError(http.StatusConflict, "ATTEMPT_FINALIZED", "The attempt can no longer be changed.", nil)
 	case errors.Is(err, ErrUnavailable):

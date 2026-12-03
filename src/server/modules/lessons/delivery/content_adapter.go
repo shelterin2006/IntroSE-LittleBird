@@ -5,29 +5,77 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"littlebird/server/modules/lessons/attempts"
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
+	"littlebird/server/modules/world"
 )
-
-type SQLQuery interface {
-	Query(context.Context, string, ...any) (pgx.Rows, error)
-	QueryRow(context.Context, string, ...any) pgx.Row
-}
 
 // SQLContentReader consumes reviewed FG02 lesson rows plus the versioned FG04 manifest extension.
 // Keys and protected resource bodies stay inside the privileged descriptor returned to services.
-type SQLContentReader struct{ db SQLQuery }
+type SQLContentReader struct{ db *pgxpool.Pool }
 
-func NewSQLContentReader(db SQLQuery) *SQLContentReader { return &SQLContentReader{db: db} }
+func NewSQLContentReader(db *pgxpool.Pool) *SQLContentReader { return &SQLContentReader{db: db} }
 
-func (r *SQLContentReader) ListPublished(ctx context.Context, filter ListFilter) (LessonPage, error) {
+func (r *SQLContentReader) AuthorizeLesson(ctx context.Context, ownerID, lessonID string) error {
+	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
+		return err
+	}
+	rows, err := r.db.Query(ctx, `SELECT m.status,loc.status,p.status,m.required_level,
+		EXISTS(SELECT 1 FROM learner_map_unlocks u WHERE u.owner_id=$1 AND u.map_id=m.id),
+		coalesce((SELECT sum(amount) FROM lesson_exp_awards WHERE owner_id=$1),0)
+		FROM lesson_placements p JOIN map_locations loc ON loc.id=p.location_id
+		JOIN game_maps m ON m.id=loc.map_id WHERE p.lesson_id=$2`, ownerID, lessonID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var mapStatus, zoneStatus, placementStatus string
+		var level, exp int
+		var unlocked bool
+		if err := rows.Scan(&mapStatus, &zoneStatus, &placementStatus, &level, &unlocked, &exp); err != nil {
+			return err
+		}
+		if mapStatus != "published" || zoneStatus != "published" || placementStatus != "published" {
+			return attempts.ErrNotFound
+		}
+		if !unlocked && !world.Eligible(exp, level) {
+			return attempts.ErrMapLocked
+		}
+	}
+	return rows.Err()
+}
+
+func (r *SQLContentReader) ListPublished(ctx context.Context, ownerID string, filter ListFilter) (LessonPage, error) {
+	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
+		return LessonPage{}, err
+	}
 	offset := (filter.Page - 1) * filter.PageSize
-	rows, err := r.db.Query(ctx, `SELECT m.payload, count(*) OVER ()
+	catalog := attempts.QuestionLevelCatalog()
+	thresholds := make([]int32, len(catalog))
+	for i, level := range catalog {
+		thresholds[i] = int32(level.MinExperience)
+	}
+	rows, err := r.db.Query(ctx, `WITH learner AS (
+			SELECT count(*) AS level FROM unnest($5::int[]) AS threshold
+			WHERE threshold <= (SELECT coalesce(sum(amount),0) FROM lesson_exp_awards WHERE owner_id=$1)
+		)
+		SELECT m.payload, count(*) OVER ()
 		FROM lessons l JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.status='published' AND ($1=0 OR l.toeic_part=$1)
+		CROSS JOIN learner
+		WHERE l.status='published' AND ($2=0 OR l.toeic_part=$2)
 			AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
-		ORDER BY l.created_at,l.id LIMIT $2 OFFSET $3`, filter.ToeicPart, filter.PageSize, offset)
+			AND NOT EXISTS (
+				SELECT 1 FROM lesson_placements p JOIN map_locations loc ON loc.id=p.location_id
+				JOIN game_maps map ON map.id=loc.map_id WHERE p.lesson_id=l.id
+					AND (p.status<>'published' OR loc.status<>'published' OR map.status<>'published'
+						OR (NOT EXISTS (SELECT 1 FROM learner_map_unlocks u
+							WHERE u.owner_id=$1 AND u.map_id=map.id)
+							AND map.required_level>learner.level))
+			)
+		ORDER BY l.created_at,l.id LIMIT $3 OFFSET $4`, ownerID, filter.ToeicPart, filter.PageSize, offset, thresholds)
 	if err != nil {
 		return LessonPage{}, err
 	}
@@ -63,10 +111,32 @@ func (r *SQLContentReader) PublishedLesson(ctx context.Context, lessonID string)
 }
 
 func (r *SQLContentReader) PracticePlacements(ctx context.Context, ownerID, locationID, placementID string) ([]lessonpersistence.PracticePlacement, error) {
+	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
+		return nil, err
+	}
 	return lessonpersistence.ReadPracticePlacements(ctx, r.db, ownerID, locationID, placementID)
 }
 
-func (r *SQLContentReader) TrainingZone(ctx context.Context, mapSlug string, part int) (*string, error) {
+func (r *SQLContentReader) TrainingZone(ctx context.Context, ownerID, mapSlug string, part int) (*string, error) {
+	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
+		return nil, err
+	}
+	var required, experience int
+	var unlocked bool
+	err := r.db.QueryRow(ctx, `SELECT map.required_level,
+		coalesce((SELECT sum(amount) FROM lesson_exp_awards WHERE owner_id=$1),0),
+		EXISTS (SELECT 1 FROM learner_map_unlocks u WHERE u.owner_id=$1 AND u.map_id=map.id)
+		FROM game_maps map WHERE map.slug=$2 AND map.status='published'`, ownerID, mapSlug).
+		Scan(&required, &experience, &unlocked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, attempts.ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !unlocked && !world.Eligible(experience, required) {
+		return nil, attempts.ErrMapLocked
+	}
 	rows, err := r.db.Query(ctx, `SELECT loc.id::text FROM map_locations loc
 		JOIN game_maps map ON map.id=loc.map_id
 		WHERE map.slug=$1 AND map.status='published' AND loc.status='published'

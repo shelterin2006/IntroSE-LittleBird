@@ -32,6 +32,7 @@ import (
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 	lessonprogress "littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/profile"
+	"littlebird/server/modules/world"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
 	"littlebird/server/shared/httpx"
@@ -156,6 +157,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				lessonprogress.NewHandler(lessonStore).Register(learner)
 				profile.NewHandler(pool).Register(learner)
 				characters.NewHandler(pool).Register(learner)
+				world.NewHandler(world.NewStore(pool)).Register(learner)
 			})
 			api.Group(func(private chi.Router) {
 				// Apply the cache policy even if session middleware rejects the request.

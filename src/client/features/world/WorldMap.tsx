@@ -2,17 +2,18 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Link, useNavigate } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { listLessons } from "../lessons/lesson-api";
+import { listLessons, listPracticeSets, resolveTrainingZone } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { readProgress, type LearnerProgress } from "./progress-api";
+import { readWorldState, type WorldState } from "./world-api";
 import { loadNightCity, speak, type NightCityApi, type NightCityWorld, type Talk, type WorldNpc } from "./night-city";
 import { MAP_HEIGHT, MAP_WIDTH, NEXUS_TOWER, SECTORS, TILE, sectorForPart, sectorPath, type Sector } from "./sectors";
 
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; lessons: LessonSummary[]; progress: LearnerProgress };
+  | { status: "ready"; lessons: LessonSummary[]; standalone: LessonSummary[]; progress: LearnerProgress; world: WorldState };
 
 interface SectorStatus {
   total: number;
@@ -135,8 +136,15 @@ export function WorldMap() {
   const load = useCallback(async () => {
     setState({ status: "loading" });
     try {
-      const [lessons, progress] = await Promise.all([listLessons(1, 100), readProgress()]);
-      setState({ status: "ready", lessons: lessons.data, progress });
+      const [standalone, progress, world] = await Promise.all([listLessons(1, 100), readProgress(), readWorldState()]);
+      const nightCity = world.maps.find((map) => map.id === "night-city");
+      if (!nightCity?.unlocked) throw new Error("Night City is not available for this learner.");
+      const placements = await Promise.all((nightCity.zones ?? []).filter((zone) => zone.available).map(async (zone) => {
+        const locationId = (await resolveTrainingZone("night-city", zone.toeicPart)).data.locationId;
+        if (!locationId) return [];
+        return (await listPracticeSets(locationId)).data.filter((lesson) => lesson.toeicPart === zone.toeicPart);
+      }));
+      setState({ status: "ready", lessons: placements.flat(), standalone: standalone.data, progress, world });
     } catch (error) {
       setState({ status: "error", message: describeError(error) });
     }
@@ -245,6 +253,27 @@ export function WorldMap() {
                 </>
               )}
             </div>
+            <div className="card">
+              <h2 className="hud-h">World maps</h2>
+              <ul className="vstack" aria-label="World map access">
+                {ready.world.maps.map((map) => (
+                  <li key={map.id} className="hstack sm">
+                    <span>{map.name}</span><span className="spacer" />
+                    <span className="mute">Lv{map.requiredLevel} · {map.unlocked ? "Open" : "Locked"}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {ready.standalone.length > 0 && (
+              <div className="card">
+                <h2 className="hud-h">Other lessons</h2>
+                <ul className="vstack">
+                  {ready.standalone.map((lesson) => (
+                    <li key={lesson.id}><Link to={`/learn/lessons/${encodeURIComponent(lesson.id)}`}>{lesson.title}</Link></li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="card">
               <h2 className="hud-h"><canvas data-person="rook" className="pbg" aria-hidden="true" />Rook's report</h2>
               <div className="hstack sm"><span>Gigs cleared</span><span className="spacer" /><b>{completedGigs}</b><span className="mute">/ {totalGigs}</span></div>

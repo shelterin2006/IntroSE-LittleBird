@@ -32,8 +32,9 @@ func (h *Handler) Register(router chi.Router) {
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
 	filter := ListFilter{Page: parseInt(r.URL.Query().Get("page")), PageSize: parseInt(r.URL.Query().Get("pageSize")), ToeicPart: parseInt(r.URL.Query().Get("toeicPart"))}
-	items, total, err := h.service.List(r.Context(), filter)
+	items, total, err := h.service.List(r.Context(), principal.UserID, filter)
 	if err != nil {
 		return mapError(err)
 	}
@@ -49,7 +50,8 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *Handler) detail(w http.ResponseWriter, r *http.Request) error {
-	lesson, err := h.service.Detail(r.Context(), chi.URLParam(r, "lessonID"))
+	principal, _ := auth.FromContext(r.Context())
+	lesson, err := h.service.Detail(r.Context(), principal.UserID, chi.URLParam(r, "lessonID"))
 	if err != nil {
 		return mapError(err)
 	}
@@ -71,6 +73,9 @@ func parseInt(value string) int {
 func mapError(err error) error {
 	if errors.Is(err, attempts.ErrNotFound) {
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested lesson is unavailable.", nil)
+	}
+	if errors.Is(err, attempts.ErrMapLocked) {
+		return httpx.NewError(http.StatusForbidden, "MAP_LOCKED", "This map requires a higher level.", nil)
 	}
 	var validation *lessoncontent.ValidationError
 	if errors.Is(err, ErrInvalidFilter) || errors.As(err, &validation) {

@@ -16,7 +16,7 @@ import (
 
 type practicePlacementReader interface {
 	PracticePlacements(context.Context, string, string, string) ([]persistence.PracticePlacement, error)
-	TrainingZone(context.Context, string, int) (*string, error)
+	TrainingZone(context.Context, string, string, int) (*string, error)
 }
 
 func (h *Handler) trainingZone(w http.ResponseWriter, r *http.Request) error {
@@ -29,7 +29,8 @@ func (h *Handler) trainingZone(w http.ResponseWriter, r *http.Request) error {
 	if !supported {
 		return mapError(attempts.ErrNotFound)
 	}
-	id, err := reader.TrainingZone(r.Context(), chi.URLParam(r, "mapSlug"), part)
+	principal, _ := auth.FromContext(r.Context())
+	id, err := reader.TrainingZone(r.Context(), principal.UserID, chi.URLParam(r, "mapSlug"), part)
 	if errors.Is(err, attempts.ErrConflict) {
 		return httpx.NewError(http.StatusConflict, "AMBIGUOUS_TRAINING_ZONE", "This map has several zones for the same Part. Use a zone-specific link.", nil)
 	}

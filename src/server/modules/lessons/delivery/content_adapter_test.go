@@ -113,8 +113,13 @@ func TestSQLContentReaderRetainsVersionsAndProtectedFieldsPrivately(t *testing.T
 	want := seedSQLContent(t, pool)
 	seedSQLContent(t, pool) // idempotent rerun must not duplicate rows.
 	reader := delivery.NewSQLContentReader(pool)
+	const learner = "00000000-0000-4000-8000-0000000000d2"
+	if _, err := pool.Exec(context.Background(), `INSERT INTO users(id,email,password_hash,role)
+		VALUES ($1,'delivery-learner@fg04.test','!x','learner')`, learner); err != nil {
+		t.Fatal(err)
+	}
 
-	page, err := reader.ListPublished(context.Background(), delivery.ListFilter{Page: 1, PageSize: 100})
+	page, err := reader.ListPublished(context.Background(), learner, delivery.ListFilter{Page: 1, PageSize: 100})
 	if err != nil {
 		t.Fatal(err)
 	}

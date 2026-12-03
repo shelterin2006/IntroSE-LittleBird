@@ -16,6 +16,7 @@ import (
 	"littlebird/server/modules/lessons/attempts"
 	lessoncontent "littlebird/server/modules/lessons/content"
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
+	"littlebird/server/modules/world"
 )
 
 type Store struct{ pool *pgxpool.Pool }
@@ -58,6 +59,9 @@ func (t *transaction) LessonForStart(ctx context.Context, lessonID string) (atte
 func (t *transaction) PracticeLessonForStart(ctx context.Context, ownerID, locationID, placementID string) (attempts.Lesson, error) {
 	if placementID == "" {
 		return attempts.Lesson{}, attempts.ErrNotFound
+	}
+	if _, err := world.SyncUnlocks(ctx, t.tx, ownerID); err != nil {
+		return attempts.Lesson{}, err
 	}
 	items, err := lessonpersistence.ReadPracticePlacements(ctx, t.tx, ownerID, locationID, placementID)
 	if err != nil {
@@ -213,6 +217,15 @@ func (t *transaction) AwardLessonCompletion(ctx context.Context, attemptID strin
 		JOIN attempt_results r ON r.attempt_id = a.id
 		WHERE a.id = $1 AND a.kind = 'lesson' AND a.status = 'submitted'
 		ON CONFLICT (owner_id, lesson_id) DO NOTHING`, attemptID, amount)
+	if err != nil {
+		return err
+	}
+	var ownerID string
+	if err := t.tx.QueryRow(ctx, `SELECT owner_id::text FROM lesson_attempts
+		WHERE id=$1 AND kind='lesson'`, attemptID).Scan(&ownerID); err != nil {
+		return err
+	}
+	_, err = world.SyncUnlocks(ctx, t.tx, ownerID)
 	return err
 }
 

@@ -13,7 +13,7 @@ func TestServiceProjectsAllFormatsWithoutProtectedPartOneTwoText(t *testing.T) {
 	lesson := testsupport.ExpandedLesson()
 	store := testsupport.NewMemory([]attempts.Lesson{lesson}, &testsupport.SequenceIDs{Prefix: "id"}, testsupport.FixedClock{})
 	service := delivery.NewService(store)
-	got, err := service.Detail(context.Background(), lesson.ID)
+	got, err := service.Detail(context.Background(), "learner", lesson.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,14 +57,14 @@ func TestServiceListsOnlyPublishedWithPartFilterAndPagination(t *testing.T) {
 	archived.Published = false
 	store := testsupport.NewMemory([]attempts.Lesson{published, archived}, &testsupport.SequenceIDs{Prefix: "id"}, testsupport.FixedClock{})
 	service := delivery.NewService(store)
-	items, total, err := service.List(context.Background(), delivery.ListFilter{Page: 1, PageSize: 20, ToeicPart: 6})
+	items, total, err := service.List(context.Background(), "learner", delivery.ListFilter{Page: 1, PageSize: 20, ToeicPart: 6})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if total != 1 || len(items) != 1 || items[0].ID != published.ID {
 		t.Fatalf("items=%#v total=%d", items, total)
 	}
-	items, total, err = service.List(context.Background(), delivery.ListFilter{Page: 2, PageSize: 20, ToeicPart: 6})
+	items, total, err = service.List(context.Background(), "learner", delivery.ListFilter{Page: 2, PageSize: 20, ToeicPart: 6})
 	if err != nil || total != 1 || len(items) != 0 {
 		t.Fatalf("empty page items=%#v total=%d err=%v", items, total, err)
 	}
@@ -74,13 +74,13 @@ func TestServiceRejectsInvalidFiltersAndInvalidPublishedContent(t *testing.T) {
 	store := testsupport.NewMemory([]attempts.Lesson{testsupport.ExpandedLesson()}, &testsupport.SequenceIDs{}, testsupport.FixedClock{})
 	service := delivery.NewService(store)
 	for _, filter := range []delivery.ListFilter{{Page: -1}, {PageSize: 101}, {ToeicPart: 8}} {
-		if _, _, err := service.List(context.Background(), filter); err == nil {
+		if _, _, err := service.List(context.Background(), "learner", filter); err == nil {
 			t.Fatalf("filter %#v accepted", filter)
 		}
 	}
 	invalid := testsupport.InvalidLessons()["foreign-key"]
 	store = testsupport.NewMemory([]attempts.Lesson{invalid}, &testsupport.SequenceIDs{}, testsupport.FixedClock{})
-	if _, err := delivery.NewService(store).Detail(context.Background(), invalid.ID); err == nil {
+	if _, err := delivery.NewService(store).Detail(context.Background(), "learner", invalid.ID); err == nil {
 		t.Fatal("invalid content served")
 	}
 }
