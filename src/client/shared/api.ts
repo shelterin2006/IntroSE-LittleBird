@@ -44,16 +44,19 @@ function announceUnauthorized() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+export async function request<T>(method: string, path: string, body?: unknown, options: { api?: "birdie"; signal?: AbortSignal } = {}): Promise<ApiResult<T>> {
+  const base = options.api === "birdie" ? "/api/birdie" : "/api/v1";
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await fetch(`${base}${path}`, {
       method,
       credentials: "include",
+      ...(options.signal ? { signal: options.signal } : {}),
       headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
+    if (options.signal?.aborted) throw options.signal.reason;
     throw new ApiError(0, "NETWORK_ERROR", NETWORK_MESSAGE);
   }
 

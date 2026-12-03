@@ -174,4 +174,5 @@ it("renders teaching-only content through LessonStudy without a Start control", 
   await screen.findByText("Read this example.");
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First rule", "Second rule"]);
   expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Hỏi Birdie" })).toBeTruthy();
 });

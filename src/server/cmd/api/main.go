@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 
 	"littlebird/server/app"
 	sessionauth "littlebird/server/modules/auth"
+	"littlebird/server/modules/birdie"
 	"littlebird/server/modules/characters"
 	"littlebird/server/modules/content"
 	lessonattempts "littlebird/server/modules/lessons/attempts"
@@ -165,6 +167,30 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			registerNexusPreflight(api, pool, os.Getenv("R2_PUBLIC_URL"))
 			characters.NewHandler(pool).Register(api)
 		})
+		birdieRuntime, birdieErr := birdie.NewRuntime(pool,
+			lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient), nil)
+		if birdieErr != nil {
+			slog.Warn("FG08 Birdie disabled: invalid or unverified runtime configuration")
+		}
+		if fixture == nil {
+			birdie.Register(r.With(func(next http.Handler) http.Handler {
+				authenticated := sessionauth.AuthenticateWithErrors(pool, next, func(w http.ResponseWriter, r *http.Request, status int, _, message string) {
+					code := "POLICY_UNAVAILABLE"
+					if status == http.StatusUnauthorized {
+						code = "UNAUTHENTICATED"
+					}
+					httpx.WriteError(w, r, httpx.NewError(status, code, message, nil))
+				})
+				return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+					w.Header().Set("Cache-Control", "no-store")
+					ctx, cancel := context.WithTimeout(req.Context(), birdie.TotalTimeout)
+					defer cancel()
+					authenticated.ServeHTTP(w, req.WithContext(ctx))
+				})
+			}), birdieRuntime)
+		} else {
+			birdie.Register(r, birdieRuntime)
+		}
 		if fixtureMedia != nil {
 			r.Handle("/media/fixtures/*", fixtureMedia)
 		}
@@ -173,7 +199,13 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "ORIGIN_DENIED", "Request origin is not allowed.", nil))
 	}))
-	return protection.Handler(router)
+	protected := protection.Handler(router)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/birdie" || strings.HasPrefix(r.URL.Path, "/api/birdie/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		protected.ServeHTTP(w, r)
+	})
 }
 
 // checkFixtureUser makes sure the development principal exists, so content creation does not fail

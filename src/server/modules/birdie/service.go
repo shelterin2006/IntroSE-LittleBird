@@ -1,0 +1,145 @@
+package birdie
+
+import (
+	"context"
+	"errors"
+)
+
+var (
+	ErrAIUnavailable       = errors.New("AI_UNAVAILABLE")
+	ErrInsufficientContext = errors.New("INSUFFICIENT_CONTEXT")
+	ErrContextNotFound     = errors.New("CONTEXT_NOT_FOUND")
+)
+
+type Generator interface {
+	Prepare(string, ChatRequest, LearningContext, int) (PreparedPrompt, error)
+	Generate(context.Context, PreparedPrompt, func(error)) (ModelResult, error)
+}
+
+type FallbackSend func(context.Context, string, ChatRequest, LearningContext, func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error)
+
+type Service struct {
+	Policy    AssessmentPolicy
+	Resolver  ContextResolver
+	Generator Generator
+	Quota     *Quota
+	// DispatchFallback must order the write with committed assessment starts.
+	DispatchFallback FallbackSend
+	ImageTokenCost   int
+}
+
+func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (ChatResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, TotalTimeout)
+	defer cancel()
+	if err := s.Policy.Check(ctx, actor); err != nil {
+		return ChatResponse{}, err
+	}
+	if err := request.ValidateActionContext(); err != nil {
+		return ChatResponse{}, err
+	}
+	if s.Generator == nil || s.Quota == nil {
+		return ChatResponse{}, ErrAIUnavailable
+	}
+	learning, err := s.Resolver.Resolve(ctx, actor, request)
+	if err != nil {
+		return ChatResponse{}, err
+	}
+	deadline, _ := ctx.Deadline()
+	provider, cancelProvider := context.WithDeadline(ctx, deadline.Add(-ResponseBudget))
+	defer cancelProvider()
+	primary, cancelPrimary := context.WithTimeout(provider, PrimaryTimeout)
+	result, err := s.generate(primary, actor, PrimaryModel, request, learning, false)
+	cancelPrimary()
+	if eligibleFallback(err) && provider.Err() == nil && s.DispatchFallback != nil &&
+		(learning.Review == nil || !learning.Review.RequiresImage) {
+		if err := s.Policy.Check(provider, actor); err != nil {
+			return ChatResponse{}, err
+		}
+		if err := s.recheck(provider, actor, request, learning); err != nil {
+			return ChatResponse{}, err
+		}
+		result, err = s.generate(provider, actor, FallbackModel, request, learning, true)
+	}
+	cancelProvider()
+	if err != nil {
+		var failure ProviderFailure
+		if errors.As(err, &failure) || errors.Is(err, ErrInvalidConfiguration) || errors.Is(err, ErrInvalidCandidate) {
+			return ChatResponse{}, ErrAIUnavailable
+		}
+		return ChatResponse{}, err
+	}
+	if err := s.Policy.Check(ctx, actor); err != nil {
+		return ChatResponse{}, err
+	}
+	if err := s.recheck(ctx, actor, request, learning); err != nil {
+		return ChatResponse{}, err
+	}
+	if ctx.Err() != nil {
+		return ChatResponse{}, ErrPolicyUnavailable
+	}
+	return result, nil
+}
+
+func (s Service) generate(ctx context.Context, actor, model string, request ChatRequest, learning LearningContext, fallback bool) (ChatResponse, error) {
+	prompt, err := s.Generator.Prepare(model, request, learning, s.ImageTokenCost)
+	if err != nil {
+		return ChatResponse{}, err
+	}
+	if ctx.Err() != nil {
+		return ChatResponse{}, ProviderDeadline
+	}
+	reservation, err := s.Quota.Reserve(actor, model, prompt.Tokens)
+	if err != nil {
+		return ChatResponse{}, err
+	}
+	var result ModelResult
+	if fallback {
+		result, err = s.DispatchFallback(ctx, actor, request, learning, func(sendCtx context.Context, wrote func(error)) (ModelResult, error) {
+			return s.Generator.Generate(sendCtx, prompt, wrote)
+		})
+	} else {
+		result, err = s.Generator.Generate(ctx, prompt, nil)
+	}
+	s.Quota.Reconcile(reservation, result.TotalTokens, false)
+	if err != nil {
+		return ChatResponse{}, err
+	}
+	if ctx.Err() != nil {
+		return ChatResponse{}, ProviderDeadline
+	}
+	return ValidateCandidate(result.Content, request.Action, referenceAllowlist(learning))
+}
+
+func (s Service) recheck(ctx context.Context, actor string, request ChatRequest, learning LearningContext) error {
+	if learning.Review != nil {
+		if err := s.Resolver.Review.RecheckReview(ctx, actor, request.Context); err != nil {
+			return err
+		}
+	}
+	if learning.Practice != nil {
+		if err := s.Resolver.Practice.RecheckCandidates(ctx, actor, learning.Practice.Candidates); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func eligibleFallback(err error) bool {
+	return errors.Is(err, ProviderDeadline) || errors.Is(err, ProviderModelLimit) ||
+		errors.Is(err, ProviderInvalidOutput) || errors.Is(err, ErrInvalidCandidate)
+}
+
+func referenceAllowlist(learning LearningContext) AllowedReferences {
+	allowed := AllowedReferences{Lessons: map[string]struct{}{}, Evidence: map[string]struct{}{}}
+	if learning.Review != nil {
+		for _, ref := range learning.Review.References {
+			allowed.Evidence[ref] = struct{}{}
+		}
+	}
+	if learning.Practice != nil {
+		for _, lesson := range learning.Practice.Candidates {
+			allowed.Lessons[lesson.ID] = struct{}{}
+		}
+	}
+	return allowed
+}

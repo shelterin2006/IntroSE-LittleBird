@@ -1,3 +1,4 @@
+import { BirdieWidget } from "../birdie/BirdieWidget";
 import { useState, type ReactNode } from "react";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { QuestionGroup } from "./QuestionGroup";
@@ -56,11 +57,12 @@ export function starCount(accuracy: number, correctCount: number): number {
   return correctCount > 0 ? 1 : 0;
 }
 
-function ReviewItem({ number, prompt, options, item }: {
+function ReviewItem({ number, prompt, options, item, onAsk }: {
   number: number;
   prompt: string;
   options: { id: string; label: string; text?: string }[];
   item: ItemFeedback;
+  onAsk?: () => void;
 }) {
   const selected = options.find((option) => option.id === item.selectedOptionId);
   const correct = options.find((option) => option.id === item.correctOptionId);
@@ -77,6 +79,7 @@ function ReviewItem({ number, prompt, options, item }: {
       <div className="tip">
         <p>{item.explanation}</p>
         {item.evidence && <p><strong>Evidence:</strong> {item.evidence}</p>}
+        {onAsk && <button className="cb sm" type="button" onClick={onAsk}>Hỏi Birdie về câu {number}</button>}
       </div>
     </details>
   );
@@ -92,6 +95,8 @@ interface Props {
 export function AttemptFeedback({ attempt, title, place, actions }: Props) {
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
+  const [selected, setSelected] = useState<{attemptId: string; questionId: string} | null>(null);
+  const canAsk = attempt.status === "submitted" && (attempt.kind === "lesson" || attempt.kind === "diagnostic");
   const result = attempt.result;
   if (!result) return <div className="banner banner-warning">The attempt is submitted, but its stored result is unavailable.</div>;
   const stars = starCount(result.accuracy, result.correctCount);
@@ -131,9 +136,10 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
           <div className="review-list">
             {steps.map(({ question }, index) => {
               const item = feedbackById.get(question.id);
-              return item && <ReviewItem key={question.id} number={index + 1} prompt={question.prompt || `Part ${question.toeicPart} question`} options={question.options} item={item} />;
+              return item && <ReviewItem key={question.id} number={index + 1} prompt={question.prompt || `Part ${question.toeicPart} question`} options={question.options} item={item} onAsk={canAsk ? () => setSelected({ attemptId: attempt.id, questionId: question.id }) : undefined} />;
             })}
           </div>
+          {canAsk && selected?.attemptId === attempt.id && feedbackById.has(selected.questionId) && <BirdieWidget initiallyOpen context={{ type: "QUESTION_REVIEW", attemptId: attempt.id, id: selected.questionId }} onClose={() => setSelected(null)} />}
           {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled />)}
         </article>
       </div>

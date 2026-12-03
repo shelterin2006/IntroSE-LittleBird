@@ -17,6 +17,7 @@ import (
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
 	"littlebird/server/modules/profile/nexus"
 	"littlebird/server/modules/world"
+	"littlebird/server/shared/assessment"
 )
 
 type Store struct{ pool *pgxpool.Pool }
@@ -93,7 +94,20 @@ func (t *transaction) Attempt(ctx context.Context, attemptID string) (attempts.A
 	return out, rows.Err()
 }
 
+func (s *Store) HasActiveAttempt(ctx context.Context, actorID string) (bool, error) {
+	var active bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM lesson_attempts WHERE owner_id = $1 AND status = 'in_progress'
+	)`, actorID).Scan(&active)
+	return active, err
+}
+
 func (t *transaction) PutAttempt(ctx context.Context, attempt attempts.Attempt) error {
+	if attempt.Status == attempts.StatusInProgress {
+		if err := assessment.LockDispatch(ctx, t.tx, attempt.OwnerID); err != nil {
+			return err
+		}
+	}
 	manifest, err := lessonpersistence.EncodeManifest(attempt.Manifest)
 	if err != nil {
 		return err
