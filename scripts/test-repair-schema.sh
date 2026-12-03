@@ -25,6 +25,15 @@ assert_rejected() {
 }
 
 bash "$guard" --fixture-base "$pin"
+git -C "$root" show HEAD:src/database/migrations/0018_practice_sets.up.sql > src/database/migrations/0018_practice_sets.up.sql
+git add src/database/migrations/0018_practice_sets.up.sql
+git commit -qm 'approved practice migration'
+bash "$guard" --fixture-base "$pin"
+printf 'drift\n' >> src/database/migrations/0018_practice_sets.up.sql
+git add src/database/migrations/0018_practice_sets.up.sql
+git commit -qm 'changed practice migration'
+assert_rejected 'changed approved migration'
+git checkout -q "$pin"
 printf 'drift\n' >> src/database/migrations/0001.up.sql
 assert_rejected unstaged
 git checkout -q -- src/database/migrations/0001.up.sql
@@ -46,4 +55,4 @@ printf 'drift\n' >> src/database/migrations/0001.up.sql
 git add .
 git commit -qm drift
 assert_rejected committed
-echo 'Repair schema guard fixtures: clean accepted; six drift cases rejected'
+echo 'Repair schema guard fixtures: clean and pinned addition accepted; seven drift cases rejected'
