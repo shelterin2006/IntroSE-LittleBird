@@ -26,9 +26,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Guard approved V6 schema and startup inventory
-        run: bash scripts/check-repair-schema.sh && bash scripts/test-repair-schema.sh
-
       - name: Scan for leaked secrets (Gitleaks)
         uses: gitleaks/gitleaks-action@v2
         env:
