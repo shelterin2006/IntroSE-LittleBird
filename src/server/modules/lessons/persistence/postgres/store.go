@@ -38,6 +38,29 @@ func (s *Store) WithinTransaction(ctx context.Context, fn func(attempts.Transact
 
 type transaction struct{ tx pgx.Tx }
 
+// UseTransaction lets another feature compose FG04 writes with its own database
+// transaction. The caller remains responsible for commit and rollback.
+func UseTransaction(tx pgx.Tx) attempts.Transactor {
+	return &transaction{tx: tx}
+}
+
+func (t *transaction) WithinTransaction(ctx context.Context, fn func(attempts.Transaction) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return fn(t)
+}
+
+// TransactionDB exposes the existing transaction to access guards so that a
+// binding check and the authorized FG04 operation share the same transaction.
+func TransactionDB(tx attempts.Transaction) (pgx.Tx, bool) {
+	transaction, ok := tx.(*transaction)
+	if !ok {
+		return nil, false
+	}
+	return transaction.tx, true
+}
+
 func (t *transaction) AuthorizedLessonForStart(ctx context.Context, ownerID, lessonID string) (attempts.Lesson, error) {
 	if _, err := world.SyncUnlocks(ctx, t.tx, ownerID); err != nil {
 		return attempts.Lesson{}, err

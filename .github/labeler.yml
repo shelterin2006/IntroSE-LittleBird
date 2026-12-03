@@ -19,6 +19,7 @@ docker:
 frontend:
   - changed-files:
       - any-glob-to-any-file:
+          - 'src/client/**'
           - 'frontend/**'
           - 'src/frontend/**'
           - 'web/**'
@@ -34,6 +35,10 @@ frontend:
 backend:
   - changed-files:
       - any-glob-to-any-file:
+          - 'src/server/**'
+          - 'src/database/**'
+          - 'src/go.mod'
+          - 'src/go.sum'
           - 'backend/**'
           - 'src/backend/**'
           - 'api/**'
@@ -41,9 +46,15 @@ backend:
           - '**/*.go'
           - 'go.mod'
           - 'go.sum'
-          - '**/*.py'
           - 'requirements.txt'
           - '**/*.sql'
+
+tooling:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'scripts/**'
+          - 'src/.specify/scripts/**'
+          - 'src/.specify/tests/**'
 
 # Task Branch Prefix Matching
 feature:

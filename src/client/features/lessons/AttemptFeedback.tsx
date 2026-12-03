@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import type { RequestScope } from "../../shared/api";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
@@ -99,20 +100,24 @@ interface Props {
   title?: string;
   place?: string;
   actions?: ReactNode;
+  createScope?: () => RequestScope;
 }
 
-function RewardReceipt({ attemptId }: { attemptId: string }) {
+function RewardReceipt({ attemptId, createScope }: { attemptId: string; createScope?: () => RequestScope }) {
   const [retry, setRetry] = useState(0);
   const [receipt, setReceipt] = useState<number | "unavailable" | null>(null);
 
   useEffect(() => {
     let current = true;
-    void readAttemptReward(attemptId).then(
-      ({ data }) => { if (current) setReceipt(data.expAwarded); },
-      () => { if (current) setReceipt("unavailable"); },
+    const scope = createScope?.();
+    if (scope && !scope.isCurrent()) return;
+    const reward = scope ? readAttemptReward(attemptId, scope) : readAttemptReward(attemptId);
+    void reward.then(
+      ({ data }) => { if (current && (!scope || scope.isCurrent())) setReceipt(data.expAwarded); },
+      () => { if (current && (!scope || scope.isCurrent())) setReceipt("unavailable"); },
     );
     return () => { current = false; };
-  }, [attemptId, retry]);
+  }, [attemptId, createScope, retry]);
 
   return <div className="result-section">
     {receipt === "unavailable"
@@ -125,7 +130,7 @@ function RewardReceipt({ attemptId }: { attemptId: string }) {
   </div>;
 }
 
-export function AttemptFeedback({ attempt, title, place, actions }: Props) {
+export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
   const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
@@ -149,7 +154,7 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
           </div>
           <p className="d d-sm center feedback-score"><strong>{result.correctCount}</strong> / {result.totalCount} correct · {result.accuracy}%</p>
           <p className="sm mute center">{result.incorrectAnsweredCount} incorrect · {result.unansweredCount} unanswered</p>
-          {!diagnostic && <RewardReceipt key={attempt.id} attemptId={attempt.id} />}
+          {!diagnostic && <RewardReceipt key={attempt.id} attemptId={attempt.id} createScope={createScope} />}
           {actions && <div className="hstack result-actions">{actions}</div>}
           {result.startingStage && (
             <section className="result-section">
@@ -197,7 +202,7 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
               );
             })}
           </div>
-          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled />)}
+          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled createScope={createScope} />)}
         </article>
       </div>
       {allowSaveVocab && savePrefill && (

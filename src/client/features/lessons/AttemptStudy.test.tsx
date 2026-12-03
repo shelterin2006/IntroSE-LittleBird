@@ -9,7 +9,7 @@ import { useAttempt } from "./useAttempt";
 
 vi.mock("./lesson-api", async () => {
   const actual = await vi.importActual<typeof import("./lesson-api")>("./lesson-api");
-  return { ...actual, saveAnswer: vi.fn(), getAttempt: vi.fn(), getLesson: vi.fn(), submitAttempt: vi.fn() };
+  return { ...actual, saveAnswer: vi.fn(), getAttempt: vi.fn(), getLesson: vi.fn(), readAttemptReward: vi.fn().mockResolvedValue({ data: { expAwarded: 0 } }), startPracticeSet: vi.fn(), submitAttempt: vi.fn() };
 });
 
 const attempt: AttemptPublic = {
@@ -56,6 +56,35 @@ it("keeps the same full audio player and required visual across all three questi
     expect(recording.querySelector("audio")).toBe(audio);
     expect(screen.getByRole("img", { name: "Station map" })).toBeTruthy();
   }
+});
+
+it("replays generated practice through its original placement and lets the learner retry a failed start", async () => {
+  const placement = { locationId: "annex-zone", placementId: "practice-placement", title: "Annex practice" };
+  vi.mocked(lessonApi.getAttempt).mockResolvedValueOnce({ data: {
+    ...attempt,
+    status: "submitted",
+    submittedAt: "2026-11-19T00:10:00Z",
+    practicePlacement: placement,
+    result: { schemaVersion: 1, attemptId: attempt.id, correctCount: 0, totalCount: 0, incorrectAnsweredCount: 0,
+      unansweredCount: 0, accuracy: 0, skillResults: [], partResults: [], feedback: [] },
+  } });
+  vi.mocked(lessonApi.startPracticeSet)
+    .mockRejectedValueOnce(new ApiError(503, "SERVICE_UNAVAILABLE", "Practice service unavailable"))
+    .mockResolvedValueOnce({ data: { ...attempt, id: "replay-attempt", practicePlacement: placement } });
+
+  render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}>
+    <Routes>
+      <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />
+      <Route path="/learn/attempts/replay-attempt" element={<p>New practice attempt</p>} />
+    </Routes>
+  </MemoryRouter>);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Replay gig" }));
+  await screen.findByText("Practice service unavailable");
+  fireEvent.click(screen.getByRole("button", { name: "Replay gig" }));
+  await screen.findByText("New practice attempt");
+  expect(lessonApi.startPracticeSet).toHaveBeenNthCalledWith(1, placement.locationId, placement.placementId);
+  expect(lessonApi.startPracticeSet).toHaveBeenNthCalledWith(2, placement.locationId, placement.placementId);
 });
 
 function deferred<T>() {

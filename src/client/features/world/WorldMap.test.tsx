@@ -3,6 +3,10 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { WorldMap } from "./WorldMap";
 
+vi.mock("../auth/auth-context", () => {
+  const isCurrentSession = (generation: number) => generation === 1;
+  return { useAuth: () => ({ sessionGeneration: 1, isCurrentSession }) };
+});
 vi.mock("../prototype/use-prototype-art", () => ({ usePrototypeArt: () => {} }));
 vi.mock("./night-city", () => ({
   loadNightCity: () => Promise.reject(new Error("No game canvas in jsdom")),

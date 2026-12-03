@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
-import { describeError } from "../../shared/api";
+import { describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { useAuth } from "../auth/auth-context";
 import { listLessons, listPracticeSets } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
@@ -126,7 +127,17 @@ function cityPeople(talk: Talk, facts: () => MapFacts, go: (path: string) => voi
 
 type CityMode = "loading" | "walk" | "static";
 
-export function WorldMap() {
+export function WorldMap({ enableDevQuests = false }: { enableDevQuests?: boolean } = {}) {
+  const { sessionGeneration, isCurrentSession } = useAuth();
+  return <WorldMapSession key={sessionGeneration} enableDevQuests={enableDevQuests}
+    sessionGeneration={sessionGeneration} isCurrentSession={isCurrentSession} />;
+}
+
+function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession }: {
+  enableDevQuests: boolean;
+  sessionGeneration: number;
+  isCurrentSession: (generation: number) => boolean;
+}) {
   usePrototypeArt();
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -135,17 +146,19 @@ export function WorldMap() {
   const stageRef = useRef<HTMLDivElement>(null);
   const tagLayerRef = useRef<HTMLDivElement>(null);
   const factsRef = useRef<MapFacts>({ gig: null, weakestPart: null });
+  const activeRead = useRef<AbortController | null>(null);
   const publishedPartsRef = useRef<Set<number>>(new Set());
-  const loadGigs = useCallback(async (world: WorldState) => {
+  const loadGigs = useCallback(async (world: WorldState, scope: RequestScope) => {
     const zones = world.maps.find((map) => map.id === "night-city")?.zones ?? [];
     setState((current) => current.status === "ready" ? { ...current, gigsLoading: true } : current);
     const results = await Promise.all(zones.filter((zone) => zone.available).map(async (zone) => {
       try {
-        return { part: zone.toeicPart, lessons: (await listPracticeSets(zone.locationId)).data.filter((lesson) => lesson.toeicPart === zone.toeicPart), failed: false };
+        return { part: zone.toeicPart, lessons: (await listPracticeSets(zone.locationId, scope)).data.filter((lesson) => lesson.toeicPart === zone.toeicPart), failed: false };
       } catch {
         return { part: zone.toeicPart, lessons: [] as LessonSummary[], failed: true };
       }
     }));
+    if (!scope.isCurrent()) return;
     const failedParts = new Set(results.filter((result) => result.failed).map((result) => result.part));
     setState((current) => current.status === "ready"
       ? { ...current, lessons: [
@@ -154,22 +167,44 @@ export function WorldMap() {
         ], gigsError: failedParts.size > 0, gigsLoading: false, gigsUnknown: [...failedParts] }
       : current);
   }, []);
+  const beginRead = useCallback((): RequestScope | undefined => {
+    if (!isCurrentSession(sessionGeneration)) return;
+    activeRead.current?.abort();
+    const controller = new AbortController();
+    activeRead.current = controller;
+    return {
+      signal: controller.signal,
+      isCurrent: () => activeRead.current === controller && !controller.signal.aborted && isCurrentSession(sessionGeneration),
+    };
+  }, [isCurrentSession, sessionGeneration]);
   const load = useCallback(async () => {
+    const scope = beginRead();
+    if (!scope) return;
     setState({ status: "loading" });
     try {
-      const [standalone, progress, world] = await Promise.all([listLessons(1, 100), readProgress(), readWorldState()]);
+      const [standalone, progress, world] = await Promise.all([listLessons(1, 100, undefined, scope), readProgress(scope), readWorldState(scope)]);
+      if (!scope.isCurrent()) return;
       const nightCity = world.maps.find((map) => map.id === "night-city");
       if (!nightCity?.unlocked) throw new Error("Night City is not available for this learner.");
       setState({ status: "ready", lessons: [], standalone: standalone.data, progress, world,
         gigsError: false, gigsLoading: true, gigsUnknown: (nightCity.zones ?? []).filter((zone) => zone.available).map((zone) => zone.toeicPart) });
-      void loadGigs(world);
+      void loadGigs(world, scope);
     } catch (error) {
-      setState({ status: "error", message: describeError(error) });
+      if (scope.isCurrent()) setState({ status: "error", message: describeError(error) });
     }
-  }, [loadGigs]);
+  }, [beginRead, loadGigs]);
+  // Invalidate the read as soon as Map leaves the committed route.
+  useLayoutEffect(() => () => {
+    activeRead.current?.abort();
+    activeRead.current = null;
+  }, []);
   useEffect(() => void load(), [load]);
 
   const ready = state.status === "ready" ? state : null;
+  function retryGigs(world: WorldState) {
+    const scope = beginRead();
+    if (scope) void loadGigs(world, scope);
+  }
   const publishedParts = new Set(ready?.world.maps.find((map) => map.id === "night-city")?.zones?.map((zone) => zone.toeicPart) ?? []);
   publishedPartsRef.current = publishedParts;
   const statuses = ready ? sectorStatuses(ready.lessons, ready.progress) : null;
@@ -271,9 +306,10 @@ export function WorldMap() {
       )}
       <div className="toasts" aria-live="polite">{toasts.map((item) => <div key={item.id} className={`toast${item.kind ? ` ${item.kind}` : ""}`}>{item.text}</div>)}</div>
       <aside className="world-map-hud" aria-label="Mission status">
+        {enableDevQuests && <div className="card"><Link className="cb gold wide" to="/learn/quests">Open quests</Link></div>}
         {state.status === "loading" && <StatusBanner kind="info">Scanning Night City…</StatusBanner>}
         {state.status === "error" && <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>}
-        {ready?.gigsError && <StatusBanner kind="error">Some gig lists could not be loaded. <button className="btn btn-small" onClick={() => void loadGigs(ready.world)}>Retry gigs</button></StatusBanner>}
+        {ready?.gigsError && <StatusBanner kind="error">Some gig lists could not be loaded. <button className="btn btn-small" onClick={() => retryGigs(ready.world)}>Retry gigs</button></StatusBanner>}
         {ready && (
           <>
             <div className="card">

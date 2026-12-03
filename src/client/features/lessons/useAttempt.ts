@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { describeError } from "../../shared/api";
+import { describeError, type RequestScope } from "../../shared/api";
 import { saveAnswer as saveAnswerRequest } from "./lesson-api";
 import type { AnswerState, AttemptPublic } from "./types";
 
@@ -11,7 +11,7 @@ function initialAnswers(attempt: AttemptPublic): Record<string, AnswerState> {
   }]));
 }
 
-export function useAttempt(attempt: AttemptPublic) {
+export function useAttempt(attempt: AttemptPublic, createScope?: () => RequestScope) {
   const [answers, setAnswers] = useState<Record<string, AnswerState>>(() => initialAnswers(attempt));
   const [pendingCount, setPendingCount] = useState(0);
   const revisions = useRef<Record<string, number>>({});
@@ -32,6 +32,8 @@ export function useAttempt(attempt: AttemptPublic) {
 
   const save = useCallback((questionId: string, selectedOptionId: string) => {
     if (attempt.status !== "in_progress") return;
+    const scope = createScope?.();
+    if (scope && !scope.isCurrent()) return;
     const revision = (revisions.current[questionId] ?? 0) + 1;
     revisions.current[questionId] = revision;
     failed.current.delete(questionId);
@@ -40,13 +42,16 @@ export function useAttempt(attempt: AttemptPublic) {
     } }));
     const currentGeneration = generation.current;
     const previous = tails.current.get(questionId);
-    const send = () => currentGeneration === generation.current
-      ? saveAnswerRequest(attempt.id, questionId, selectedOptionId)
-      : undefined;
+    const send = () => {
+      if (currentGeneration !== generation.current || (scope && !scope.isCurrent())) return;
+      return scope
+        ? saveAnswerRequest(attempt.id, questionId, selectedOptionId, scope)
+        : saveAnswerRequest(attempt.id, questionId, selectedOptionId);
+    };
     const response = previous ? previous.then(send) : Promise.resolve(send());
     const operation = response
       .then((response) => {
-        if (!response || currentGeneration !== generation.current) return;
+        if (!response || currentGeneration !== generation.current || (scope && !scope.isCurrent())) return;
         if (revisions.current[questionId] !== revision) {
           setAnswers((current) => ({ ...current, [questionId]: {
             ...current[questionId]!, confirmedOptionId: response.data.selectedOptionId,
@@ -59,7 +64,7 @@ export function useAttempt(attempt: AttemptPublic) {
         } }));
       })
       .catch((error: unknown) => {
-        if (currentGeneration !== generation.current || revisions.current[questionId] !== revision) return;
+        if (currentGeneration !== generation.current || (scope && !scope.isCurrent()) || revisions.current[questionId] !== revision) return;
         failed.current.add(questionId);
         setAnswers((current) => ({ ...current, [questionId]: {
           ...current[questionId], selectedOptionId, status: "failed", message: describeError(error),
@@ -69,12 +74,12 @@ export function useAttempt(attempt: AttemptPublic) {
         if (currentGeneration !== generation.current) return;
         if (tails.current.get(questionId) === operation) tails.current.delete(questionId);
         pending.current.delete(operation);
-        setPendingCount(pending.current.size);
+        if (!scope || scope.isCurrent()) setPendingCount(pending.current.size);
       });
     tails.current.set(questionId, operation);
     pending.current.add(operation);
     setPendingCount(pending.current.size);
-  }, [attempt.id, attempt.status]);
+  }, [attempt.id, attempt.status, createScope]);
 
   const retry = useCallback((questionId: string) => {
     const optionId = answers[questionId]?.selectedOptionId;

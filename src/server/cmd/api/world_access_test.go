@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -21,7 +22,7 @@ func TestWorldRouteExposesEveryNightCityZoneAtStartingLevel(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()},
-		func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil)
+		func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil, nil)
 	learner := registerAndLogin(t, handler, "world-learner@example.com", "World Learner")
 	anon := apiRequest(handler, "GET", "/api/v1/world/maps", "", "")
 	if anon.Code != 401 {
@@ -41,7 +42,7 @@ func TestLockedMapHidesPlacedLessonFromAuthenticatedListDetailAndStart(t *testin
 		t.Fatal(err)
 	}
 	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()},
-		func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil)
+		func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil, nil)
 	learner := registerAndLogin(t, handler, "locked-learner@world.test", "Locked Learner")
 	other := registerAndLogin(t, handler, "other-learner@world.test", "Other Learner")
 	author := registerAndLogin(t, handler, "world-author@world.test", "World Author")
@@ -58,8 +59,8 @@ func TestLockedMapHidesPlacedLessonFromAuthenticatedListDetailAndStart(t *testin
 		  VALUES ('`+mapID+`','locked-world','Locked World','test','published',2);
 		INSERT INTO map_locations(id,map_id,slug,title,kind,toeic_part,x,y,position,status)
 		  VALUES ('`+zoneID+`','`+mapID+`','test-zone','Test Zone','training',7,1,1,1,'published');
-		INSERT INTO lessons(id,slug,title,toeic_part,skill,status,version,created_by,published_at)
-		  SELECT '`+lessonID+`','placed-locked-lesson','Hidden map lesson',7,'reading','published',1,id,now()
+		INSERT INTO lessons(id,slug,title,toeic_part,skill,status,version,created_by,published_at,completion_exp)
+		  SELECT '`+lessonID+`','placed-locked-lesson','Hidden map lesson',7,'reading','published',1,id,now(),30
 		  FROM users WHERE email='world-author@world.test';
 		INSERT INTO lesson_placements(location_id,lesson_id,position,status)
 		  VALUES ('`+zoneID+`','`+lessonID+`',1,'published');
@@ -116,9 +117,12 @@ func TestLockedMapHidesPlacedLessonFromAuthenticatedListDetailAndStart(t *testin
 	if got := check(learner, "GET", "/api/v1/lessons?toeicPart=7", "", 200); strings.Contains(got, lessonID) || strings.Contains(got, "Hidden map lesson") {
 		t.Fatalf("locked lesson leaked from list: %s", got)
 	}
+	preparedPath := "/api/v1/lessons/" + lessonID + "/prepared-attempts"
+	preparedBody := fmt.Sprintf(`{"targetId":%q,"version":1}`, lessonID)
 	for _, cookie := range []*http.Cookie{learner, other} {
 		check(cookie, "GET", "/api/v1/lessons/"+lessonID, "", 403)
 		check(cookie, "POST", "/api/v1/lessons/"+lessonID+"/attempts", "{}", 403)
+		check(cookie, "POST", preparedPath, preparedBody, 403)
 	}
 	var count int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM lesson_attempts a
@@ -145,6 +149,18 @@ func TestLockedMapHidesPlacedLessonFromAuthenticatedListDetailAndStart(t *testin
 	}
 	if got := check(learner, "POST", "/api/v1/lessons/"+lessonID+"/attempts", "{}", 201); !strings.Contains(got, `"id"`) {
 		t.Fatalf("earned lesson did not start: %s", got)
+	}
+	prepared := check(learner, "POST", preparedPath, preparedBody, 201)
+	var reply struct {
+		Data struct{ ID string } `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(prepared), &reply); err != nil || reply.Data.ID == "" {
+		t.Fatalf("prepared attempt response=%s err=%v", prepared, err)
+	}
+	attemptPath := "/api/v1/attempts/" + reply.Data.ID
+	check(learner, "POST", attemptPath+"/submit", "{}", 200)
+	if got := check(learner, "GET", attemptPath+"/reward", "", 200); !strings.Contains(got, `"expAwarded":30`) {
+		t.Fatalf("prepared attempt must award the configured 30 EXP: %s", got)
 	}
 	if got := check(other, "GET", "/api/v1/lessons?toeicPart=7", "", 200); strings.Contains(got, lessonID) {
 		t.Fatalf("another learner inherited visibility: %s", got)

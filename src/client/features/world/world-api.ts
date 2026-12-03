@@ -1,4 +1,4 @@
-import { request } from "../../shared/api";
+import { request, type RequestScope } from "../../shared/api";
 
 export interface WorldZone {
   id: string;
@@ -21,6 +21,6 @@ export interface WorldState {
   maps: WorldMapState[];
 }
 
-export async function readWorldState(): Promise<WorldState> {
-  return (await request<WorldState>("GET", "/world/maps")).data;
+export async function readWorldState(scope?: RequestScope): Promise<WorldState> {
+  return (await request<WorldState>("GET", "/world/maps", undefined, scope)).data;
 }

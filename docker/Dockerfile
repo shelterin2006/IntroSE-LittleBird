@@ -28,7 +28,10 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/littleb
   && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/littlebird-migrate ./server/cmd/migrate
 
 # Stage 3: Production runtime (Nginx on port 80 + Go API proxy when DATABASE_URL is configured)
-FROM nginx:alpine
+FROM nginx:alpine AS runtime
+
+# Apply Alpine security fixes published after the Nginx image was built.
+RUN apk upgrade --no-cache
 
 WORKDIR /usr/share/nginx/html
 

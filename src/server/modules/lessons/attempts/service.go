@@ -11,6 +11,7 @@ type Service struct {
 	grade        GradeFunc
 	estimate     EstimateFunc
 	diagnostic   DiagnosticExtension
+	accessGuard  AttemptAccessGuard
 }
 
 type ServiceOption func(*Service)
@@ -21,6 +22,10 @@ func WithEstimator(estimate EstimateFunc) ServiceOption {
 }
 func WithDiagnosticExtension(extension DiagnosticExtension) ServiceOption {
 	return func(s *Service) { s.diagnostic = extension }
+}
+
+func WithAccessGuard(guard AttemptAccessGuard) ServiceOption {
+	return func(s *Service) { s.accessGuard = guard }
 }
 
 func NewService(transactions Transactor, ids IDGenerator, clock Clock, options ...ServiceOption) *Service {
@@ -119,12 +124,9 @@ func (s *Service) Read(ctx context.Context, ownerID, attemptID string) (Attempt,
 	var found Attempt
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
 		var err error
-		found, err = tx.Attempt(ctx, attemptID)
+		found, err = s.ownedAttempt(ctx, tx, ownerID, attemptID, AttemptAccessRead)
 		if err != nil {
 			return err
-		}
-		if found.OwnerID != ownerID {
-			return ErrNotFound
 		}
 		if found.Status == StatusSubmitted {
 			result, resultErr := tx.Result(ctx, found.ID)
@@ -142,3 +144,21 @@ type teachingOnlyStartError struct{}
 
 func (teachingOnlyStartError) Error() string                 { return "Open the lesson to read its teachings." }
 func (teachingOnlyStartError) ValidationIssuesPresent() bool { return true }
+
+func (s *Service) ownedAttempt(ctx context.Context, tx Transaction, ownerID, attemptID string, action AttemptAccessAction) (Attempt, error) {
+	attempt, err := tx.Attempt(ctx, attemptID)
+	if err != nil {
+		return Attempt{}, err
+	}
+	if attempt.OwnerID != ownerID {
+		return Attempt{}, ErrNotFound
+	}
+	if s.accessGuard != nil {
+		questContext, err := s.accessGuard(ctx, tx, ownerID, attemptID, action)
+		if err != nil {
+			return Attempt{}, err
+		}
+		attempt.QuestContext = questContext
+	}
+	return attempt, nil
+}
