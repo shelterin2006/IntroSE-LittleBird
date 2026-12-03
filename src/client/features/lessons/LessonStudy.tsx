@@ -1,3 +1,4 @@
+import { BirdieWidget } from "../birdie/BirdieWidget";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
@@ -161,6 +162,7 @@ function LessonBriefing() {
           </div>
         </div>}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
+      {!starting && <BirdieWidget key={state.lesson.id} context={{ type: "FREE_CHAT" }} />}
       {state.lesson.teachings?.map((section) => (
         <article key={section.id}>
           <h2>{section.title}</h2>

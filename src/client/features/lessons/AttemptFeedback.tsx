@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type MouseEventHandler, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { RequestScope } from "../../shared/api";
+import { BirdieWidget } from "../birdie/BirdieWidget";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
@@ -70,11 +71,12 @@ export function starCount(accuracy: number, correctCount: number): number {
   return correctCount > 0 ? 1 : 0;
 }
 
-function ReviewItem({ number, prompt, options, item, onSaveWord }: {
+function ReviewItem({ number, prompt, options, item, onAsk, onSaveWord }: {
   number: number;
   prompt: string;
   options: { id: string; label: string; text?: string }[];
   item: ItemFeedback;
+  onAsk?: MouseEventHandler<HTMLButtonElement>;
   onSaveWord?: () => void;
 }) {
   const selected = options.find((option) => option.id === item.selectedOptionId);
@@ -92,6 +94,7 @@ function ReviewItem({ number, prompt, options, item, onSaveWord }: {
       <div className="tip">
         <p>{item.explanation}</p>
         {item.evidence && <p><strong>Evidence:</strong> {item.evidence}</p>}
+        {onAsk && <button className="cb sm" type="button" onClick={onAsk}>Ask Birdie about question {number}</button>}
         {onSaveWord && (
           <div className="vocab-trigger-bar">
             <button className="cb sm" type="button" onClick={onSaveWord}>Save Word</button>
@@ -140,6 +143,9 @@ function RewardReceipt({ attemptId, createScope }: { attemptId: string; createSc
 export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
+  const [selected, setSelected] = useState<{ attemptId: string; questionId: string; opener: HTMLButtonElement } | null>(null);
+  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined &&
+    (attempt.kind === "lesson" || attempt.kind === "diagnostic");
   const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
   const result = attempt.result;
@@ -189,6 +195,9 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
                   prompt={questionPrompt}
                   options={question.options}
                   item={item}
+                  onAsk={canAsk ? (event) => setSelected({
+                    attemptId: attempt.id, questionId: question.id, opener: event.currentTarget,
+                  }) : undefined}
                   onSaveWord={allowSaveVocab ? () => {
                     const { word, sentence } = extractSelectionContext();
                     setSavePrefill({
@@ -206,6 +215,19 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
               );
             })}
           </div>
+          {canAsk && selected?.attemptId === attempt.id && feedbackById.has(selected.questionId) && (
+            <BirdieWidget
+              key={`${attempt.id}:${selected.questionId}`}
+              initiallyOpen
+              context={{ type: "QUESTION_REVIEW", attemptId: attempt.id, id: selected.questionId }}
+              onClose={() => {
+                setSelected(null);
+                const details = selected.opener.closest("details");
+                if (details && !details.open) details.open = true;
+                selected.opener.focus();
+              }}
+            />
+          )}
           {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled createScope={createScope} />)}
         </article>
         {(result.practiceScoreEstimate || result.skillResults.length > 0 || result.partResults.length > 0) && (

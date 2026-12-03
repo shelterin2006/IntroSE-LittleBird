@@ -52,6 +52,11 @@ func (r *SQLContentReader) ListPublished(ctx context.Context, ownerID string, fi
 	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
 		return LessonPage{}, err
 	}
+	return r.ListPublishedReadOnly(ctx, ownerID, filter)
+}
+
+// ListPublishedReadOnly checks persisted unlocks and earned EXP without backfilling unlocks.
+func (r *SQLContentReader) ListPublishedReadOnly(ctx context.Context, ownerID string, filter ListFilter) (LessonPage, error) {
 	offset := (filter.Page - 1) * filter.PageSize
 	catalog := attempts.QuestionLevelCatalog()
 	thresholds := make([]int32, len(catalog))
@@ -114,6 +119,11 @@ func (r *SQLContentReader) PublishedLessonForOwner(ctx context.Context, ownerID,
 	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
 		return attempts.Lesson{}, err
 	}
+	return r.PublishedLessonReadOnly(ctx, ownerID, lessonID)
+}
+
+// PublishedLessonReadOnly applies the direct learner route's access rules without backfilling unlocks.
+func (r *SQLContentReader) PublishedLessonReadOnly(ctx context.Context, ownerID, lessonID string) (attempts.Lesson, error) {
 	return lessonpersistence.ReadAuthorizedLesson(ctx, r.db, ownerID, lessonID, false)
 }
 

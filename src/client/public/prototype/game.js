@@ -71,7 +71,7 @@ function startNightCity(container, api) {
   const held = new Set(), tapped = new Set();
   const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   const onKeyDown = e => {
-    if (!active || typing(e)) return;
+    if (!active || typing(e) || (e.repeat && !held.has(e.code))) return;
     if (!held.has(e.code)) tapped.add(e.code);
     held.add(e.code);
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
@@ -427,7 +427,7 @@ function startNightCity(container, api) {
     pixelArt: true, roundPixels: true, input: { keyboard: false }, scene: cityScene,
   });
   return {
-    pause() { active = false; held.clear(); goal = null; },
+    pause() { active = false; held.clear(); tapped.clear(); goal = null; },
     resume() { active = true; container.focus({ preventScroll: true }); },
     destroy() {
       active = false;

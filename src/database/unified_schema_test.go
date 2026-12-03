@@ -358,7 +358,8 @@ func TestNightCityUpgradeKeepsAnExtraPublishedZone(t *testing.T) {
 		 VALUES ('72000000-0000-4000-8000-000000000098','72000000-0000-4000-8000-000000000099',
 		         'net-cafe-annex','Net Café Annex','training',5,1,1,8,'published')`,
 	)
-	applied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations")
+	throughWorldUpgrade := migrationsBefore(t, "0022")
+	applied, err := db.ApplyMigrations(ctx, pool, throughWorldUpgrade, "migrations")
 	if err != nil || len(applied) != 1 || applied[0] != "0021_world_map_unlocks" {
 		t.Fatalf("upgrade applied %v, err=%v; want just 0021_world_map_unlocks", applied, err)
 	}
@@ -373,7 +374,7 @@ func TestNightCityUpgradeKeepsAnExtraPublishedZone(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM schema_migrations`); n != len(prior)+1 {
 		t.Fatalf("migration ledger has %d entries, want %d", n, len(prior)+1)
 	}
-	if repeat, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil || len(repeat) != 0 {
+	if repeat, err := db.ApplyMigrations(ctx, pool, throughWorldUpgrade, "migrations"); err != nil || len(repeat) != 0 {
 		t.Fatalf("migration retry applied %v, err=%v; want no changes", repeat, err)
 	}
 }
@@ -608,4 +609,34 @@ func sortedAsc(in []string) []string {
 	out := append([]string(nil), in...)
 	sort.Strings(out)
 	return out
+}
+
+func TestBirdieQuotaMigrationPreservesLegacyReservationsAndCooldown(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := t.Context()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0022"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate an earlier FG08 build that installed the tables before staging assigned 0022.
+	legacy, err := fs.ReadFile(database.Migrations, "migrations/0022_birdie_quota.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, strings.ReplaceAll(string(legacy), " IF NOT EXISTS", ""),
+		`INSERT INTO schema_migrations (version) VALUES ('0018_birdie_quota')`,
+		`INSERT INTO birdie_quota_state VALUES ('provider', '2026-12-04 00:01:00+00')`,
+		`INSERT INTO birdie_quota_reservations (learner_id,model,reserved_at,tokens,settled)
+		 VALUES ('00000000-0000-4000-8000-000000000001','fixture','2026-12-04 00:00:00+00',50,true)`,
+	)
+	applied, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0023"), "migrations")
+	if err != nil || len(applied) != 1 || applied[0] != "0022_birdie_quota" {
+		t.Fatalf("apply Birdie after staging: %v (%v)", applied, err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM birdie_quota_reservations WHERE tokens=50 AND settled`); n != 1 {
+		t.Fatalf("legacy reservations changed: count=%d", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM birdie_quota_state
+		WHERE scope='provider' AND blocked_until='2026-12-04 00:01:00+00'::timestamptz`); n != 1 {
+		t.Fatalf("legacy cooldown changed: count=%d", n)
+	}
 }

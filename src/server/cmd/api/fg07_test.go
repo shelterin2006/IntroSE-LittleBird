@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -51,6 +52,9 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 	if err := questdev.Seed(ctx, pool, []string{"quest-owner@example.test"}); err != nil {
 		t.Fatal(err)
 	}
+	providerCalls := configureBirdieTestProvider(t)
+	question := lesson.Groups[0].Questions[0]
+	t.Setenv("BIRDIE_APPROVED_QUESTIONS", fmt.Sprintf("%s@%d", question.ID, question.Version))
 	quest, err := configureQuestDevelopment(ctx, pool, true)
 	if err != nil {
 		t.Fatal(err)
@@ -72,6 +76,11 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 		t.Fatalf("bad launch result: %s (%v)", bound.Body, err)
 	}
 	attemptPath := "/api/v1/attempts/" + launched.Data.AttemptID
+	birdieAvailability := apiRequest(handler, http.MethodGet, "/api/birdie/availability", "", "", owner)
+	requireStatus(t, birdieAvailability, http.StatusForbidden)
+	if !strings.Contains(birdieAvailability.Body.String(), "ASSESSMENT_ACTIVE") {
+		t.Fatal("active quest attempt did not block Birdie")
+	}
 	read := apiRequest(handler, http.MethodGet, attemptPath, "", "", owner)
 	requireStatus(t, read, http.StatusOK)
 	var activity struct {
@@ -91,7 +100,6 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM fg07_dev.intents").Scan(&intents); err != nil || intents != 0 {
 		t.Fatalf("rejected request changed intents: count=%d err=%v", intents, err)
 	}
-	question := lesson.Groups[0].Questions[0]
 	answerPath := attemptPath + "/answers/" + question.ID
 	answerBody := `{"selectedOptionId":"` + question.CorrectOptionID + `"}`
 	requireStatus(t, apiRequest(handler, http.MethodPut, answerPath, answerBody, "http://example.com", foreign), http.StatusNotFound)
@@ -102,6 +110,12 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 		t.Fatalf("expected scoped FG04 result: %s", submit.Body)
 	}
 	requireStatus(t, apiRequest(handler, http.MethodPut, answerPath, answerBody, "http://example.com", owner), http.StatusConflict)
+	questReview := fmt.Sprintf(`{"action":"EXPLAIN_MISTAKE","context":{"type":"QUESTION_REVIEW","attemptId":%q,"id":%q},"message":"Please explain the answer."}`, launched.Data.AttemptID, question.ID)
+	response := apiRequest(handler, http.MethodPost, "/api/birdie/chat", questReview, "http://example.com", owner)
+	requireStatus(t, response, http.StatusNotFound)
+	if !strings.Contains(response.Body.String(), "CONTEXT_NOT_FOUND") || providerCalls.Load() != 0 {
+		t.Fatal("Birdie consulted the provider about a Quest-bound answer review")
+	}
 
 	start := apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+lesson.ID+"/attempts", "", "http://example.com", owner)
 	requireStatus(t, start, http.StatusCreated)

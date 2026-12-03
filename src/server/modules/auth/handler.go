@@ -178,27 +178,36 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, sessionCookie(token, h.config, int(time.Until(expires).Seconds())))
+	clearLegacySessionCookie(w, h.config)
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"user": user}})
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	if h.pool != nil {
-		if cookie, err := r.Cookie(sessionCookieName); err == nil {
-			// Hash the original random bytes, not the base64 text, just as session creation does.
-			if raw, decodeErr := decodeSessionToken(cookie.Value); decodeErr == nil {
+		// During a cookie-path transition the browser can send two valid tokens.
+		var digests [][]byte
+		for _, cookie := range r.CookiesNamed(sessionCookieName) {
+			raw, err := decodeSessionToken(cookie.Value)
+			if err == nil {
 				digest := sha256.Sum256(raw)
-				if _, err := h.pool.Exec(r.Context(), `UPDATE sessions SET revoked_at=now() WHERE token_hash=$1 AND revoked_at IS NULL`, digest[:]); err != nil {
-					writeError(w, r, http.StatusServiceUnavailable, "service_unavailable", "Sign out could not be completed; please retry")
-					return
-				}
+				digests = append(digests, digest[:])
+			}
+		}
+		if len(digests) > 0 {
+			if _, err := h.pool.Exec(r.Context(), `UPDATE sessions SET revoked_at=now()
+				WHERE token_hash=ANY($1::bytea[]) AND revoked_at IS NULL`, digests); err != nil {
+				writeError(w, r, http.StatusServiceUnavailable, "service_unavailable", "Sign out could not be completed; please retry")
+				return
 			}
 		}
 	}
+	clearLegacySessionCookie(w, h.config)
 	http.SetCookie(w, sessionCookie("", h.config, -1))
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
 	cookie, err := r.Cookie(sessionCookieName)
 	if err != nil || h.pool == nil {
 		writeError(w, r, http.StatusUnauthorized, "unauthorized", "Sign in is required")
@@ -211,9 +220,10 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	}
 	digest := sha256.Sum256(raw)
 	var user userResponse
-	err = h.pool.QueryRow(r.Context(), `SELECT u.id::text,u.email,u.role FROM sessions s
+	var expires time.Time
+	err = h.pool.QueryRow(r.Context(), `SELECT u.id::text,u.email,u.role,s.expires_at FROM sessions s
 		JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL
-		AND s.expires_at>$2 AND u.status='active'`, digest[:], h.now()).Scan(&user.ID, &user.Email, &user.Role)
+		AND s.expires_at>$2 AND u.status='active'`, digest[:], h.now()).Scan(&user.ID, &user.Email, &user.Role, &expires)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, r, http.StatusUnauthorized, "unauthorized", "Sign in is required")
 		return
@@ -222,11 +232,17 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusServiceUnavailable, "service_unavailable", "Authentication is temporarily unavailable")
 		return
 	}
+	// Cookie request headers omit the path. Reissue the verified token with its original expiry
+	// so session bootstrap can upgrade browsers that still send only the legacy cookie.
+	current := sessionCookie(cookie.Value, h.config, 0)
+	current.Expires = expires.UTC()
+	http.SetCookie(w, current)
+	clearLegacySessionCookie(w, h.config)
 	writeJSON(w, http.StatusOK, map[string]any{"data": user})
 }
 
 func sessionCookie(token string, config Config, maxAge int) *http.Cookie {
-	return &http.Cookie{Name: sessionCookieName, Value: token, Path: "/api/v1", Domain: config.CookieDomain,
+	return &http.Cookie{Name: sessionCookieName, Value: token, Path: "/api", Domain: config.CookieDomain,
 		HttpOnly: true, Secure: config.CookieSecure, SameSite: http.SameSiteLaxMode, MaxAge: maxAge}
 }
 
@@ -270,4 +286,11 @@ func writeError(w http.ResponseWriter, r *http.Request, status int, code, messag
 	writeJSON(w, status, map[string]any{"error": map[string]any{
 		"code": code, "message": message, "requestId": requestID,
 	}})
+}
+
+// Remove the previous narrow cookie to avoid duplicate session cookies on /api/v1.
+func clearLegacySessionCookie(w http.ResponseWriter, config Config) {
+	cookie := sessionCookie("", config, -1)
+	cookie.Path = "/api/v1"
+	http.SetCookie(w, cookie)
 }

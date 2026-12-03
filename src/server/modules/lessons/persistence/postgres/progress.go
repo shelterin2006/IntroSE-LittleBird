@@ -67,9 +67,16 @@ func lessonProgress(ctx context.Context, tx pgx.Tx, ownerID string) ([]progress.
 	return out, rows.Err()
 }
 
+// PartTotals reads only the caller's graded part aggregates.
+func (s *Store) PartTotals(ctx context.Context, ownerID string) ([]progress.PartTotals, error) {
+	return partTotals(ctx, s.pool, ownerID)
+}
+
 // partTotals sums the stored per-part results of every submitted attempt the caller owns.
-func partTotals(ctx context.Context, tx pgx.Tx, ownerID string) ([]progress.PartTotals, error) {
-	rows, err := tx.Query(ctx, `
+func partTotals(ctx context.Context, db interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}, ownerID string) ([]progress.PartTotals, error) {
+	rows, err := db.Query(ctx, `
 		SELECT (part->>'toeicPart')::int,
 			count(DISTINCT a.id),
 			sum((part->>'totalCount')::int),

@@ -26,6 +26,7 @@ import (
 	"littlebird/server/app"
 	"littlebird/server/internal/fg07devconfig"
 	sessionauth "littlebird/server/modules/auth"
+	"littlebird/server/modules/birdie"
 	"littlebird/server/modules/characters"
 	"littlebird/server/modules/content"
 	lessonattempts "littlebird/server/modules/lessons/attempts"
@@ -247,6 +248,26 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				lessonprogress.RegisterRecommendations(private, lessonStore)
 			})
 		})
+		birdieRuntime, birdieErr := birdie.NewRuntime(pool,
+			lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient), nil, quest != nil)
+		if birdieErr != nil {
+			slog.Warn("FG08 Birdie disabled: invalid or unverified runtime configuration")
+		}
+		birdie.Register(r.With(func(next http.Handler) http.Handler {
+			authenticated := sessionauth.AuthenticateWithErrors(pool, next, func(w http.ResponseWriter, r *http.Request, status int, _, message string) {
+				code := "POLICY_UNAVAILABLE"
+				if status == http.StatusUnauthorized {
+					code = "UNAUTHENTICATED"
+				}
+				httpx.WriteError(w, r, httpx.NewError(status, code, message, nil))
+			})
+			return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				w.Header().Set("Cache-Control", "no-store")
+				ctx, cancel := context.WithTimeout(req.Context(), birdie.TotalTimeout)
+				defer cancel()
+				authenticated.ServeHTTP(w, req.WithContext(ctx))
+			})
+		}), birdieRuntime)
 		if fixtureMedia != nil {
 			r.Handle("/media/fixtures/*", fixtureMedia)
 		}
@@ -256,12 +277,12 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "ORIGIN_DENIED", "Request origin is not allowed.", nil))
 	}))
 	protected := protection.Handler(router)
-	if quest == nil {
-		return protected
-	}
 	questPath := "/api/v1" + questdev.RoutePrefix
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == questPath || strings.HasPrefix(r.URL.Path, questPath+"/") {
+		if r.URL.Path == "/api/birdie" || strings.HasPrefix(r.URL.Path, "/api/birdie/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		if quest != nil && (r.URL.Path == questPath || strings.HasPrefix(r.URL.Path, questPath+"/")) {
 			w = privateQuestResponse{w}
 		}
 		protected.ServeHTTP(w, r)
