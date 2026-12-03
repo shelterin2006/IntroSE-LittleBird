@@ -126,7 +126,7 @@ export function SectorPage() {
           <h1 className="d d-lg" id="sector-heading">{sector.name}</h1>
           <div className="hstack sector-host">
             <canvas data-person={sector.host} className="pbg" aria-hidden="true" />
-            <p><b>Part {sector.part} · {sector.focus}.</b> Clear every gig here to install the <b className="gold">{sector.chip}</b> chip.</p>
+            <p><b>Part {sector.part} · {sector.focus}.</b> {ready?.lessons.length ? <>Clear every gig here to install the <b className="gold">{sector.chip}</b> chip.</> : "Explore this open sector."}</p>
           </div>
         </div>
       </div>
@@ -135,7 +135,10 @@ export function SectorPage() {
         <div className="card sector-gigs">
           {state.status === "loading" && <StatusBanner kind="info">Loading gigs…</StatusBanner>}
           {state.status === "error" && <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => setLoadVersion((version) => version + 1)}>Retry</button></StatusBanner>}
-          {ready && ready.lessons.length === 0 && <p className="mute">No practice sets are available at your level in this zone.</p>}
+          {ready && ready.lessons.length === 0 && <div>
+            <p className="mute">{sector.name} is open. No practice sets are available here right now.</p>
+            <Link className="cb" to="/learn/map" aria-label="Back to sectors">Back to sectors</Link>
+          </div>}
           {ready && ready.lessons.length > 0 && (
             <ol className="timeline" aria-label={`${sector.name} gigs`}>
               {ready.lessons.map((lesson, index) => (
@@ -156,7 +159,7 @@ export function SectorPage() {
             <h2 className="hud-h">Cyberware chip</h2>
             <div className="hstack">
               <span className={partProgress?.accuracy == null ? "locked-badge" : ""}><canvas data-art={sector.chipArt} aria-hidden="true" /></span>
-              <div><b>{sector.chip}</b><p className="sm mute">{partProgress?.accuracy == null ? "Not installed · finish a gig here" : "Installed · tuned by your graded answers"}</p></div>
+              <div><b>{sector.chip}</b><p className="sm mute">{partProgress?.accuracy == null ? ready?.lessons.length === 0 ? "Not installed · no gigs available yet" : "Not installed · finish a gig here" : "Installed · tuned by your graded answers"}</p></div>
             </div>
           </div>
         </aside>

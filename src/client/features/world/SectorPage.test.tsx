@@ -49,7 +49,10 @@ it("starts the lesson through the server's placement", async () => {
 
 it("keeps an empty practice zone empty", async () => {
   const calls = renderSector([]);
-  expect(await screen.findByText("No practice sets are available at your level in this zone.")).toBeTruthy();
+  expect(await screen.findByText("Net Café is open. No practice sets are available here right now.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Back to sectors" }).getAttribute("href")).toBe("/learn/map");
+  expect(screen.queryByText(/Clear every gig here/)).toBeNull();
+  expect(screen.queryByText(/finish a gig here/)).toBeNull();
   expect(calls.some((call) => call.startsWith("GET /api/v1/lessons"))).toBe(false);
 });
 

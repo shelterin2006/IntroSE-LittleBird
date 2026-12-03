@@ -740,6 +740,13 @@ a.cb { text-decoration: none; }
 .sector-link.is-empty .sector-tag { opacity: .7; }
 .world-map-hud { position: absolute; top: 16px; right: 16px; z-index: 3; width: 300px; display: flex; flex-direction: column; gap: 14px; }
 .world-map-hud a:not(.cb) { color: var(--sh-cyan); }
+.world-sector-index { position: absolute; top: 16px; left: 16px; z-index: 4; width: 272px; max-height: calc(100% - 32px); overflow-y: auto; }
+.world-sector-index .hud-h { font-size: 22px; }
+.world-sector-index ul { list-style: none; padding: 0; margin: 0; }
+.world-sector-index li + li { border-top: 1px solid var(--sh-line); }
+.world-sector-index a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; color: var(--sh-cyan); text-decoration: none; }
+.world-sector-index a:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
+.world-sector-index a span { color: var(--sh-lime); }
 
 /* Sector page (STORY 05) */
 .sector-page { margin: -24px -24px 0; }
@@ -827,6 +834,8 @@ a.cb { text-decoration: none; }
 }
 @media (max-width: 960px) {
   .world-map { height: auto; overflow: visible; }
+  .world-sector-index { position: relative; top: auto; left: auto; width: auto; max-height: none; margin: 12px 16px; }
+  .world-sector-index ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   .world-map-viewport, .world-map-stage { position: relative; height: 520px; }
   .world-map-hud { position: static; width: auto; padding: 16px; }
   .sector-layout { grid-template-columns: 1fr; padding: 16px; }
@@ -838,5 +847,8 @@ a.cb { text-decoration: none; }
 }
 @media (max-width: 720px) {
   .world-map, .sector-page { margin: -18px -18px 0; }
+  .world-sector-index ul { grid-template-columns: 1fr; }
+  .world-sector-index { margin: 8px; }
+  .world-map-viewport, .world-map-stage { height: 320px; }
   .hero-grid { grid-template-columns: 1fr; }
 }

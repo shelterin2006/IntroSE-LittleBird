@@ -13,7 +13,8 @@ import { MAP_HEIGHT, MAP_WIDTH, NEXUS_TOWER, SECTORS, TILE, sectorForPart, secto
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; lessons: LessonSummary[]; standalone: LessonSummary[]; progress: LearnerProgress; world: WorldState; gigsError: boolean };
+  | { status: "ready"; lessons: LessonSummary[]; standalone: LessonSummary[]; progress: LearnerProgress; world: WorldState;
+      gigsError: boolean; gigsLoading: boolean; gigsUnknown: number[] };
 
 interface SectorStatus {
   total: number;
@@ -49,19 +50,20 @@ function tagStyle(x: number, y: number, w: number, neon: string): CSSProperties 
   return { left: (x + w / 2) * TILE, top: y * TILE + 4, ["--neon" as string]: neon };
 }
 
-function SectorTag({ sector, status, current }: { sector: Sector; status: SectorStatus; current: boolean }) {
+function SectorTag({ sector, status, current, unknown }: { sector: Sector; status: SectorStatus; current: boolean; unknown: boolean }) {
   const done = status.total > 0 && status.completed === status.total;
-  const label = `${sector.name}, Part ${sector.part} ${sector.focus}: ${status.total === 0 ? "no gigs yet" : `${status.completed} of ${status.total} gigs completed`}`;
+  const label = `${sector.name}, Part ${sector.part} ${sector.focus}: ${unknown ? "gig status unavailable" : status.total === 0 ? "no gigs yet" : `${status.completed} of ${status.total} gigs completed`}`;
   return (
     <>
       {current && <canvas className="marker" data-art="marker" aria-hidden="true" style={{ left: (sector.x + sector.w / 2) * TILE, top: sector.y * TILE - 40 }} />}
-      <Link className={`zone-tag sector-link${status.total === 0 ? " is-empty" : ""}`} to={sectorPath(sector.part)} aria-label={label} style={tagStyle(sector.x, sector.y, sector.w, sector.neon)}>
+      <Link className={`zone-tag sector-link${status.total === 0 && !unknown ? " is-empty" : ""}`} to={sectorPath(sector.part)} aria-label={label} style={tagStyle(sector.x, sector.y, sector.w, sector.neon)}>
         <span className="sector-tag">
           {sector.name}
           <span className="chip lv">P{sector.part}</span>
           {done && <span className="chip done">DONE</span>}
           {!done && status.total > 0 && <span className="chip count">{status.completed}/{status.total}</span>}
-          {status.total === 0 && <span className="chip off">NO GIGS</span>}
+          {unknown && <span className="chip off">GIGS ?</span>}
+          {!unknown && status.total === 0 && <span className="chip off">NO GIGS</span>}
         </span>
       </Link>
     </>
@@ -136,17 +138,22 @@ export function WorldMap() {
   const publishedPartsRef = useRef<Set<number>>(new Set());
   const loadGigs = useCallback(async (world: WorldState) => {
     const zones = world.maps.find((map) => map.id === "night-city")?.zones ?? [];
+    setState((current) => current.status === "ready" ? { ...current, gigsLoading: true } : current);
     const results = await Promise.all(zones.filter((zone) => zone.available).map(async (zone) => {
       try {
         const locationId = (await resolveTrainingZone("night-city", zone.toeicPart)).data.locationId;
-        if (!locationId) return { lessons: [] as LessonSummary[], failed: false };
-        return { lessons: (await listPracticeSets(locationId)).data.filter((lesson) => lesson.toeicPart === zone.toeicPart), failed: false };
+        if (!locationId) return { part: zone.toeicPart, lessons: [] as LessonSummary[], failed: false };
+        return { part: zone.toeicPart, lessons: (await listPracticeSets(locationId)).data.filter((lesson) => lesson.toeicPart === zone.toeicPart), failed: false };
       } catch {
-        return { lessons: [] as LessonSummary[], failed: true };
+        return { part: zone.toeicPart, lessons: [] as LessonSummary[], failed: true };
       }
     }));
     setState((current) => current.status === "ready"
-      ? { ...current, lessons: results.flatMap((result) => result.lessons), gigsError: results.some((result) => result.failed) }
+      ? { ...current, lessons: [
+          ...current.lessons.filter((lesson) => results.some((result) => result.part === lesson.toeicPart && result.failed)),
+          ...results.flatMap((result) => result.lessons),
+        ], gigsError: results.some((result) => result.failed), gigsLoading: false,
+        gigsUnknown: results.filter((result) => result.failed).map((result) => result.part) }
       : current);
   }, []);
   const load = useCallback(async () => {
@@ -155,7 +162,8 @@ export function WorldMap() {
       const [standalone, progress, world] = await Promise.all([listLessons(1, 100), readProgress(), readWorldState()]);
       const nightCity = world.maps.find((map) => map.id === "night-city");
       if (!nightCity?.unlocked) throw new Error("Night City is not available for this learner.");
-      setState({ status: "ready", lessons: [], standalone: standalone.data, progress, world, gigsError: false });
+      setState({ status: "ready", lessons: [], standalone: standalone.data, progress, world,
+        gigsError: false, gigsLoading: true, gigsUnknown: (nightCity.zones ?? []).filter((zone) => zone.available).map((zone) => zone.toeicPart) });
       void loadGigs(world);
     } catch (error) {
       setState({ status: "error", message: describeError(error) });
@@ -207,6 +215,10 @@ export function WorldMap() {
           else if (name === NEXUS_TOWER.name) navigate("/learn/diagnosis");
           else toast(`${name} is not open yet.`, "lock");
         },
+        isSectorAvailable(name) {
+          const sector = SECTORS.find((item) => item.name === name);
+          return !sector || publishedPartsRef.current.has(sector.part);
+        },
         show: () => undefined,
         toast,
         say: speak,
@@ -227,7 +239,8 @@ export function WorldMap() {
         <span className="sector-tag">{NEXUS_TOWER.name}<span className="chip lv">SCAN</span></span>
       </Link>
       {statuses && SECTORS.filter((sector) => publishedParts.has(sector.part)).map((sector) => (
-        <SectorTag key={sector.part} sector={sector} status={statuses.get(sector.part)!} current={gigSector?.part === sector.part} />
+        <SectorTag key={sector.part} sector={sector} status={statuses.get(sector.part)!} current={gigSector?.part === sector.part}
+          unknown={ready?.gigsUnknown.includes(sector.part) ?? false} />
       ))}
     </>
   );
@@ -235,6 +248,16 @@ export function WorldMap() {
   return (
     <section className="world-map" aria-labelledby="world-map-heading">
       <h1 className="visually-hidden" id="world-map-heading">Night City training map</h1>
+      {ready && <nav className="world-sector-index card" aria-label="Night City sectors">
+        <h2 className="hud-h">Night City · Open sectors</h2>
+        <ul>
+          {SECTORS.filter((sector) => publishedParts.has(sector.part)).map((sector) => (
+            <li key={sector.part}><Link to={sectorPath(sector.part)}>
+              <b>Part {sector.part} · {sector.name}</b><span>Open</span>
+            </Link></li>
+          ))}
+        </ul>
+      </nav>}
       {mode === "static" ? (
         <div className="world-map-viewport">
           <div className="world-map-world" style={{ width: MAP_WIDTH, height: MAP_HEIGHT }}>
@@ -268,18 +291,19 @@ export function WorldMap() {
               ) : (
                 <>
                   <span className="xs gold">Gig board</span>
-                  <h2 className="d d-md hud-title">{totalGigs === 0 ? "No gigs published" : "Every gig cleared"}</h2>
-                  <p className="sm mute">{totalGigs === 0 ? "Ask a content operator to publish lessons." : "Replay any sector to raise your accuracy."}</p>
+                  <h2 className="d d-md hud-title">{ready.gigsLoading ? "Loading gigs…" : ready.gigsError ? "Gig status unavailable" : totalGigs === 0 ? "No gigs available" : "Every gig cleared"}</h2>
+                  <p className="sm mute">{ready.gigsLoading ? "Open sectors are ready to enter." : ready.gigsError ? "Some practice lists could not be checked. Open any sector or retry gigs." : totalGigs === 0 ? "All published sectors are open; practice may be added later." : "Replay any sector to raise your accuracy."}</p>
                 </>
               )}
             </div>
             <div className="card">
               <h2 className="hud-h">World maps</h2>
+              <p className="sm">Your level: {ready.world.level}</p>
               <ul className="vstack" aria-label="World map access">
                 {ready.world.maps.map((map) => (
                   <li key={map.id} className="hstack sm">
                     <span>{map.name}</span><span className="spacer" />
-                    <span className="mute">Lv{map.requiredLevel} · {map.unlocked ? "Open" : "Locked"}</span>
+                    <span className="mute">{map.unlocked ? `Open · Lv${map.requiredLevel}` : `Locked · Requires Lv${map.requiredLevel}`}</span>
                   </li>
                 ))}
               </ul>

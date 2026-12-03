@@ -39,6 +39,11 @@ it("shows server-authorized maps and does not advertise an unplaced generic less
   const mediaTower = await screen.findByRole("link", { name: /Media Tower, Part 7/ });
   expect(mediaTower.getAttribute("href")).toBe("/learn/sectors/7");
   expect(mediaTower.textContent).toContain("NO GIGS");
+  const sectorList = screen.getByRole("navigation", { name: "Night City sectors" });
+  expect(sectorList.querySelectorAll("a")).toHaveLength(7);
+  expect(sectorList.querySelector('a[href="/learn/sectors/7"]')).toBeTruthy();
+  expect(screen.getByText("Your level: 1")).toBeTruthy();
+  expect(screen.getByText("Locked · Requires Lv2")).toBeTruthy();
   expect(screen.getByText("Later Map")).toBeTruthy();
   expect(screen.getByText("Generic reading").closest("a")?.getAttribute("href")).toBe("/learn/lessons/generic-part-7");
   expect(calls).toContain("/api/v1/world/maps");
@@ -65,6 +70,10 @@ it("keeps every published sector enterable when one optional gig list fails", as
   render(<MemoryRouter><WorldMap /></MemoryRouter>);
   expect(await screen.findByRole("link", { name: /Media Tower, Part 7/ })).toBeTruthy();
   expect(screen.getByText("Night City")).toBeTruthy();
+  expect(await screen.findByText(/Some gig lists could not be loaded/)).toBeTruthy();
+  expect(screen.queryByText("No gigs published")).toBeNull();
+  expect(screen.queryByText("Ask a content operator to publish lessons.")).toBeNull();
+  expect(screen.getByRole("link", { name: /Night Market, Part 1/ }).textContent).toContain("GIGS ?");
 });
 
 it("does not link to a zone absent from the published world catalogue", async () => {
@@ -84,4 +93,5 @@ it("does not link to a zone absent from the published world catalogue", async ()
   render(<MemoryRouter><WorldMap /></MemoryRouter>);
   expect(await screen.findByText("Night City")).toBeTruthy();
   expect(screen.queryByRole("link", { name: /Media Tower, Part 7/ })).toBeNull();
+  expect(screen.getByRole("navigation", { name: "Night City sectors" }).querySelectorAll("a")).toHaveLength(6);
 });

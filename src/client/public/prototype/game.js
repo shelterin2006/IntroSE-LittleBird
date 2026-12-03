@@ -262,7 +262,9 @@ function startNightCity(container, api) {
   ];
   const doors = SECTORS.map(z => {
     const p = { x: z.x * 16 + z.w * 8, y: (z.y === 3 ? STREET.topBot : STREET.blockBot) + 2 };
-    const label = z.kind === "tower" ? "NEXUS Tower" : z.kind === "simroom" ? "Enter the Sim Room (Practice)" : `Enter ${z.name}`;
+    const label = () => api.isSectorAvailable && !api.isSectorAvailable(z.name)
+      ? `${z.name} is unavailable`
+      : z.kind === "tower" ? "NEXUS Tower" : z.kind === "simroom" ? "Enter the Sim Room (Practice)" : `Enter ${z.name}`;
     return { label, at: [p.x, p.y], r: 12, act: () => api.sectorAction(z.name) };
   });
   const extras = api.extras !== false;
