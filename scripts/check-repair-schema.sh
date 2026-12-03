@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-pin=9bf953cfcc6037b8387ca6676abc5232c7c4df98
+pin=b428d50516492f76ef8b82adf0050ee5fd7d5a4f
 if [[ ${1:-} == --fixture-base && $# == 2 ]]; then
   pin=$2
 elif [[ $# != 0 ]]; then
