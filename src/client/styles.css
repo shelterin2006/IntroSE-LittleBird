@@ -766,7 +766,10 @@ a.cb { text-decoration: none; }
 .sector-side { gap: 14px; }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline .step { grid-template-columns: 40px 60px minmax(0, 1fr) auto; height: auto; min-height: 52px; padding: 4px 0; }
-.step-actions { display: flex; gap: 8px; }
+.timeline .step-title { overflow-wrap: anywhere; }
+.step-actions, .sector-zone-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.sector-zone-links { margin-bottom: 12px; }
+.sector-zone-links [aria-current="page"] { color: var(--sh-gold); border-color: var(--sh-gold); }
 
 /* Gig scene (STORY 06): story pane, world view with dialogue, one question at a time. */
 .gig-scene { min-height: 100vh; display: flex; flex-direction: column; background: var(--sh-bg); }
@@ -891,6 +894,9 @@ a.cb { text-decoration: none; }
   .world-sector-index ul { grid-template-columns: 1fr; }
   .world-sector-index { margin: 8px; }
   .world-map-viewport, .world-map-stage { height: 320px; }
+  .timeline .step { grid-template-columns: 40px minmax(0, 1fr); gap: 6px 10px; padding: 10px 0; }
+  .timeline .step > .dot { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+  .timeline .step-title, .timeline .step-actions { grid-column: 2; }
   .hero-grid { grid-template-columns: 1fr; }
 }
 

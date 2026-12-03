@@ -109,6 +109,16 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 			t.Fatalf("unexpected placements: %s", got)
 		}
 	}
+	for _, url := range []string{
+		"/api/v1/world/sectors/5/activities",
+		"/api/v1/world/sectors/5/activities?locationId=" + zone,
+		"/api/v1/world/sectors/5/activities?locationId=" + emptyZone,
+	} {
+		if got := check("GET", url, "", other, 200); strings.Contains(got, lessonID) {
+			t.Fatalf("generated set in regular activity list: %s", got)
+		}
+	}
+	check("GET", "/api/v1/world/sectors/5/activities?locationId=invalid", "", other, 422)
 	if got := check("GET", "/api/v1/lessons?toeicPart=5", "", qualified, 200); strings.Contains(got, lessonID) {
 		t.Fatalf("generated set in unscoped list: %s", got)
 	}

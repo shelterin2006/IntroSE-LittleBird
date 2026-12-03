@@ -27,7 +27,7 @@ it("shows server-authorized maps and does not advertise an unplaced generic less
       level: 1, maps: [
         { id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true,
           zones: [1, 2, 3, 4, 5, 6, 7].map((part) => ({
-            id: `zone-${part}`, name: `Zone ${part}`, toeicPart: part, available: false,
+            id: `zone-${part}`, locationId: `location-${part}`, name: `Zone ${part}`, toeicPart: part, available: false,
           })) },
         { id: "later-map", name: "Later Map", requiredLevel: 2, unlocked: false },
       ],
@@ -58,11 +58,10 @@ it("keeps every published sector enterable when one optional gig list fails", as
     if (url === "/api/v1/world/maps") return Response.json({ data: {
       level: 1, maps: [{ id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true,
         zones: [1, 2, 3, 4, 5, 6, 7].map((part) => ({
-          id: `zone-${part}`, name: `Zone ${part}`, toeicPart: part, available: part === 1,
+          id: `zone-${part}`, locationId: `location-${part}`, name: `Zone ${part}`, toeicPart: part, available: part === 1,
         })) }],
     } });
-    if (url === "/api/v1/maps/night-city/training-zones/1") return Response.json({ data: { locationId: "zone-one" } });
-    if (url === "/api/v1/map-locations/zone-one/practice-sets") return Response.json({
+    if (url === "/api/v1/map-locations/location-1/practice-sets") return Response.json({
       error: { code: "WORLD_UNAVAILABLE", message: "Practice is temporarily unavailable." },
     }, { status: 503 });
     throw new Error(`unexpected request ${url}`);
@@ -85,7 +84,7 @@ it("does not link to a zone absent from the published world catalogue", async ()
     if (url === "/api/v1/world/maps") return Response.json({ data: {
       level: 1, maps: [{ id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true,
         zones: [1, 2, 3, 4, 5, 6].map((part) => ({
-          id: `zone-${part}`, name: `Zone ${part}`, toeicPart: part, available: false,
+          id: `zone-${part}`, locationId: `location-${part}`, name: `Zone ${part}`, toeicPart: part, available: false,
         })) }],
     } });
     throw new Error(`unexpected request ${url}`);

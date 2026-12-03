@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Link, useNavigate } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { listLessons, listPracticeSets, resolveTrainingZone } from "../lessons/lesson-api";
+import { listLessons, listPracticeSets } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { readProgress, type LearnerProgress } from "./progress-api";
@@ -141,19 +141,17 @@ export function WorldMap() {
     setState((current) => current.status === "ready" ? { ...current, gigsLoading: true } : current);
     const results = await Promise.all(zones.filter((zone) => zone.available).map(async (zone) => {
       try {
-        const locationId = (await resolveTrainingZone("night-city", zone.toeicPart)).data.locationId;
-        if (!locationId) return { part: zone.toeicPart, lessons: [] as LessonSummary[], failed: false };
-        return { part: zone.toeicPart, lessons: (await listPracticeSets(locationId)).data.filter((lesson) => lesson.toeicPart === zone.toeicPart), failed: false };
+        return { part: zone.toeicPart, lessons: (await listPracticeSets(zone.locationId)).data.filter((lesson) => lesson.toeicPart === zone.toeicPart), failed: false };
       } catch {
         return { part: zone.toeicPart, lessons: [] as LessonSummary[], failed: true };
       }
     }));
+    const failedParts = new Set(results.filter((result) => result.failed).map((result) => result.part));
     setState((current) => current.status === "ready"
       ? { ...current, lessons: [
-          ...current.lessons.filter((lesson) => results.some((result) => result.part === lesson.toeicPart && result.failed)),
-          ...results.flatMap((result) => result.lessons),
-        ], gigsError: results.some((result) => result.failed), gigsLoading: false,
-        gigsUnknown: results.filter((result) => result.failed).map((result) => result.part) }
+          ...current.lessons.filter((lesson) => failedParts.has(lesson.toeicPart)),
+          ...results.filter((result) => !failedParts.has(result.part)).flatMap((result) => result.lessons),
+        ], gigsError: failedParts.size > 0, gigsLoading: false, gigsUnknown: [...failedParts] }
       : current);
   }, []);
   const load = useCallback(async () => {

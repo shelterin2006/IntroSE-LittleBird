@@ -37,7 +37,7 @@ AND NOT EXISTS (
         AND existing.kind='training' AND existing.status='published' AND existing.toeic_part=data.part
 );
 
--- Never report a successful upgrade that leaves Night City partly inaccessible.
+-- Enforce coverage of all seven Parts while preserving additional published zones.
 -- A conflicting legacy slug must be resolved by a content owner, not silently
 -- repurposed or deleted by this migration.
 DO $$
@@ -47,8 +47,8 @@ BEGIN
             ON loc.map_id=m.id AND loc.kind='training' AND loc.status='published'
         WHERE m.slug='night-city'
         GROUP BY m.id
-        HAVING count(loc.id) <> 7 OR count(DISTINCT loc.toeic_part) <> 7
+        HAVING count(DISTINCT loc.toeic_part) <> 7
     ) THEN
-        RAISE EXCEPTION 'Night City must have exactly seven published training Parts';
+        RAISE EXCEPTION 'Night City must cover all seven published training Parts';
     END IF;
 END $$;

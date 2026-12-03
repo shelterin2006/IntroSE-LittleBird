@@ -18,11 +18,12 @@ var (
 )
 
 type Zone struct {
-	MapID     string `json:"mapId,omitempty"`
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	ToeicPart int    `json:"toeicPart,omitempty"`
-	Available bool   `json:"available"`
+	MapID      string `json:"mapId,omitempty"`
+	ID         string `json:"id"`
+	LocationID string `json:"locationId"`
+	Name       string `json:"name"`
+	ToeicPart  int    `json:"toeicPart,omitempty"`
+	Available  bool   `json:"available"`
 }
 
 type Map struct {

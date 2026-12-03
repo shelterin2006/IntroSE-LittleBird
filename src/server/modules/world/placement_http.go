@@ -22,7 +22,13 @@ func RegisterLearner(r chi.Router, db Queryer) {
 		if err != nil || part < 1 || part > 7 {
 			return httpx.NewError(422, "VALIDATION_ERROR", "Choose TOEIC Part 1 through 7.", nil)
 		}
-		activities, err := SectorActivities(r.Context(), db, part)
+		locationID := r.URL.Query().Get("locationId")
+		if locationID != "" {
+			if _, ok := uuid(locationID); !ok {
+				return httpx.NewError(422, "VALIDATION_ERROR", "Choose a valid training zone.", nil)
+			}
+		}
+		activities, err := SectorActivities(r.Context(), db, part, locationID)
 		if err != nil {
 			return httpx.NewError(503, "PLACEMENT_UNAVAILABLE", "Training activities are temporarily unavailable.", nil)
 		}

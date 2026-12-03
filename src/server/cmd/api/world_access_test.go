@@ -29,7 +29,7 @@ func TestWorldRouteExposesEveryNightCityZoneAtStartingLevel(t *testing.T) {
 	}
 	res := apiRequest(handler, "GET", "/api/v1/world/maps", "", "", learner)
 	if res.Code != 200 || !strings.Contains(res.Body.String(), `"level":1`) ||
-		!strings.Contains(res.Body.String(), `"id":"media-tower"`) {
+		!strings.Contains(res.Body.String(), `"id":"media-tower","locationId":"72000000-0000-4000-8000-000000000017"`) {
 		t.Fatalf("world status=%d body=%s", res.Code, res.Body.String())
 	}
 }

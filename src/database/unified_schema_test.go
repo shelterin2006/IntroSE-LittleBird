@@ -341,6 +341,43 @@ func TestNightCityUpgradePreservesExistingLocationsAndOpensSevenParts(t *testing
 	}
 }
 
+func TestNightCityUpgradeKeepsAnExtraPublishedZone(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	prior, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps(id,slug,title,asset_key,status,required_level)
+		 VALUES ('72000000-0000-4000-8000-000000000099','night-city','Night City','night-city','published',3)`,
+		`INSERT INTO map_locations(map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 SELECT '72000000-0000-4000-8000-000000000099', 'legacy-' || part, 'Legacy zone ' || part,
+		        'training', part, 1, 1, part, 'published' FROM generate_series(1, 7) part`,
+		`INSERT INTO map_locations(id,map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098','72000000-0000-4000-8000-000000000099',
+		         'net-cafe-annex','Net Café Annex','training',5,1,1,8,'published')`,
+	)
+	applied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations")
+	if err != nil || len(applied) != 1 || applied[0] != "0021_world_map_unlocks" {
+		t.Fatalf("upgrade applied %v, err=%v; want just 0021_world_map_unlocks", applied, err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE
+		map_id='72000000-0000-4000-8000-000000000099' AND kind='training' AND status='published'`); n != 8 {
+		t.Fatalf("published training zones=%d, want 8", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE id='72000000-0000-4000-8000-000000000098'
+		AND slug='net-cafe-annex' AND toeic_part=5 AND position=8 AND status='published'`); n != 1 {
+		t.Fatalf("extra Part 5 zone changed: count=%d", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM schema_migrations`); n != len(prior)+1 {
+		t.Fatalf("migration ledger has %d entries, want %d", n, len(prior)+1)
+	}
+	if repeat, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil || len(repeat) != 0 {
+		t.Fatalf("migration retry applied %v, err=%v; want no changes", repeat, err)
+	}
+}
+
 func TestNightCityUpgradeRejectsConflictingCanonicalZone(t *testing.T) {
 	pool := emptySchema(t)
 	ctx := context.Background()

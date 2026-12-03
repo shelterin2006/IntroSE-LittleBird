@@ -79,9 +79,15 @@ func TestPlacedPublicationAndSectorAccess(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("maps: %+v %v", maps, err)
 	}
-	activities, err := world.SectorActivities(ctx, pool, 5)
+	activities, err := world.SectorActivities(ctx, pool, 5, "")
 	if err != nil || len(activities) != 1 || activities[0].Kind != "teaching" {
 		t.Fatalf("activities: %+v %v", activities, err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, 5, location); err != nil || len(scoped) != 1 || scoped[0] != activities[0] {
+		t.Fatalf("placed activity missing from its zone: %+v %v", scoped, err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, 5, wrongLocation); err != nil || len(scoped) != 0 {
+		t.Fatalf("activity shown in a different zone: %+v %v", scoped, err)
 	}
 	if err := world.AuthorizeLesson(ctx, pool, lesson.ID, activities[0].PlacementID, false); err != nil {
 		t.Fatal(err)

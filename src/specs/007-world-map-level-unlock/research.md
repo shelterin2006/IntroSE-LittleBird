@@ -1,7 +1,7 @@
 # Research: TASK-47 world/map access
 
 | Decision | Rationale and evidence | Alternative rejected |
-|---|---|---|
+| --- | --- | --- |
 | Gate maps, never individual zones | Requester explicitly clarified that all zones within an entered map are open; Night City's seven Parts must not imply seven unlock levels. | Story §5 prose mapping sector N to Lv N conflicts with current requester clarification; do not silently apply it. |
 | Reuse existing FG04 level thresholds | `src/server/modules/lessons/attempts/model.go` defines inclusive EXP minima 0/200/500/1000/1700/2500/3500/4700/6000/7500. FG05 was expected to calculate player level from committed EXP. | A second world-only threshold ladder or question-difficulty level. |
 | Night City is the only published map at Lv1 | Current client `src/client/features/world/sectors.ts` lists seven zones; `staging` has no map catalogue or map-zone lesson binding. | Hardcode Lv2–Lv7 for the seven zones or invent production map 2. |

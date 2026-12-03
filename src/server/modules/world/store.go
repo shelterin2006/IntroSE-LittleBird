@@ -117,7 +117,7 @@ func levelForEXP(exp int) (int, bool) {
 }
 
 func readZones(ctx context.Context, tx pgx.Tx, mapID string) ([]Zone, error) {
-	rows, err := tx.Query(ctx, `SELECT loc.slug,loc.title,coalesce(loc.toeic_part,0),
+	rows, err := tx.Query(ctx, `SELECT loc.slug,loc.id::text,loc.title,coalesce(loc.toeic_part,0),
 		EXISTS (SELECT 1 FROM lesson_placements p JOIN lessons l ON l.id=p.lesson_id
 			WHERE p.location_id=loc.id AND p.status='published' AND l.status='published')
 		FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
@@ -129,7 +129,7 @@ func readZones(ctx context.Context, tx pgx.Tx, mapID string) ([]Zone, error) {
 	zones := []Zone{}
 	for rows.Next() {
 		var z Zone
-		if err := rows.Scan(&z.ID, &z.Name, &z.ToeicPart, &z.Available); err != nil {
+		if err := rows.Scan(&z.ID, &z.LocationID, &z.Name, &z.ToeicPart, &z.Available); err != nil {
 			return nil, err
 		}
 		zones = append(zones, z)

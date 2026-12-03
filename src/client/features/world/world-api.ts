@@ -2,6 +2,7 @@ import { request } from "../../shared/api";
 
 export interface WorldZone {
   id: string;
+  locationId: string;
   name: string;
   toeicPart: number;
   available: boolean;

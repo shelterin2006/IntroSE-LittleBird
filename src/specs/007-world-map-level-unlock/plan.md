@@ -33,7 +33,7 @@ Use the FG04 level catalog and FG05 committed EXP ledger to unlock **maps**, nev
 Pre-research and post-design:
 
 | Gate | Status | Evidence / action |
-|---|---|---|
+| --- | --- | --- |
 | Scope and ownership | **Unresolved** | TASK-47 requester summary and two corrections recorded in [spec.md](spec.md); Jira owner/full acceptance not readable. Confirm before PR. |
 | Technical decisions | Satisfied locally, **upstream PR gate outstanding** | FG05 EXP ledger and zone placements exist on this branch after integrating dependent PR code; `staging` does not yet contain them. Migrations through 0020 precede TASK-47's 0021. Do not open a standalone PR before dependencies merge or recheck the stacked diff. |
 | Structure and documentation | Satisfied for design | Spec Kit files remain under `src/specs/`; implementation paths and contract below. Course docs in `docs/` need attribution and PDF export if changed. |
