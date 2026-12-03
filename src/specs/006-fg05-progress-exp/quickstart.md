@@ -20,7 +20,7 @@ curl -sS -b "$COOKIE_JAR" "$BASE/api/v1/progress/me/history?limit=1"
 ```
 
 | Fixture / test | Kết quả cần quan sát |
-|---|---|
+| --- | --- |
 | Làm lesson v1 nhưng chưa nộp; submit hai lần cùng attempt; bắt đầu làm lại ở v2 | `submittedCount` lần lượt là 0, 1, 1 sau replay và vẫn là 1 khi v2 đang dở. History chỉ chứa lượt v1 đã nộp. |
 | Nộp lượt v2 rồi archive lesson | `submittedCount = 2`; history có hai `attemptId` khác nhau với đúng `contentVersion` và điểm từng lượt. Mở từng attempt bằng session chủ sở hữu sau archive vẫn thấy snapshot tương ứng. |
 | Learner mới, nộp lesson đầu rồi replay và khởi động lại API | 0 → 10 EXP; chỉ một dòng lịch sử, một kết quả; GET sau restart giữ nguyên. |
@@ -32,7 +32,7 @@ curl -sS -b "$COOKIE_JAR" "$BASE/api/v1/progress/me/history?limit=1"
 | Hai lượt cùng timestamp, limit=1, chèn thêm lượt mới giữa hai trang | Cursor lấy đúng lượt cũ kế tiếp, không trùng; cursor hỏng trả 400. |
 | DB trước migration có hai lượt cùng lesson, diagnostic, lượt đang làm | Backfill thưởng cho lượt lesson sớm nhất; giữ nguyên history; chạy migrate lần hai không đổi tổng. |
 
-### Fixture bổ sung: đối chiếu completion, history và EXP
+## Fixture bổ sung: đối chiếu completion, history và EXP
 
 Each fixture is independent and starts with no submissions unless stated otherwise. Fixtures
 that expect 10 EXP use a lesson with the default setting or a pre-FG05 completion.
@@ -42,22 +42,22 @@ Set `lessons.completion_exp` through a trusted database change for lessons that 
 start affected attempts; changes never alter amounts already captured or awarded.
 
 | Additional fixture | Expected result |
-|---|---|
+| --- | --- |
 | Start an attempt on a 20 EXP lesson; change its setting to 30 and submit. Complete a different 30 EXP lesson. | First award remains 20, second award is 30, and `totalExp` is 50. |
 | Submit a lesson attempt started before the migration with no captured reward, after configuring the lesson for 30 EXP. | First completion awards 10 EXP. A new learner starting after the change can earn 30 EXP. |
 
 | Dữ liệu và thao tác | Kết quả cần quan sát |
-|---|---|
+| --- | --- |
 | Chỉ nộp một diagnostic rồi đọc summary và history | `lessons: []`, `totalExp: 0`, `level: 1`; history trả `items: []`, `nextCursor: null`. Part được đánh giá vẫn có số liệu. |
 | Cùng lesson 3 câu ở Part 5: lượt A đúng 0/3, lượt B đúng 2/3, lượt C đúng 1/3 | Hoàn thành ngay từ A. History mới nhất trước: C, B, A với `expAwarded` lần lượt 0, 0, 10. Summary có `submittedCount = 3`, lượt mới nhất là C, điểm tốt nhất là 2/3; Part 5 đúng 3/9, `accuracy = 33.33`. |
 | Hai learner A và B mỗi người nộp cùng lesson lần đầu | Mỗi người có `submittedCount = 1`, 10 EXP và chỉ thấy `attemptId` của mình trong history. Kiểm tra này phát hiện lỗi đặt khóa thưởng theo lesson mà thiếu owner. |
 | Hai request nộp **cùng `attemptId`** đồng thời bằng hai kết nối, khi chưa có kết quả | Cả hai trả 200 với cùng kết quả. Sau khi cả hai kết thúc: một `attempt_results`, một award, một dòng history và `submittedCount = 1`; số câu của Part chỉ tính một lần. |
 | Test PostgreSQL giữ transaction submit đầu tiên ngay trước commit; từ kết nối thứ hai đọc summary và history khi submit đang dừng, rồi đọc lại sau commit | Trước commit: `submittedCount = 0`, history rỗng, EXP = 0. Sau commit: `submittedCount = 1`, history chứa đúng lượt vừa nộp, EXP = 10. |
 
-### Fixture bổ sung: phân trang và dữ liệu cũ
+## Fixture bổ sung: phân trang và dữ liệu cũ
 
 | Dữ liệu và thao tác | Kết quả cần quan sát |
-|---|---|
+| --- | --- |
 | Seed 21 lượt lesson đã nộp cho A, mỗi lượt cách nhau một giây. Gọi history không truyền `limit`, sau đó dùng `nextCursor` | Trang đầu trả 20 lượt mới nhất; trang sau trả đúng lượt cũ nhất và `nextCursor: null`. Ghép hai trang thu được đủ 21 `attemptId` khác nhau. |
 | Với cùng 21 lượt, lần lượt truyền `limit=0`, `101`, `abc`, rồi `100` | Ba giá trị đầu trả 400 theo [hợp đồng API](contracts/progress.md); `limit=100` trả 200 với đủ 21 dòng và `nextCursor: null`. |
 | Trước migration, seed hai lượt A và B của cùng owner/lesson, cùng `submitted_at`, UUID của A nhỏ hơn B. Sau migration đọc history với `limit=1` | Backfill chọn A theo thứ tự tăng: A nhận 10, B nhận 0. History hiển thị B rồi A theo thứ tự giảm; `lastSubmittedAttemptId` là B. Tổng EXP vẫn là 10. |
@@ -73,7 +73,7 @@ curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/progress/me/recommendations"
 ```
 
 | Fixture and action | Expected observable outcome |
-|---|---|
+| --- | --- |
 | Confirm Q1 in a two-question gig, reload, retry the same save, then simulate a failed Q2 save. | Saved count stays 1/2. No key, correctness or EXP appears between questions. Retry Q2 successfully: 2/2. |
 | Start at 190 EXP; complete a new 10 EXP lesson, open the result, then profile and sign in again. Retry the lesson on another attempt. | Original receipt +10, retry +0, stored feedback still shows each question's outcome; profile is 200 EXP, Lv2 Street Kid, 0/300 towards Lv3. At 7500+, show capped Lv10 with no next-level bar. |
 | Submit practice in P5 only with 0/2 correct on a new account. | Syntax Patch shows 0%, six chips say no data. Reading shows 0/2; Listening is unassessed. NEXUS remains unassessed; no Writing score appears. |

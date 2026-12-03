@@ -35,22 +35,29 @@ function ResultTable({ title, rows, label }: { title: string; rows: CategoryResu
 
 function ScoreEstimate({ estimate }: { estimate?: PracticeScoreEstimate }) {
   if (!estimate) return null;
+  const unavailableReason = estimate.unavailableReason;
+  const uniformlyUnavailable = unavailableReason && estimate.estimatedTotalScore === undefined &&
+    estimate.skills.every((skill) => skill.status !== "available" && skill.unavailableReason === unavailableReason);
   return (
     <section className="score-estimate" aria-labelledby="estimate-heading">
       <p className="eyebrow">Reference only · not an official TOEIC score</p>
       <h2 className="hud-h" id="estimate-heading">Practice score estimate</h2>
       {estimate.estimatedTotalScore !== undefined && <p className="estimate-total"><strong>{estimate.estimatedTotalScore}</strong> combined estimate</p>}
-      <div className="estimate-grid">
-        {estimate.skills.map((skill) => (
-          <article key={skill.skill}>
-            <h3>{skill.skill}</h3>
-            {skill.status === "available" && skill.estimatedScore !== undefined
-              ? <><p className="estimate-value">{skill.estimatedScore}</p><p>{skill.correctCount}/{skill.sampleCount} correct{skill.extrapolated ? " · short-sample extrapolation" : ""}</p></>
-              : <p className="muted">Unavailable: {skill.unavailableReason || "no approved estimate"}</p>}
-          </article>
-        ))}
-      </div>
-      {estimate.unavailableReason && estimate.status !== "available" && <p className="muted">{estimate.unavailableReason}</p>}
+      {uniformlyUnavailable
+        ? <p className="muted">Unavailable: {unavailableReason}</p>
+        : <>
+          <div className="estimate-grid">
+            {estimate.skills.map((skill) => (
+              <article key={skill.skill}>
+                <h3>{skill.skill}</h3>
+                {skill.status === "available" && skill.estimatedScore !== undefined
+                  ? <><p className="estimate-value">{skill.estimatedScore}</p><p>{skill.correctCount}/{skill.sampleCount} correct{skill.extrapolated ? " · short-sample extrapolation" : ""}</p></>
+                  : <p className="muted">Unavailable: {skill.unavailableReason || "no approved estimate"}</p>}
+              </article>
+            ))}
+          </div>
+          {unavailableReason && estimate.status !== "available" && <p className="muted">{unavailableReason}</p>}
+        </>}
       <p className="estimate-provenance mono">Method {estimate.methodVersion}{estimate.conversionTableVersion ? ` · table ${estimate.conversionTableVersion}` : ""}{estimate.policyVersion ? ` · policy ${estimate.policyVersion}` : ""}</p>
     </section>
   );
@@ -164,9 +171,6 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
               <p className="muted mono">Scoring rule {result.scoringVersion}</p>
             </section>
           )}
-          <ScoreEstimate estimate={result.practiceScoreEstimate} />
-          <ResultTable title="By skill" rows={result.skillResults} label={(row) => row.skill ?? "Skill"} />
-          <ResultTable title="By TOEIC part" rows={result.partResults} label={(row) => `Part ${row.toeicPart ?? ""}`} />
         </article>
         <article className="card gig-result-review" aria-labelledby="review-heading">
           <div className="hstack"><h2 className="d d-md" id="review-heading">Answer review</h2><span className="spacer" />
@@ -204,6 +208,14 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
           </div>
           {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled createScope={createScope} />)}
         </article>
+        {(result.practiceScoreEstimate || result.skillResults.length > 0 || result.partResults.length > 0) && (
+          <details className="card gig-result-breakdown" open={diagnostic}>
+            <summary className="hud-h">Score breakdown</summary>
+            <ScoreEstimate estimate={result.practiceScoreEstimate} />
+            <ResultTable title="By skill" rows={result.skillResults} label={(row) => row.skill ?? "Skill"} />
+            <ResultTable title="By TOEIC part" rows={result.partResults} label={(row) => `Part ${row.toeicPart ?? ""}`} />
+          </details>
+        )}
       </div>
       {allowSaveVocab && savePrefill && (
         <SaveVocabularyModal

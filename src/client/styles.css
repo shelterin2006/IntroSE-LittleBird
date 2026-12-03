@@ -870,13 +870,19 @@ a.cb { text-decoration: none; }
 .gig-result { position: relative; min-height: 100vh; padding: 40px 24px; }
 .gig-result-backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 .gig-result-backdrop canvas { position: absolute; left: -16px; top: -40px; filter: brightness(.35) saturate(.7); }
-.gig-result-grid { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: minmax(320px, 460px) minmax(0, 1fr); gap: 30px; align-items: start; }
+.gig-result-grid { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: minmax(320px, 460px) minmax(0, 1fr); grid-template-areas: "summary review" "breakdown review"; grid-template-rows: auto 1fr; gap: 16px 30px; align-items: start; }
+.gig-result-summary { grid-area: summary; }
+.gig-result-review { grid-area: review; }
+.gig-result-breakdown { grid-area: breakdown; min-width: 0; }
+.gig-result-breakdown > summary { cursor: pointer; margin: 0; }
 .gig-result-summary h1 { margin: 4px 0 10px; color: #fff; }
 .result-stars { justify-content: center; gap: 6px; }
-.gig-result-summary .result-section, .gig-result-summary .score-estimate { margin: 14px 0; padding: 14px; background: var(--sh-card-2); }
-.result-actions { gap: 12px; margin: 16px 0 4px; }
-.gig-result-summary .result-table { font-size: 14px; }
-.result-actions > * { flex: 1; text-decoration: none; }
+.gig-result-summary .result-section, .gig-result-breakdown .result-section, .gig-result-breakdown .score-estimate { margin: 14px 0; padding: 14px; background: var(--sh-card-2); }
+.result-actions { flex-wrap: wrap; gap: 12px; margin: 16px 0 4px; }
+.gig-result-breakdown .result-table { table-layout: fixed; font-size: 14px; }
+.gig-result-breakdown .result-table :is(th, td) { padding: 8px 4px; overflow-wrap: anywhere; }
+.gig-result-breakdown .estimate-grid { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.result-actions > * { flex: 1 1 auto; text-align: center; text-decoration: none; white-space: normal; }
 .review-list { margin-top: 12px; }
 .review-item { margin-bottom: 8px; }
 .review-item > summary { list-style: none; margin-bottom: 0; cursor: pointer; }
@@ -916,7 +922,7 @@ a.cb { text-decoration: none; }
   .gig-split { grid-template-columns: 1fr; }
   .gig-split .pane { border-right: 0; border-bottom: 1px solid var(--sh-line); }
   .gig-meter { display: none; }
-  .gig-result-grid { grid-template-columns: 1fr; }
+  .gig-result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "summary" "review" "breakdown"; grid-template-rows: auto; }
 }
 @media (max-width: 720px) {
   .world-map, .sector-page { margin: -18px -18px 0; }

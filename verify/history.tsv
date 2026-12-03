@@ -16,3 +16,8 @@ ts	id	event	commit	hash	note	result
 2026-12-03T15:23:36Z	task47-concurrent-unlock	sync	3b866cb	5121ee6a351e646b	Reviewed SyncUnlocks and replayed TestConcurrentAwardsPersistEarnedMapBeforeWorldRead against local PostgreSQL; the b0682f8 sector activity filter does not change the award transaction.	holds
 2026-12-03T15:24:25Z	prepared-lesson-exp	add	3b866cb	f25da08631eedf67	A prepared lesson attempt snapshots the configured completion EXP and awards that amount on submission.	unchecked
 2026-12-03T15:24:25Z	prepared-lesson-exp	run	3b866cb	f25da08631eedf67	exit 0, 2.5 s	holds
+2026-12-03T16:35:59Z	fg05-result-review-first	add	bd17a78	e3d3988d5240b41a	A lesson result presents answer review before optional score breakdown while preserving unavailable and unassessed evidence.	unchecked
+2026-12-03T16:35:59Z	fg05-result-review-first	run	bd17a78	e3d3988d5240b41a	exit 0, 1.1 s	holds
+2026-12-03T16:36:52Z	fg05-result-review-first	mutate	bd17a78	e3d3988d5240b41a	killed 1, survived 0, invalid 0. 1 planted. Report in verify/mutation/fg05-result-review-first.txt	killed 1 of 1
+2026-12-03T16:37:53Z	fg05-result-review-first	run	bd17a78	cd9cc1ad3fe91040	exit 0, 1.5 s	holds
+2026-12-03T16:37:55Z	fg05-result-review-first	sync	bd17a78	cd9cc1ad3fe91040	The result action row now wraps at narrow widths. Score disclosure behavior and the same failing mutation remain applicable.	holds

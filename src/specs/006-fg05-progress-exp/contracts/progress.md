@@ -3,7 +3,7 @@
 Các đường dẫn dưới `/api/v1`; envelope JSON hiện tại `{ "data": ... }`. Chỉ learner có session hợp lệ. Owner lấy từ principal, không có tham số chọn learner.
 
 | Endpoint | Hành vi |
-|---|---|
+| --- | --- |
 | `POST /attempts/{attemptID}/submit` | Body, response kết quả và mã 200 giữ nguyên như FG04. Commit thành công bảo đảm các lần đọc sau thấy tiến độ. Replay không cấp thêm EXP. Không cho client truyền reward, điểm hay owner. |
 | `GET /progress/me` | 200. Giữ nguyên `lessons`, `parts` (đủ Part 1–7 theo thứ tự). Thêm `totalExp` (integer ≥0), `level` (integer 1–10), `skills` (Listening rồi Reading, mỗi phần tử có `skill`: `listening` hoặc `reading`, `correctCount`, `totalCount`, `accuracy`: number 0–100 hoặc null). |
 | `GET /progress/me/history?limit=20&cursor=...` | 200. `data.items` chứa `attemptId`, `lessonId`, `contentVersion`, `submittedAt` (RFC3339 UTC), `correctCount`, `totalCount`, `expAwarded`. Mỗi lượt lesson đã submit xuất hiện một lần, mới nhất trước. `data.nextCursor` là string hoặc null (hết trang); trang rỗng trả `items: []`. |
