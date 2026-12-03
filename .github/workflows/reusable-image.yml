@@ -41,6 +41,8 @@ jobs:
           context: .
           file: ./docker/Dockerfile
           platforms: linux/amd64
+          pull: true
+          no-cache-filters: runtime
           load: true
           push: false
           tags: littlebird-scan:${{ github.sha }}
