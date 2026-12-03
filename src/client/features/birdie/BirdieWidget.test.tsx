@@ -20,29 +20,29 @@ beforeEach(() => {
 afterEach(() => {cleanup();vi.useRealTimers();});
 
 function send(message: string, action: string) {
-  fireEvent.change(screen.getByRole("textbox", { name: "Câu hỏi cho Birdie" }), {target:{value:message}});
+  fireEvent.change(screen.getByRole("textbox", { name: "Question for Birdie" }), {target:{value:message}});
   fireEvent.click(screen.getByRole("button", {name:action}));
 }
 
 describe("Birdie widget", () => {
   it("sends free chat without page identifiers and resets history on reopen", async () => {
     render(<BirdieWidget context={{type:"FREE_CHAT"}} />);
-    fireEvent.click(screen.getByRole("button", {name:"Hỏi Birdie"}));
+    fireEvent.click(screen.getByRole("button", {name:"Ask Birdie"}));
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    send("Present perfect?", "Gửi câu hỏi");
+    send("Present perfect?", "Send question");
     await screen.findByText(answer.answer);
     expect(askBirdie).toHaveBeenLastCalledWith({
       action:"EXPLAIN_CONTENT", context:{type:"FREE_CHAT"}, message:"Present perfect?", history:[],
     }, expect.any(AbortSignal));
-    send("Extra practice?", "Gợi ý luyện tập");
+    send("Extra practice?", "Suggest practice");
     await waitFor(() => expect(askBirdie).toHaveBeenLastCalledWith({
       action:"SUGGEST_PRACTICE", context:{type:"FREE_CHAT"}, message:"Extra practice?",
       history:[{role:"user",content:"Present perfect?"},{role:"assistant",content:answer.answer}],
     }, expect.any(AbortSignal)));
-    fireEvent.click(screen.getByRole("button",{name:"Đóng"}));
-    fireEvent.click(screen.getByRole("button",{name:"Hỏi Birdie"}));
+    fireEvent.click(screen.getByRole("button",{name:"Close"}));
+    fireEvent.click(screen.getByRole("button",{name:"Ask Birdie"}));
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    send("New question", "Gửi câu hỏi");
+    send("New question", "Send question");
     expect(askBirdie).toHaveBeenLastCalledWith(expect.objectContaining({history:[]}), expect.any(AbortSignal));
   });
 
@@ -53,7 +53,7 @@ describe("Birdie widget", () => {
     const second = {type:"QUESTION_REVIEW", id:"q2", attemptId:"a1"} as const;
     const {rerender} = render(<BirdieWidget context={first} initiallyOpen />);
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    send("Why?", "Giải thích");
+    send("Why?", "Explain answer");
     const signal = vi.mocked(askBirdie).mock.calls[0]?.[1];
     expect(askBirdie).toHaveBeenCalledWith(expect.objectContaining({action:"EXPLAIN_MISTAKE",context:first}), signal);
     rerender(<BirdieWidget context={second} initiallyOpen />);
@@ -68,9 +68,9 @@ describe("Birdie widget", () => {
     vi.mocked(askBirdie).mockResolvedValue({...answer,recommendedLessonIds:["lesson-650"]});
     render(<BirdieWidget context={context} initiallyOpen />);
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    send("What should I practice next?", "Gợi ý luyện tập");
+    send("What should I practice next?", "Suggest practice");
     expect(askBirdie).toHaveBeenCalledWith(expect.objectContaining({action:"SUGGEST_PRACTICE", context}), expect.any(AbortSignal));
-    expect((await screen.findByRole("link", {name:"Bài luyện tập 1"})).getAttribute("href")).toBe("/learn/lessons/lesson-650");
+    expect((await screen.findByRole("link", {name:"Practice lesson 1"})).getAttribute("href")).toBe("/learn/lessons/lesson-650");
   });
 
   it("clears visible chat when a foreground poll observes a cross-tab assessment", async () => {
@@ -79,12 +79,12 @@ describe("Birdie widget", () => {
       .mockRejectedValue(new ApiError(403,"ASSESSMENT_ACTIVE","restricted"));
     render(<BirdieWidget context={{type:"FREE_CHAT"}} initiallyOpen />);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    send("Help", "Gửi câu hỏi");
+    send("Help", "Send question");
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(screen.getByText(answer.answer)).toBeTruthy();
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(screen.queryByText(answer.answer)).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("tạm khóa");
+    expect(screen.getByRole("status").textContent).toContain("unavailable during an active attempt");
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(true);
   });
 });

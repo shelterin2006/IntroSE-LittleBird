@@ -75,13 +75,13 @@ it.each(["lesson", "diagnostic"] as const)("opens Birdie for an owned submitted 
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: { available: true } })));
   try {
     render(<AttemptFeedback attempt={{...submittedAttempt(), kind}} />);
-    fireEvent.click(screen.getByRole("button", {name:"Hỏi Birdie về câu 1"}));
+    fireEvent.click(screen.getByRole("button", {name:"Ask Birdie about question 1"}));
     const panel = screen.getByRole("region", {name:"Birdie"});
     await waitFor(() => expect((within(panel).getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    expect(within(panel).getByRole("button", {name:"Giải thích"})).toBeTruthy();
-    expect(within(panel).getByRole("button", {name:"Gợi ý luyện tập"})).toBeTruthy();
+    expect(within(panel).getByRole("button", {name:"Explain answer"})).toBeTruthy();
+    expect(within(panel).getByRole("button", {name:"Suggest practice"})).toBeTruthy();
     expect(screen.getByText("A singular subject uses is.")).toBeTruthy();
-    fireEvent.click(within(panel).getByRole("button",{name:"Đóng"}));
+    fireEvent.click(within(panel).getByRole("button",{name:"Close"}));
     expect(screen.queryByRole("region",{name:"Birdie"})).toBeNull();
   } finally {
     vi.unstubAllGlobals();
@@ -90,5 +90,5 @@ it.each(["lesson", "diagnostic"] as const)("opens Birdie for an owned submitted 
 
 it("does not offer Birdie before submission", () => {
   render(<AttemptFeedback attempt={{...submittedAttempt(), status:"in_progress"}} />);
-  expect(screen.queryByRole("button",{name:/Hỏi Birdie/})).toBeNull();
+  expect(screen.queryByRole("button",{name:/Ask Birdie/})).toBeNull();
 });

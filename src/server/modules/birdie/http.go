@@ -84,22 +84,30 @@ func learner(w http.ResponseWriter, r *http.Request) (string, bool) {
 }
 
 func writeBirdieError(w http.ResponseWriter, r *http.Request, err error) {
-	status, code, message := http.StatusServiceUnavailable, "AI_UNAVAILABLE", "Birdie tạm thời không khả dụng."
+	status, code, message := http.StatusServiceUnavailable, "AI_UNAVAILABLE", "Birdie is temporarily unavailable."
 	switch {
 	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrProhibitedData):
-		status, code, message = http.StatusBadRequest, "INVALID_REQUEST", "Hãy kiểm tra yêu cầu và bỏ thông tin riêng tư."
+		status, code, message = http.StatusBadRequest, "INVALID_REQUEST", "Check your request and remove any private information."
 	case errors.Is(err, ErrInvalidContext):
-		status, code, message = http.StatusBadRequest, "INVALID_CONTEXT", "Yêu cầu không phù hợp với ngữ cảnh."
+		status, code, message = http.StatusBadRequest, "INVALID_CONTEXT", "This action is unavailable in the current context."
 	case errors.Is(err, ErrContextDisabled):
-		status, code, message = http.StatusUnprocessableEntity, "CONTEXT_NOT_ENABLED", "Chưa mở hỗ trợ ở ngữ cảnh này."
+		status, code, message = http.StatusUnprocessableEntity, "CONTEXT_NOT_ENABLED", "Birdie does not support this context yet."
 	case errors.Is(err, ErrInsufficientContext):
-		status, code, message = http.StatusUnprocessableEntity, "INSUFFICIENT_CONTEXT", "Câu hỏi thiếu nội dung cần thiết để giải thích."
+		status, code, message = http.StatusUnprocessableEntity, "INSUFFICIENT_CONTEXT", "There is not enough evidence to explain this question."
 	case errors.Is(err, ErrAssessmentActive):
-		status, code, message = http.StatusForbidden, "ASSESSMENT_ACTIVE", "Birdie tạm khóa khi bạn đang làm bài."
+		status, code, message = http.StatusForbidden, "ASSESSMENT_ACTIVE", "Birdie is unavailable during an active attempt."
 	case errors.Is(err, ErrContextNotFound):
-		status, code, message = http.StatusNotFound, "CONTEXT_NOT_FOUND", "Không tìm thấy nội dung review khả dụng."
+		status, code, message = http.StatusNotFound, "CONTEXT_NOT_FOUND", "This answer review is unavailable."
+	case errors.Is(err, ProviderRateLimit), errors.Is(err, ProviderModelLimit):
+		status, code, message = http.StatusTooManyRequests, "PROVIDER_RATE_LIMIT", "The AI provider rate limit was reached."
+	case errors.Is(err, ErrProviderCooldown):
+		status, code, message = http.StatusTooManyRequests, "PROVIDER_COOLDOWN", "The AI provider is cooling down."
+	case errors.Is(err, ProviderInvalidCredentials):
+		code = "INVALID_CREDENTIALS"
+	case errors.Is(err, ErrQuotaStorage):
+		code = "QUOTA_STORAGE_UNAVAILABLE"
 	case errors.Is(err, ErrRateLimited):
-		status, code, message = http.StatusTooManyRequests, "RATE_LIMITED", "Đã chạm giới hạn Birdie. Vui lòng thử lại sau."
+		status, code, message = http.StatusTooManyRequests, "RATE_LIMITED", "Birdie has reached its usage limit. Try again later."
 	case errors.Is(err, ErrPolicyUnavailable):
 		code = "POLICY_UNAVAILABLE"
 	}

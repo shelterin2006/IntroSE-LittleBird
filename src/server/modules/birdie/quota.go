@@ -2,6 +2,7 @@ package birdie
 
 import (
 	"errors"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"sync"
 	"time"
 )
@@ -16,6 +17,7 @@ type ProviderBudget struct {
 }
 
 type Quota struct {
+	pool                   *pgxpool.Pool
 	mu                     sync.Mutex
 	now                    func() time.Time
 	notBefore              time.Time
@@ -26,6 +28,7 @@ type Quota struct {
 }
 
 type Reservation struct {
+	id           int64
 	owner, model string
 	when         time.Time
 	tokens       int

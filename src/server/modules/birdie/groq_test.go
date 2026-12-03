@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestGroqPromptRejectsProhibitedText(t *testing.T) {
@@ -49,7 +50,7 @@ func TestGroqDispatchAndClassification(t *testing.T) {
 		t.Fatalf("unexpected result: %+v %v", result, err)
 	}
 	status, reply = 429, `{"error":{"code":"rate_limit_exceeded"}}`
-	if _, err := client.Generate(t.Context(), prompt, nil); !errors.Is(err, ProviderUnknownFailure) {
+	if _, err := client.Generate(t.Context(), prompt, nil); !errors.Is(err, ProviderRateLimit) {
 		t.Fatal(err)
 	}
 	reply = `{"error":{"code":"model_rate_limit_exceeded"}}`
@@ -59,5 +60,21 @@ func TestGroqDispatchAndClassification(t *testing.T) {
 	reply = `{"error":{"code":"organization_rate_limit_exceeded"}}`
 	if _, err := client.Generate(t.Context(), prompt, nil); !errors.Is(err, ProviderSharedFailure) {
 		t.Fatal(err)
+	}
+}
+
+func TestRateLimitHeaderWindows(t *testing.T) {
+	h := http.Header{}
+	h.Set("Retry-After", "2")
+	h.Set("X-Ratelimit-Remaining-requests", "0")
+	h.Set("X-Ratelimit-Reset-requests", "3m")
+	h.Set("X-Ratelimit-Remaining-tokens", "0")
+	h.Set("X-Ratelimit-Reset-tokens", "5s")
+	if got := rateLimitDelay(h, time.Now()); got != 3*time.Minute {
+		t.Fatalf("got %v", got)
+	}
+	h.Set("X-Ratelimit-Remaining-requests", "10")
+	if got := rateLimitDelay(h, time.Now()); got != 5*time.Second {
+		t.Fatalf("minute token window: %v", got)
 	}
 }

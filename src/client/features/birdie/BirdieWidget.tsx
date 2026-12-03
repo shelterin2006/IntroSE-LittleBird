@@ -6,16 +6,16 @@ import styles from "./BirdieWidget.module.css";
 const POLL_MS = 2000;
 const POLICY_TIMEOUT_MS = 1000;
 const FRESH_MS = 3000;
-const FALLBACK_NOTICE = "Birdie hiện không khả dụng. Bạn vẫn có thể tiếp tục học hoặc xem lại bài.";
+const FALLBACK_NOTICE = "Birdie is unavailable right now. You can still study or review your answers.";
 type Turn = { message: string; response?: BirdieResponse };
 
 function notice(error: unknown) {
   if (error instanceof ApiError) {
-    if (error.code === "ASSESSMENT_ACTIVE") return "Birdie tạm khóa khi bạn đang làm bài.";
-    if (error.status === 401) return "Hãy đăng nhập lại để dùng Birdie.";
-    if (error.status === 429) return "Đã chạm giới hạn Birdie. Hãy thử lại sau.";
-    if (error.code === "INSUFFICIENT_CONTEXT") return "Câu này chưa có đủ bằng chứng để Birdie giải thích.";
-    if (error.code === "INVALID_REQUEST") return "Hãy kiểm tra lại câu hỏi và bỏ thông tin riêng tư.";
+    if (error.code === "ASSESSMENT_ACTIVE") return "Birdie is unavailable during an active attempt.";
+    if (error.status === 401) return "Sign in again to use Birdie.";
+    if (error.status === 429) return "Birdie has reached its usage limit. Try again later.";
+    if (error.code === "INSUFFICIENT_CONTEXT") return "Birdie needs more evidence to explain this question.";
+    if (error.code === "INVALID_REQUEST") return "Check your question and remove any private information.";
   }
   return FALLBACK_NOTICE;
 }
@@ -105,7 +105,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
     };
     const signOut = () => {
       cancelCheck();
-      clear("Hãy đăng nhập lại để dùng Birdie.");
+      clear("Sign in again to use Birdie.");
       setOpen(false);
     };
     panel.current?.focus();
@@ -186,34 +186,34 @@ function Conversation({ context, initiallyOpen, onClose }: {
   return (
     <div className={styles.widget}>
       {!initiallyOpen && <button ref={opener} type="button" className="cb gold sm" aria-controls={open ? panelId : undefined}
-        aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>Hỏi Birdie</button>}
+        aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>Ask Birdie</button>}
       {open && <section ref={panel} id={panelId} className={styles.panel} aria-label="Birdie" tabIndex={-1}
         onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
         <header className={styles.header}>
-          <div><h3>Birdie</h3><span>{review ? "Giải thích câu đã nộp" : "Trợ lý TOEIC"}</span></div>
-          <button type="button" className="cb sm" onClick={close}>Đóng</button>
+          <div><h3>Birdie</h3><span>{review ? "Submitted answer review" : "TOEIC tutor"}</span></div>
+          <button type="button" className="cb sm" onClick={close}>Close</button>
         </header>
-        <div className={styles.history} role="log" aria-label="Hội thoại Birdie">
+        <div className={styles.history} role="log" aria-label="Birdie conversation">
           {turns.map(({ message, response }, index) => <div key={index} className={styles.turn}>
             <p className={styles.question}>{message}</p>
             {response && <div className={styles.answer}>
               <p>{response.answer}</p>
               {response.examples.map(({ english, vietnamese }, i) => <p key={i}><span lang="en">{english}</span><br />{vietnamese}</p>)}
               {response.recommendedLessonIds.length > 0 && <ul>
-                {response.recommendedLessonIds.map((id, i) => <li key={id}><a href={`/learn/lessons/${encodeURIComponent(id)}`}>Bài luyện tập {i + 1}</a></li>)}
+                {response.recommendedLessonIds.map((id, i) => <li key={id}><a href={`/learn/lessons/${encodeURIComponent(id)}`}>Practice lesson {i + 1}</a></li>)}
               </ul>}
             </div>}
           </div>)}
         </div>
-        <p role="status" className={styles.status}>{status || (pending ? "Birdie đang trả lời…" : !ready ? "Đang kiểm tra quyền hỗ trợ…" : "")}</p>
+        <p role="status" className={styles.status}>{status || (pending ? "Birdie is replying…" : !ready ? "Checking availability…" : "")}</p>
         <form onSubmit={(event) => void send(event)}>
-          <label htmlFor={draftId}>Câu hỏi cho Birdie</label>
+          <label htmlFor={draftId}>Question for Birdie</label>
           <textarea id={draftId} value={draft} maxLength={4000} disabled={!ready || pending}
-            placeholder={review ? "Ví dụ: Vì sao đáp án này đúng?" : "Nhập hoặc dán từ, câu hoặc câu hỏi TOEIC"}
+            placeholder={review ? "Example: Why is this answer correct?" : "Type or paste a TOEIC word, sentence, or question"}
             onChange={(event) => setDraft(Array.from(event.target.value).slice(0, 2000).join(""))} />
           <div className={styles.actions}>
-            <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || !draft.trim()}>{review ? "Giải thích" : "Gửi câu hỏi"}</button>
-            <button className="cb sm" type="submit" value="practice" disabled={!ready || pending || !draft.trim()}>Gợi ý luyện tập</button>
+            <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
+            <button className="cb sm" type="submit" value="practice" disabled={!ready || pending || !draft.trim()}>Suggest practice</button>
           </div>
         </form>
       </section>}

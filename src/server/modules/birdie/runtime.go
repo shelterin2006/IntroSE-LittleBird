@@ -1,6 +1,7 @@
 package birdie
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -62,20 +63,18 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	if json.Unmarshal([]byte(os.Getenv("BIRDIE_PROVIDER_WINDOWS")), &limits) != nil {
 		return nil, ErrInvalidConfiguration
 	}
-	now := time.Now().UTC()
-	notBefore := now.Truncate(24 * time.Hour).Add(24 * time.Hour)
+
 	budgets := make([]ProviderBudget, 0, len(limits))
 	for _, l := range limits {
 		if l.Seconds <= 0 || l.Seconds > 7*24*60*60 {
 			return nil, ErrInvalidConfiguration
 		}
 		window := time.Duration(l.Seconds) * time.Second
-		if end := now.Add(window); end.After(notBefore) {
-			notBefore = end
-		}
 		budgets = append(budgets, ProviderBudget{Model: l.Model, Window: window, Requests: l.Requests, Tokens: l.Tokens})
 	}
-	quota, err := NewQuota(time.Now, notBefore, cfg.UserDailyLimit, cfg.GlobalDailyLimit, budgets)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	quota, err := newPostgresQuota(ctx, pool, time.Now, cfg.UserDailyLimit, cfg.GlobalDailyLimit, budgets, os.Getenv("BIRDIE_QUOTA_BOOTSTRAP") == "confirmed-clear")
 	if err != nil {
 		return nil, err
 	}

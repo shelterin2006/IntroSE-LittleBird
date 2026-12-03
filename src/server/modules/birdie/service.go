@@ -3,6 +3,8 @@ package birdie
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"time"
 )
 
 var (
@@ -63,6 +65,14 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	cancelProvider()
 	if err != nil {
 		var failure ProviderFailure
+		if errors.As(err, &failure) {
+			slog.Info("birdie provider request failed", "reason", string(failure))
+			if failure == ProviderRateLimit || failure == ProviderModelLimit || failure == ProviderInvalidCredentials {
+				return ChatResponse{}, failure
+			}
+		} else if errors.Is(err, ErrRateLimited) || errors.Is(err, ErrProviderCooldown) || errors.Is(err, ErrQuotaStorage) {
+			slog.Info("birdie quota denied", "reason", err.Error())
+		}
 		if errors.As(err, &failure) || errors.Is(err, ErrInvalidConfiguration) || errors.Is(err, ErrInvalidCandidate) {
 			return ChatResponse{}, ErrAIUnavailable
 		}
@@ -88,7 +98,7 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 	if ctx.Err() != nil {
 		return ChatResponse{}, ProviderDeadline
 	}
-	reservation, err := s.Quota.Reserve(actor, model, prompt.Tokens)
+	reservation, err := s.Quota.reserve(ctx, actor, model, prompt.Tokens)
 	if err != nil {
 		return ChatResponse{}, err
 	}
@@ -100,7 +110,20 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 	} else {
 		result, err = s.Generator.Generate(ctx, prompt, nil)
 	}
-	s.Quota.Reconcile(reservation, result.TotalTokens, false)
+	accounting, cancel := context.WithTimeout(context.WithoutCancel(ctx), ResponseBudget)
+	defer cancel()
+	if result.Cooldown > 0 {
+		scope := ""
+		if errors.Is(err, ProviderModelLimit) {
+			scope = model
+		}
+		if storeErr := s.Quota.storeCooldown(accounting, scope, time.Now().Add(result.Cooldown)); storeErr != nil {
+			return ChatResponse{}, storeErr
+		}
+	}
+	if storeErr := s.Quota.reconcile(accounting, reservation, result.TotalTokens); storeErr != nil {
+		return ChatResponse{}, storeErr
+	}
 	if err != nil {
 		return ChatResponse{}, err
 	}

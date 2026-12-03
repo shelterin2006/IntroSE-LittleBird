@@ -79,7 +79,7 @@ function ReviewItem({ number, prompt, options, item, onAsk }: {
       <div className="tip">
         <p>{item.explanation}</p>
         {item.evidence && <p><strong>Evidence:</strong> {item.evidence}</p>}
-        {onAsk && <button className="cb sm" type="button" onClick={onAsk}>Hỏi Birdie về câu {number}</button>}
+        {onAsk && <button className="cb sm" type="button" onClick={onAsk}>Ask Birdie about question {number}</button>}
       </div>
     </details>
   );
