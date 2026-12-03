@@ -1,7 +1,7 @@
 # Quyết định thiết kế FG05
 
 | Quyết định v1 | Căn cứ và lựa chọn đã cân nhắc |
-|---|---|
+| --- | --- |
 | Award **10, 20 or 30 EXP for the first completion per learner and lesson**, even for a zero score. Keep subsequent attempts in history. | `docs/analysis-and-design/story/story-and-world.md` §5.2 proposes +10 for lesson completion. Use that as the introductory tier. Do not award first-try/hint/read EXP because FG04 does not capture those events. |
 | Dùng danh mục `attempts.LevelForExperience` cho cấp độ theo EXP, gồm Lv10 từ 7.500; không đồng nhất với năng lực TOEIC hay placement FG03. | `src/specs/004-fg04-lessons-validation/spec.md` mô tả 10 dải tích lũy. Điều kiện full mock ≥650 trong story §5.1 là đề xuất cho hành trình/chứng chỉ, chưa dùng làm điều kiện của trường cấp độ theo EXP trong API này. |
 | Giữ kết quả lịch sử và độ chính xác trên tất cả các lượt đã chấm, kể cả lượt không thưởng. | `src/server/modules/lessons/persistence/postgres/progress.go` đã đọc `partResults`. Skill lấy tổng số đúng chia tổng số câu của các Part cùng kỹ năng; lấy trung bình các tỷ lệ Part sẽ làm sai trọng số. |
@@ -11,7 +11,7 @@
 ## Approved v1: tiered lesson completion EXP
 
 | Lesson tier | Award | Example |
-|---|---:|---|
+| --- | ---: | --- |
 | Introductory | 10 EXP | Short lesson introducing a question format or skill |
 | Standard | 20 EXP | Regular lesson practicing a skill across several questions |
 | Advanced | 30 EXP | Longer or more demanding lesson using multiple passages or question groups |
@@ -32,7 +32,7 @@ check the catalog size before treating level 10 as reachable from lessons alone.
 ## Extension decisions (proposed policy `study-v1`)
 
 | Decision | Rationale | Alternative considered |
-|---|---|---|
+| --- | --- | --- |
 | Give a saved-question milestone between questions; award spendable/profile EXP only on first lesson completion. | `attempts/save.go` allows replacing an answer. The milestone counts distinct saved question IDs, including after reload. It cannot reveal correctness. After submit, use stored item feedback and ledger amount. | Grading on each save would disclose keys through retries. Paying EXP per click would change the approved economy. |
 | Display progress at three scales: player level, Listening/Reading totals and seven Part chips. | `ProfilePage.tsx` already renders chips and diagnostic skill rows. `world/sectors.ts` maps Optic Scan, Reflex Reply, Crosstalk Decoder and Signal Filter to Listening; Syntax Patch, Gap Filler and Deep Read to Reading. | Treating sentence completion as Writing or a diagnostic stage as player rank would imply a measurement we do not have. |
 | Use daily minutes to limit the number of options, latest placement to identify weak skills, and recent practice to identify specific weak Parts. | `profile/onboarding.go` exposes goals and latest submitted placement. The cumulative summary mixes lesson and diagnostic counts; a separate lesson-only window avoids counting placement twice. | No catalog durations, target-score bands or motivation tags exist. Do not promise an activity fits the time budget or predicts an exam score. No external AI needed. |

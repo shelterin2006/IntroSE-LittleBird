@@ -1,0 +1,47 @@
+name: Deploy to Coolify
+
+on:
+  workflow_call:
+    inputs:
+      environment-name:
+        description: Target GitHub environment, staging or production.
+        type: string
+        required: true
+    secrets:
+      COOLIFY_WEBHOOK_URL_PROD:
+        required: false
+      COOLIFY_API_TOKEN_PROD:
+        required: false
+      COOLIFY_WEBHOOK_URL_STAGING:
+        required: false
+      COOLIFY_API_TOKEN_STAGING:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment-name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment:
+      name: ${{ inputs.environment-name }}
+    steps:
+      - name: Trigger Coolify deployment
+        env:
+          COOLIFY_WEBHOOK_URL: ${{ secrets[format('COOLIFY_WEBHOOK_URL_{0}', inputs.environment-name == 'production' && 'PROD' || 'STAGING')] }}
+          COOLIFY_API_TOKEN: ${{ secrets[format('COOLIFY_API_TOKEN_{0}', inputs.environment-name == 'production' && 'PROD' || 'STAGING')] }}
+        run: |
+          : "${COOLIFY_WEBHOOK_URL:?Missing Coolify webhook URL}"
+          : "${COOLIFY_API_TOKEN:?Missing Coolify API token}"
+          if ! status=$(curl --disable --silent --output /dev/null --write-out '%{http_code}' \
+            --max-time 30 --request POST --url "$COOLIFY_WEBHOOK_URL" \
+            --header "Authorization: Bearer $COOLIFY_API_TOKEN"); then
+            echo "::error::Coolify webhook request failed."
+            exit 1
+          fi
+          case "$status" in
+            2[0-9][0-9]) echo "Deployment requested" ;;
+            *) echo "::error::Coolify webhook returned HTTP $status."; exit 1 ;;
+          esac

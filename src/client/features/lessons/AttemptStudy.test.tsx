@@ -9,7 +9,7 @@ import { useAttempt } from "./useAttempt";
 
 vi.mock("./lesson-api", async () => {
   const actual = await vi.importActual<typeof import("./lesson-api")>("./lesson-api");
-  return { ...actual, saveAnswer: vi.fn(), getAttempt: vi.fn(), getLesson: vi.fn(), submitAttempt: vi.fn() };
+  return { ...actual, saveAnswer: vi.fn(), getAttempt: vi.fn(), getLesson: vi.fn(), readAttemptReward: vi.fn().mockResolvedValue({ data: { expAwarded: 0 } }), submitAttempt: vi.fn() };
 });
 
 const attempt: AttemptPublic = {
@@ -56,6 +56,29 @@ it("keeps the same full audio player and required visual across all three questi
     expect(recording.querySelector("audio")).toBe(audio);
     expect(screen.getByRole("img", { name: "Station map" })).toBeTruthy();
   }
+});
+
+it("returns a generated practice replay to its original placement briefing", async () => {
+  const placement = { locationId: "annex-zone", placementId: "practice-placement", title: "Annex practice" };
+  vi.mocked(lessonApi.getAttempt).mockResolvedValueOnce({ data: {
+    ...attempt,
+    status: "submitted",
+    submittedAt: "2026-11-19T00:10:00Z",
+    practicePlacement: placement,
+    result: { schemaVersion: 1, attemptId: attempt.id, correctCount: 0, totalCount: 0, incorrectAnsweredCount: 0,
+      unansweredCount: 0, accuracy: 0, skillResults: [], partResults: [], feedback: [] },
+  } });
+  render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}>
+    <Routes>
+      <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />
+      <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<p>Practice briefing</p>} />
+    </Routes>
+  </MemoryRouter>);
+
+  const replay = await screen.findByRole("link", { name: "Replay gig" });
+  expect(replay.getAttribute("href")).toBe("/learn/practice-sets/annex-zone/practice-placement");
+  fireEvent.click(replay);
+  await screen.findByText("Practice briefing");
 });
 
 function deferred<T>() {

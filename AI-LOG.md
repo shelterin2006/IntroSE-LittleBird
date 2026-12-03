@@ -1,4 +1,5 @@
 # AI Assistance Log
+
 Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 **Project:** Little Bird — English Learning Through a Virtual World.
@@ -8,15 +9,22 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
-## 2026-11-28: FG05 learner progress and study recommendations
+## 2026-12-03: Reconcile zone practice with staging (PR #24)
 
-- **Task:** SCRUM-44, US4–US6; contributor Huynh Thanh Phuc; independent review pending.
-- **Tool:** OpenCode assisted with planning, tests, implementation and verification.
-- **Scope:** Acknowledged answers and per-attempt reward; profile EXP, levels and skill metrics;
-  deterministic recommendations from daily minutes, Placement and recent submitted practice.
-- **Evidence:** See [FG05 local verification](docs/test/fg05-progress-manual-tests.md).
+- **Tool:** Codex for merge resolution, implementation and local verification.
+- **Scope:** Integrated the verified FG05 result, retained learner map and practice access checks, and routed Start and Replay through scoped preflight. Restored access to published unplaced lessons in multi-zone Parts.
+- **Review:** Terra High identified the dependency between the two catalog requests and the mobile layout issues. Ordinary lessons remain available during a practice-list outage. The compact Sector view brings the lesson into view and increases the Map touch target.
+- **Evidence:** Local PostgreSQL suites and signed-in browser tests covered scoped practice media, group answers, rewards and the map chooser.
+
+## 2026-12-03: Reconcile FG05 with staging (PR #16)
+
+- **Tool:** Codex for merge resolution, local verification and Markdown cleanup.
+- **Scope:** Preserved NEXUS preflight, pinned media, learner world routes and FG05 progress, per-attempt EXP and recommendations. Kept the FG05 migration test's subset setup and left the V6 CI guard disabled.
+- **Review:** Terra High identified the result layout issues. Answer review now precedes the optional score breakdown on narrow screens, and the result tables fit their panel.
+- **Evidence:** The PR review and local integration checks cover the combined code.
 
 ## 2026-12-02: PA4 Scrum 1 — FG09 Vocabulary Notebook (`T06` & `U03`) Implementation via Antigravity IDE
+
 Performed by: Lê Trần Nguyên Ngọc (AI-assisted via Antigravity IDE) | Reviewed by: Pending peer review | Edited by: Lê Trần Nguyên Ngọc
 
 - **Owner:** Lê Trần Nguyên Ngọc.
@@ -32,6 +40,7 @@ Performed by: Lê Trần Nguyên Ngọc (AI-assisted via Antigravity IDE) | Revi
 - **Review:** Pending independent peer review before merging into `staging`.
 
 ## 2026-12-02: PA4 Scrum 1 — FG09 Vocabulary Notebook (`T06` & `U03`) Planning via Gemini (Web)
+
 Performed by: Lê Trần Nguyên Ngọc (AI-assisted via Gemini Web) | Reviewed by: Pending peer review | Edited by: Lê Trần Nguyên Ngọc
 
 - **Owner:** Lê Trần Nguyên Ngọc.
@@ -45,6 +54,7 @@ Performed by: Lê Trần Nguyên Ngọc (AI-assisted via Gemini Web) | Reviewed 
 - **Review:** Pending independent peer review before merging into `staging`.
 
 ## 2026-12-01: R2 media registry and ETS 2024 Tests 1–10 data load (migration 0017)
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 - **Request:** Phúc (via Tạ Đức Dũng) noted that the v6 change only created schema: the data was not
@@ -65,6 +75,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
   check passed (Test 7 Part 3 audio plays; the Part 6 markers are present).
 
 ## 2026-12-01: Fit the v6 schema to the ETS 2024 Tests 1–10 data (migration 0016)
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
 - **Request:** Tạ Đức Dũng asked to update the database design for Phúc's FullTest-Grade bundle
@@ -81,6 +92,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn D
 - **Review:** Schema review by the team; importer write-back follows after merge.
 
 ## 2026-11-30: Implement the unified database v6 schema (migrations 0010–0015)
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
 - **Request:** Tạ Đức Dũng asked to update the database to `LittleBird_Unified_Database_Architecture_v6.md`,
@@ -109,6 +121,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn D
 - **Evidence:** See [FG05 local verification](docs/test/fg05-progress-manual-tests.md).
 
 ## 2026-11-28: Lesson data dictionary, import mapping and reviewed sample (SCRUM-41)
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
 - **Request:** Complete Jira SCRUM-41: standardize lesson data from Drive (lesson, question, answer,
@@ -135,6 +148,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Th
   (checklist in `SAMPLE_REVIEW.md`); the ebook's use inside the app needs the team's confirmation.
 
 ## 2026-11-20: Fix PR #12 CI, walkable map and missing learner profiles
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
 - **Request:** Team feedback on PR #12: the CI check failed, the map no longer let the player walk
@@ -159,6 +173,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn D
 - **Review:** Peer review pending. Existing databases must run `go run ./server/cmd/migrate`.
 
 ## 2026-11-20: Import ETS 2024 Test 1 from the Kaggle export
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
 - **Request:** Load Phúc's ETS 2024 Test 1 export (Kaggle) into the database.
@@ -175,6 +190,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn D
 - **Review:** OCR/audio proofreading, explanations, server import and media hosting remain open.
 
 ## 2026-11-20: Build the prototype learner screens on the integrated client (PR #11)
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 
 - **Request:** On top of PR #11, make the learner UI follow the Operation 650 prototype (world map,
@@ -196,6 +212,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn D
 - **Review:** Owner and peer review pending; PDF export of this log not refreshed.
 
 ## 2026-11-19: Integrate FG03 placement and complete FG04 automated journeys
+
 Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
 
 - **Request:** Stay on FG04, fetch/merge the latest `feat/fg03-onboarding-profile`, then use the
@@ -215,6 +232,7 @@ Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by
   independent approval, educational/rights acceptance, PDF refresh or release clearance is claimed.
 
 ## 2026-11-17: Process ETS source after user confirmation
+
 Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
 
 - **Authorization:** User instructed continued use of the supplied Drive for educational,
@@ -236,6 +254,7 @@ Performed by: Codex | Reviewed by: Pending peer review | Edited by: Codex
   the private OCR report and updated data-quality report.
 
 ## 2026-11-17: Build and execute the private dataset ingestion pilot
+
 Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
 
 - **Request:** Re-scan ETS 2024, implement reusable extraction/validation/import tooling and execute
@@ -253,6 +272,7 @@ Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by
   Reports are in docs/data/ and docs/test/dataset-ingestion-test-results.md.
 
 ## 2026-11-17: Merge FG02 content and FG01 authentication into FG04
+
 Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by: Codex
 
 - **Request:** Fetch and merge `feat/SCRUM-33-fg02-content-db` and
@@ -269,6 +289,7 @@ Performed by: Codex (AI-assisted) | Reviewed by: Pending peer review | Edited by
   uncommitted work is preserved separately and restored after the merge.
 
 ## 2026-11-19: Merge staging (FG01) into the FG02 branch (SCRUM-33)
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 
 - **Request:** Resolve PR #6 conflicts after FG01 (PR #7) was merged into staging.
@@ -283,6 +304,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đứ
 - **Review:** Content admin routes are not yet guarded by FG01 sessions (T029). Peer review pending.
 
 ## 2026-11-17: Move the Neon Night City prototype into the client app
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 
 - **Request:** Bring the latest UI prototype (v0.6, Neon Night City) into `src`.
@@ -294,7 +316,9 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đứ
 - **Validation:** `npm run build` emits `prototype/vendor/phaser.min.js`; in the browser the world map
   starts Phaser 4.2.1 locally with no CDN request; ESLint with the repository rules reports 0 errors.
 - **Review:** Owner and peer review pending. Porting screens to React components remains learner FG work.
+
 ## 2026-11-17: Complete FG02 API and admin UI after review (SCRUM-33)
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 
 - **Request:** Address the PR #6 review: use a routing library instead of the standard library and
@@ -312,6 +336,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đứ
 - **Review:** T025 and T029 remain blocked on FG04 and FG01. Owner and peer review pending.
 
 ## 2026-11-17: Implement FG01 authentication backend
+
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending owner and independent peer review | Edited by: OpenCode
 
 - **Owner:** Huỳnh Thanh Phúc (confirmed in chat).
@@ -324,6 +349,7 @@ Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending owner and inde
 - **Follow-up verification:** Race-detector tests cover concurrent duplicate registration; session-cookie parsing rejects malformed tokens. A compiled API process passed the registration/login/current-user/logout HTTP smoke sequence against a separate disposable database.
 
 ## 2026-11-17: Implement the FG02 content database (SCRUM-33)
+
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
 
 - **Request:** Plan and implement the database part of FG02 from the reviewed FG02 data model and
@@ -341,6 +367,7 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đứ
   of `0001_users`, and FG03/FG04 confirmation of `ON DELETE RESTRICT` remain pending.
 
 ## 2026-11-12: Create separate Spec Kit designs for FG01–FG04
+
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
 
 - **Request:** Use the installed Spec Kit workflow to create a separate spec and plan for each
@@ -358,6 +385,7 @@ Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | 
   approvals, independent review and runtime/staging evidence remain blocking gates.
 
 ## 2026-11-12: Draft Foundation specification and implementation plan
+
 Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | Edited by: OpenCode
 
 - **Request:** Specify and plan the Foundation packages assigned to Phúc, Dũng, Ngọc, and Thân;
@@ -376,6 +404,7 @@ Performed by: OpenCode (AI-assisted draft) | Reviewed by: Pending peer review | 
 - **Review:** Pending independent team review. Jira reference must be supplied before PR submission.
 
 ## 2026-11-07: Document cross-platform Spec Kit and Matt Pocock skills setup
+
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Owner:** Nguyễn Diệp Thân.
@@ -393,6 +422,7 @@ Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên N
 - **Review:** Human peer review remains pending.
 
 ## 2026-11-07: Add macOS and Linux Spec Kit scripts
+
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Owner:** Nguyễn Diệp Thân.
@@ -419,6 +449,7 @@ Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên N
   to the tracked file list; retain all enabled validators and the existing push-event behavior.
 
 ## 2026-11-07: Refresh documentation and chore PR description
+
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Owner:** Nguyễn Diệp Thân.
@@ -433,6 +464,7 @@ Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên N
   history is rewritten and no new application tests are claimed.
 
 ## 2026-11-07: Commit and push project documentation
+
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Owner:** Nguyễn Diệp Thân.
@@ -446,6 +478,7 @@ Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên N
 - **Review:** Human review and CI for the new commit remain pending.
 
 ## 2026-11-07: Fix project document Markdown formatting
+
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Owner:** Nguyễn Diệp Thân.
@@ -460,6 +493,7 @@ Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên N
 - **Review:** Human review remains pending. Local Markdown checks do not establish the new CI result.
 
 ## 2026-11-07: Translate Spec Kit learning evidence and attach learner images
+
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Owner:** Nguyễn Diệp Thân.
@@ -478,6 +512,7 @@ Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên N
   no training completion, practical test result, or peer approval is newly asserted by this edit.
 
 ## 2026-11-07: Commit and push Spec Kit learning evidence
+
 Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 - **Owner:** Nguyễn Diệp Thân.
@@ -489,6 +524,7 @@ Performed by:  Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên N
 - **Review:** Student and peer review remain pending; GitHub Actions will validate the pushed commit.
 
 ## 2026-11-07: Review constitution dependency controls — Sử Trường Giang
+
 Performed by: Sử Trường Giang (AI-assisted) | Reviewed by: Human developer (reported in source) | Edited by: Codex
 
 - **Owner:** Sử Trường Giang.
@@ -507,6 +543,7 @@ Performed by: Sử Trường Giang (AI-assisted) | Reviewed by: Human developer 
   the team's goal of controlling the codebase and architecture before repository integration.
 
 ## 2026-11-07: Review additional constitution guardrails — Sử Trường Giang
+
 Performed by: Sử Trường Giang (AI-assisted) | Reviewed by: Human developer (reported in source) | Edited by: Codex
 
 - **Owner:** Sử Trường Giang.
@@ -525,6 +562,7 @@ Performed by: Sử Trường Giang (AI-assisted) | Reviewed by: Human developer 
   using a "Default Deny" approach before repository integration.
 
 ## 2026-10-31: Draft the Vision Document outline — Lê Trần Nguyên Ngọc
+
 Performed by: Lê Trần Nguyên Ngọc (AI-assisted) | Reviewed by: Team members (reported in source) | Edited by: Codex
 
 - **Owner:** Lê Trần Nguyên Ngọc.
@@ -540,6 +578,7 @@ Performed by: Lê Trần Nguyên Ngọc (AI-assisted) | Reviewed by: Team member
   content before including it in the final repository.
 
 ## 2026-10-31: Draft the English Markdown Vision Document — Lê Trần Nguyên Ngọc
+
 Performed by: Lê Trần Nguyên Ngọc (AI-assisted) | Reviewed by: Team members (reported in source) | Edited by: Codex
 
 - **Owner:** Lê Trần Nguyên Ngọc.

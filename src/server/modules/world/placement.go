@@ -95,14 +95,6 @@ func AuthorizeLesson(ctx context.Context, db Queryer, lessonID, placementID stri
 	if !ok {
 		return attempts.ErrNotFound
 	}
-	var generated bool
-	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM practice_set_series WHERE lesson_id=$1)`, lesson).Scan(&generated); err != nil {
-		return err
-	}
-	if generated {
-		// Practice sets have their own level- and location-scoped authorization.
-		return attempts.ErrNotFound
-	}
 	var selected pgtype.UUID
 	if placementID != "" {
 		selected, ok = uuid(placementID)
@@ -138,20 +130,35 @@ func AuthorizeLesson(ctx context.Context, db Queryer, lessonID, placementID stri
 
 type Activity struct {
 	LessonID    string `json:"lessonId"`
-	PlacementID string `json:"placementId"`
+	PlacementID string `json:"placementId,omitempty"`
 	Title       string `json:"title"`
 	Kind        string `json:"kind"`
 	Composition string `json:"composition"`
 }
 
-func SectorActivities(ctx context.Context, db Queryer, part int) ([]Activity, error) {
-	rows, err := db.Query(ctx, `SELECT l.id::text,lp.id::text,l.title,
- EXISTS(SELECT 1 FROM questions q WHERE q.lesson_id=l.id),
- EXISTS(SELECT 1 FROM teachings t WHERE t.lesson_id=l.id)
- FROM `+placementJoin+` JOIN fg04_lesson_manifests f ON f.lesson_id=l.id
- WHERE l.toeic_part=$1 AND `+eligiblePlacement+`
- AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
- ORDER BY gm.slug,ml.position,lp.position,lp.id`, part)
+func SectorActivities(ctx context.Context, db Queryer, part int, locationID string) ([]Activity, error) {
+	rows, err := db.Query(ctx, `WITH eligible AS (
+  SELECT l.id AS lesson_id,lp.id AS placement_id,gm.slug AS map_slug,ml.position AS zone_position,lp.position
+  FROM `+placementJoin+`
+  WHERE l.toeic_part=$1 AND `+eligiblePlacement+`
+    AND (nullif($2,'')::uuid IS NULL OR ml.id=nullif($2,'')::uuid)
+  UNION ALL
+  SELECT l.id,NULL,NULL,NULL,NULL FROM lessons l
+  WHERE l.status='published' AND l.toeic_part=$1
+    AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)
+    AND EXISTS (
+      SELECT 1 FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
+      WHERE loc.id=nullif($2,'')::uuid AND loc.toeic_part=$1 AND loc.kind='training'
+        AND loc.status='published' AND m.status='published' AND m.required_level=1
+    )
+ )
+ SELECT l.id::text,coalesce(e.placement_id::text,''),l.title,
+   EXISTS(SELECT 1 FROM questions q WHERE q.lesson_id=l.id),
+   EXISTS(SELECT 1 FROM teachings t WHERE t.lesson_id=l.id)
+ FROM eligible e JOIN lessons l ON l.id=e.lesson_id
+ JOIN fg04_lesson_manifests f ON f.lesson_id=l.id
+ WHERE NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
+ ORDER BY e.map_slug,e.zone_position,e.position,e.placement_id,l.title,l.id`, part, locationID)
 	if err != nil {
 		return nil, err
 	}

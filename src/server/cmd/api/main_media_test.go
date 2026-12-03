@@ -29,7 +29,7 @@ func TestProductionRouterReadsPinnedMediaFromConfiguredOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil, media.Client())
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil, media.Client(), nil)
 	owner := registerAndLogin(t, handler, "media-owner@example.com", "Media Owner")
 	other := registerAndLogin(t, handler, "media-other@example.com", "Media Other")
 	var ownerID string

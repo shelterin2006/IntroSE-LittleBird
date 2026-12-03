@@ -57,7 +57,7 @@
 T024 precedes implementation. The delivery order is `Setup → DB → US1 (completion/history) → US2 (award/level) → US3 (skills) → integrated verification`. Skill calculation can be prepared with independent fixtures. When integrating the summary, complete T016 before T019 because both modify `progress.go`.
 
 | Story | Can be done in parallel after the foundation is ready | Checkpoint |
-|---|---|---|
+| --- | --- | --- |
 | US1 | T005 (HTTP/cursor) and T006 (PostgreSQL) | Demo history, pagination and reopening attempts on the test DB. |
 | US2 | T011 (submit), T012 (PostgreSQL transaction), T013 (summary/level) | Compare the award ledger with submit results, history and total EXP. |
 | US3 | T017 (calculation), T018 (HTTP contract) | Compare counts and accuracy from the same fixture. |
@@ -116,7 +116,7 @@ Local checks and the Chromium walkthrough are recorded in [the FG05 test report]
 `T025 → T026 → {US4, US5, US6} → T044 → T045`. Priorities above follow the order of the three extension outcomes in [spec.md](spec.md). Each story can use persisted fixtures or contract mocks without waiting for another story's UI.
 
 | Story | Parallel example after T026 | Integration order |
-|---|---|---|
+| --- | --- | --- |
 | US4 | T027, T028 and T029 touch distinct tests. | After their tests, T030 and T031 touch separate layers; T032 consumes the receipt. Demo the question-to-reward loop first. |
 | US5 | T033 and T034 exercise Go and React separately. | T035 supplies the contract used by T036. Demo the profile with seeded awards/results. |
 | US6 | T037, T038 and T039 cover ranking, store and consumers in separate files. | T040 and T041 supply T042; T043 integrates the response. Demo against the fixed ordering fixture. |

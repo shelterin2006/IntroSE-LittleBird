@@ -88,3 +88,26 @@ describe("submitted attempt feedback", () => {
     expect(screen.queryByText(/points per question/i)).toBeNull();
   });
 });
+
+it("puts explanations first and keeps a lesson's score breakdown available on demand", () => {
+  const attempt = submittedAttempt();
+  attempt.kind = "lesson";
+  const estimate = attempt.result!.practiceScoreEstimate!;
+  estimate.status = "not_available";
+  estimate.unavailableReason = "estimation is not configured";
+  for (const skill of estimate.skills) {
+    skill.status = "not_available";
+    skill.estimatedScore = undefined;
+    skill.unavailableReason = estimate.unavailableReason;
+  }
+  vi.mocked(readAttemptReward).mockResolvedValueOnce({ data: { attemptId: attempt.id, expAwarded: 10 } });
+  render(<MemoryRouter><AttemptFeedback attempt={attempt} /></MemoryRouter>);
+
+  const review = screen.getByRole("heading", { name: "Answer review" });
+  const summary = screen.getByText("Score breakdown");
+  expect(review.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const breakdown = summary.closest("details");
+  expect(breakdown?.open).toBe(false);
+  expect(screen.getAllByText("Unavailable: estimation is not configured")).toHaveLength(1);
+  expect(screen.getByText("By TOEIC part")).toBeTruthy();
+});

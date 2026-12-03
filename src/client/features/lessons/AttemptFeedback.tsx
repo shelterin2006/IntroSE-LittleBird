@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import type { RequestScope } from "../../shared/api";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
@@ -34,22 +35,29 @@ function ResultTable({ title, rows, label }: { title: string; rows: CategoryResu
 
 function ScoreEstimate({ estimate }: { estimate?: PracticeScoreEstimate }) {
   if (!estimate) return null;
+  const unavailableReason = estimate.unavailableReason;
+  const uniformlyUnavailable = unavailableReason && estimate.estimatedTotalScore === undefined &&
+    estimate.skills.every((skill) => skill.status !== "available" && skill.unavailableReason === unavailableReason);
   return (
     <section className="score-estimate" aria-labelledby="estimate-heading">
       <p className="eyebrow">Reference only · not an official TOEIC score</p>
       <h2 className="hud-h" id="estimate-heading">Practice score estimate</h2>
       {estimate.estimatedTotalScore !== undefined && <p className="estimate-total"><strong>{estimate.estimatedTotalScore}</strong> combined estimate</p>}
-      <div className="estimate-grid">
-        {estimate.skills.map((skill) => (
-          <article key={skill.skill}>
-            <h3>{skill.skill}</h3>
-            {skill.status === "available" && skill.estimatedScore !== undefined
-              ? <><p className="estimate-value">{skill.estimatedScore}</p><p>{skill.correctCount}/{skill.sampleCount} correct{skill.extrapolated ? " · short-sample extrapolation" : ""}</p></>
-              : <p className="muted">Unavailable: {skill.unavailableReason || "no approved estimate"}</p>}
-          </article>
-        ))}
-      </div>
-      {estimate.unavailableReason && estimate.status !== "available" && <p className="muted">{estimate.unavailableReason}</p>}
+      {uniformlyUnavailable
+        ? <p className="muted">Unavailable: {unavailableReason}</p>
+        : <>
+          <div className="estimate-grid">
+            {estimate.skills.map((skill) => (
+              <article key={skill.skill}>
+                <h3>{skill.skill}</h3>
+                {skill.status === "available" && skill.estimatedScore !== undefined
+                  ? <><p className="estimate-value">{skill.estimatedScore}</p><p>{skill.correctCount}/{skill.sampleCount} correct{skill.extrapolated ? " · short-sample extrapolation" : ""}</p></>
+                  : <p className="muted">Unavailable: {skill.unavailableReason || "no approved estimate"}</p>}
+              </article>
+            ))}
+          </div>
+          {unavailableReason && estimate.status !== "available" && <p className="muted">{unavailableReason}</p>}
+        </>}
       <p className="estimate-provenance mono">Method {estimate.methodVersion}{estimate.conversionTableVersion ? ` · table ${estimate.conversionTableVersion}` : ""}{estimate.policyVersion ? ` · policy ${estimate.policyVersion}` : ""}</p>
     </section>
   );
@@ -99,20 +107,24 @@ interface Props {
   title?: string;
   place?: string;
   actions?: ReactNode;
+  createScope?: () => RequestScope;
 }
 
-function RewardReceipt({ attemptId }: { attemptId: string }) {
+function RewardReceipt({ attemptId, createScope }: { attemptId: string; createScope?: () => RequestScope }) {
   const [retry, setRetry] = useState(0);
   const [receipt, setReceipt] = useState<number | "unavailable" | null>(null);
 
   useEffect(() => {
     let current = true;
-    void readAttemptReward(attemptId).then(
-      ({ data }) => { if (current) setReceipt(data.expAwarded); },
-      () => { if (current) setReceipt("unavailable"); },
+    const scope = createScope?.();
+    if (scope && !scope.isCurrent()) return;
+    const reward = scope ? readAttemptReward(attemptId, scope) : readAttemptReward(attemptId);
+    void reward.then(
+      ({ data }) => { if (current && (!scope || scope.isCurrent())) setReceipt(data.expAwarded); },
+      () => { if (current && (!scope || scope.isCurrent())) setReceipt("unavailable"); },
     );
     return () => { current = false; };
-  }, [attemptId, retry]);
+  }, [attemptId, createScope, retry]);
 
   return <div className="result-section">
     {receipt === "unavailable"
@@ -125,7 +137,7 @@ function RewardReceipt({ attemptId }: { attemptId: string }) {
   </div>;
 }
 
-export function AttemptFeedback({ attempt, title, place, actions }: Props) {
+export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
   const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
@@ -149,7 +161,7 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
           </div>
           <p className="d d-sm center feedback-score"><strong>{result.correctCount}</strong> / {result.totalCount} correct · {result.accuracy}%</p>
           <p className="sm mute center">{result.incorrectAnsweredCount} incorrect · {result.unansweredCount} unanswered</p>
-          {!diagnostic && <RewardReceipt key={attempt.id} attemptId={attempt.id} />}
+          {!diagnostic && <RewardReceipt key={attempt.id} attemptId={attempt.id} createScope={createScope} />}
           {actions && <div className="hstack result-actions">{actions}</div>}
           {result.startingStage && (
             <section className="result-section">
@@ -159,9 +171,6 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
               <p className="muted mono">Scoring rule {result.scoringVersion}</p>
             </section>
           )}
-          <ScoreEstimate estimate={result.practiceScoreEstimate} />
-          <ResultTable title="By skill" rows={result.skillResults} label={(row) => row.skill ?? "Skill"} />
-          <ResultTable title="By TOEIC part" rows={result.partResults} label={(row) => `Part ${row.toeicPart ?? ""}`} />
         </article>
         <article className="card gig-result-review" aria-labelledby="review-heading">
           <div className="hstack"><h2 className="d d-md" id="review-heading">Answer review</h2><span className="spacer" />
@@ -197,8 +206,16 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
               );
             })}
           </div>
-          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled />)}
+          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled createScope={createScope} />)}
         </article>
+        {(result.practiceScoreEstimate || result.skillResults.length > 0 || result.partResults.length > 0) && (
+          <details className="card gig-result-breakdown" open={diagnostic}>
+            <summary className="hud-h">Score breakdown</summary>
+            <ScoreEstimate estimate={result.practiceScoreEstimate} />
+            <ResultTable title="By skill" rows={result.skillResults} label={(row) => row.skill ?? "Skill"} />
+            <ResultTable title="By TOEIC part" rows={result.partResults} label={(row) => `Part ${row.toeicPart ?? ""}`} />
+          </details>
+        )}
       </div>
       {allowSaveVocab && savePrefill && (
         <SaveVocabularyModal

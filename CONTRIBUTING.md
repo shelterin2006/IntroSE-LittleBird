@@ -24,7 +24,7 @@ We follow a two-tier branching and deployment workflow (`staging` → `main`):
   - `ci/<short-description>`: CI/CD workflows, Docker, or Coolify deployment updates
 - **Deployment Lifecycle (Coolify):**
   1. Open a PR from your task branch targeting `staging` for peer review.
-  2. Once merged into `staging`, `.github/workflows/deploy.yml` verifies tests/builds, pushes the prebuilt `staging` image to GHCR, triggers Coolify redeployment via webhook secret, and runs a `/health` smoke check.
+  2. Once merged into `staging`, `.github/workflows/deploy.yml` verifies checks, publishes the scanned image to GHCR, and requests a Coolify deployment. Confirm the matching image digest is running and smoke-test `/health` and sign-in on Staging before releasing.
   3. **Milestone Release Criteria:** Promote `staging` → `main` only when all scheduled milestone features are verified on Staging.
   4. Delete merged task branches immediately.
 - **Small, frequent commits:** Commit using your personal GitHub account so Git history reflects real individual contributions.

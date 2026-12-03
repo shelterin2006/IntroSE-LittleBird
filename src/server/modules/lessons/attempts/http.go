@@ -31,6 +31,7 @@ func (h *Handler) Routes() http.Handler {
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Post("/lessons/{lessonID}/prepared-attempts", httpx.HandlerFunc(h.startPreparedLesson).ServeHTTP)
 	router.With(requireLearner).Post("/lessons/{lessonID}/attempts", httpx.HandlerFunc(h.start).ServeHTTP)
+	router.With(requireLearner).Post("/map-locations/{locationID}/practice-sets/{placementID}/prepared-attempts", httpx.HandlerFunc(h.startPreparedPractice).ServeHTTP)
 	router.With(requireLearner).Post("/map-locations/{locationID}/practice-sets/{placementID}/attempts", httpx.HandlerFunc(h.startPractice).ServeHTTP)
 	router.With(requireLearner).Post("/diagnostics/nexus/attempts", httpx.HandlerFunc(h.startPreparedDiagnostic).ServeHTTP)
 	router.With(requireLearner).Post("/diagnostics/sample/attempts", httpx.HandlerFunc(h.startSampleDiagnostic).ServeHTTP)
@@ -168,6 +169,8 @@ func mapDomainError(err error) error {
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested resource was not found.", nil)
 	case errors.Is(err, ErrForbidden):
 		return httpx.NewError(http.StatusForbidden, "FORBIDDEN", "This operation is not allowed.", nil)
+	case errors.Is(err, ErrMapLocked):
+		return httpx.NewError(http.StatusForbidden, "MAP_LOCKED", "This map requires a higher level.", nil)
 	case errors.Is(err, ErrConflict):
 		return httpx.NewError(http.StatusConflict, "ATTEMPT_FINALIZED", "The attempt can no longer be changed.", nil)
 	case errors.Is(err, ErrUnavailable):
@@ -213,6 +216,7 @@ type attemptPublic struct {
 	StartedAt      string             `json:"startedAt"`
 	SubmittedAt    *string            `json:"submittedAt"`
 	Result         *Result            `json:"result,omitempty"`
+	QuestContext   *QuestContext      `json:"questContext,omitempty"`
 }
 
 type groupPublic struct {
@@ -265,6 +269,7 @@ type optionPublic struct {
 func projectAttempt(attempt Attempt) attemptPublic {
 	out := attemptPublic{ID: attempt.ID, Kind: attempt.Manifest.Kind, TargetID: attempt.Manifest.Target.ID, ContentVersion: attempt.Manifest.Target.Version, PlaybackPolicy: attempt.Manifest.PlaybackPolicy, Status: attempt.Status, Answers: append([]Answer{}, attempt.Answers...), StartedAt: attempt.StartedAt.UTC().Format(time.RFC3339Nano), Groups: []groupPublic{}}
 	out.Result = attempt.Result
+	out.QuestContext = attempt.QuestContext
 	out.Practice = attempt.Manifest.Practice
 	if attempt.SubmittedAt != nil {
 		value := attempt.SubmittedAt.UTC().Format(time.RFC3339Nano)

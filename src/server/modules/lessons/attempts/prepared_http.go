@@ -22,7 +22,7 @@ type PreparedLessonAccess interface {
 func (s *Service) StartPreparedLesson(ctx context.Context, ownerID string, target VersionRef, placementID string) (Attempt, error) {
 	var out Attempt
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		lesson, err := tx.LessonForStart(ctx, target.ID)
+		lesson, err := tx.AuthorizedLessonForStart(ctx, ownerID, target.ID)
 		if err != nil {
 			return err
 		}
@@ -43,7 +43,8 @@ func (s *Service) StartPreparedLesson(ctx context.Context, ownerID string, targe
 			return ErrUnavailable
 		}
 		out = Attempt{ID: s.ids.NewID(), OwnerID: ownerID, Status: StatusInProgress, StartedAt: s.clock.Now().UTC(),
-			Manifest: Manifest{Kind: AttemptLesson, Target: target, PlaybackPolicy: PlaybackRestricted, Groups: lesson.Groups}}
+			Manifest: Manifest{Kind: AttemptLesson, Target: target, PlaybackPolicy: PlaybackRestricted,
+				CompletionEXP: lesson.CompletionEXP, Groups: lesson.Groups}}
 		return tx.PutAttempt(ctx, out)
 	})
 	if err != nil {
@@ -84,6 +85,42 @@ func (h *Handler) startPreparedLesson(w http.ResponseWriter, r *http.Request) er
 		return mapDomainError(err)
 	}
 	httpx.WriteData(w, 201, projectAttempt(result))
+	return nil
+}
+
+func (s *Service) StartPreparedPractice(ctx context.Context, ownerID, locationID, placementID string, target VersionRef) (Attempt, error) {
+	practice := &PracticePlacement{LocationID: locationID, PlacementID: placementID}
+	return s.startLesson(ctx, ownerID, practice, func(tx Transaction) (Lesson, error) {
+		lesson, err := tx.PracticeLessonForStart(ctx, ownerID, locationID, placementID)
+		if err != nil {
+			return Lesson{}, err
+		}
+		if lesson.VersionRef != target {
+			return Lesson{}, ErrStalePreparation
+		}
+		return lesson, nil
+	})
+}
+
+func (h *Handler) startPreparedPractice(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", "private, no-store")
+	var input preparedStartRequest
+	if err := httpx.DecodeJSON(w, r, &input); err != nil {
+		return err
+	}
+	locationID, placementID := chi.URLParam(r, "locationID"), chi.URLParam(r, "placementID")
+	if !preparedUUID(input.TargetID) || input.Version < 1 || input.PlacementID != "" {
+		return httpx.NewError(http.StatusUnprocessableEntity, "VALIDATION_ERROR", "Provide the prepared practice lesson ID and version.", nil)
+	}
+	p, _ := auth.FromContext(r.Context())
+	result, err := h.service.StartPreparedPractice(r.Context(), p.UserID, locationID, placementID, VersionRef{ID: input.TargetID, Version: input.Version})
+	if errors.Is(err, ErrStalePreparation) {
+		return httpx.NewError(http.StatusConflict, "STALE_VERSION", "Prepare the current practice set before starting.", nil)
+	}
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusCreated, projectAttempt(result))
 	return nil
 }
 

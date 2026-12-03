@@ -20,7 +20,7 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil)
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil, nil)
 	qualified := registerAndLogin(t, handler, "qualified@example.com", "Qualified")
 	other := registerAndLogin(t, handler, "other@example.com", "Other")
 	admin := registerAndLogin(t, handler, "practice-admin@example.com", "Practice Admin")
@@ -41,7 +41,7 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 		  VALUES ('84000000-0000-4000-8000-000000000006',1,1,1,0,0,'{}');
 		INSERT INTO lesson_exp_awards (owner_id,lesson_id,attempt_id,amount,policy_version)
 		  SELECT owner_id,target_id,id,200,'test' FROM lesson_attempts WHERE id='84000000-0000-4000-8000-000000000006';
-		INSERT INTO game_maps (id,slug,title,asset_key,status) VALUES ('84000000-0000-4000-8000-000000000008','night-city','Night City','night-city','published');
+		INSERT INTO game_maps (id,slug,title,asset_key,status) VALUES ('84000000-0000-4000-8000-000000000008','practice-night-city','Practice Night City','night-city','published');
 		INSERT INTO map_locations (id,map_id,slug,title,kind,toeic_part,x,y,position,status) VALUES
 		  ('`+zone+`','84000000-0000-4000-8000-000000000008','grammar','Grammar','training',5,0,0,1,'published'),
 		  ('`+emptyZone+`','84000000-0000-4000-8000-000000000008','photos','Photos','training',1,0,0,2,'published');
@@ -85,9 +85,18 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 		}
 		return res.Body.String()
 	}
+	if _, err := pool.Exec(ctx, `UPDATE game_maps SET required_level=3 WHERE slug='practice-night-city'`); err != nil {
+		t.Fatal(err)
+	}
+	check("GET", path(zone), "", qualified, 403)
+	check("POST", path(zone)+"/"+placement+"/attempts", "{}", qualified, 403)
+	check("GET", "/api/v1/maps/practice-night-city/training-zones/5", "", qualified, 403)
+	if _, err := pool.Exec(ctx, `UPDATE game_maps SET required_level=1 WHERE slug='practice-night-city'`); err != nil {
+		t.Fatal(err)
+	}
 	check("GET", path(zone), "", nil, 401)
 	check("GET", path(zone), "", admin, 403)
-	binding := check("GET", "/api/v1/maps/night-city/training-zones/5", "", qualified, 200)
+	binding := check("GET", "/api/v1/maps/practice-night-city/training-zones/5", "", qualified, 200)
 	if !strings.Contains(binding, zone) {
 		t.Fatalf("map sector did not resolve its zone: %s", binding)
 	}
@@ -100,6 +109,16 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 			t.Fatalf("unexpected placements: %s", got)
 		}
 	}
+	for _, url := range []string{
+		"/api/v1/world/sectors/5/activities",
+		"/api/v1/world/sectors/5/activities?locationId=" + zone,
+		"/api/v1/world/sectors/5/activities?locationId=" + emptyZone,
+	} {
+		if got := check("GET", url, "", other, 200); strings.Contains(got, lessonID) {
+			t.Fatalf("generated set in regular activity list: %s", got)
+		}
+	}
+	check("GET", "/api/v1/world/sectors/5/activities?locationId=invalid", "", other, 422)
 	if got := check("GET", "/api/v1/lessons?toeicPart=5", "", qualified, 200); strings.Contains(got, lessonID) {
 		t.Fatalf("generated set in unscoped list: %s", got)
 	}
@@ -115,11 +134,25 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 	check("GET", path(emptyZone)+"/"+placement, "", qualified, 404)
 	check("POST", path(zone)+"/"+placement+"/attempts", "{}", other, 404)
 	detail := check("GET", path(zone)+"/"+placement, "", qualified, 200)
-	started := check("POST", path(zone)+"/"+placement+"/attempts", "{}", qualified, 201)
+	preflightPath := path(zone) + "/" + placement + "/preflight"
+	startPath := path(zone) + "/" + placement + "/prepared-attempts"
+	preparedBody := `{"targetId":"` + lessonID + `","version":1}`
+	check("GET", preflightPath, "", nil, 401)
+	check("GET", preflightPath, "", admin, 403)
+	check("GET", preflightPath, "", other, 404)
+	check("GET", path(emptyZone)+"/"+placement+"/preflight", "", qualified, 404)
+	check("POST", startPath, preparedBody, other, 404)
+	check("POST", path(emptyZone)+"/"+placement+"/prepared-attempts", preparedBody, qualified, 404)
+	check("POST", startPath, strings.Replace(preparedBody, `"version":1`, `"version":2`, 1), qualified, 409)
+	preflight := check("GET", preflightPath, "", qualified, 200)
+	if !strings.Contains(preflight, `"target":{"id":"`+lessonID+`","version":1,"kind":"lesson"}`) {
+		t.Fatalf("misbound practice preflight: %s", preflight)
+	}
+	started := check("POST", startPath, preparedBody, qualified, 201)
 	if !strings.Contains(started, `"practicePlacement":{"locationId":"`+zone+`","placementId":"`+placement+`"`) {
 		t.Fatalf("scoped attempt did not retain the placement needed for a replay: %s", started)
 	}
-	for _, response := range []string{list, detail, started} {
+	for _, response := range []string{list, detail, preflight, started} {
 		if strings.Contains(response, "correctOptionId") || strings.Contains(response, "difficultyHundredths") {
 			t.Fatalf("protected metadata disclosed: %s", response)
 		}
@@ -134,4 +167,6 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("POST", path(zone)+"/"+placement+"/attempts", "{}", qualified, 404)
+	check("GET", preflightPath, "", qualified, 404)
+	check("POST", startPath, preparedBody, qualified, 404)
 }

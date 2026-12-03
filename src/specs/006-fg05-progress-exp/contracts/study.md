@@ -3,7 +3,7 @@
 All routes below are under `/api/v1`. Require an active learner session; derive owner from the principal. Use the existing `data` success envelope and safe error envelope. Send `Cache-Control: private, no-store` on reward and recommendation responses, including errors. Missing/expired session: 401; wrong role: 403; unavailable dependency: retryable 503, never a successful zero/empty result.
 
 | Method and route | Response data on 200 |
-|---|---|
+| --- | --- |
 | `PUT /attempts/{id}/answers/{questionId}` | Existing `{questionId,selectedOptionId}` acknowledgement only. Same-origin mutation. Update the saved milestone on success. No score, explanation or credited EXP. |
 | `POST /attempts/{id}/submit` | Existing immutable result with `feedback[]`. On success or replay the client can read the receipt below. |
 | `GET /attempts/{id}/reward` | `{attemptId,expAwarded}` for an owned submitted lesson. Integer 0, 10, 20 or 30 under v1. Active owned lesson: 409; absent, non-owned or non-lesson: 404. The result page can retry this read without re-submitting. |

@@ -23,7 +23,7 @@ func (s *Service) WithMediaOrigin(origin string) *Service {
 	return s
 }
 
-func (s *Service) List(ctx context.Context, filter ListFilter) ([]LessonSummary, int, error) {
+func (s *Service) List(ctx context.Context, ownerID string, filter ListFilter) ([]LessonSummary, int, error) {
 	if filter.Page == 0 {
 		filter.Page = 1
 	}
@@ -33,7 +33,7 @@ func (s *Service) List(ctx context.Context, filter ListFilter) ([]LessonSummary,
 	if filter.Page < 1 || filter.PageSize < 1 || filter.PageSize > 100 || filter.ToeicPart < 0 || filter.ToeicPart > 7 {
 		return nil, 0, fmt.Errorf("%w", ErrInvalidFilter)
 	}
-	page, err := s.content.ListPublished(ctx, filter)
+	page, err := s.content.ListPublished(ctx, ownerID, filter)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -47,8 +47,8 @@ func (s *Service) List(ctx context.Context, filter ListFilter) ([]LessonSummary,
 	return items, page.Total, nil
 }
 
-func (s *Service) Detail(ctx context.Context, lessonID string) (LessonPublic, error) {
-	lesson, err := s.content.PublishedLesson(ctx, lessonID)
+func (s *Service) Detail(ctx context.Context, ownerID, lessonID string) (LessonPublic, error) {
+	lesson, err := s.content.PublishedLessonForOwner(ctx, ownerID, lessonID)
 	if err != nil {
 		return LessonPublic{}, err
 	}

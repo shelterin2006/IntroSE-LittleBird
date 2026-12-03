@@ -104,7 +104,7 @@ func TestMemoryPublishedListingIsStableAndPaged(t *testing.T) {
 	archived.ID = "hidden"
 	archived.Published = false
 	store := NewMemory([]attempts.Lesson{first, second, archived}, &SequenceIDs{Prefix: "id"}, FixedClock{Value: fixtureTime})
-	page, err := store.ListPublished(context.Background(), delivery.ListFilter{Page: 1, PageSize: 1, ToeicPart: 1})
+	page, err := store.ListPublished(context.Background(), "learner", delivery.ListFilter{Page: 1, PageSize: 1, ToeicPart: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

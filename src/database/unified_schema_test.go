@@ -60,7 +60,7 @@ func count(t *testing.T, pool *pgxpool.Pool, sql string) int {
 func worldFixture(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	mustExec(t, pool,
-		`INSERT INTO game_maps (id, slug, title, asset_key) VALUES ('`+mapID+`', 'night-city', 'Night City', 'maps/night-city')`,
+		`INSERT INTO game_maps (id, slug, title, asset_key) VALUES ('`+mapID+`', 'schema-world', 'Schema World', 'maps/schema-world')`,
 		`INSERT INTO map_locations (id, map_id, slug, title, kind, toeic_part, x, y, position) VALUES
 			('`+trainingID+`', '`+mapID+`', 'net-cafe', 'Net Café', 'training', 5, 17, 9, 1),
 			('`+towerID+`', '`+mapID+`', 'nexus-tower', 'NEXUS Tower', 'tower', NULL, 10, 1, 2)`)
@@ -303,6 +303,132 @@ func migrationsBefore(t *testing.T, version string) fs.FS {
 		}
 	}
 	return out
+}
+
+func TestNightCityUpgradePreservesExistingLocationsAndOpensSevenParts(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps (id,slug,title,asset_key,status,required_level)
+		 VALUES ('72000000-0000-4000-8000-000000000099','night-city','Night City','night-city','published',3)`,
+		`INSERT INTO map_locations (id,map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098',
+		 '72000000-0000-4000-8000-000000000099','old-portal','Old Portal','portal',NULL,1,1,7,'published')`,
+	)
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	var level, parts, total int
+	if err := pool.QueryRow(ctx, `SELECT required_level FROM game_maps WHERE slug='night-city'`).Scan(&level); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(DISTINCT toeic_part),count(*)
+		FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
+		WHERE m.slug='night-city' AND loc.kind='training' AND loc.status='published'`).Scan(&parts, &total); err != nil {
+		t.Fatal(err)
+	}
+	if level != 1 || parts != 7 || total != 7 {
+		t.Fatalf("upgraded Night City level=%d, published training parts=%d, training zones=%d; want 1/7/7",
+			level, parts, total)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE
+		id='72000000-0000-4000-8000-000000000098'
+		AND slug='old-portal' AND position=7 AND status='published'`); n != 1 {
+		t.Fatalf("pre-existing portal changed: count=%d", n)
+	}
+}
+
+func TestNightCityUpgradeKeepsAnExtraPublishedZone(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	prior, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps(id,slug,title,asset_key,status,required_level)
+		 VALUES ('72000000-0000-4000-8000-000000000099','night-city','Night City','night-city','published',3)`,
+		`INSERT INTO map_locations(map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 SELECT '72000000-0000-4000-8000-000000000099', 'legacy-' || part, 'Legacy zone ' || part,
+		        'training', part, 1, 1, part, 'published' FROM generate_series(1, 7) part`,
+		`INSERT INTO map_locations(id,map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098','72000000-0000-4000-8000-000000000099',
+		         'net-cafe-annex','Net Café Annex','training',5,1,1,8,'published')`,
+	)
+	applied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations")
+	if err != nil || len(applied) != 1 || applied[0] != "0021_world_map_unlocks" {
+		t.Fatalf("upgrade applied %v, err=%v; want just 0021_world_map_unlocks", applied, err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE
+		map_id='72000000-0000-4000-8000-000000000099' AND kind='training' AND status='published'`); n != 8 {
+		t.Fatalf("published training zones=%d, want 8", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE id='72000000-0000-4000-8000-000000000098'
+		AND slug='net-cafe-annex' AND toeic_part=5 AND position=8 AND status='published'`); n != 1 {
+		t.Fatalf("extra Part 5 zone changed: count=%d", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM schema_migrations`); n != len(prior)+1 {
+		t.Fatalf("migration ledger has %d entries, want %d", n, len(prior)+1)
+	}
+	if repeat, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil || len(repeat) != 0 {
+		t.Fatalf("migration retry applied %v, err=%v; want no changes", repeat, err)
+	}
+}
+
+func TestNightCityUpgradeRejectsConflictingCanonicalZone(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps(id,slug,title,asset_key,status)
+		 VALUES ('72000000-0000-4000-8000-000000000099','night-city','Night City','night-city','published')`,
+		`INSERT INTO map_locations(id,map_id,slug,title,kind,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098',
+		 '72000000-0000-4000-8000-000000000099','media-tower','Unrelated portal','portal',1,1,7,'published')`,
+	)
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err == nil {
+		t.Fatal("migration silently left a required Night City training Part missing")
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE id='72000000-0000-4000-8000-000000000098'
+		AND kind='portal' AND title='Unrelated portal'`); n != 1 {
+		t.Fatalf("upgrade changed an existing unrelated location: count=%d", n)
+	}
+}
+
+func TestWorldUnlockRollbackPreservesPriorCatalogue(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps(id,slug,title,asset_key,status)
+		 VALUES ('72000000-0000-4000-8000-000000000001','night-city','Night City','night-city','published')`,
+		`INSERT INTO map_locations(id,map_id,slug,title,kind,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098',
+		 '72000000-0000-4000-8000-000000000001','old-portal','Old Portal','portal',1,1,8,'published')`,
+	)
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	down, err := fs.ReadFile(database.Migrations, "migrations/0021_world_map_unlocks.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(down)); err != nil {
+		t.Fatalf("rollback must not destroy pre-existing map: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM game_maps WHERE id='72000000-0000-4000-8000-000000000001'`); n != 1 {
+		t.Fatalf("pre-existing Night City deleted: count=%d", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE id='72000000-0000-4000-8000-000000000098'`); n != 1 {
+		t.Fatalf("pre-existing portal deleted: count=%d", n)
+	}
 }
 
 func TestPracticeListeningApprovalUpgradeAndRollback(t *testing.T) {

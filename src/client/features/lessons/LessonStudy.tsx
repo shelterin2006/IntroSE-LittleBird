@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ApiError, describeError } from "../../shared/api";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { ApiError, describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { getLesson, prepareLesson, startPreparedLesson } from "./lesson-api";
+import { getLesson, getPracticeSet, prepareLesson, preparePracticeSet, startPreparedLesson, startPreparedPracticeSet } from "./lesson-api";
 import { QuestionGroup } from "./QuestionGroup";
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "./media-readiness";
 import { handOffMedia } from "./prepared-attempt-media";
@@ -14,11 +14,22 @@ import { sectorForPart, sectorPath } from "../world/sectors";
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; lesson: Lesson };
 
 export function LessonStudy() {
-  const { lessonId = "" } = useParams();
+  const { pathname, search } = useLocation();
+  return <LessonBriefing key={pathname + search} />;
+}
+
+function LessonBriefing() {
+  const { lessonId = "", locationId, practicePlacementId } = useParams();
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const placementId = query.get("placementId") ?? undefined;
   const cache = useRef(new Map<string, ReadyMedia>());
+  const startScope = useRef<RequestScope>(null);
+  useLayoutEffect(() => {
+    const controller = new AbortController();
+    startScope.current = { signal: controller.signal, isCurrent: () => !controller.signal.aborted };
+    return () => controller.abort();
+  }, []);
   const [prepared, setPrepared] = useState<Preparation>();
   const [preparationError, setPreparationError] = useState("");
   const [progress, setProgress] = useState({ loaded: 0, total: 0 });
@@ -29,35 +40,43 @@ export function LessonStudy() {
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
   const allowSaveVocab = canSaveVocabularyInContext("practice_lesson");
-  const activeAttempt = sessionStorage.getItem(`littlebird:lesson:${lessonId}:attempt`);
+  const attemptKey = `littlebird:lesson:${lessonId}:attempt`;
+  const activeAttempt = practicePlacementId ? null : sessionStorage.getItem(attemptKey);
   const load = useCallback(async () => {
     setState({ status: "loading" });
     try {
-      setState({ status: "ready", lesson: (await getLesson(lessonId, placementId)).data });
+      const { data: lesson } = await (locationId && practicePlacementId
+        ? getPracticeSet(locationId, practicePlacementId)
+        : getLesson(lessonId, placementId));
+      setState({ status: "ready", lesson });
     } catch (error) {
       setState({ status: "error", message: describeError(error) });
     }
-  }, [lessonId, placementId]);
+  }, [lessonId, placementId, locationId, practicePlacementId]);
   useEffect(() => void load(), [load]);
 
+  const targetId = state.status === "ready" ? state.lesson.id : undefined;
   const version = state.status === "ready" && state.lesson.groups.length > 0 ? state.lesson.version : undefined;
 
   useEffect(() => {
     const resources = cache.current;
     return () => { if (cache.current === resources) releaseMedia(resources); };
-  }, [lessonId, placementId, version]);
+  }, [version]);
 
   useEffect(() => {
     setPrepared(undefined);
     setPreparationError("");
     setProgress({ loaded: 0, total: 0 });
-    if (version === undefined) return;
+    if (version === undefined || targetId === undefined) return;
     const controller = new AbortController();
     const signal = controller.signal;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    void prepareLesson(lessonId, placementId).then(async ({ data }) => {
+    const preparation = locationId && practicePlacementId
+      ? preparePracticeSet(locationId, practicePlacementId)
+      : prepareLesson(lessonId, placementId);
+    void preparation.then(async ({ data }) => {
       signal.throwIfAborted();
-      if (data.target.id !== lessonId || data.target.version !== version || data.activityKind !== "question") {
+      if (data.target.kind !== "lesson" || data.target.id !== targetId || data.target.version !== version || data.activityKind !== "question") {
         throw new ApiError(409, "STALE_VERSION", "The lesson changed. Refresh before starting.");
       }
       await prepareMedia(data.resources, data.limits, cache.current, signal, (loaded, total) => setProgress({ loaded, total }));
@@ -77,10 +96,11 @@ export function LessonStudy() {
       controller.abort();
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [lessonId, placementId, version, retry]);
+  }, [lessonId, placementId, locationId, practicePlacementId, targetId, version, retry]);
 
   async function begin() {
-    if (!prepared || prepared.target.id !== lessonId || prepared.target.version !== version) return;
+    const scope = startScope.current;
+    if (!scope?.isCurrent() || starting || !prepared || prepared.target.id !== targetId || prepared.target.version !== version) return;
     if (prepared.resources.some(({ expiresAt }) => expiresAt !== undefined && !(Date.parse(expiresAt) > Date.now()))) {
       setPrepared(undefined);
       setPreparationError("Media authorization expired. Retry preparation.");
@@ -89,12 +109,16 @@ export function LessonStudy() {
     setStarting(true);
     setStartError("");
     try {
-      const attempt = (await startPreparedLesson(lessonId, prepared.target.version, placementId)).data;
-      sessionStorage.setItem(`littlebird:lesson:${lessonId}:attempt`, attempt.id);
+      const { data: attempt } = await (locationId && practicePlacementId
+        ? startPreparedPracticeSet(locationId, practicePlacementId, prepared.target.id, prepared.target.version, scope)
+        : startPreparedLesson(lessonId, prepared.target.version, placementId, scope));
+      if (!scope.isCurrent()) return;
+      if (!practicePlacementId) sessionStorage.setItem(attemptKey, attempt.id);
       handOffMedia(attempt.id, cache.current);
       cache.current = new Map();
       navigate(`/learn/attempts/${attempt.id}`);
     } catch (error) {
+      if (!scope.isCurrent()) return;
       setStartError(describeError(error));
       if (error instanceof ApiError && error.code === "STALE_VERSION") {
         setPrepared(undefined);
@@ -108,7 +132,7 @@ export function LessonStudy() {
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>;
   return (
     <section>
-      <Link to={sectorPath(state.lesson.toeicPart)}>Back to {sectorForPart(state.lesson.toeicPart)?.name ?? "the map"}</Link>
+      <Link to={sectorPath(state.lesson.toeicPart, locationId)}>Back to {sectorForPart(state.lesson.toeicPart)?.name ?? "the map"}</Link>
       <div className="lesson-study-header">
         <div><p className="xs gold">Gig briefing · Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1 className="d d-lg">{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
         {(allowSaveVocab || state.lesson.groups.length > 0) && (

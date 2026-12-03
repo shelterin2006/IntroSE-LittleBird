@@ -16,7 +16,7 @@ import (
 
 type practicePlacementReader interface {
 	PracticePlacements(context.Context, string, string, string) ([]persistence.PracticePlacement, error)
-	TrainingZone(context.Context, string, int) (*string, error)
+	TrainingZone(context.Context, string, string, int) (*string, error)
 }
 
 func (h *Handler) trainingZone(w http.ResponseWriter, r *http.Request) error {
@@ -29,7 +29,8 @@ func (h *Handler) trainingZone(w http.ResponseWriter, r *http.Request) error {
 	if !supported {
 		return mapError(attempts.ErrNotFound)
 	}
-	id, err := reader.TrainingZone(r.Context(), chi.URLParam(r, "mapSlug"), part)
+	principal, _ := auth.FromContext(r.Context())
+	id, err := reader.TrainingZone(r.Context(), principal.UserID, chi.URLParam(r, "mapSlug"), part)
 	if errors.Is(err, attempts.ErrConflict) {
 		return httpx.NewError(http.StatusConflict, "AMBIGUOUS_TRAINING_ZONE", "This map has several zones for the same Part. Use a zone-specific link.", nil)
 	}
@@ -77,16 +78,36 @@ func (h *Handler) practiceList(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (h *Handler) practiceDetail(w http.ResponseWriter, r *http.Request) error {
-	w.Header().Set("Cache-Control", "private, no-store")
+func (h *Handler) practiceLesson(r *http.Request) (attempts.Lesson, error) {
 	principal, _ := auth.FromContext(r.Context())
 	items, err := h.service.practicePlacements(r.Context(), principal.UserID, chi.URLParam(r, "locationID"), chi.URLParam(r, "placementID"))
 	if err != nil {
-		return mapError(err)
+		return attempts.Lesson{}, err
 	}
 	if len(items) != 1 {
-		return mapError(attempts.ErrNotFound)
+		return attempts.Lesson{}, attempts.ErrNotFound
 	}
-	httpx.WriteData(w, http.StatusOK, ProjectLesson(items[0].Lesson))
+	return items[0].Lesson, nil
+}
+
+func (h *Handler) practiceDetail(w http.ResponseWriter, r *http.Request) error {
+	lesson, err := h.practiceLesson(r)
+	if err != nil {
+		return mapError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, ProjectLesson(lesson))
+	return nil
+}
+
+func (h *Handler) practicePreflight(w http.ResponseWriter, r *http.Request) error {
+	lesson, err := h.practiceLesson(r)
+	if err != nil {
+		return mapError(err)
+	}
+	prepared, err := DescribePreparation(PreparedTarget{lesson.VersionRef, "lesson"}, "question", "question", lesson.Groups, h.service.mediaOrigin)
+	if err != nil {
+		return httpx.NewError(http.StatusServiceUnavailable, "MEDIA_UNAVAILABLE", "Required practice media is unavailable.", nil)
+	}
+	httpx.WriteData(w, http.StatusOK, prepared)
 	return nil
 }

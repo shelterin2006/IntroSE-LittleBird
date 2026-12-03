@@ -38,28 +38,42 @@ func (s *Store) WithinTransaction(ctx context.Context, fn func(attempts.Transact
 
 type transaction struct{ tx pgx.Tx }
 
-func (t *transaction) LessonForStart(ctx context.Context, lessonID string) (attempts.Lesson, error) {
-	var raw []byte
-	var completionEXP int
-	err := t.tx.QueryRow(ctx, `SELECT m.payload, l.completion_exp FROM lessons l
-		JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.id=$1 AND l.status='published'
-			AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
-		FOR KEY SHARE OF l`, lessonID).Scan(&raw, &completionEXP)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return attempts.Lesson{}, attempts.ErrNotFound
+// UseTransaction lets another feature compose FG04 writes with its own database
+// transaction. The caller remains responsible for commit and rollback.
+func UseTransaction(tx pgx.Tx) attempts.Transactor {
+	return &transaction{tx: tx}
+}
+
+func (t *transaction) WithinTransaction(ctx context.Context, fn func(attempts.Transaction) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
 	}
-	if err != nil {
+	return fn(t)
+}
+
+// TransactionDB exposes the existing transaction to access guards so that a
+// binding check and the authorized FG04 operation share the same transaction.
+func TransactionDB(tx attempts.Transaction) (pgx.Tx, bool) {
+	transaction, ok := tx.(*transaction)
+	if !ok {
+		return nil, false
+	}
+	return transaction.tx, true
+}
+
+func (t *transaction) AuthorizedLessonForStart(ctx context.Context, ownerID, lessonID string) (attempts.Lesson, error) {
+	if _, err := world.SyncUnlocks(ctx, t.tx, ownerID); err != nil {
 		return attempts.Lesson{}, err
 	}
-	lesson, err := lessonpersistence.DecodeLesson(raw)
-	lesson.CompletionEXP = completionEXP
-	return lesson, err
+	return lessonpersistence.ReadAuthorizedLesson(ctx, t.tx, ownerID, lessonID, true)
 }
 
 func (t *transaction) PracticeLessonForStart(ctx context.Context, ownerID, locationID, placementID string) (attempts.Lesson, error) {
 	if placementID == "" {
 		return attempts.Lesson{}, attempts.ErrNotFound
+	}
+	if _, err := world.SyncUnlocks(ctx, t.tx, ownerID); err != nil {
+		return attempts.Lesson{}, err
 	}
 	items, err := lessonpersistence.ReadPracticePlacements(ctx, t.tx, ownerID, locationID, placementID)
 	if err != nil {
@@ -72,8 +86,11 @@ func (t *transaction) PracticeLessonForStart(ctx context.Context, ownerID, locat
 	return lesson, nil
 }
 
-func (t *transaction) AuthorizePreparedLesson(ctx context.Context, _ string, lessonID, placementID string) error {
-	return world.AuthorizeLesson(ctx, t.tx, lessonID, placementID, true)
+func (t *transaction) AuthorizePreparedLesson(ctx context.Context, ownerID, lessonID, placementID string) error {
+	if _, err := lessonpersistence.ReadAuthorizedLesson(ctx, t.tx, ownerID, lessonID, true); err != nil {
+		return err
+	}
+	return lessonpersistence.CheckLessonPlacement(ctx, t.tx, lessonID, placementID)
 }
 
 func (t *transaction) CurrentDiagnostic(ctx context.Context) (attempts.Manifest, error) {
@@ -223,6 +240,15 @@ func (t *transaction) AwardLessonCompletion(ctx context.Context, attemptID strin
 		JOIN attempt_results r ON r.attempt_id = a.id
 		WHERE a.id = $1 AND a.kind = 'lesson' AND a.status = 'submitted'
 		ON CONFLICT (owner_id, lesson_id) DO NOTHING`, attemptID, amount)
+	if err != nil {
+		return err
+	}
+	var ownerID string
+	if err := t.tx.QueryRow(ctx, `SELECT owner_id::text FROM lesson_attempts
+		WHERE id=$1 AND kind='lesson'`, attemptID).Scan(&ownerID); err != nil {
+		return err
+	}
+	_, err = world.SyncUnlocks(ctx, t.tx, ownerID)
 	return err
 }
 
