@@ -13,8 +13,12 @@ describe("profile validation", () => {
     expect(validateEditableProfile({ displayName: "Chim Nhỏ", occupation: "Sinh viên" })).toEqual({});
   });
 
-  it("formats authoritative ratios without inventing missing scores", () => {
-    expect(formatAccuracy(0.755)).toBe("76%");
+  it("displays server percentages without scaling them again", () => {
+    expect(formatAccuracy(50)).toBe("50%");
+    expect(formatAccuracy(100)).toBe("100%");
+    expect(formatAccuracy(33.33)).toBe("33.33%");
+    expect(formatAccuracy(0.75)).toBe("0.75%");
+    expect(formatAccuracy(0)).toBe("0%");
     expect(formatAccuracy(null)).toBe("Not assessed");
   });
 });

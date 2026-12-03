@@ -75,7 +75,21 @@ func lockDraft(ctx context.Context, tx pgx.Tx, lessonID string) (Lesson, error) 
 	if l.Status != StatusDraft {
 		return Lesson{}, ErrImmutable
 	}
+	if err := rejectGeneratedLesson(ctx, tx, lessonID); err != nil {
+		return Lesson{}, err
+	}
 	return l, nil
+}
+
+func rejectGeneratedLesson(ctx context.Context, tx pgx.Tx, lessonID string) error {
+	var generated bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM practice_set_series WHERE lesson_id=$1)`, lessonID).Scan(&generated); err != nil {
+		return err
+	}
+	if generated {
+		return &LifecycleError{Message: "Generated lessons use the practice set publication workflow."}
+	}
+	return nil
 }
 
 // ListLessons returns one page of lessons ordered by creation time, optionally filtered by status.
@@ -239,6 +253,9 @@ func (s *Service) Publish(ctx context.Context, id string) (Lesson, error) {
 		if err != nil {
 			return err
 		}
+		if err := rejectGeneratedLesson(ctx, tx, id); err != nil {
+			return err
+		}
 		if l.Status != StatusDraft {
 			return &LifecycleError{Message: "Only draft lessons can be published."}
 		}
@@ -265,6 +282,9 @@ func (s *Service) Archive(ctx context.Context, id string) (Lesson, error) {
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		l, err := getLesson(ctx, tx, id, lockUpdate)
 		if err != nil {
+			return err
+		}
+		if err := rejectGeneratedLesson(ctx, tx, id); err != nil {
 			return err
 		}
 		if l.Status != StatusPublished {

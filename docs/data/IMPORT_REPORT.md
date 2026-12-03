@@ -74,3 +74,65 @@ Decisions and limits (team decision, 2026-11-20):
 - Not imported to any server: no server database URL or media host (R2) was provided.
 
 Local result: 7 lessons, 200 questions, 200 answer keys; a second run left the same counts.
+
+## Reviewed sample (SCRUM-41)
+
+Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
+
+A 17-question reviewed sample (one group per Part, script-checked transcripts and 17 sourced
+explanations) imported twice into a disposable PostgreSQL 18 database: 7 draft lessons, 17
+questions, 17 keys, 17 sourced explanations, unchanged on re-run. The full 200-question export
+also imports with the updated importer. Details in [SAMPLE_REVIEW.md](SAMPLE_REVIEW.md); field
+definitions in [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
+
+## ETS 2024 Tests 1–10 (FullTest-Grade bundle) with R2 media
+
+Performed by: Claude Code (AI-assisted) | Reviewed by: Pending peer review | Edited by: Claude Code
+
+Source: Phúc's Drive folder "FullTest-Grade", containing ten exports (`ets2024-t01` to
+`ets2024-t10`). Each has manifest schema 2.0, 200 questions, 103 groups, 54 audio clips and 33
+pictures. The exports stay outside Git.
+
+Test 1 uses the revision 3 export merged with the reviewed sample (below) at field level. Fields the
+reviewer changed take priority: explanation, review record, corrected stem and choices, and the
+script-checked transcripts. The revision 3 passages keep their `_______[n]` blank markers.
+
+The importer writes the following for every exam (see [DATA_MAPPING.md](DATA_MAPPING.md)):
+
+- the exam question number, difficulty and difficulty status of each question;
+- one Vietnamese Part-tips teaching per lesson;
+- one `media_assets` row per audio or picture file, with its R2 key `ets2024/<exam>/<path>`;
+- the `question_media` links from each question to its files.
+
+**Local result.** PostgreSQL 18.7, starting from a copy of the staging state (Test 1 from the first
+export):
+
+| Rows | Count |
+| :--- | ---: |
+| Published lessons | 70 |
+| Questions | 2000 |
+| Options | 7750 |
+| Answer keys | 2000 |
+| Tips teachings | 70 |
+| Media files (816 MB) | 870 |
+| Question–file links | 2060 |
+
+- The 17 sourced explanations were kept.
+- The per-exam SQL bundles generated from that database produced the same counts twice on a second
+  copy.
+
+**Staging (2026-12-01).**
+
+- All 870 files were uploaded to R2 `littlebird-staging`. The object list matched all 870 keys and
+  sizes. A sample of public URLs returned 200 with matching SHA-256.
+- Migration `0017_media_assets` was applied by hand through Adminer before this PR merged, and
+  recorded in `schema_migrations`, so the deploy runner skips it. If review changes `0017`, a new
+  corrective migration is needed.
+- The ten bundles were then run through Adminer. Staging now matches the local result: 70 lessons,
+  2000 questions, 7750 options, 2000 keys, 70 tips, 870 files, 2060 links and 17 sourced
+  explanations. No question points at the old `ets2024-t01-full/` prefix. The 10 existing attempts
+  were kept.
+- Learner check through the staging API:
+  - 70 ETS lessons are listed in Test then Part order.
+  - A Test 7 Part 3 attempt plays its R2 audio (78.9 s).
+  - The Test 5 Part 6 passage shows `_______[131]` … `[134]`.

@@ -26,6 +26,9 @@ func (h *Handler) Routes() http.Handler {
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Get("/lessons", httpx.HandlerFunc(h.list).ServeHTTP)
 	router.With(requireLearner).Get("/lessons/{lessonID}", httpx.HandlerFunc(h.detail).ServeHTTP)
+	router.With(requireLearner).Get("/maps/{mapSlug}/training-zones/{part}", httpx.HandlerFunc(h.trainingZone).ServeHTTP)
+	router.With(requireLearner).Get("/map-locations/{locationID}/practice-sets", httpx.HandlerFunc(h.practiceList).ServeHTTP)
+	router.With(requireLearner).Get("/map-locations/{locationID}/practice-sets/{placementID}", httpx.HandlerFunc(h.practiceDetail).ServeHTTP)
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) error {

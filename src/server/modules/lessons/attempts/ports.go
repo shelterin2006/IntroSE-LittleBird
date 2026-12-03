@@ -17,10 +17,12 @@ var (
 // Implementations must commit the callback completely or roll it back completely.
 type Transaction interface {
 	LessonForStart(ctx context.Context, lessonID string) (Lesson, error)
+	PracticeLessonForStart(ctx context.Context, ownerID, locationID, placementID string) (Lesson, error)
 	Attempt(ctx context.Context, attemptID string) (Attempt, error)
 	PutAttempt(ctx context.Context, attempt Attempt) error
 	Result(ctx context.Context, attemptID string) (Result, error)
 	PutResult(ctx context.Context, result Result) error
+	AwardLessonCompletion(ctx context.Context, attemptID string, amount int) error
 	PutDiagnosticResult(ctx context.Context, result DiagnosticResult) error
 }
 

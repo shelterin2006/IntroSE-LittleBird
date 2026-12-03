@@ -27,6 +27,7 @@ func (h *Handler) Routes() http.Handler {
 
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Post("/lessons/{lessonID}/attempts", httpx.HandlerFunc(h.start).ServeHTTP)
+	router.With(requireLearner).Post("/map-locations/{locationID}/practice-sets/{placementID}/attempts", httpx.HandlerFunc(h.startPractice).ServeHTTP)
 	router.With(requireLearner).Post("/diagnostics/sample/attempts", httpx.HandlerFunc(h.startSampleDiagnostic).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}", httpx.HandlerFunc(h.read).ServeHTTP)
 	router.With(requireLearner).Put("/attempts/{attemptID}/answers/{questionID}", httpx.HandlerFunc(h.save).ServeHTTP)
@@ -82,6 +83,20 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) error {
 		return mapDomainError(err)
 	}
 	httpx.WriteData(w, http.StatusOK, projectAttempt(attempt))
+	return nil
+}
+
+func (h *Handler) startPractice(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", "private, no-store")
+	if err := decodeEmptyBody(r); err != nil {
+		return err
+	}
+	principal, _ := auth.FromContext(r.Context())
+	attempt, err := h.service.StartPractice(r.Context(), principal.UserID, chi.URLParam(r, "locationID"), chi.URLParam(r, "placementID"))
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusCreated, projectAttempt(attempt))
 	return nil
 }
 
@@ -177,17 +192,18 @@ func requireLearner(next http.Handler) http.Handler {
 }
 
 type attemptPublic struct {
-	ID             string        `json:"id"`
-	Kind           AttemptKind   `json:"kind"`
-	TargetID       string        `json:"targetId"`
-	ContentVersion int           `json:"contentVersion"`
-	PlaybackPolicy string        `json:"playbackPolicy"`
-	Status         AttemptStatus `json:"status"`
-	Groups         []groupPublic `json:"groups"`
-	Answers        []Answer      `json:"answers"`
-	StartedAt      string        `json:"startedAt"`
-	SubmittedAt    *string       `json:"submittedAt"`
-	Result         *Result       `json:"result,omitempty"`
+	Practice       *PracticePlacement `json:"practicePlacement,omitempty"`
+	ID             string             `json:"id"`
+	Kind           AttemptKind        `json:"kind"`
+	TargetID       string             `json:"targetId"`
+	ContentVersion int                `json:"contentVersion"`
+	PlaybackPolicy string             `json:"playbackPolicy"`
+	Status         AttemptStatus      `json:"status"`
+	Groups         []groupPublic      `json:"groups"`
+	Answers        []Answer           `json:"answers"`
+	StartedAt      string             `json:"startedAt"`
+	SubmittedAt    *string            `json:"submittedAt"`
+	Result         *Result            `json:"result,omitempty"`
 }
 
 type groupPublic struct {
@@ -240,6 +256,7 @@ type optionPublic struct {
 func projectAttempt(attempt Attempt) attemptPublic {
 	out := attemptPublic{ID: attempt.ID, Kind: attempt.Manifest.Kind, TargetID: attempt.Manifest.Target.ID, ContentVersion: attempt.Manifest.Target.Version, PlaybackPolicy: attempt.Manifest.PlaybackPolicy, Status: attempt.Status, Answers: append([]Answer{}, attempt.Answers...), StartedAt: attempt.StartedAt.UTC().Format(time.RFC3339Nano), Groups: []groupPublic{}}
 	out.Result = attempt.Result
+	out.Practice = attempt.Manifest.Practice
 	if attempt.SubmittedAt != nil {
 		value := attempt.SubmittedAt.UTC().Format(time.RFC3339Nano)
 		out.SubmittedAt = &value
