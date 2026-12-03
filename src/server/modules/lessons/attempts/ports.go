@@ -11,16 +11,19 @@ var (
 	ErrForbidden   = errors.New("attempt is not owned by the caller")
 	ErrConflict    = errors.New("attempt state conflict")
 	ErrUnavailable = errors.New("required content or resource is unavailable")
+	ErrMapLocked   = errors.New("map is locked for this learner")
 )
 
 // Transaction exposes every repository required by one start/save/submit operation.
 // Implementations must commit the callback completely or roll it back completely.
 type Transaction interface {
-	LessonForStart(ctx context.Context, lessonID string) (Lesson, error)
+	AuthorizedLessonForStart(ctx context.Context, ownerID, lessonID string) (Lesson, error)
+	PracticeLessonForStart(ctx context.Context, ownerID, locationID, placementID string) (Lesson, error)
 	Attempt(ctx context.Context, attemptID string) (Attempt, error)
 	PutAttempt(ctx context.Context, attempt Attempt) error
 	Result(ctx context.Context, attemptID string) (Result, error)
 	PutResult(ctx context.Context, result Result) error
+	AwardLessonCompletion(ctx context.Context, attemptID string, amount int) error
 	PutDiagnosticResult(ctx context.Context, result DiagnosticResult) error
 }
 

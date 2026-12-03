@@ -37,23 +37,35 @@ func NewService(transactions Transactor, ids IDGenerator, clock Clock, options .
 }
 
 func (s *Service) StartLesson(ctx context.Context, ownerID, lessonID string) (Attempt, error) {
+	return s.startLesson(ctx, ownerID, nil, func(tx Transaction) (Lesson, error) {
+		return tx.AuthorizedLessonForStart(ctx, ownerID, lessonID)
+	})
+}
+
+func (s *Service) StartPractice(ctx context.Context, ownerID, locationID, placementID string) (Attempt, error) {
+	practice := &PracticePlacement{LocationID: locationID, PlacementID: placementID}
+	return s.startLesson(ctx, ownerID, practice, func(tx Transaction) (Lesson, error) {
+		return tx.PracticeLessonForStart(ctx, ownerID, locationID, placementID)
+	})
+}
+
+func (s *Service) startLesson(ctx context.Context, ownerID string, practice *PracticePlacement, load func(Transaction) (Lesson, error)) (Attempt, error) {
 	var created Attempt
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		lesson, err := tx.LessonForStart(ctx, lessonID)
+		lesson, err := load(tx)
 		if err != nil {
 			return err
 		}
-		if access, ok := tx.(PreparedLessonAccess); ok {
-			if err := access.AuthorizePreparedLesson(ctx, ownerID, lessonID, ""); err != nil {
-				return err
-			}
+		if practice != nil {
+			practice.Title = lesson.Title
 		}
 		if lesson.IsTeachingOnly() {
 			return teachingOnlyStartError{}
 		}
 		created = Attempt{
 			ID: s.ids.NewID(), OwnerID: ownerID, Status: StatusInProgress, StartedAt: s.clock.Now().UTC(),
-			Manifest: Manifest{Kind: AttemptLesson, Target: lesson.VersionRef, PlaybackPolicy: PlaybackUnlimited, Groups: lesson.Groups},
+			Manifest: Manifest{Kind: AttemptLesson, Target: lesson.VersionRef, CompletionEXP: lesson.CompletionEXP,
+				PlaybackPolicy: PlaybackUnlimited, Practice: practice, Groups: lesson.Groups},
 		}
 		return tx.PutAttempt(ctx, created)
 	})
@@ -66,11 +78,11 @@ func (s *Service) StartLesson(ctx context.Context, ownerID, lessonID string) (At
 func (s *Service) StartSampleDiagnostic(ctx context.Context, ownerID, listeningLessonID, readingLessonID string) (Attempt, error) {
 	var created Attempt
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		listening, err := tx.LessonForStart(ctx, listeningLessonID)
+		listening, err := tx.AuthorizedLessonForStart(ctx, ownerID, listeningLessonID)
 		if err != nil {
 			return err
 		}
-		reading, err := tx.LessonForStart(ctx, readingLessonID)
+		reading, err := tx.AuthorizedLessonForStart(ctx, ownerID, readingLessonID)
 		if err != nil {
 			return err
 		}

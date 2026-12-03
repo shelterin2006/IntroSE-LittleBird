@@ -9,13 +9,17 @@ import { QUEST_ATTEMPT_UNAVAILABLE, QuestAttemptVerificationError, readQuestAtte
 import type { QuestAttemptContext } from "../quests/quest-contract-v0";
 import { useQuestRequestScope } from "../quests/use-quest-request-scope";
 import { DIRECTIONS, formatLabel, sectorForPart, sectorPath } from "../world/sectors";
-import { getAttempt, getLesson, submitAttempt } from "./lesson-api";
+import { getAttempt, getLesson, startPracticeSet, submitAttempt } from "./lesson-api";
 import { AttemptFeedback } from "./AttemptFeedback";
 import { gigSteps, type GigStep } from "./gig-steps";
 import { orderedGroupResources, ResourceView } from "./QuestionGroup";
 import { Question } from "./Question";
 import type { AttemptPublic, QuestionPublic } from "./types";
 import { useAttempt } from "./useAttempt";
+import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
+import { extractSelectionContext } from "../vocabulary/selection-context";
+import type { VocabularyPrefill } from "../vocabulary/types";
+import { canSaveVocabularyInContext } from "../vocabulary/validation";
 import { mediaKey, releaseAttemptMedia, takeMedia } from "./prepared-attempt-media";
 import type { ReadyMedia } from "./media-readiness";
 
@@ -33,7 +37,9 @@ function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
   const part = steps[0]?.group.toeicPart ?? 0;
   const sector = sectorForPart(part);
   if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" };
-  return { sector, place: sector?.name ?? "Night City", exit: sector ? sectorPath(sector.part) : "/learn/map", host: sector?.host ?? "rook" };
+  const zone = attempt.practicePlacement?.locationId;
+  const exit = sector ? sectorPath(sector.part) + (zone ? `?locationId=${encodeURIComponent(zone)}` : "") : "/learn/map";
+  return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? "rook" };
 }
 
 interface GigSceneProps {
@@ -59,6 +65,9 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
+  const [savedNotice, setSavedNotice] = useState("");
+  const [replaying, setReplaying] = useState(false);
   const [submissionHint, setSubmissionHint] = useState(() =>
     Boolean(binding && initial.status === "in_progress" && (binding.submitPending || readQuestSubmitHint(sessionSignal, binding))));
   const [recoveryAllowed, setRecoveryAllowed] = useState(false);
@@ -66,10 +75,11 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
   const submittingRef = useRef(false);
   const [uncertainSubmission, setUncertainSubmission] = useState(false);
   const questionRef = useRef<HTMLDivElement>(null);
+  const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "practice_lesson" : "placement_test");
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt, createScope);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
   const context = gigContext(attempt, steps);
-  const title = meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
+  const title = attempt.practicePlacement?.title ?? meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
   const exit = binding ? questReturnPath(binding, attempt.status === "submitted" || submissionHint) : context.exit;
 
   useEffect(() => setAttempt(initial), [initial]);
@@ -81,13 +91,34 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
     if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) navigate(context.exit);
   }
 
+  async function replayPractice() {
+    const scope = createScope?.();
+    const placement = attempt.practicePlacement;
+    if (!placement || replaying || (scope && !scope.isCurrent())) return;
+    setReplaying(true);
+    setMessage("");
+    try {
+      const { data } = await (scope
+        ? startPracticeSet(placement.locationId, placement.placementId, scope)
+        : startPracticeSet(placement.locationId, placement.placementId));
+      if (!scope || scope.isCurrent()) navigate(`/learn/attempts/${encodeURIComponent(data.id)}`);
+    } catch (error) {
+      if (!scope || scope.isCurrent()) {
+        setMessage(describeError(error));
+        setReplaying(false);
+      }
+    }
+  }
+
   if (attempt.status === "submitted") {
     return (
       <div className="gig-result-screen">
         <AttemptFeedback attempt={attempt} title={title} place={context.place} createScope={binding ? createScope : undefined} actions={
           <>
             <Link className="cb" to={exit}>{binding ? "Return to quests" : `Back to ${context.place}`}</Link>
-            {attempt.kind === "lesson" && !binding && <Link className="cb gold" to={`/learn/lessons/${encodeURIComponent(attempt.targetId)}`}>Replay gig</Link>}
+            {attempt.kind === "lesson" && !binding && (attempt.practicePlacement
+              ? <button className="cb gold" type="button" disabled={replaying} onClick={() => void replayPractice()}>{replaying ? "Starting…" : "Replay gig"}</button>
+              : <Link className="cb gold" to={`/learn/lessons/${encodeURIComponent(attempt.targetId)}`}>Replay gig</Link>)}
           </>
         } />
         {binding && !attempt.result && <Link to={exit}>Return to quests</Link>}
@@ -103,6 +134,7 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
   const selected = choices[question.id] ?? answer?.selectedOptionId;
   const locked = (q: QuestionPublic) => answers[q.id]?.status === "confirmed";
   const lockedCount = steps.filter((item) => locked(item.question)).length;
+  const savedCount = steps.filter(({ question: item }) => answers[item.id]?.confirmedOptionId !== undefined).length;
   const failedCount = Object.values(answers).filter(({ status }) => status === "failed").length;
   const currentLocked = choices[question.id] === undefined && (locked(question) || answer?.status === "saving" || skipped[question.id]);
   const isLast = index === steps.length - 1;
@@ -233,8 +265,8 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
           <button type="button" className="logo text-button" onClick={leave} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></button>
         )}
         <div className="crumb">{context.place} / <b>{title}</b></div>
-        <div className="meter green gig-meter" role="progressbar" aria-label="Answers locked" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={lockedCount}>
-          <i style={{ width: `${(lockedCount / steps.length) * 100}%` }} />
+        <div className="meter green gig-meter" role="progressbar" aria-label="Answers saved" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={savedCount}>
+          <i style={{ width: `${(savedCount / steps.length) * 100}%` }} />
         </div>
         <span className="sm mute" aria-live="polite">Q {index + 1} / {steps.length}{pendingCount > 0 ? " · saving…" : ""}</span>
         {failedCount > 0 && <span role="status">{failedCount} unsaved {failedCount === 1 ? "answer" : "answers"}</span>}
@@ -252,7 +284,7 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
           </div>
           <div className="pane-h">Your task</div>
           <div className="pane-b vstack sm">
-            <div className="hstack"><span className={`box${unanswered === 0 ? " on" : ""}`} aria-hidden="true" />Lock {steps.length} answer{steps.length === 1 ? "" : "s"} <span className="mute">({lockedCount} / {steps.length})</span></div>
+            <div className="hstack"><span className={`box${savedCount === steps.length ? " on" : ""}`} aria-hidden="true" />Answers saved <span className="mute" aria-live="polite">({savedCount} / {steps.length})</span></div>
             <div className="hstack"><span className="box" aria-hidden="true" />Submit the gig for grading</div>
           </div>
           <div className="pane-h">Questions</div>
@@ -296,8 +328,9 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
                 const itemId = item.question.id;
                 const saved = answers[itemId];
                 const draft = choices[itemId];
+                const isSelectedItem = itemIndex === index;
                 return (
-                  <div key={itemId} tabIndex={-1} ref={itemIndex === index ? questionRef : undefined}>
+                  <div key={itemId} tabIndex={-1} ref={isSelectedItem ? questionRef : undefined}>
                     <Question
                       question={item.question}
                       displayNumber={itemIndex + 1}
@@ -310,6 +343,30 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
                       }}
                       onRetry={retry}
                     />
+                    {allowSaveVocab && isSelectedItem && (
+                      <div className="vocab-trigger-bar">
+                        <button
+                          className="cb sm"
+                          type="button"
+                          onClick={() => {
+                            const { word, sentence } = extractSelectionContext();
+                            setSavePrefill({
+                              word,
+                              attemptId: attempt.id,
+                              lessonId: attempt.targetId,
+                              questionId: item.question.id,
+                              sourceType: "question",
+                              lessonTitle: title,
+                              toeicPart: group.toeicPart,
+                              contextText: sentence || item.question.prompt || item.question.instructions || "",
+                            });
+                          }}
+                        >
+                          Save Word
+                        </button>
+                        {savedNotice && <span className="vocab-saved-toast xs" role="status">{savedNotice}</span>}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -333,6 +390,14 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
           <button className="cb gold" type="button" disabled={checking || submitting} onClick={() => void submit()}>Retry submission</button>
         )}
       </footer>
+      {allowSaveVocab && savePrefill && (
+        <SaveVocabularyModal
+          open={true}
+          prefill={savePrefill}
+          onClose={() => setSavePrefill(null)}
+          onSaved={(item) => setSavedNotice(`Saved “${item.word}” to Vocabulary Notebook.`)}
+        />
+      )}
     </div>
   );
 }
@@ -370,7 +435,8 @@ function AttemptStudyScreen({ attemptId, search, sessionSignal, createScope }: {
         if (attempt.status === "submitted") clearQuestSubmitHint(sessionSignal, binding);
       }
       setState({ status: "ready", attempt, binding });
-      if (attempt.kind === "lesson") {
+      setMeta(null);
+      if (attempt.kind === "lesson" && !attempt.practicePlacement) {
         // Titles are presentation only; an archived lesson still leaves its attempt playable.
         const metadata = scope ? getLesson(attempt.targetId, undefined, scope) : getLesson(attempt.targetId);
         void metadata.then((lesson) => {

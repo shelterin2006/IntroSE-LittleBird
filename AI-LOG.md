@@ -8,6 +8,34 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-02: PA4 Scrum 1 — FG09 Vocabulary Notebook (`T06` & `U03`) Implementation via Antigravity IDE
+Performed by: Lê Trần Nguyên Ngọc (AI-assisted via Antigravity IDE) | Reviewed by: Pending peer review | Edited by: Lê Trần Nguyên Ngọc
+
+- **Owner:** Lê Trần Nguyên Ngọc.
+- **Tool:** Antigravity IDE (Spec Kit & Implementation).
+- **Purpose / Prompt Summary:** Executed `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`,
+  `/speckit-implement`, and `/speckit-converge` to build migration `0018`, Go `vocabulary` module
+  (`POST/GET/DELETE /api/v1/vocabulary` with learner ownership & deduplication), React
+  `VocabularyNotebookPage` & `SaveVocabularyModal`, automated Go/Vitest tests, and
+  `docs/test/fg09-vocabulary-test-cases.md`.
+- **Output & Verification:** Reviewed generated diff, ran `go run ./server/cmd/migrate`,
+  `go test ./...`, `npm test`, `npm run typecheck`, and end-to-end browser smoke tests; resolved
+  all 4 convergence gaps (`T034`–`T037`).
+- **Review:** Pending independent peer review before merging into `staging`.
+
+## 2026-12-02: PA4 Scrum 1 — FG09 Vocabulary Notebook (`T06` & `U03`) Planning via Gemini (Web)
+Performed by: Lê Trần Nguyên Ngọc (AI-assisted via Gemini Web) | Reviewed by: Pending peer review | Edited by: Lê Trần Nguyên Ngọc
+
+- **Owner:** Lê Trần Nguyên Ngọc.
+- **Tool:** Gemini (Web).
+- **Purpose / Prompt Summary:** Planned PA4 Scrum 1 execution for FG09 (`T06` Backend & `U03`
+  Frontend), diagnosed local PostgreSQL/Go environment and `seedfg04` fixture setup, and drafted
+  Spec Kit prompts (`specify`, `plan`, `tasks`, `converge`) plus PA5-ready test case structure.
+- **Output & Verification:** Used to structure the implementation workflow, initialize
+  `specs/006-fg09-vocabulary-notebook/`, and verify Git/PR compliance; all commands and outputs
+  were tested locally.
+- **Review:** Pending independent peer review before merging into `staging`.
+
 ## 2026-12-01: R2 media registry and ETS 2024 Tests 1–10 data load (migration 0017)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 
@@ -63,6 +91,14 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn D
 - **Validation:** Full `go test -count=1 ./...` against PostgreSQL 18.7, including upgrade of a
   populated pre-v6 schema, rollback through every down file and re-apply.
 - **Review:** Schema review by the team before merge; no production migration.
+
+## 2026-11-28: FG05 learner progress and study recommendations
+
+- **Task:** SCRUM-44, US4–US6; contributor Huynh Thanh Phuc; independent review pending.
+- **Tool:** OpenCode assisted with planning, tests, implementation and verification.
+- **Scope:** Acknowledged answers and per-attempt reward; profile EXP, levels and skill metrics;
+  deterministic recommendations from daily minutes, Placement and recent submitted practice.
+- **Evidence:** See [FG05 local verification](docs/test/fg05-progress-manual-tests.md).
 
 ## 2026-11-28: Lesson data dictionary, import mapping and reviewed sample (SCRUM-41)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code

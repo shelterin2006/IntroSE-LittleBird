@@ -55,11 +55,15 @@ function startNightCity(container, api) {
   prompt.className = "game-prompt"; prompt.hidden = true;
   const dialog = document.createElement("div");
   dialog.className = "panel game-dialog"; dialog.hidden = true;
-  dialog.innerHTML = `<div class="panel-ornate game-portrait"></div><div class="abs" style="left:132px;top:-38px"><div class="ribbon"><span></span></div></div>
-    <div class="game-text"></div><div class="game-choices"></div><div class="abs" style="right:14px;bottom:10px"><span class="tri down"></span></div>`;
+  const ribbon = uiNode("div", "abs", uiNode("div", "ribbon", uiNode("span")));
+  Object.assign(ribbon.style, { left: "132px", top: "-38px" });
+  const arrow = uiNode("div", "abs", uiNode("span", "tri down"));
+  Object.assign(arrow.style, { right: "14px", bottom: "10px" });
+  dialog.append(uiNode("div", "panel-ornate game-portrait"), ribbon, uiNode("div", "game-text"),
+    uiNode("div", "game-choices"), arrow);
   const help = document.createElement("div");
   help.className = "game-help";
-  help.innerHTML = "<b>WASD</b> / <b>↑↓←→</b> or <b>click</b> to walk · <b>E</b> talk / use · <b>B</b> Birdie · <b>1–4</b> choose";
+  renderFormattedText(help, "<b>WASD</b> / <b>↑↓←→</b> or <b>click</b> to walk · <b>E</b> talk / use · <b>B</b> Birdie · <b>1–4</b> choose");
   container.append(prompt, dialog, help);
 
   // ---------- Input: own listeners on event.code (the physical key), so Vietnamese input methods cannot block it ----------
@@ -97,7 +101,7 @@ function startNightCity(container, api) {
     return new Promise(resolve => {
       dialog.hidden = false;
       $(".ribbon span", dialog).textContent = name.toUpperCase();
-      $(".game-portrait", dialog).innerHTML = who ? `<canvas data-person="${who}" data-scale="6"></canvas>` : `<canvas data-art="bird" data-scale="6"></canvas>`;
+      $(".game-portrait", dialog).replaceChildren(actorCanvas("bird", who, 6));
       renderIcons();
       talking = { lines, i: 0, choices, resolve, who };
       renderLine();
@@ -105,10 +109,15 @@ function startNightCity(container, api) {
   }
   function renderLine() {
     const t = talking, last = t.i === t.lines.length - 1;
-    $(".game-text", dialog).innerHTML = t.lines[t.i];
+    renderFormattedText($(".game-text", dialog), t.lines[t.i]);
     const box = $(".game-choices", dialog);
-    box.innerHTML = last ? t.choices.map((c, k) => `<div class="opt" data-k="${k}"><span class="k">${k + 1}</span><span>${c}</span></div>`).join("") : "";
-    $$(".opt", box).forEach(o => o.addEventListener("click", () => choose(+o.dataset.k)));
+    box.replaceChildren();
+    if (last) t.choices.forEach((choice, index) => {
+      const option = uiNode("div", "opt", uiNode("span", "k", String(index + 1)), uiNode("span", "", choice));
+      option.dataset.k = index;
+      option.addEventListener("click", () => choose(index));
+      box.append(option);
+    });
     $(".tri", dialog).style.visibility = last && t.choices.length ? "hidden" : "visible";
   }
   function advance() {
@@ -183,7 +192,7 @@ function startNightCity(container, api) {
     const t = scene.near;
     if (t && !talking) {
       prompt.hidden = false;
-      prompt.innerHTML = `<b>E</b> · ${typeof t.label === "function" ? t.label() : t.label}`;
+      prompt.replaceChildren(uiNode("b", "", "E"), ` · ${typeof t.label === "function" ? t.label() : t.label}`);
       prompt.style.left = `${(t.at[0] * A - view.x) * ZOOM}px`;
       prompt.style.top = `${(t.at[1] * A - view.y) * ZOOM - 150}px`;
     } else prompt.hidden = true;
@@ -262,7 +271,9 @@ function startNightCity(container, api) {
   ];
   const doors = SECTORS.map(z => {
     const p = { x: z.x * 16 + z.w * 8, y: (z.y === 3 ? STREET.topBot : STREET.blockBot) + 2 };
-    const label = z.kind === "tower" ? "NEXUS Tower" : z.kind === "simroom" ? "Enter the Sim Room (Practice)" : `Enter ${z.name}`;
+    const label = () => api.isSectorAvailable && !api.isSectorAvailable(z.name)
+      ? `${z.name} is unavailable`
+      : z.kind === "tower" ? "NEXUS Tower" : z.kind === "simroom" ? "Enter the Sim Room (Practice)" : `Enter ${z.name}`;
     return { label, at: [p.x, p.y], r: 12, act: () => api.sectorAction(z.name) };
   });
   const extras = api.extras !== false;

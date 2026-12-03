@@ -64,7 +64,18 @@ func (s *Service) Submit(ctx context.Context, ownerID, attemptID string) (Result
 		}
 		now := s.clock.Now().UTC()
 		attempt.Status, attempt.SubmittedAt, attempt.Result = StatusSubmitted, &now, nil
-		return tx.PutAttempt(ctx, attempt)
+		if err := tx.PutAttempt(ctx, attempt); err != nil {
+			return err
+		}
+		if attempt.Manifest.Kind == AttemptLesson {
+			amount := attempt.Manifest.CompletionEXP
+			if amount == 0 {
+				// Attempts started before FG05 have no reward in their snapshot.
+				amount = 10
+			}
+			return tx.AwardLessonCompletion(ctx, attempt.ID, amount)
+		}
+		return nil
 	})
 	return result, err
 }

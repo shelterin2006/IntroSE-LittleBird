@@ -13,9 +13,19 @@ export function listLessons(page = 1, pageSize = 20, toeicPart?: number, scope?:
 export const getLesson = (lessonId: string, placementId?: string, scope?: RequestScope) =>
   request<Lesson>("GET", `/lessons/${enc(lessonId)}${placementId ? "?" + new URLSearchParams({ placementId }) : ""}`, undefined, scope);
 export const startAttempt = (lessonId: string, scope?: RequestScope) => request<AttemptPublic>("POST", `/lessons/${enc(lessonId)}/attempts`, {}, scope);
+export const resolveTrainingZone = (mapSlug: string, part: number) =>
+  request<{ locationId: string | null }>("GET", `/maps/${enc(mapSlug)}/training-zones/${part}`);
+export type PracticePlacement = LessonSummary & { placementId: string };
+const practicePath = (locationId: string) => `/map-locations/${enc(locationId)}/practice-sets`;
+export const listPracticeSets = (locationId: string, scope?: RequestScope) =>
+  request<PracticePlacement[]>("GET", practicePath(locationId), undefined, scope);
+export const startPracticeSet = (locationId: string, placementId: string, scope?: RequestScope) =>
+  request<AttemptPublic>("POST", `${practicePath(locationId)}/${enc(placementId)}/attempts`, {}, scope);
 export const startSampleDiagnostic = (listeningLessonId: string, readingLessonId: string) =>
   request<AttemptPublic>("POST", "/diagnostics/sample/attempts", { listeningLessonId, readingLessonId });
 export const getAttempt = (attemptId: string, scope?: RequestScope) => request<AttemptPublic>("GET", `/attempts/${enc(attemptId)}`, undefined, scope);
+export const readAttemptReward = (attemptId: string, scope?: RequestScope) =>
+  request<{ attemptId: string; expAwarded: number }>("GET", `/attempts/${enc(attemptId)}/reward`, undefined, scope);
 export const saveAnswer = (attemptId: string, questionId: string, selectedOptionId: string, scope?: RequestScope) =>
   request<SavedAnswer>("PUT", `/attempts/${enc(attemptId)}/answers/${enc(questionId)}`, { selectedOptionId }, scope);
 export const submitAttempt = (attemptId: string, scope?: RequestScope) => request<AttemptResult>("POST", `/attempts/${enc(attemptId)}/submit`, {}, scope);

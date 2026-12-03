@@ -58,9 +58,10 @@ func seedLessons() []attempts.Lesson {
 	for i, sourceGroup := range expanded.Groups {
 		group := remapGroup(sourceGroup, i+1)
 		lessonID := fixtureUUID(0x50, i+1)
+		label := strings.ToLower(strings.ReplaceAll(string(group.Format), "_", " "))
 		lessons = append(lessons, attempts.Lesson{
 			VersionRef:  attempts.VersionRef{ID: lessonID, Version: 1},
-			Title:       fmt.Sprintf("FG04 Part %d %s", group.ToeicPart, group.Format),
+			Title:       strings.ToUpper(label[:1]) + label[1:],
 			Description: "Project-authored development fixture; human educational review remains pending.",
 			Published:   true, CreatedAt: expanded.CreatedAt.Add(time.Duration(i) * time.Second),
 			Groups: []attempts.Group{group},

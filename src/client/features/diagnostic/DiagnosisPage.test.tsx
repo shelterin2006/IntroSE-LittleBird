@@ -33,7 +33,7 @@ describe("DiagnosisPage", () => {
     vi.mocked(readProfile).mockResolvedValue({ ...base, diagnostic: {
       status: "submitted", attemptId: "attempt-1", submittedAt: "2026-11-20T00:00:00Z",
       totalCount: 20, correctCount: 14, incorrectAnsweredCount: 4, unansweredCount: 2,
-      accuracy: 0.7, skillResults: [], startingStage: "developing", weakSkills: ["reading"], scoringVersion: "foundation-v1",
+      accuracy: 70, skillResults: [], startingStage: "developing", weakSkills: ["reading"], scoringVersion: "foundation-v1",
     }});
     render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
     expect(await screen.findByText("70%")).toBeTruthy();

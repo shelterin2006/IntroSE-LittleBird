@@ -85,6 +85,29 @@ func TestConcurrentSubmitsReturnOneStableSnapshot(t *testing.T) {
 	}
 }
 
+func TestAwardWriteFailureLeavesAttemptOpenForRetry(t *testing.T) {
+	service, store, lesson := submitService()
+	ctx := context.Background()
+	started, err := service.StartLesson(ctx, "learner", lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unavailable := attempts.NewService(failAwardTransactor{store}, store, store, attempts.WithGrader(grading.Grade))
+	if _, err := unavailable.Submit(ctx, "learner", started.ID); !errors.Is(err, errAwardWrite) {
+		t.Fatalf("submit error=%v", err)
+	}
+	before, err := service.Read(ctx, "learner", started.ID)
+	if err != nil || before.Status != attempts.StatusInProgress || before.Result != nil {
+		t.Fatalf("partial submission: %+v, %v", before, err)
+	}
+	if result, err := service.Submit(ctx, "learner", started.ID); err != nil || result.CorrectCount != 0 {
+		t.Fatalf("retry: %+v, %v", result, err)
+	}
+	if _, err := unavailable.Submit(ctx, "learner", started.ID); err != nil {
+		t.Fatalf("replay called the award writer: %v", err)
+	}
+}
+
 func TestFailedResultWriteRollsBackSubmittedState(t *testing.T) {
 	lesson := testsupport.ExpandedLesson()
 	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
@@ -287,6 +310,22 @@ func (failPutResultTx) PutResult(context.Context, attempts.Result) error {
 }
 
 type failingDiagnostic struct{}
+
+var errAwardWrite = errors.New("injected award failure")
+
+type failAwardTransactor struct{ attempts.Transactor }
+
+func (f failAwardTransactor) WithinTransaction(ctx context.Context, fn func(attempts.Transaction) error) error {
+	return f.Transactor.WithinTransaction(ctx, func(tx attempts.Transaction) error {
+		return fn(failAwardTx{Transaction: tx})
+	})
+}
+
+type failAwardTx struct{ attempts.Transaction }
+
+func (failAwardTx) AwardLessonCompletion(context.Context, string, int) error {
+	return errAwardWrite
+}
 
 func (failingDiagnostic) Derive(attempts.Manifest, attempts.Result) (attempts.DiagnosticResult, error) {
 	return attempts.DiagnosticResult{}, errors.New("injected placement failure")
