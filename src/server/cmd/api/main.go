@@ -33,6 +33,7 @@ import (
 	lessonprogress "littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/profile"
 	"littlebird/server/modules/profile/nexus"
+	"littlebird/server/modules/vocabulary"
 	"littlebird/server/modules/world"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
@@ -164,6 +165,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			world.RegisterLearner(api, pool)
 			registerNexusPreflight(api, pool, os.Getenv("R2_PUBLIC_URL"))
 			characters.NewHandler(pool).Register(api)
+			vocabulary.NewHandler(pool).Register(api)
 		})
 		if fixtureMedia != nil {
 			r.Handle("/media/fixtures/*", fixtureMedia)
