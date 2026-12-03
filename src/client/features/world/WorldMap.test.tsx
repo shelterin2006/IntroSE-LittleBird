@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { WorldMap } from "./WorldMap";
+import { loadNightCity, type NightCityApi } from "./night-city";
 
 vi.mock("../auth/auth-context", () => {
   const isCurrentSession = (generation: number) => generation === 1;
@@ -9,7 +10,7 @@ vi.mock("../auth/auth-context", () => {
 });
 vi.mock("../prototype/use-prototype-art", () => ({ usePrototypeArt: () => {} }));
 vi.mock("./night-city", () => ({
-  loadNightCity: () => Promise.reject(new Error("No game canvas in jsdom")),
+  loadNightCity: vi.fn(() => Promise.reject(new Error("No game canvas in jsdom"))),
   speak: () => {},
 }));
 
@@ -97,4 +98,56 @@ it("does not link to a zone absent from the published world catalogue", async ()
   expect(await screen.findByText("Night City")).toBeTruthy();
   expect(screen.queryByRole("link", { name: /Media Tower, Part 7/ })).toBeNull();
   expect(screen.getByRole("navigation", { name: "Night City sectors" }).querySelectorAll("a")).toHaveLength(6);
+});
+
+
+it("pauses the walkable map for Birdie and resumes it after either close control", async () => {
+  const world = { pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };
+  let city: NightCityApi | undefined;
+  let resolveCity!: () => void;
+  vi.mocked(loadNightCity).mockReturnValueOnce(new Promise<void>((resolve) => { resolveCity = resolve; }));
+  vi.stubGlobal("startNightCity", vi.fn((_container: HTMLElement, api: NightCityApi) => {
+    city = api;
+    return world;
+  }));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/birdie/availability") return Response.json({ data: { available: true } });
+    throw new Error(`unexpected request ${url}`);
+  }));
+  // jsdom does not implement the two native dialog methods.
+  const dialogPrototype = HTMLDialogElement.prototype;
+  const showModal = Object.getOwnPropertyDescriptor(dialogPrototype, "showModal");
+  const close = Object.getOwnPropertyDescriptor(dialogPrototype, "close");
+  Object.defineProperties(dialogPrototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
+  try {
+    const { unmount } = render(<MemoryRouter><WorldMap /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Birdie" }));
+    let dialog = screen.getByRole("dialog", { name: "Chat with Birdie" });
+    await act(async () => resolveCity());
+    expect(world.pause).toHaveBeenCalledTimes(1);
+    const textbox = within(dialog).getByRole("textbox") as HTMLTextAreaElement;
+    await waitFor(() => expect(textbox.disabled).toBe(false));
+    fireEvent.change(textbox, { target: { value: "A private draft" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(world.resume).toHaveBeenCalledTimes(1);
+
+    await act(async () => city?.birdie({ talk: vi.fn() }));
+    dialog = screen.getByRole("dialog", { name: "Chat with Birdie" });
+    expect(world.pause).toHaveBeenCalledTimes(2);
+    expect((within(dialog).getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+    fireEvent.keyDown(within(dialog).getByRole("textbox"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(world.resume).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(world.destroy).toHaveBeenCalledOnce();
+  } finally {
+    if (showModal) Object.defineProperty(dialogPrototype, "showModal", showModal);
+    else Reflect.deleteProperty(dialogPrototype, "showModal");
+    if (close) Object.defineProperty(dialogPrototype, "close", close);
+    else Reflect.deleteProperty(dialogPrototype, "close");
+  }
 });

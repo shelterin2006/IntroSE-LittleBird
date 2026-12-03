@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { useAuth } from "../auth/auth-context";
+import { BirdieWidget } from "../birdie/BirdieWidget";
 import { listLessons, listPracticeSets } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
@@ -141,6 +142,28 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
   usePrototypeArt();
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
+  const [birdieOpen, setBirdieOpen] = useState(false);
+  const birdieDialog = useRef<HTMLDialogElement>(null);
+  const birdieOpener = useRef<HTMLButtonElement>(null);
+  const birdieVisible = useRef(false);
+  const worldRef = useRef<NightCityWorld | null>(null);
+  const openBirdie = useCallback(() => {
+    if (birdieVisible.current) return;
+    birdieVisible.current = true;
+    worldRef.current?.pause();
+    setBirdieOpen(true);
+  }, []);
+  const closeBirdie = () => {
+    if (!birdieVisible.current) return;
+    birdieVisible.current = false;
+    if (birdieDialog.current?.open) birdieDialog.current.close();
+    setBirdieOpen(false);
+    if (worldRef.current) worldRef.current.resume();
+    else birdieOpener.current?.focus();
+  };
+  useLayoutEffect(() => {
+    if (birdieOpen && !birdieDialog.current?.open) birdieDialog.current?.showModal();
+  }, [birdieOpen]);
   const [mode, setMode] = useState<CityMode>("loading");
   const [toasts, setToasts] = useState<{ id: number; text: string; kind?: string }[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -238,9 +261,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
           if (part && !publishedPartsRef.current.has(part)) toast("This sector is not available.", "lock");
           else navigate(path);
         }, toast),
-        async birdie({ talk }) {
-          await talk("Birdie", null, ["Walk up to a sector door and press <b>E</b> to go inside. Rook at the plaza knows your next gig."]);
-        },
+        async birdie() { openBirdie(); },
         sectorAction(name) {
           const sector = SECTORS.find((item) => item.name === name);
           if (sector && publishedPartsRef.current.has(sector.part)) navigate(sectorPath(sector.part));
@@ -256,15 +277,18 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
         toast,
         say: speak,
       });
+      worldRef.current = world;
+      if (birdieVisible.current) world.pause();
       setMode("walk");
     }, () => {
       if (!cancelled) setMode("static");
     });
     return () => {
       cancelled = true;
+      worldRef.current = null;
       world?.destroy();
     };
-  }, [navigate]);
+  }, [navigate, openBirdie]);
 
   const tags = (
     <>
@@ -305,7 +329,14 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
         </div>
       )}
       <div className="toasts" aria-live="polite">{toasts.map((item) => <div key={item.id} className={`toast${item.kind ? ` ${item.kind}` : ""}`}>{item.text}</div>)}</div>
+      {birdieOpen && (
+        <dialog ref={birdieDialog} aria-label="Chat with Birdie" className="birdie-map-dialog"
+          onCancel={(event) => { event.preventDefault(); closeBirdie(); }} onClose={closeBirdie}>
+          <BirdieWidget context={{ type: "FREE_CHAT" }} initiallyOpen onClose={closeBirdie} />
+        </dialog>
+      )}
       <aside className="world-map-hud" aria-label="Mission status">
+        <button ref={birdieOpener} className="cb gold" type="button" onClick={openBirdie}>Ask Birdie{mode === "walk" ? " (B)" : ""}</button>
         {enableDevQuests && <div className="card"><Link className="cb gold wide" to="/learn/quests">Open quests</Link></div>}
         {state.status === "loading" && <StatusBanner kind="info">Scanning Night City…</StatusBanner>}
         {state.status === "error" && <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>}

@@ -174,10 +174,19 @@ func TestLockedMapHidesPlacedLessonFromAuthenticatedListDetailAndStart(t *testin
 	}
 	login := apiRequest(handler, "POST", "/api/v1/auth/login",
 		`{"email":"locked-learner@world.test","password":"correct horse battery staple"}`, "http://example.com")
-	if login.Code != 200 || len(login.Result().Cookies()) != 1 {
+	if login.Code != http.StatusOK {
 		t.Fatalf("new session login status=%d body=%s", login.Code, login.Body.String())
 	}
-	newSession := login.Result().Cookies()[0]
+	var newSession *http.Cookie
+	for _, cookie := range login.Result().Cookies() {
+		if cookie.Name == "littlebird_session" && cookie.Path == "/api" && cookie.Value != "" && cookie.MaxAge > 0 {
+			newSession = cookie
+			break
+		}
+	}
+	if newSession == nil {
+		t.Fatal("login did not issue an active /api session cookie")
+	}
 	if got := check(newSession, "GET", "/api/v1/world/maps", "", 200); !strings.Contains(got, `"id":"locked-world","name":"Locked World","requiredLevel":2,"unlocked":true`) {
 		t.Fatalf("new session lost earned map: %s", got)
 	}

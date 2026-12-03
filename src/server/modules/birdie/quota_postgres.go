@@ -1,0 +1,141 @@
+package birdie
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var (
+	ErrQuotaStorage     = errors.New("QUOTA_STORAGE_UNAVAILABLE")
+	ErrProviderCooldown = errors.New("PROVIDER_COOLDOWN")
+)
+
+func newPostgresQuota(ctx context.Context, pool *pgxpool.Pool, now func() time.Time, user, global int, budgets []ProviderBudget, confirmedClear bool) (*Quota, error) {
+	q, err := NewQuota(now, time.Unix(0, 0), user, global, budgets)
+	if err != nil {
+		return nil, err
+	}
+	q.pool = pool
+	// Unknown legacy application usage is held until the next local quota reset, once per database.
+	initial := now().UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)
+	if confirmedClear {
+		initial = time.Unix(0, 0)
+	}
+	if _, err = pool.Exec(ctx, "INSERT INTO birdie_quota_state VALUES ('bootstrap',$1) ON CONFLICT DO NOTHING", initial); err != nil {
+		return nil, ErrQuotaStorage
+	}
+	return q, nil
+}
+
+func (q *Quota) locked(ctx context.Context, fn func(pgx.Tx) error) error {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return ErrQuotaStorage
+	}
+	defer tx.Rollback(context.WithoutCancel(ctx))
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(7093806280308)"); err != nil {
+		return ErrQuotaStorage
+	}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	if tx.Commit(ctx) != nil {
+		return ErrQuotaStorage
+	}
+	return nil
+}
+
+func (q *Quota) reserve(ctx context.Context, owner, model string, tokens int) (*Reservation, error) {
+	if q.pool == nil {
+		return q.Reserve(owner, model, tokens)
+	}
+	if owner == "" || tokens <= 0 || (model != PrimaryModel && model != FallbackModel) {
+		return nil, ErrInvalidConfiguration
+	}
+	r := &Reservation{}
+	err := q.locked(ctx, func(tx pgx.Tx) error {
+		now := q.now().UTC()
+		var boot time.Time
+		if tx.QueryRow(ctx, "SELECT blocked_until FROM birdie_quota_state WHERE scope='bootstrap'").Scan(&boot) != nil {
+			return ErrQuotaStorage
+		}
+		if now.Before(boot) {
+			return ErrRateLimited
+		}
+		var cooling bool
+		if tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM birdie_quota_state WHERE scope IN ('provider',$1) AND blocked_until>$2)", "model:"+model, now).Scan(&cooling) != nil {
+			return ErrQuotaStorage
+		}
+		if cooling {
+			return ErrProviderCooldown
+		}
+		var global, user int
+		if tx.QueryRow(ctx, "SELECT count(*),count(*) FILTER (WHERE learner_id=$1) FROM birdie_quota_reservations WHERE reserved_at >= $2", owner, now.Truncate(24*time.Hour)).Scan(&global, &user) != nil {
+			return ErrQuotaStorage
+		}
+		if global >= q.globalDaily || user >= q.userDaily {
+			return ErrRateLimited
+		}
+		for _, b := range q.budgets {
+			if b.Model != "" && b.Model != model {
+				continue
+			}
+			var count int
+			var used int64
+			if tx.QueryRow(ctx, "SELECT count(*),COALESCE(sum(tokens),0) FROM birdie_quota_reservations WHERE reserved_at>$1 AND ($2='' OR model=$2)", now.Add(-b.Window), b.Model).Scan(&count, &used) != nil {
+				return ErrQuotaStorage
+			}
+			if count >= b.Requests || used+int64(tokens) > int64(b.Tokens) {
+				return ErrRateLimited
+			}
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM birdie_quota_reservations WHERE reserved_at < $1", now.Add(-7*24*time.Hour)); err != nil {
+			return ErrQuotaStorage
+		}
+		if tx.QueryRow(ctx, "INSERT INTO birdie_quota_reservations (learner_id,model,reserved_at,tokens) VALUES ($1,$2,$3,$4) RETURNING id", owner, model, now, tokens).Scan(&r.id) != nil {
+			return ErrQuotaStorage
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return r, nil
+}
+
+func (q *Quota) reconcile(ctx context.Context, r *Reservation, actual int) error {
+	if q.pool == nil {
+		q.Reconcile(r, actual, false)
+		return nil
+	}
+	if actual <= 0 {
+		return nil
+	}
+	return q.locked(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "UPDATE birdie_quota_reservations SET tokens=$2,settled=true WHERE id=$1 AND NOT settled", r.id, actual); err != nil {
+			return ErrQuotaStorage
+		}
+		return nil
+	})
+}
+
+func (q *Quota) storeCooldown(ctx context.Context, model string, until time.Time) error {
+	if q.pool == nil {
+		q.Cooldown(model, until)
+		return nil
+	}
+	scope := "provider"
+	if model != "" {
+		scope = "model:" + model
+	}
+	return q.locked(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "INSERT INTO birdie_quota_state VALUES ($1,$2) ON CONFLICT(scope) DO UPDATE SET blocked_until=GREATEST(birdie_quota_state.blocked_until,excluded.blocked_until)", scope, until); err != nil {
+			return ErrQuotaStorage
+		}
+		return nil
+	})
+}

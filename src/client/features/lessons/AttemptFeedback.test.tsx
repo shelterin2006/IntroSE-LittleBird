@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { readAttemptReward } from "./lesson-api";
@@ -87,6 +87,93 @@ describe("submitted attempt feedback", () => {
     expect(screen.getByText(/Unavailable: skill is not assessed/i)).toBeTruthy();
     expect(screen.queryByText(/points per question/i)).toBeNull();
   });
+});
+
+it.each(["lesson", "diagnostic"] as const)("opens Birdie for an owned submitted %s item", async (kind) => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: { available: true } })));
+  try {
+    vi.mocked(readAttemptReward).mockResolvedValue({ data: { attemptId: "attempt-1", expAwarded: 0 } });
+    render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind }} /></MemoryRouter>);
+    fireEvent.click(screen.getByText("Q1.").closest("summary")!);
+    const opener = screen.getByRole("button", { name: "Ask Birdie about question 1" });
+    fireEvent.click(opener);
+    const panel = screen.getByRole("region", {name:"Birdie"});
+    await waitFor(() => expect((within(panel).getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
+    expect(within(panel).getByRole("button", {name:"Explain answer"})).toBeTruthy();
+    expect(within(panel).getByRole("button", {name:"Suggest practice"})).toBeTruthy();
+    expect(screen.getByText("A singular subject uses is.")).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button",{name:"Close"}));
+    expect(screen.queryByRole("region",{name:"Birdie"})).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("returns keyboard focus to the exact review question that opened Birdie", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: { available: true } })));
+  try {
+    const attempt = submittedAttempt();
+    const group = attempt.groups[0]!;
+    const result = attempt.result!;
+    group.questions.push({ ...group.questions[0]!, id: "question-2", position: 2 });
+    result.feedback.push({ ...result.feedback[0]!, questionId: "question-2" });
+    render(<AttemptFeedback attempt={attempt} />);
+    fireEvent.click(screen.getByText("Q1.").closest("summary")!);
+    const secondSummary = screen.getByText("Q2.").closest("summary")!;
+    fireEvent.click(secondSummary);
+    const first = screen.getByRole("button", { name: "Ask Birdie about question 1" });
+    const second = screen.getByRole("button", { name: "Ask Birdie about question 2" });
+    fireEvent.click(second);
+    const textbox = screen.getByRole("textbox") as HTMLTextAreaElement;
+    await waitFor(() => expect(textbox.disabled).toBe(false));
+    fireEvent.click(secondSummary);
+    textbox.focus();
+    fireEvent.keyDown(textbox, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();
+    expect(document.activeElement).toBe(second);
+    expect(document.activeElement).not.toBe(first);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("does not offer Birdie before submission", () => {
+  render(<AttemptFeedback attempt={{...submittedAttempt(), status:"in_progress"}} />);
+  expect(screen.queryByRole("button",{name:/Ask Birdie/})).toBeNull();
+});
+
+
+it("keeps ordinary review visible when Birdie is unavailable and clears a previous review context", async () => {
+  const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ data: { available: true } }))
+    .mockResolvedValueOnce(Response.json({ error: { code: "AI_UNAVAILABLE" } }, { status: 503 }));
+  vi.stubGlobal("fetch", fetchMock);
+  try {
+    const attempt = submittedAttempt();
+    const { rerender } = render(<AttemptFeedback attempt={attempt} />);
+    fireEvent.click(screen.getByText("Q1.").closest("summary")!);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Birdie about question 1" }));
+    const textbox = screen.getByRole("textbox") as HTMLTextAreaElement;
+    await waitFor(() => expect(textbox.disabled).toBe(false));
+    fireEvent.change(textbox, { target: { value: "Old review draft" } });
+    rerender(<AttemptFeedback attempt={{ ...attempt, id: "attempt-2" }} />);
+    expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ask Birdie about question 1" }));
+    expect(await screen.findByText(/Birdie is unavailable right now/)).toBeTruthy();
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+    expect(screen.getByText("A singular subject uses is.")).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("does not expose Birdie for a Quest-bound review or a missing result", () => {
+  const attempt = submittedAttempt();
+  const { rerender } = render(<AttemptFeedback attempt={{ ...attempt, questContext: {} }} />);
+  expect(screen.queryByRole("button", { name: /Ask Birdie/ })).toBeNull();
+  rerender(<AttemptFeedback attempt={{ ...attempt, result: undefined }} />);
+  expect(screen.getByText(/stored result is unavailable/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Ask Birdie/ })).toBeNull();
 });
 
 it("puts explanations first and keeps a lesson's score breakdown available on demand", () => {

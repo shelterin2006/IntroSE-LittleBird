@@ -89,7 +89,7 @@ func registerAndLogin(t *testing.T, handler http.Handler, email, displayName str
 	}
 	login := apiRequest(handler, http.MethodPost, "/api/v1/auth/login",
 		`{"email":"`+email+`","password":"`+password+`"}`, "http://example.com")
-	if login.Code != http.StatusOK || len(login.Result().Cookies()) != 1 {
+	if login.Code != http.StatusOK || len(login.Result().Cookies()) != 2 {
 		t.Fatalf("login %s: %d %s", email, login.Code, login.Body.String())
 	}
 	return login.Result().Cookies()[0]
