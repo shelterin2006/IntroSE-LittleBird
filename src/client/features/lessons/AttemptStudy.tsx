@@ -100,7 +100,7 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
   const selected = choices[question.id] ?? answer?.selectedOptionId;
   const locked = (q: QuestionPublic) => answers[q.id]?.status === "confirmed";
   const lockedCount = steps.filter((item) => locked(item.question)).length;
-  const savedCount = steps.filter(({ question: item }) => answers[item.id]?.status === "confirmed").length;
+  const savedCount = steps.filter(({ question: item }) => answers[item.id]?.confirmedOptionId !== undefined).length;
   const failedCount = Object.values(answers).filter(({ status }) => status === "failed").length;
   const currentLocked = choices[question.id] === undefined && (locked(question) || answer?.status === "saving" || skipped[question.id]);
   const isLast = index === steps.length - 1;

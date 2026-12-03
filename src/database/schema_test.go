@@ -124,13 +124,16 @@ func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const fg05 = "migrations/0009_fg05_progress.up.sql"
-	body, err := fs.ReadFile(database.Migrations, fg05)
-	if err != nil {
-		t.Fatal(err)
+	fg05 := fstest.MapFS{}
+	for _, suffix := range []string{"up", "down"} {
+		name := "migrations/0009_fg05_progress." + suffix + ".sql"
+		body, readErr := fs.ReadFile(database.Migrations, name)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		fg05[name] = &fstest.MapFile{Data: body}
 	}
-	prior[fg05] = &fstest.MapFile{Data: body}
-	applied, err := db.ApplyMigrations(ctx, pool, prior, "migrations")
+	applied, err := db.ApplyMigrations(ctx, pool, fg05, "migrations")
 	if err != nil || len(applied) != 1 || applied[0] != "0009_fg05_progress" {
 		t.Fatalf("FG05 migration: applied=%v err=%v", applied, err)
 	}
@@ -141,7 +144,7 @@ func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
 	if err != nil || count != 2 || amount != 20 || recipients[0] != "1" || recipients[1] != "3" {
 		t.Fatalf("backfill: count=%d amount=%d recipients=%v err=%v", count, amount, recipients, err)
 	}
-	if applied, err := db.ApplyMigrations(ctx, pool, prior, "migrations"); err != nil || len(applied) != 0 {
+	if applied, err := db.ApplyMigrations(ctx, pool, fg05, "migrations"); err != nil || len(applied) != 0 {
 		t.Fatalf("repeat migration: %v, %v", applied, err)
 	}
 	for _, constraint := range []struct{ statement, state string }{

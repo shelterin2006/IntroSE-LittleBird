@@ -129,7 +129,7 @@ describe("FG09 Vocabulary validation & assessment eligibility", () => {
   });
 
   it("shows Save Word in lesson review and hides it in diagnostic/placement assessment review", () => {
-    const { rerender } = render(<AttemptFeedback attempt={makeSubmittedAttempt("lesson")} title="Office Billing & Orders" />);
+    const { rerender } = render(<AttemptFeedback attempt={makeSubmittedAttempt("lesson")} title="Office Billing & Orders" />, { wrapper: MemoryRouter });
     expect(screen.getByRole("button", { name: "Save Word" })).toBeTruthy();
 
     rerender(<AttemptFeedback attempt={makeSubmittedAttempt("diagnostic")} title="Placement Test" />);
