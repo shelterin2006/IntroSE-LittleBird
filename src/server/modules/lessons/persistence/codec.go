@@ -3,6 +3,7 @@ package persistence
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"littlebird/server/modules/lessons/attempts"
 )
@@ -25,6 +26,7 @@ type resourceSecret struct {
 }
 
 type lessonEnvelope struct {
+	SchemaVersion   int              `json:"schemaVersion,omitempty"`
 	Lesson          attempts.Lesson  `json:"lesson"`
 	QuestionSecrets []questionSecret `json:"questionSecrets"`
 	ResourceSecrets []resourceSecret `json:"resourceSecrets"`
@@ -36,15 +38,77 @@ type manifestEnvelope struct {
 	ResourceSecrets []resourceSecret  `json:"resourceSecrets"`
 }
 
+// DraftDefinition is the ordered, versioned metadata stored in the existing
+// fg04_lesson_manifests.payload row while its lesson is a draft.
+type DraftDefinition struct {
+	LessonID string           `json:"lessonId"`
+	Revision int              `json:"revision"`
+	Groups   []attempts.Group `json:"groups"`
+}
+
+type draftEnvelope struct {
+	SchemaVersion   int              `json:"schemaVersion"`
+	Draft           DraftDefinition  `json:"draft"`
+	QuestionSecrets []questionSecret `json:"questionSecrets,omitempty"`
+	ResourceSecrets []resourceSecret `json:"resourceSecrets"`
+}
+
+func EncodeDraft(def DraftDefinition) ([]byte, error) {
+	if def.LessonID == "" || def.Revision < 1 {
+		return nil, fmt.Errorf("encode draft: lesson identity and positive revision are required")
+	}
+	clean := DraftDefinition{LessonID: def.LessonID, Revision: def.Revision, Groups: make([]attempts.Group, 0, len(def.Groups))}
+	for _, source := range def.Groups {
+		group := source
+		group.Resources = append([]attempts.Resource(nil), source.Resources...)
+		group.Questions = make([]attempts.Question, 0, len(source.Questions))
+		for _, item := range source.Questions {
+			group.Questions = append(group.Questions, attempts.Question{
+				VersionRef: item.VersionRef, Position: item.Position, Level: item.Level,
+				Topic: item.Topic, SkillTags: append([]string(nil), item.SkillTags...),
+				SpokenPrompt: item.SpokenPrompt, Transcript: item.Transcript, Evidence: item.Evidence,
+				ReviewResourceRefs: append([]attempts.VersionRef(nil), item.ReviewResourceRefs...),
+				BlankRef:           item.BlankRef, InsertionPositions: append([]string(nil), item.InsertionPositions...),
+				ResourceRefs: append([]attempts.VersionRef(nil), item.ResourceRefs...),
+			})
+		}
+		clean.Groups = append(clean.Groups, group)
+	}
+	questionData, resources := collectSecrets(clean.Groups)
+	questionData = slices.DeleteFunc(questionData, func(item questionSecret) bool {
+		return item.SpokenPrompt == "" && item.Transcript == "" && item.Evidence == "" && len(item.ReviewResourceRefs) == 0
+	})
+	return json.Marshal(draftEnvelope{SchemaVersion: 1, Draft: clean, QuestionSecrets: questionData, ResourceSecrets: resources})
+}
+
+func DecodeDraft(raw []byte) (DraftDefinition, error) {
+	var envelope draftEnvelope
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return DraftDefinition{}, fmt.Errorf("decode draft: %w", err)
+	}
+	if envelope.SchemaVersion != 1 || envelope.Draft.LessonID == "" || envelope.Draft.Revision < 1 {
+		return DraftDefinition{}, fmt.Errorf("decode draft: unsupported version or invalid identity")
+	}
+	restoreSecrets(envelope.Draft.Groups, envelope.QuestionSecrets, envelope.ResourceSecrets)
+	return envelope.Draft, nil
+}
+
 func EncodeLesson(lesson attempts.Lesson) ([]byte, error) {
 	questions, resources := collectSecrets(lesson.Groups)
-	return json.Marshal(lessonEnvelope{Lesson: lesson, QuestionSecrets: questions, ResourceSecrets: resources})
+	version := 0 // Retain the exact historical envelope for question-only lessons.
+	if len(lesson.Teachings) > 0 {
+		version = 2
+	}
+	return json.Marshal(lessonEnvelope{SchemaVersion: version, Lesson: lesson, QuestionSecrets: questions, ResourceSecrets: resources})
 }
 
 func DecodeLesson(raw []byte) (attempts.Lesson, error) {
 	var envelope lessonEnvelope
 	if err := json.Unmarshal(raw, &envelope); err != nil {
 		return attempts.Lesson{}, fmt.Errorf("decode stored lesson: %w", err)
+	}
+	if envelope.SchemaVersion != 0 && envelope.SchemaVersion != 2 {
+		return attempts.Lesson{}, fmt.Errorf("decode stored lesson: unsupported schema version %d", envelope.SchemaVersion)
 	}
 	restoreSecrets(envelope.Lesson.Groups, envelope.QuestionSecrets, envelope.ResourceSecrets)
 	return envelope.Lesson, nil

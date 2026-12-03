@@ -5,6 +5,10 @@ import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
 import { readAttemptReward } from "./lesson-api";
 import type { AttemptPublic, CategoryResult, ItemFeedback, PracticeScoreEstimate } from "./types";
+import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
+import { extractSelectionContext } from "../vocabulary/selection-context";
+import type { VocabularyPrefill } from "../vocabulary/types";
+import { canSaveVocabularyInContext } from "../vocabulary/validation";
 
 function ResultTable({ title, rows, label }: { title: string; rows: CategoryResult[]; label: (row: CategoryResult) => string }) {
   if (rows.length === 0) return null;
@@ -58,11 +62,12 @@ export function starCount(accuracy: number, correctCount: number): number {
   return correctCount > 0 ? 1 : 0;
 }
 
-function ReviewItem({ number, prompt, options, item }: {
+function ReviewItem({ number, prompt, options, item, onSaveWord }: {
   number: number;
   prompt: string;
   options: { id: string; label: string; text?: string }[];
   item: ItemFeedback;
+  onSaveWord?: () => void;
 }) {
   const selected = options.find((option) => option.id === item.selectedOptionId);
   const correct = options.find((option) => option.id === item.correctOptionId);
@@ -79,6 +84,11 @@ function ReviewItem({ number, prompt, options, item }: {
       <div className="tip">
         <p>{item.explanation}</p>
         {item.evidence && <p><strong>Evidence:</strong> {item.evidence}</p>}
+        {onSaveWord && (
+          <div className="vocab-trigger-bar">
+            <button className="cb sm" type="button" onClick={onSaveWord}>Save Word</button>
+          </div>
+        )}
       </div>
     </details>
   );
@@ -118,12 +128,15 @@ function RewardReceipt({ attemptId }: { attemptId: string }) {
 export function AttemptFeedback({ attempt, title, place, actions }: Props) {
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
+  const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
+  const [savedNotice, setSavedNotice] = useState("");
   const result = attempt.result;
   if (!result) return <div className="banner banner-warning">The attempt is submitted, but its stored result is unavailable.</div>;
   const stars = starCount(result.accuracy, result.correctCount);
   const feedbackById = new Map(result.feedback.map((item) => [item.questionId, item]));
   const steps = gigSteps(attempt.groups);
   const diagnostic = attempt.kind === "diagnostic";
+  const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "attempt_review" : "placement_test");
   return (
     <section className="gig-result" aria-labelledby="feedback-heading">
       <div className="gig-result-backdrop" aria-hidden="true"><canvas data-world="scene" /></div>
@@ -155,15 +168,46 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
             <button className="cb sm" type="button" aria-expanded={showMaterials} onClick={() => setShowMaterials((value) => !value)}>{showMaterials ? "Hide materials" : "Show materials"}</button>
           </div>
           <p className="sm mute">Answers are final. Open a question to read its stored explanation.</p>
+          {savedNotice && <p className="vocab-saved-toast sm" role="status">{savedNotice}</p>}
           <div className="review-list">
             {steps.map(({ question }, index) => {
               const item = feedbackById.get(question.id);
-              return item && <ReviewItem key={question.id} number={index + 1} prompt={question.prompt || `Part ${question.toeicPart} question`} options={question.options} item={item} />;
+              const questionPrompt = question.prompt || `Part ${question.toeicPart} question`;
+              return item && (
+                <ReviewItem
+                  key={question.id}
+                  number={index + 1}
+                  prompt={questionPrompt}
+                  options={question.options}
+                  item={item}
+                  onSaveWord={allowSaveVocab ? () => {
+                    const { word, sentence } = extractSelectionContext();
+                    setSavePrefill({
+                      word,
+                      attemptId: attempt.id,
+                      lessonId: attempt.targetId,
+                      questionId: item.questionId,
+                      sourceType: "question",
+                      lessonTitle: title || place || "Practice Lesson",
+                      toeicPart: item.toeicPart,
+                      contextText: sentence || item.evidence || questionPrompt,
+                    });
+                  } : undefined}
+                />
+              );
             })}
           </div>
           {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled />)}
         </article>
       </div>
+      {allowSaveVocab && savePrefill && (
+        <SaveVocabularyModal
+          open={true}
+          prefill={savePrefill}
+          onClose={() => setSavePrefill(null)}
+          onSaved={(saved) => setSavedNotice(`Saved “${saved.word}” to your Vocabulary Notebook.`)}
+        />
+      )}
     </section>
   );
 }

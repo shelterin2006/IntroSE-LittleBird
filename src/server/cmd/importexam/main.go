@@ -12,38 +12,56 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha1"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"image"
+	_ "image/jpeg" // decode picture sizes
+	_ "image/png"
 	"log"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	fg02content "littlebird/server/modules/content"
 	"littlebird/server/modules/lessons/attempts"
 	lessoncontent "littlebird/server/modules/lessons/content"
-	lessonpersistence "littlebird/server/modules/lessons/persistence"
 	"littlebird/server/shared/db"
 )
 
 type options struct {
-	dir, mediaBase, database, adminEmail string
-	publish                              bool
+	dir, database, adminEmail string
+	media                     mediaConfig
+	publish                   bool
+}
+
+// mediaConfig says where the export's audio/ and picture/ files are served from and stored.
+// URL = base + path; object key = keyPrefix + path in bucket (R2) or under MEDIA_FIXTURES_DIR (local).
+type mediaConfig struct {
+	base, storage, bucket, keyPrefix string
 }
 
 func main() {
 	var opts options
 	flag.StringVar(&opts.dir, "dir", "", "export folder containing manifest.json")
-	flag.StringVar(&opts.mediaBase, "media-base", "", "URL prefix for audio/ and picture/ paths, ending with /")
+	flag.StringVar(&opts.media.base, "media-base", "", "URL prefix for audio/ and picture/ paths, ending with /")
+	flag.StringVar(&opts.media.storage, "media-storage", "local", "where the media files are stored: local or r2")
+	flag.StringVar(&opts.media.bucket, "media-bucket", "fixtures", "R2 bucket (or the local fixtures label)")
+	flag.StringVar(&opts.media.keyPrefix, "media-key-prefix", "", "object key prefix in the bucket, ending with / (e.g. ets2024/ets2024-t01/)")
 	flag.StringVar(&opts.database, "database", "", "database name; must match DATABASE_URL")
 	flag.StringVar(&opts.adminEmail, "admin-email", "", "existing active administrator recorded as the lesson author")
 	flag.BoolVar(&opts.publish, "publish", false, "publish the lessons (default: draft, invisible to learners)")
@@ -53,12 +71,29 @@ func main() {
 	}
 }
 
+func (m mediaConfig) validate() error {
+	switch {
+	case !strings.HasSuffix(m.base, "/"):
+		return errors.New("-media-base must end with /")
+	case m.storage != "local" && m.storage != "r2":
+		return errors.New("-media-storage must be local or r2")
+	case strings.TrimSpace(m.bucket) == "":
+		return errors.New("-media-bucket is required")
+	case m.keyPrefix != "" && (!strings.HasSuffix(m.keyPrefix, "/") || strings.HasPrefix(m.keyPrefix, "/")):
+		return errors.New("-media-key-prefix must end with / and must not start with /")
+	case m.storage == "r2" && !strings.HasSuffix(m.base, "/"+m.keyPrefix):
+		// The public URL must point at the same object the database records.
+		return errors.New("-media-base must end with /<media-key-prefix> for R2 storage")
+	}
+	return nil
+}
+
 func run(opts options, dsn string) error {
 	if opts.dir == "" || opts.adminEmail == "" || opts.database == "" {
 		return errors.New("-dir, -database and -admin-email are required")
 	}
-	if !strings.HasSuffix(opts.mediaBase, "/") {
-		return errors.New("-media-base must end with /")
+	if err := opts.media.validate(); err != nil {
+		return err
 	}
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil || dsn == "" {
@@ -67,7 +102,7 @@ func run(opts options, dsn string) error {
 	if cfg.ConnConfig.Database != opts.database {
 		return fmt.Errorf("-database %q does not match the DATABASE_URL database", opts.database)
 	}
-	lessons, err := buildLessons(opts.dir, opts.mediaBase, opts.publish)
+	lessons, err := buildLessons(opts.dir, opts.media, opts.publish)
 	if err != nil {
 		return err
 	}
@@ -104,8 +139,9 @@ func run(opts options, dsn string) error {
 type exportManifest struct {
 	SchemaVersion string `json:"schema_version"`
 	Exam          struct {
-		ID    string `json:"id"`
-		Title string `json:"title"`
+		ID         string `json:"id"`
+		Title      string `json:"title"`
+		TestNumber int    `json:"test_number"`
 	} `json:"exam"`
 	Groups []struct {
 		ID        string     `json:"id"`
@@ -115,12 +151,24 @@ type exportManifest struct {
 		AssetRefs []assetRef `json:"asset_refs"`
 	} `json:"groups"`
 	Questions []struct {
-		ID      string `json:"id"`
-		Number  int    `json:"number"`
-		Part    int    `json:"part"`
-		GroupID string `json:"group_id"`
+		ID         string            `json:"id"`
+		Number     int               `json:"number"`
+		Part       int               `json:"part"`
+		GroupID    string            `json:"group_id"`
+		Difficulty *exportDifficulty `json:"difficulty"`
 	} `json:"questions"`
-	Assets []exportAsset `json:"assets"`
+	Assets        []exportAsset `json:"assets"`
+	StudyGuidance struct {
+		PartTips []struct {
+			Part int      `json:"part"`
+			Tips []string `json:"tips"`
+		} `json:"part_tips"`
+	} `json:"study_guidance"`
+}
+
+type exportDifficulty struct {
+	Level  *int    `json:"level"`
+	Status *string `json:"review_status"`
 }
 
 type assetRef struct {
@@ -133,7 +181,14 @@ type exportAsset struct {
 	ID           string `json:"id"`
 	Kind         string `json:"kind"`
 	Path         string `json:"path"`
+	MimeType     string `json:"mime_type"`
+	ByteSize     int64  `json:"byte_size"`
+	SHA256       string `json:"sha256"`
 	ReviewStatus string `json:"review_status"`
+	Source       struct {
+		StartMS *int `json:"start_ms"`
+		EndMS   *int `json:"end_ms"`
+	} `json:"source"`
 }
 
 type questionFile struct {
@@ -143,9 +198,14 @@ type questionFile struct {
 		Label string  `json:"label"`
 		Text  *string `json:"text"`
 	} `json:"choices"`
-	Answer       string `json:"answer"`
-	BlankNumber  *int   `json:"blank_number"`
+	Answer      string `json:"answer"`
+	BlankNumber *int   `json:"blank_number"`
+	// Explanation comes from a reviewed source; it is never generated.
 	ReviewStatus string `json:"review_status"`
+	Explanation  *struct {
+		Text   string `json:"text"`
+		Source string `json:"source"`
+	} `json:"explanation"`
 }
 
 type transcriptFile struct {
@@ -165,12 +225,40 @@ type passageFile struct {
 
 type importedLesson struct {
 	attempts.Lesson
-	slug      string
-	part      int
-	published bool
-	audioURLs map[string]string // question ID -> group audio URL for the FG02 row
-	first     int               // first and last exam question numbers in this part
-	last      int
+	slug          string
+	part          int
+	published     bool
+	audioURLs     map[string]string
+	sourceNumbers map[string]int
+	source        map[string]sourceQuestion
+	media         []mediaAsset
+	tips          *teaching
+	first         int
+	last          int
+}
+
+// sourceQuestion holds what FG02 stores per question beyond the FG04 manifest.
+type sourceQuestion struct {
+	number           int
+	difficultyLevel  *int
+	difficultyStatus *string
+	media            []mediaLink
+}
+
+type mediaLink struct {
+	assetID, role string
+}
+
+// mediaAsset is one audio or image file in object storage (media_assets).
+type mediaAsset struct {
+	id, storage, bucket, kind, objectKey, publicURL, mimeType, sha256, sourceRef string
+	reviewStatus                                                                 *string
+	byteSize                                                                     int64
+	durationMS, width, height                                                    *int
+}
+
+type teaching struct {
+	id, title, body string
 }
 
 func (l importedLesson) questionCount() int {
@@ -197,15 +285,20 @@ var partFormats = map[int]attempts.Format{
 	7: attempts.FormatSinglePassage,
 }
 
-// partLevels is a provisional difficulty by part until reviewers classify each question.
+// partLevels is the provisional learner-facing level by part until reviewers classify each question.
+// The export's per-question difficulty (1-6) is stored separately in questions.difficulty_level.
 var partLevels = map[int]attempts.QuestionLevel{
 	1: attempts.LevelStreetKid, 2: attempts.LevelMercenary, 3: attempts.LevelSolo, 4: attempts.LevelSolo,
 	5: attempts.LevelAfterlifeRegular, 6: attempts.LevelAfterlifeRegular, 7: attempts.LevelNetrunner,
 }
 
+var difficultyStatuses = map[string]bool{"automatic_estimate": true, "reviewed": true}
+
+var examTestNumber = regexp.MustCompile(`^(.*?)\s*(?:—\s*)?Test\s+(\d+)`)
+
 var spokenChoice = regexp.MustCompile(`^\(?([A-D])[.)]\s*(.+)$`)
 
-func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error) {
+func buildLessons(dir string, media mediaConfig, publish bool) ([]importedLesson, error) {
 	var manifest exportManifest
 	if err := readJSON(filepath.Join(dir, "manifest.json"), &manifest); err != nil {
 		return nil, err
@@ -219,9 +312,38 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 	}
 	questionsByGroup := map[string][]int{}
 	questionIDs := map[int]string{}
+	sources := map[string]sourceQuestion{} // keyed by export question ID
 	for _, q := range manifest.Questions {
+		if q.Number < 1 || q.Number > 200 || q.ID == "" {
+			return nil, fmt.Errorf("invalid source question ordinal or ID")
+		}
+		if _, exists := questionIDs[q.Number]; exists {
+			return nil, fmt.Errorf("duplicate source question ordinal %d", q.Number)
+		}
 		questionsByGroup[q.GroupID] = append(questionsByGroup[q.GroupID], q.Number)
 		questionIDs[q.Number] = q.ID
+		source := sourceQuestion{number: q.Number}
+		if q.Difficulty != nil {
+			if q.Difficulty.Level == nil || q.Difficulty.Status == nil {
+				return nil, fmt.Errorf("question %d: difficulty requires level and review_status", q.Number)
+			}
+			if fields := fg02content.ValidateQuestionMetadata(&q.Number, q.Difficulty.Level, q.Difficulty.Status); len(fields) > 0 {
+				return nil, fmt.Errorf("question %d: invalid source difficulty or review status outside 1-6", q.Number)
+			}
+			source.difficultyLevel, source.difficultyStatus = q.Difficulty.Level, q.Difficulty.Status
+		}
+		sources[q.ID] = source
+	}
+	tips := map[int][]string{}
+	for _, pt := range manifest.StudyGuidance.PartTips {
+		tips[pt.Part] = pt.Tips
+	}
+	examTitle, testNumber := examShortTitle(manifest.Exam.Title), manifest.Exam.TestNumber
+	if match := examTestNumber.FindStringSubmatch(manifest.Exam.Title); match != nil {
+		examTitle = match[1] + " \u2014 Test " + match[2]
+		if testNumber == 0 {
+			testNumber, _ = strconv.Atoi(match[2])
+		}
 	}
 	groups := manifest.Groups
 	sort.Slice(groups, func(i, j int) bool { return groups[i].First < groups[j].First })
@@ -234,7 +356,9 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 		}
 	}
 	byPart := map[int]*importedLesson{}
-	created := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)
+	// Lessons list in (created_at, id) order: Test 1 Parts 1-7, then Test 2, and so on.
+	created := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC).Add(time.Duration(testNumber) * time.Minute)
+	assetDone := map[string]bool{}
 	for _, g := range groups {
 		format, ok := partFormats[g.Part]
 		if !ok {
@@ -243,9 +367,18 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 		lesson := byPart[g.Part]
 		if lesson == nil {
 			slug := fmt.Sprintf("%s-part-%d", manifest.Exam.ID, g.Part)
-			lesson = &importedLesson{slug: slug, part: g.Part, published: publish, audioURLs: map[string]string{}, first: g.First}
+			lesson = &importedLesson{slug: slug, part: g.Part, published: publish, audioURLs: map[string]string{}, sourceNumbers: map[string]int{}, source: map[string]sourceQuestion{}, first: g.First}
 			lesson.VersionRef = attempts.VersionRef{ID: stableUUID(slug), Version: 1}
-			lesson.Title = fmt.Sprintf("%s · Part %d", examShortTitle(manifest.Exam.Title), g.Part)
+			lesson.Kind = "question"
+			lesson.Title = fmt.Sprintf("%s · Part %d", examTitle, g.Part)
+			if lines := tips[g.Part]; len(lines) > 0 {
+				body := make([]string, 0, len(lines))
+				for _, line := range lines {
+					body = append(body, "- "+strings.TrimSpace(line))
+				}
+				lesson.tips = &teaching{id: stableUUID(slug + "/tips"), title: fmt.Sprintf("Mẹo Part %d", g.Part), body: strings.Join(body, "\n")}
+				lesson.Teachings = []attempts.Teaching{{ID: lesson.tips.id, Kind: "tips_tricks", Title: lesson.tips.title, Body: lesson.tips.body, DisplayPhase: "before", Position: 1}}
+			}
 			lesson.Published = true // The FG04 manifest is validated as startable; lessons.status gates visibility.
 			lesson.CreatedAt = created.Add(time.Duration(g.Part) * time.Second)
 			byPart[g.Part] = lesson
@@ -256,6 +389,7 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 		}
 		var transcript string
 		var audioURL string
+		var links []mediaLink
 		refs := append([]assetRef(nil), g.AssetRefs...)
 		sort.Slice(refs, func(i, j int) bool { return refs[i].Position < refs[j].Position })
 		for _, ref := range refs {
@@ -270,15 +404,18 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 			resource.AccessRef = "/api/v1/attempts/{attemptId}/resources/" + resource.ID
 			switch {
 			case asset.Kind == "audio":
-				resource.Kind, resource.Role, resource.Body = attempts.ResourceAudio, "audio", mediaBase+asset.Path
+				resource.Kind, resource.Role, resource.Body = attempts.ResourceAudio, "audio", media.base+asset.Path
 				resource.Description = fmt.Sprintf("Audio for questions %s", questionRange(g.First, g.Last))
 				audioURL = resource.Body
+				links = append(links, mediaLink{assetID: asset.ID, role: "audio"})
 			case asset.Kind == "picture" && g.Part == 1:
-				resource.Kind, resource.Role, resource.Body = attempts.ResourcePhoto, "photograph", mediaBase+asset.Path
+				resource.Kind, resource.Role, resource.Body = attempts.ResourcePhoto, "photograph", media.base+asset.Path
 				resource.Description = fmt.Sprintf("Photograph for question %d", g.First)
+				links = append(links, mediaLink{assetID: asset.ID, role: "photo"})
 			case asset.Kind == "picture":
-				resource.Kind, resource.Role, resource.Body = attempts.ResourceGraphic, "source page", mediaBase+asset.Path
+				resource.Kind, resource.Role, resource.Body = attempts.ResourceGraphic, "source page", media.base+asset.Path
 				resource.Description = fmt.Sprintf("Original page for questions %s", questionRange(g.First, g.Last))
+				links = append(links, mediaLink{assetID: asset.ID, role: "page"})
 			case ref.Role == "transcript":
 				var file transcriptFile
 				if err := readJSON(filepath.Join(dir, asset.Path), &file); err != nil {
@@ -306,6 +443,14 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 				return nil, fmt.Errorf("group %s: unsupported asset %s (%s/%s)", g.ID, asset.ID, asset.Kind, ref.Role)
 			}
 			group.Resources = append(group.Resources, resource)
+			if (asset.Kind == "audio" || asset.Kind == "picture") && !assetDone[asset.ID] {
+				file, err := describeMedia(dir, asset, media)
+				if err != nil {
+					return nil, err
+				}
+				lesson.media = append(lesson.media, file)
+				assetDone[asset.ID] = true
+			}
 		}
 		switch g.Part {
 		case 3, 4:
@@ -330,14 +475,24 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 		numbers := questionsByGroup[g.ID]
 		sort.Ints(numbers)
 		for position, number := range numbers {
-			question, err := buildQuestion(dir, questionIDs[number], number, position+1, group, transcript, resourceRefs)
+			externalID := questionIDs[number]
+			question, err := buildQuestion(dir, externalID, number, position+1, group, transcript, resourceRefs)
 			if err != nil {
 				return nil, err
 			}
+			source := sources[externalID]
+			if question.Prompt == "" {
+				question.Prompt = "Listen and choose the best answer."
+			}
+			question.SourceNumber = new(number)
+			question.DifficultyLevel, question.DifficultyStatus = source.difficultyLevel, source.difficultyStatus
 			group.Questions = append(group.Questions, question)
+			lesson.sourceNumbers[question.ID] = number
 			if audioURL != "" {
 				lesson.audioURLs[question.ID] = audioURL
 			}
+			source.media = links
+			lesson.source[question.ID] = source
 		}
 		lesson.Groups = append(lesson.Groups, group)
 		lesson.last = g.Last
@@ -353,7 +508,7 @@ func buildLessons(dir, mediaBase string, publish bool) ([]importedLesson, error)
 		lesson := byPart[part]
 		lesson.Description = fmt.Sprintf("Questions %s. Text and audio cuts are machine-extracted and not yet proofread.",
 			questionRange(lesson.first, lesson.last))
-		if err := lessoncontent.ValidateLesson(lesson.Lesson); err != nil {
+		if _, err := fg02content.CompilePublication(lesson.Lesson); err != nil {
 			var invalid *lessoncontent.ValidationError
 			if errors.As(err, &invalid) {
 				return nil, fmt.Errorf("%s is invalid: %+v", lesson.slug, invalid.Issues)
@@ -380,6 +535,16 @@ func buildQuestion(dir, externalID string, number, position int, group attempts.
 		Level: partLevels[group.ToeicPart], Topic: fmt.Sprintf("TOEIC Part %d", group.ToeicPart),
 		SkillTags: []string{fmt.Sprintf("part-%d", group.ToeicPart)}, Transcript: transcript, ResourceRefs: refs,
 		Explanation: fmt.Sprintf("Correct answer: (%s), from the official answer key. A reviewed explanation has not been added yet.", file.Answer),
+	}
+	if file.Explanation != nil {
+		text, source := strings.TrimSpace(file.Explanation.Text), strings.TrimSpace(file.Explanation.Source)
+		if text == "" || source == "" {
+			return attempts.Question{}, fmt.Errorf("question %d: an explanation needs both text and source", number)
+		}
+		question.Explanation = text + "\n\nNgu\u1ed3n: " + source
+		if n := len([]rune(question.Explanation)); n > 10000 {
+			return attempts.Question{}, fmt.Errorf("question %d: explanation has %d characters, the limit is 10000", number, n)
+		}
 	}
 	if file.Stem != nil {
 		question.Prompt = strings.TrimSpace(*file.Stem)
@@ -439,6 +604,28 @@ func buildQuestion(dir, externalID string, number, position int, group attempts.
 // ---------- Database ----------
 
 func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID string) error {
+	var existingStatus string
+	var existingPayload []byte
+	err := tx.QueryRow(ctx, `SELECT l.status, m.payload FROM lessons l
+		LEFT JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
+		WHERE l.id=$1 FOR UPDATE OF l`, lesson.ID).Scan(&existingStatus, &existingPayload)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err == nil && existingStatus != "draft" {
+		candidate, compileErr := fg02content.CompilePublication(lesson.Lesson)
+		if compileErr != nil {
+			return compileErr
+		}
+		var oldValue, newValue any
+		if json.Unmarshal(existingPayload, &oldValue) == nil && json.Unmarshal(candidate, &newValue) == nil &&
+			existingStatus == "published" && reflect.DeepEqual(oldValue, newValue) {
+			return nil
+		}
+
+		return fmt.Errorf("published or archived content requires a separate draft")
+	}
+
 	skill := attempts.SkillReading
 	if lesson.part <= 4 {
 		skill = attempts.SkillListening
@@ -447,14 +634,31 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 	if lesson.published {
 		status, publishedAt = "published", new(time.Now().UTC())
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO lessons
+	tag, err := tx.Exec(ctx, `INSERT INTO lessons
 		(id,slug,title,description,toeic_part,skill,status,version,created_by,published_at,created_at,updated_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)
 		ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title,description=EXCLUDED.description,status=EXCLUDED.status,
-		published_at=COALESCE(lessons.published_at,EXCLUDED.published_at),updated_at=now()`,
+		published_at=COALESCE(lessons.published_at,EXCLUDED.published_at),updated_at=now() WHERE lessons.status='draft'`,
 		lesson.ID, lesson.slug, lesson.Title, lesson.Description, lesson.part, skill, status, lesson.Version,
-		adminID, publishedAt, lesson.CreatedAt); err != nil {
+		adminID, publishedAt, lesson.CreatedAt)
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("published or archived content requires a separate draft")
+	}
+	for _, file := range lesson.media {
+		if _, err := tx.Exec(ctx, `INSERT INTO media_assets
+			(id,storage,bucket,object_key,public_url,kind,mime_type,byte_size,sha256,duration_ms,width,height,source_ref,review_status)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+			ON CONFLICT (id) DO UPDATE SET storage=EXCLUDED.storage,bucket=EXCLUDED.bucket,object_key=EXCLUDED.object_key,
+			public_url=EXCLUDED.public_url,kind=EXCLUDED.kind,mime_type=EXCLUDED.mime_type,byte_size=EXCLUDED.byte_size,
+			sha256=EXCLUDED.sha256,duration_ms=EXCLUDED.duration_ms,width=EXCLUDED.width,height=EXCLUDED.height,
+			source_ref=EXCLUDED.source_ref,review_status=EXCLUDED.review_status,updated_at=now()`,
+			file.id, file.storage, file.bucket, file.objectKey, file.publicURL, file.kind, file.mimeType,
+			file.byteSize, file.sha256, file.durationMS, file.width, file.height, file.sourceRef, file.reviewStatus); err != nil {
+			return fmt.Errorf("media %s: %w", file.sourceRef, err)
+		}
 	}
 	position := 0
 	for _, group := range lesson.Groups {
@@ -468,17 +672,40 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 			if value, ok := lesson.audioURLs[question.ID]; ok {
 				audioURL = new(value)
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO questions (id,lesson_id,prompt,position,audio_url,explanation)
-				VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET prompt=EXCLUDED.prompt,
-				position=EXCLUDED.position,audio_url=EXCLUDED.audio_url,explanation=EXCLUDED.explanation,updated_at=now()`,
-				question.ID, lesson.ID, prompt, position, audioURL, question.Explanation); err != nil {
+			tag, err := tx.Exec(ctx, `INSERT INTO questions (id,lesson_id,prompt,position,audio_url,explanation,source_number,difficulty_level,difficulty_status)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (id) DO UPDATE SET prompt=EXCLUDED.prompt,
+				position=EXCLUDED.position,audio_url=EXCLUDED.audio_url,explanation=EXCLUDED.explanation,
+				source_number=COALESCE(questions.source_number, EXCLUDED.source_number),
+                difficulty_level=CASE WHEN questions.difficulty_status='reviewed' AND EXCLUDED.difficulty_status='automatic_estimate' THEN questions.difficulty_level ELSE COALESCE(EXCLUDED.difficulty_level, questions.difficulty_level) END,
+                difficulty_status=CASE WHEN questions.difficulty_status='reviewed' AND EXCLUDED.difficulty_status='automatic_estimate' THEN questions.difficulty_status ELSE COALESCE(EXCLUDED.difficulty_status, questions.difficulty_status) END,
+                updated_at=now() WHERE questions.lesson_id=EXCLUDED.lesson_id`,
+				question.ID, lesson.ID, prompt, position, audioURL, question.Explanation, lesson.sourceNumbers[question.ID], question.DifficultyLevel, question.DifficultyStatus)
+			if err != nil {
 				return err
 			}
-			for _, option := range question.Options {
-				if _, err := tx.Exec(ctx, `INSERT INTO question_options (id,question_id,label,text) VALUES ($1,$2,$3,$4)
-					ON CONFLICT (id) DO UPDATE SET label=EXCLUDED.label,text=EXCLUDED.text,updated_at=now()`,
-					option.ID, question.ID, option.Label, option.Text); err != nil {
+			if tag.RowsAffected() != 1 {
+				return fmt.Errorf("question %s belongs to another lesson", question.ID)
+			}
+			source := lesson.source[question.ID]
+			// Links are rebuilt on every import; the files themselves stay in media_assets.
+			if _, err := tx.Exec(ctx, `DELETE FROM question_media WHERE question_id=$1`, question.ID); err != nil {
+				return err
+			}
+			for i, link := range source.media {
+				if _, err := tx.Exec(ctx, `INSERT INTO question_media (question_id,media_asset_id,role,position) VALUES ($1,$2,$3,$4)`,
+					question.ID, stableUUID(link.assetID), link.role, i+1); err != nil {
 					return err
+				}
+			}
+			for _, option := range question.Options {
+				tag, err := tx.Exec(ctx, `INSERT INTO question_options (id,question_id,label,text) VALUES ($1,$2,$3,$4)
+					ON CONFLICT (id) DO UPDATE SET label=EXCLUDED.label,text=EXCLUDED.text,updated_at=now() WHERE question_options.question_id=EXCLUDED.question_id`,
+					option.ID, question.ID, option.Label, option.Text)
+				if err != nil {
+					return err
+				}
+				if tag.RowsAffected() != 1 {
+					return fmt.Errorf("option %s belongs to another question", option.ID)
 				}
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO answer_keys (question_id,correct_option_id) VALUES ($1,$2)
@@ -488,7 +715,23 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 			}
 		}
 	}
-	payload, err := lessonpersistence.EncodeLesson(lesson.Lesson)
+	for _, teaching := range lesson.Teachings {
+		tag, err := tx.Exec(ctx, `INSERT INTO teachings (id,lesson_id,kind,title,body_md,display_phase,position)
+			VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO UPDATE SET
+			kind=EXCLUDED.kind,title=EXCLUDED.title,body_md=EXCLUDED.body_md,
+			display_phase=EXCLUDED.display_phase,position=EXCLUDED.position,updated_at=now() WHERE teachings.lesson_id=EXCLUDED.lesson_id`,
+			teaching.ID, lesson.ID, teaching.Kind, teaching.Title, teaching.Body, teaching.DisplayPhase, teaching.Position)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return fmt.Errorf("teaching %s belongs to another lesson", teaching.ID)
+		}
+	}
+	draft := fg02content.Lesson{ID: lesson.ID, Title: lesson.Title, Description: lesson.Description,
+		ToeicPart: lesson.part, Skill: string(skill), Status: fg02content.StatusDraft,
+		Version: lesson.Version, CreatedAt: lesson.CreatedAt}
+	payload, err := fg02content.CompileStoredPublicationCandidate(ctx, tx, draft, lesson.Groups)
 	if err != nil {
 		return err
 	}
@@ -496,6 +739,48 @@ func writeLesson(ctx context.Context, tx pgx.Tx, lesson importedLesson, adminID 
 		ON CONFLICT (lesson_id) DO UPDATE SET content_version=EXCLUDED.content_version,payload=EXCLUDED.payload,updated_at=now()`,
 		lesson.ID, lesson.Version, payload)
 	return err
+}
+
+var mimeByExtension = map[string]string{".mp3": "audio/mpeg", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+
+// describeMedia reads one audio or picture file of the export and returns its media_assets row.
+// Size and SHA-256 come from the file and must match the manifest when it records them, so a
+// truncated or replaced download is rejected before anything is written.
+func describeMedia(dir string, asset exportAsset, media mediaConfig) (mediaAsset, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(asset.Path)))
+	if err != nil {
+		return mediaAsset{}, fmt.Errorf("media %s: %w", asset.ID, err)
+	}
+	sum := sha256.Sum256(raw)
+	file := mediaAsset{
+		id: stableUUID(asset.ID), storage: media.storage, bucket: media.bucket, objectKey: media.keyPrefix + asset.Path,
+		publicURL: media.base + asset.Path, mimeType: asset.MimeType, byteSize: int64(len(raw)), sha256: hex.EncodeToString(sum[:]),
+		sourceRef: asset.ID,
+	}
+	if asset.ReviewStatus != "" {
+		file.reviewStatus = &asset.ReviewStatus
+	}
+	if asset.ByteSize != 0 && asset.ByteSize != file.byteSize || asset.SHA256 != "" && !strings.EqualFold(asset.SHA256, file.sha256) {
+		return mediaAsset{}, fmt.Errorf("media %s: file size or SHA-256 does not match the manifest", asset.ID)
+	}
+	if file.mimeType == "" {
+		file.mimeType = mimeByExtension[strings.ToLower(filepath.Ext(asset.Path))]
+	}
+	switch {
+	case asset.Kind == "audio" && strings.HasPrefix(file.mimeType, "audio/"):
+		file.kind = "audio"
+		if s, e := asset.Source.StartMS, asset.Source.EndMS; s != nil && e != nil && *e > *s {
+			file.durationMS = new(*e - *s)
+		}
+	case asset.Kind == "picture" && strings.HasPrefix(file.mimeType, "image/"):
+		file.kind = "image"
+		if config, _, err := image.DecodeConfig(bytes.NewReader(raw)); err == nil {
+			file.width, file.height = new(config.Width), new(config.Height)
+		}
+	default:
+		return mediaAsset{}, fmt.Errorf("media %s: kind %q with MIME type %q is not audio or image", asset.ID, asset.Kind, file.mimeType)
+	}
+	return file, nil
 }
 
 // ---------- Helpers ----------

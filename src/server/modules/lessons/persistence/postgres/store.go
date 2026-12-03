@@ -15,6 +15,8 @@ import (
 
 	"littlebird/server/modules/lessons/attempts"
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
+	"littlebird/server/modules/profile/nexus"
+	"littlebird/server/modules/world"
 )
 
 type Store struct{ pool *pgxpool.Pool }
@@ -50,6 +52,14 @@ func (t *transaction) LessonForStart(ctx context.Context, lessonID string) (atte
 	lesson, err := lessonpersistence.DecodeLesson(raw)
 	lesson.CompletionEXP = completionEXP
 	return lesson, err
+}
+
+func (t *transaction) AuthorizePreparedLesson(ctx context.Context, _ string, lessonID, placementID string) error {
+	return world.AuthorizeLesson(ctx, t.tx, lessonID, placementID, true)
+}
+
+func (t *transaction) CurrentDiagnostic(ctx context.Context) (attempts.Manifest, error) {
+	return nexus.CurrentManifest(ctx, t.tx, true)
 }
 
 func (t *transaction) Attempt(ctx context.Context, attemptID string) (attempts.Attempt, error) {

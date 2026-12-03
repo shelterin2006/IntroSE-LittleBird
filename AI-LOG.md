@@ -16,6 +16,140 @@ as reviewer. Individual entries below retain their original tool and review reco
   deterministic recommendations from daily minutes, Placement and recent submitted practice.
 - **Evidence:** See [FG05 local verification](docs/test/fg05-progress-manual-tests.md).
 
+## 2026-12-02: PA4 Scrum 1 — FG09 Vocabulary Notebook (`T06` & `U03`) Implementation via Antigravity IDE
+Performed by: Lê Trần Nguyên Ngọc (AI-assisted via Antigravity IDE) | Reviewed by: Pending peer review | Edited by: Lê Trần Nguyên Ngọc
+
+- **Owner:** Lê Trần Nguyên Ngọc.
+- **Tool:** Antigravity IDE (Spec Kit & Implementation).
+- **Purpose / Prompt Summary:** Executed `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`,
+  `/speckit-implement`, and `/speckit-converge` to build migration `0018`, Go `vocabulary` module
+  (`POST/GET/DELETE /api/v1/vocabulary` with learner ownership & deduplication), React
+  `VocabularyNotebookPage` & `SaveVocabularyModal`, automated Go/Vitest tests, and
+  `docs/test/fg09-vocabulary-test-cases.md`.
+- **Output & Verification:** Reviewed generated diff, ran `go run ./server/cmd/migrate`,
+  `go test ./...`, `npm test`, `npm run typecheck`, and end-to-end browser smoke tests; resolved
+  all 4 convergence gaps (`T034`–`T037`).
+- **Review:** Pending independent peer review before merging into `staging`.
+
+## 2026-12-02: PA4 Scrum 1 — FG09 Vocabulary Notebook (`T06` & `U03`) Planning via Gemini (Web)
+Performed by: Lê Trần Nguyên Ngọc (AI-assisted via Gemini Web) | Reviewed by: Pending peer review | Edited by: Lê Trần Nguyên Ngọc
+
+- **Owner:** Lê Trần Nguyên Ngọc.
+- **Tool:** Gemini (Web).
+- **Purpose / Prompt Summary:** Planned PA4 Scrum 1 execution for FG09 (`T06` Backend & `U03`
+  Frontend), diagnosed local PostgreSQL/Go environment and `seedfg04` fixture setup, and drafted
+  Spec Kit prompts (`specify`, `plan`, `tasks`, `converge`) plus PA5-ready test case structure.
+- **Output & Verification:** Used to structure the implementation workflow, initialize
+  `specs/006-fg09-vocabulary-notebook/`, and verify Git/PR compliance; all commands and outputs
+  were tested locally.
+- **Review:** Pending independent peer review before merging into `staging`.
+
+## 2026-12-01: R2 media registry and ETS 2024 Tests 1–10 data load (migration 0017)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
+- **Request:** Phúc (via Tạ Đức Dũng) noted that the v6 change only created schema: the data was not
+  inserted and the R2 static-file storage was missing. Patch both, targeting staging.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `0017_media_assets` (`media_assets` file registry for R2/local storage and
+  `question_media` links). `importexam` now writes the question number, difficulty, Part tips
+  teaching, media rows and links. It has R2 flags (`-media-storage`, `-media-bucket`,
+  `-media-key-prefix`), checks file size and SHA-256 against the manifest, and normalizes lesson
+  titles and order. Schema and importer tests, including a PostgreSQL import run twice. Data docs
+  and `unified-database-v6.md` updated.
+- **Validation:** Full `go test -count=1 ./...` against PostgreSQL 18.7. All ten tests were imported
+  locally over a copy of the staging state: 70 lessons, 2000 questions, 870 files (816 MB), 2060
+  links, 70 tips, and the 17 sourced explanations kept. The SQL bundles were re-applied twice with
+  identical counts.
+- **Staging:** 870 files uploaded to R2. `0017` was applied by hand through Adminer and recorded in
+  `schema_migrations`; the ten bundles were loaded. Counts match the local load, and the learner API
+  check passed (Test 7 Part 3 audio plays; the Part 6 markers are present).
+
+## 2026-12-01: Fit the v6 schema to the ETS 2024 Tests 1–10 data (migration 0016)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to update the database design for Phúc's FullTest-Grade bundle
+  (ETS 2024 Tests 1–10): difficulty 1–6, Vietnamese Part tips and Part 6 blank binding.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `0016_question_difficulty`: scale table `question_difficulty_levels` seeded with the
+  export's 1–6 scale; nullable `questions.source_number` (unique per lesson), `difficulty_level` and
+  `difficulty_status`; `question_classification` exposes the difficulty. Part tips map to existing
+  `tips_tricks` teachings; Part 6 markers `_______[n]` resolve through `source_number`. Mapping in
+  `docs/analysis-and-design/unified-database-v6.md` §5.
+- **Validation:** `TestQuestionDifficultyAndSourceNumber` and the rollback test against PostgreSQL
+  18.7; throwaway fit check with all ten tests: 2000 questions filled, 70 tips teachings, markers of
+  all 10 Part 6 lessons match their question numbers.
+- **Review:** Schema review by the team; importer write-back follows after merge.
+
+## 2026-11-30: Implement the unified database v6 schema (migrations 0010–0015)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to update the database to `LittleBird_Unified_Database_Architecture_v6.md`,
+  schema scope only, delivered as a pull request to `staging`.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** Migrations `0010_world_placements`, `0011_teachings` (with classification views),
+  `0012_vocabulary_memory`, `0013_assessment_forms`, `0014_assessment_placements` and
+  `0015_test_attempts`, each with a down file; integration tests in `src/database/unified_schema_test.go`;
+  design notes in `docs/analysis-and-design/unified-database-v6.md`. Numbering starts at `0010`
+  because PR #16 already uses `0009`.
+- **Decisions:** Existing tables and write contracts unchanged except the `test` attempt kind; no
+  Part/skill on questions or teachings (ADR-01); teachings CASCADE with their lesson and word contexts
+  SET NULL with snapshots (ADR-02); test details can attach only to `test` attempts through a
+  composite FK; no triggers. Publication compiler, teaching projection and `StartTest` remain backend
+  slices.
+- **Validation:** Full `go test -count=1 ./...` against PostgreSQL 18.7, including upgrade of a
+  populated pre-v6 schema, rollback through every down file and re-apply.
+- **Review:** Schema review by the team before merge; no production migration.
+
+## 2026-11-28: Lesson data dictionary, import mapping and reviewed sample (SCRUM-41)
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
+
+- **Request:** Complete Jira SCRUM-41: standardize lesson data from Drive (lesson, question, answer,
+  audio, TOEIC Part, media sources and keys); deliver a data dictionary, import mapping and reviewed
+  sample data.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** `docs/data/DATA_DICTIONARY.md` (export schema 2.0, FG02 tables, FG04 manifest, Part
+  rules, review statuses, media, transcript, explanation and key sources); `docs/data/DATA_MAPPING.md`
+  rewritten from the obsolete Part 5-only mapping to the implemented `importexam` mapping;
+  `docs/data/SAMPLE_REVIEW.md`. `importexam` now stores a sourced `explanation` (text + source,
+  both required) when present, and generates Part 3/4 group instructions from the question range
+  instead of the machine transcript (one transcript started in lower case, another with "Question").
+- **Sample:** one group per Part (17 questions) of ETS 2024 Test 1. Printed text compared with the
+  source crops (8 OCR choice errors in 6 questions and the Part 6 passage corrected); Part 1–4
+  transcripts corrected to the official ETS script on Drive (15 segment changes, including the
+  Part 2 spoken choice `Company officers` → `Company offices`); 17 explanations copied verbatim from
+  the Drive ebook with page references (none generated). All 200 Test 1 keys cross-checked with the
+  ebook answer tables: 0 mismatches. The sample stays out of Git and is attached to the Jira issue.
+- **Validation:** importer unit tests (sourced explanation, placeholder, missing source rejected);
+  sample imported twice into a disposable PostgreSQL 18 database (7 draft lessons, 17 questions,
+  keys and sourced explanations, unchanged on re-run); full 200-question export imported with the
+  same build; markdownlint with the repository configuration; PDFs re-exported.
+- **Review:** AI-assisted check only. A team member still has to play the audio once and sign off
+  (checklist in `SAMPLE_REVIEW.md`); the ebook's use inside the app needs the team's confirmation.
+
+## 2026-11-20: Fix PR #12 CI, walkable map and missing learner profiles
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
+
+- **Request:** Team feedback on PR #12: the CI check failed, the map no longer let the player walk
+  like the prototype, and NEXUS Scan showed "The learner profile was not found".
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **CI:** only "Check Branches" failed: branch policy allows `feat/*` → `staging`, and PR #12 targeted
+  the PR #11 branch. Retargeted PR #12 to `staging` and merged `origin/staging` (PR #10) without
+  conflicts; PR #12 now contains the PR #11 commits.
+- **Map:** `/learn/map` runs the prototype Phaser world (`public/prototype/game.js`): keyboard/click
+  walking, NPCs, sector doors (E) leading to the real sector pages, NEXUS Tower to the scan.
+  `game.js` gained optional hooks (tag layer, NPC list, Birdie, extras off, size) and `destroy()`;
+  the click-through prototype is unchanged. NPCs only mention real gigs and progress; the prototype's
+  XP, credits, vending machines and data shards are left out. Falls back to the static map if Phaser
+  cannot load.
+- **Profiles:** accounts created before migration 0004 (and the inserted fixture learner) had no
+  `profiles` row, so profile reads returned 404. Migration `0008_backfill_learner_profiles` creates
+  them with the e-mail local part as display name.
+- **Validation:** reproduced the 404 locally (learner without a profile) and confirmed 200 after
+  migration; browser check of walking, door entry, NPC dialogue, repeated SPA navigation (one Phaser
+  canvas, no console errors) and the original prototype; typecheck, 42 Vitest cases, build, full
+  `go test -count=1 ./...` on PostgreSQL 18; PR #12 CI all green.
+- **Review:** Peer review pending. Existing databases must run `go run ./server/cmd/migrate`.
+
 ## 2026-11-20: Import ETS 2024 Test 1 from the Kaggle export
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn Diệp Thân) | Edited by: Claude Code
 

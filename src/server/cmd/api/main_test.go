@@ -102,7 +102,7 @@ func TestProductionRouterUsesRealSessionRoleOwnershipAndOriginGuards(t *testing.
 		t.Fatal(err)
 	}
 	passThrough := func(next http.Handler) http.Handler { return next }
-	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, passThrough, nil, audio, nil)
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, passThrough, nil, audio, nil, nil)
 
 	if res := apiRequest(handler, http.MethodGet, "/api/v1/lessons", "", ""); res.Code != http.StatusUnauthorized {
 		t.Fatalf("missing session: %d %s", res.Code, res.Body.String())

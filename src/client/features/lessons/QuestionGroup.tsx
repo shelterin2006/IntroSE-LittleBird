@@ -1,10 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioPlayer, type PlaybackPolicy } from "./AudioPlayer";
+import { listeningKey } from "./listening-state";
+import { ImageZoomDialog } from "./ImageZoomDialog";
 import { Question } from "./Question";
 import type { AnswerState, ItemFeedback, QuestionGroup as QuestionGroupType, ResourcePublic } from "./types";
 
 interface ResourcePayload {
   data: { id: string; version: number; kind: ResourcePublic["kind"]; content: string };
+}
+
+export function orderedGroupResources(group: QuestionGroupType): ResourcePublic[] {
+  return [...group.resources].sort((a, b) => {
+    if (group.toeicPart === 1 && a.kind !== b.kind) {
+      if (a.kind === "photo") return -1;
+      if (b.kind === "photo") return 1;
+    }
+    return a.order - b.order;
+  });
 }
 
 function resourceURL(resource: ResourcePublic, attemptId?: string): string {
@@ -13,10 +25,14 @@ function resourceURL(resource: ResourcePublic, attemptId?: string): string {
   return `${resolved}${separator}version=${resource.version}`;
 }
 
-export function ResourceView({ resource, attemptId, playbackPolicy }: { resource: ResourcePublic; attemptId?: string; playbackPolicy: PlaybackPolicy }) {
+export function ResourceView({ resource, attemptId, groupId, playbackPolicy, preparedURL }: { resource: ResourcePublic; attemptId?: string; groupId?: string; playbackPolicy: PlaybackPolicy; preparedURL?: string }) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ status: "loading" } | { status: "error" } | { status: "ready"; content: string }>({ status: "loading" });
   useEffect(() => {
+    if (preparedURL) {
+      setState({ status: "ready", content: preparedURL });
+      return;
+    }
     if (!attemptId) {
       setState({ status: "ready", content: resource.description ?? `${resource.kind} is available after the attempt starts.` });
       return;
@@ -28,12 +44,12 @@ export function ResourceView({ resource, attemptId, playbackPolicy }: { resource
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<ResourcePayload>;
       })
-      .then((payload) => setState({ status: "ready", content: payload.data.content }))
+      .then((payload) => { if (!controller.signal.aborted) setState({ status: "ready", content: payload.data.content }); })
       .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) setState({ status: "error" });
+        if (!controller.signal.aborted && !(error instanceof DOMException && error.name === "AbortError")) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [attemptId, resource, revision]);
+  }, [attemptId, resource, revision, preparedURL]);
 
   if (state.status === "loading") return <div className="resource-state" role="status">Loading {resource.role}…</div>;
   if (state.status === "error") return <div className="resource-state resource-error" role="alert">Could not load {resource.role}. <button className="text-button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>;
@@ -43,14 +59,14 @@ export function ResourceView({ resource, attemptId, playbackPolicy }: { resource
     return (
       <div className="audio-resource">
         <span className="resource-label">Audio · {resource.role}</span>
-        {playable ? <AudioPlayer src={content} label={resource.description || resource.role} policy={playbackPolicy} /> : <p className="muted">Audio resource is ready, but this fixture has no playable media URL.</p>}
+        {playable ? <AudioPlayer src={content} label={resource.description || resource.role} policy={playbackPolicy} playbackKey={attemptId && groupId ? listeningKey(attemptId, groupId, resource.id, resource.version) : undefined} /> : attemptId && <div className="resource-state resource-error" role="alert">Audio is unavailable. <button className="text-button" type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
       </div>
     );
   }
   if (resource.kind === "photo" || resource.kind === "graphic") {
     const viewable = /^(data:image|blob:|https?:|\/)/.test(content);
     return viewable
-      ? <img className="question-media" src={content} alt={resource.description || resource.role} />
+      ? <ImageZoomDialog src={content} label={resource.description || resource.role} onLoadError={() => setState({ status: "error" })} />
       : <div className="media-placeholder" role="img" aria-label={resource.description || resource.role}>{resource.description || resource.role}</div>;
   }
   return <article className="passage-resource"><h3>{resource.description || resource.role}</h3><p>{content}</p></article>;
@@ -68,17 +84,17 @@ interface Props {
 }
 
 export function QuestionGroup({ group, attemptId, answers = {}, feedback = [], disabled, playbackPolicy = "unlimited", onAnswer, onRetry }: Props) {
-  const orderedResources = useMemo(() => [...group.resources].sort((a, b) => a.order - b.order), [group.resources]);
+  const orderedResources = useMemo(() => orderedGroupResources(group), [group]);
   const orderedQuestions = useMemo(() => [...group.questions].sort((a, b) => a.position - b.position), [group.questions]);
   const heading = useRef(`group-${group.id}`);
   return (
-    <section className="question-group" aria-labelledby={heading.current}>
+    <section className="question-group" data-toeic-part={group.toeicPart} aria-labelledby={heading.current}>
       <header className="question-group-header">
         <div><span className="eyebrow">Part {group.toeicPart}</span><h2 id={heading.current}>{group.format.replaceAll("_", " ")}</h2></div>
         <span className="pill">{orderedQuestions.length} question{orderedQuestions.length === 1 ? "" : "s"}</span>
       </header>
       {group.instructions && <p className="group-instructions">{group.instructions}</p>}
-      {orderedResources.length > 0 && <div className={`group-resources resources-${group.format.toLowerCase()}`}>{orderedResources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attemptId} playbackPolicy={playbackPolicy} />)}</div>}
+      {orderedResources.length > 0 && <div className={`group-resources resources-${group.format.toLowerCase()}`}>{orderedResources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attemptId} groupId={group.id} playbackPolicy={playbackPolicy} />)}</div>}
       <div className="group-questions">
         {orderedQuestions.map((question) => (
           <Question

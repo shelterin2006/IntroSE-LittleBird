@@ -26,6 +26,17 @@ func newSchema(t *testing.T) *pgxpool.Pool {
 }
 
 func schemaWithMigrations(t *testing.T, migrations fs.FS) *pgxpool.Pool {
+	pool := emptySchema(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err := db.ApplyMigrations(ctx, pool, migrations, "migrations"); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	return pool
+}
+
+// emptySchema creates an isolated, unmigrated schema in TEST_DATABASE_URL and drops it afterwards.
+func emptySchema(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -65,10 +76,6 @@ func schemaWithMigrations(t *testing.T, migrations fs.FS) *pgxpool.Pool {
 			_ = c.Close(cctx)
 		}
 	})
-
-	if _, err := db.ApplyMigrations(ctx, pool, migrations, "migrations"); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	return pool
 }
 
@@ -104,7 +111,16 @@ func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	applied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations")
+	fg05 := fstest.MapFS{}
+	for _, suffix := range []string{"up", "down"} {
+		name := "migrations/0009_fg05_progress." + suffix + ".sql"
+		body, readErr := fs.ReadFile(database.Migrations, name)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		fg05[name] = &fstest.MapFile{Data: body}
+	}
+	applied, err := db.ApplyMigrations(ctx, pool, fg05, "migrations")
 	if err != nil || len(applied) != 1 || applied[0] != "0009_fg05_progress" {
 		t.Fatalf("FG05 migration: applied=%v err=%v", applied, err)
 	}
@@ -115,7 +131,7 @@ func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
 	if err != nil || count != 2 || amount != 20 || recipients[0] != "1" || recipients[1] != "3" {
 		t.Fatalf("backfill: count=%d amount=%d recipients=%v err=%v", count, amount, recipients, err)
 	}
-	if applied, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil || len(applied) != 0 {
+	if applied, err := db.ApplyMigrations(ctx, pool, fg05, "migrations"); err != nil || len(applied) != 0 {
 		t.Fatalf("repeat migration: %v, %v", applied, err)
 	}
 	for _, constraint := range []struct{ statement, state string }{
