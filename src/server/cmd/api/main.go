@@ -33,6 +33,7 @@ import (
 	lessonprogress "littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/profile"
 	"littlebird/server/modules/profile/nexus"
+	"littlebird/server/modules/vocabulary"
 	"littlebird/server/modules/world"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
@@ -168,6 +169,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				world.RegisterLearner(learner, pool)
 				registerNexusPreflight(learner, pool, os.Getenv("R2_PUBLIC_URL"))
 				characters.NewHandler(pool).Register(learner)
+				vocabulary.NewHandler(pool).Register(learner)
 			})
 			api.Group(func(private chi.Router) {
 				// Apply the cache policy even if session middleware rejects the request.

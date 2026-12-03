@@ -15,6 +15,8 @@ import { DiagnosisPage } from "./features/diagnostic/DiagnosisPage";
 import { NexusFormsPage } from "./features/diagnostic/NexusFormsPage";
 import { PrototypeLanding } from "./features/prototype/PrototypeLanding";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
+import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebookPage";
+import { VocabularyReviewPage } from "./features/vocabulary/VocabularyReviewPage";
 import { SectorPage } from "./features/world/SectorPage";
 import { WorldMap } from "./features/world/WorldMap";
 import { PublicOnly, RequireRole } from "./shared/route-guards";
@@ -64,6 +66,8 @@ function AppRoutes() {
           <Route path="/learn/profile" element={<ProfilePage />} />
           <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
+          <Route path="/vocabulary" element={<VocabularyNotebookPage />} />
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
         </Route>
         {/* The gig scene is immersive: it brings its own top bar instead of the app shell. */}
         <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />

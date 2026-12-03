@@ -11,6 +11,10 @@ import { orderedGroupResources, ResourceView } from "./QuestionGroup";
 import { Question } from "./Question";
 import type { AttemptPublic, QuestionPublic } from "./types";
 import { useAttempt } from "./useAttempt";
+import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
+import { extractSelectionContext } from "../vocabulary/selection-context";
+import type { VocabularyPrefill } from "../vocabulary/types";
+import { canSaveVocabularyInContext } from "../vocabulary/validation";
 import { mediaKey, releaseAttemptMedia, takeMedia } from "./prepared-attempt-media";
 import type { ReadyMedia } from "./media-readiness";
 
@@ -40,8 +44,11 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
   const [submitting, setSubmitting] = useState(false);
   const [replaying, setReplaying] = useState(false);
   const [message, setMessage] = useState("");
+  const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
+  const [savedNotice, setSavedNotice] = useState("");
   const [uncertainSubmission, setUncertainSubmission] = useState(false);
   const questionRef = useRef<HTMLDivElement>(null);
+  const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "practice_lesson" : "placement_test");
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
   const context = gigContext(attempt, steps);
@@ -218,8 +225,9 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
                 const itemId = item.question.id;
                 const saved = answers[itemId];
                 const draft = choices[itemId];
+                const isSelectedItem = itemIndex === index;
                 return (
-                  <div key={itemId} tabIndex={-1} ref={itemIndex === index ? questionRef : undefined}>
+                  <div key={itemId} tabIndex={-1} ref={isSelectedItem ? questionRef : undefined}>
                     <Question
                       question={item.question}
                       displayNumber={itemIndex + 1}
@@ -232,6 +240,30 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
                       }}
                       onRetry={retry}
                     />
+                    {allowSaveVocab && isSelectedItem && (
+                      <div className="vocab-trigger-bar">
+                        <button
+                          className="cb sm"
+                          type="button"
+                          onClick={() => {
+                            const { word, sentence } = extractSelectionContext();
+                            setSavePrefill({
+                              word,
+                              attemptId: attempt.id,
+                              lessonId: attempt.targetId,
+                              questionId: item.question.id,
+                              sourceType: "question",
+                              lessonTitle: title,
+                              toeicPart: group.toeicPart,
+                              contextText: sentence || item.question.prompt || item.question.instructions || "",
+                            });
+                          }}
+                        >
+                          Save Word
+                        </button>
+                        {savedNotice && <span className="vocab-saved-toast xs" role="status">{savedNotice}</span>}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -252,6 +284,14 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
           </button>
         )}
       </footer>
+      {allowSaveVocab && savePrefill && (
+        <SaveVocabularyModal
+          open={true}
+          prefill={savePrefill}
+          onClose={() => setSavePrefill(null)}
+          onSaved={(item) => setSavedNotice(`Saved “${item.word}” to Vocabulary Notebook.`)}
+        />
+      )}
     </div>
   );
 }
