@@ -24,3 +24,16 @@ The migration guard originally blocked this PR. The follow-up pins both additive
 ## Prepare and map browser verification (2026-12-03)
 
 A fresh real Chrome context signed in through the normal Vite proxy (no cookie rewrite), opened Lesson preparation, opened Ask Birdie, sent synthetic grammar text, received HTTP 200 from real Groq and displayed its reply. The account allowance decreased from 8 to 7; a previous verification started at 9. Map KeyB opened the modal with quota; Close dismissed it, the visible button reopened it, and Escape dismissed it. No model-response content or session values were saved. Test script: client/e2e/birdie-smoke.cjs; requires playwright, BIRDIE_TEST_EMAIL/BIRDIE_TEST_PASSWORD, optional BIRDIE_CHROME_PATH and BIRDIE_BASE_URL. Use a dedicated local learner with available quota and no active assessment. This narrows the browser-E2E gap to live US02/US03 and other outstanding acceptance work; the schema guard fix was verified separately.
+## Extended Chrome E2E (2026-12-03)
+
+The local Chromium/Playwright run at 1280 × 800 used the normal Vite proxy, authenticated Go API, PostgreSQL and live Groq Free Tier. The review source was project-authored synthetic material explicitly allowlisted in the local API environment by exact question and resource versions.
+
+- US01: authenticated learner sent a TOEIC question from Lesson preparation, received HTTP 200 and saw an answer. Account quota decreased from 7/10 to 6/10. Map B and the button opened the popup, and Close and Escape dismissed it.
+- US02: Parts 5 and 7 used the normal prepare, answer, lock, submit and review screens. Both received HTTP 200 and displayed an answer. A second learner requesting the same Part 5 review received HTTP 404 CONTEXT_NOT_FOUND. Part 7 previously returned HTTP 422 INSUFFICIENT_CONTEXT because the pinned reading evidence was stored as a document. The resolver now projects approved documents as reading evidence. A Go regression failed before and passed after the fix, including wrong-version and unapproved-document cases.
+- US03: a new learner without placement/progress received a concept suggestion without lesson links. After submit, a suggestion from authorized review produced a lesson link that opened for that learner.
+- Assessment guard: starting a Lesson attempt in another tab cleared the first tab's conversation and blocked input.
+- API process restart: after the US01 smoke and two real local API restarts, the same account still had 6/10 calls left and availability returned 200.
+- Provider variability: earlier extended runs hit a Groq 429, which recorded a shared cooldown, and an intermittent 503 AI_UNAVAILABLE. The paced extended run passed every scenario above. Upstream rejection logs now carry only HTTP status and a fixed failure category.
+- Local Go vet, build and full race suite with PostgreSQL passed after the review fix. The repeatable extended test is `client/e2e/birdie-stories.cjs`.
+
+This run covers local FREE_CHAT and submitted Lesson review. Placement browser review, reviewed staging materials, image-dependent live review, the wider B6 suite, and the full FG03-backed practice matrix remain outstanding. No prompts, answers, session tokens or Groq credentials are included in this evidence.

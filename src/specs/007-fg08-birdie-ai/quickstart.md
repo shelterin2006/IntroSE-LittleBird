@@ -27,3 +27,11 @@ Latest executed results and precise E2E scope: [test-evidence.md](test-evidence.
 ### Prepare/map browser regression
 
 Run normal local API with APP_ENV=development and AUTH_COOKIE_SECURE=false for HTTP loopback, then normal client `npm run dev`. Sign out/in once after updating cookie scope. Use `client/e2e/birdie-smoke.cjs` with Playwright available to Node, BIRDIE_TEST_EMAIL and BIRDIE_TEST_PASSWORD from the environment, and optionally BIRDIE_CHROME_PATH pointing to installed Chrome. BIRDIE_BASE_URL defaults to http://127.0.0.1:5173. This opt-in test spends real Free Tier calls, uses the seeded Part 1 lesson, and requires a learner without an active attempt. It checks the real prepare chat, daily count decrease and map B/button/Close/Escape lifecycle. Do not put credentials or model responses into test evidence.
+### Extended local browser smoke (US02 and US03)
+
+From src, apply migrations and run `go run ./server/cmd/seedfg04` against a disposable local PostgreSQL database. Run the normal API and Vite client with Free Tier verified and the Groq credential in the backend environment. For this synthetic test only, configure the local API with:
+
+- `BIRDIE_APPROVED_QUESTIONS=52000000-0000-4000-8000-000000000259@1,52000000-0000-4000-8000-000000000321@1`
+- `BIRDIE_APPROVED_RESOURCES=53000000-0000-4000-8000-000000000321@1`
+
+Run `node client/e2e/birdie-stories.cjs` with Playwright available on the Node module path and optionally `BIRDIE_CHROME_PATH` set to an installed Chrome binary. The script uses a loopback URL, creates synthetic learners and persists their attempts in the test database. It submits Parts 5 and 7, checks review ownership and cross-tab assessment blocking, and exercises practice with sparse data and with submitted progress. It spaces live requests to reduce contention with the shared provider quota. To run only the Part 7 regression, set `BIRDIE_E2E_PART7_ONLY=1`. Keep the fixture allowlist confined to this local environment. Provider cooldown still applies. Use the existing `birdie-smoke.cjs` for US01 and map interaction.

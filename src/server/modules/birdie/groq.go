@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptrace"
 	"strconv"
@@ -187,7 +188,9 @@ func (c *GroqClient) Generate(ctx context.Context, prompt PreparedPrompt, wrote 
 		if resp.StatusCode == http.StatusTooManyRequests {
 			result.Cooldown = rateLimitDelay(resp.Header, time.Now())
 		}
-		return result, classifyFailure(resp.StatusCode, raw)
+		failure := classifyFailure(resp.StatusCode, raw)
+		slog.Info("birdie upstream rejected request", "status", resp.StatusCode, "reason", failure.Error())
+		return result, failure
 	}
 	var reply struct {
 		Choices []struct{ Message struct{ Content string } } `json:"choices"`

@@ -37,3 +37,42 @@ func TestReviewProjectionUsesPinnedFeedback(t *testing.T) {
 		t.Fatalf("missing photo: %v", err)
 	}
 }
+
+type approvedDocument struct{ resource attempts.VersionRef }
+
+func (approvedDocument) AllowQuestion(attempts.VersionRef) bool       { return true }
+func (a approvedDocument) AllowResource(ref attempts.VersionRef) bool { return a.resource == ref }
+
+func TestPart7ReviewRequiresApprovedPinnedDocument(t *testing.T) {
+	ref := attempts.VersionRef{ID: "reading-document", Version: 3}
+	question := attempts.Question{
+		VersionRef: attempts.VersionRef{ID: "question", Version: 2},
+		ToeicPart:  7, Prompt: "When does the store close?",
+		ResourceRefs: []attempts.VersionRef{ref},
+		Options:      []attempts.Option{{ID: "a", Label: "A", Text: "At six"}, {ID: "b", Label: "B", Text: "At seven"}},
+	}
+	selection := "b"
+	feedback := attempts.ItemFeedback{CorrectOptionID: "a", SelectedOptionID: &selection}
+	document := attempts.Resource{VersionRef: ref, Kind: attempts.ResourceDocument, Available: true, Body: "The store closes at six."}
+	group := attempts.Group{Resources: []attempts.Resource{document}}
+	reader := SubmittedReviewReader{Approval: approvedDocument{resource: ref}}
+
+	projected, err := reader.project(t.Context(), group, question, feedback)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if projected.Passage != document.Body+"\n" || len(projected.References) != 2 ||
+		projected.References[1] != "resource:reading-document@3" || projected.RequiresImage {
+		t.Fatalf("document projection is not pinned: %+v", projected)
+	}
+
+	group.Resources[0].Version++
+	if _, err := reader.project(t.Context(), group, question, feedback); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("wrong pinned document version: %v", err)
+	}
+	group.Resources[0] = document
+	reader.Approval = approvedDocument{}
+	if _, err := reader.project(t.Context(), group, question, feedback); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("unapproved document: %v", err)
+	}
+}

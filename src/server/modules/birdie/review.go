@@ -123,7 +123,7 @@ func (r SubmittedReviewReader) project(ctx context.Context, group attempts.Group
 			continue
 		}
 		switch media.Kind {
-		case attempts.ResourcePassage:
+		case attempts.ResourcePassage, attempts.ResourceDocument:
 			if !media.Available || !r.Approval.AllowResource(media.VersionRef) || strings.TrimSpace(media.Body) == "" {
 				return ReviewEvidence{}, ErrInsufficientContext
 			}
