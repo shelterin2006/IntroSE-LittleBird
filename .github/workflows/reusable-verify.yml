@@ -1,0 +1,68 @@
+name: Reusable Verification
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Go Unit and PostgreSQL Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: littlebird
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: littlebird_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U littlebird -d littlebird_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://littlebird:ci-only-password@127.0.0.1:5432/littlebird_test?sslmode=disable
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.3"
+          cache-dependency-path: src/go.sum
+      - name: Verify Go backend, including database tests
+        working-directory: src
+        run: |
+          test "$(go version | awk '{print $3}')" = go1.27.3
+          go vet ./...
+          go test -race -count=1 ./...
+          go build ./...
+
+  frontend:
+    name: Client Typecheck, Tests and Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
+      - name: Verify exact client baseline before install
+        run: node scripts/check-client-baseline.mjs
+      - name: Verify client
+        working-directory: src/client
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+          grep -q "Little Bird" dist/index.html

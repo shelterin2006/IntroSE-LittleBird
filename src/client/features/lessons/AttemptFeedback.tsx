@@ -1,8 +1,15 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import type { RequestScope } from "../../shared/api";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
+import { readAttemptReward } from "./lesson-api";
 import type { AttemptPublic, CategoryResult, ItemFeedback, PracticeScoreEstimate } from "./types";
+import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
+import { extractSelectionContext } from "../vocabulary/selection-context";
+import type { VocabularyPrefill } from "../vocabulary/types";
+import { canSaveVocabularyInContext } from "../vocabulary/validation";
 
 function ResultTable({ title, rows, label }: { title: string; rows: CategoryResult[]; label: (row: CategoryResult) => string }) {
   if (rows.length === 0) return null;
@@ -56,11 +63,12 @@ export function starCount(accuracy: number, correctCount: number): number {
   return correctCount > 0 ? 1 : 0;
 }
 
-function ReviewItem({ number, prompt, options, item }: {
+function ReviewItem({ number, prompt, options, item, onSaveWord }: {
   number: number;
   prompt: string;
   options: { id: string; label: string; text?: string }[];
   item: ItemFeedback;
+  onSaveWord?: () => void;
 }) {
   const selected = options.find((option) => option.id === item.selectedOptionId);
   const correct = options.find((option) => option.id === item.correctOptionId);
@@ -77,6 +85,11 @@ function ReviewItem({ number, prompt, options, item }: {
       <div className="tip">
         <p>{item.explanation}</p>
         {item.evidence && <p><strong>Evidence:</strong> {item.evidence}</p>}
+        {onSaveWord && (
+          <div className="vocab-trigger-bar">
+            <button className="cb sm" type="button" onClick={onSaveWord}>Save Word</button>
+          </div>
+        )}
       </div>
     </details>
   );
@@ -87,17 +100,48 @@ interface Props {
   title?: string;
   place?: string;
   actions?: ReactNode;
+  createScope?: () => RequestScope;
 }
 
-export function AttemptFeedback({ attempt, title, place, actions }: Props) {
+function RewardReceipt({ attemptId, createScope }: { attemptId: string; createScope?: () => RequestScope }) {
+  const [retry, setRetry] = useState(0);
+  const [receipt, setReceipt] = useState<number | "unavailable" | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    const scope = createScope?.();
+    if (scope && !scope.isCurrent()) return;
+    const reward = scope ? readAttemptReward(attemptId, scope) : readAttemptReward(attemptId);
+    void reward.then(
+      ({ data }) => { if (current && (!scope || scope.isCurrent())) setReceipt(data.expAwarded); },
+      () => { if (current && (!scope || scope.isCurrent())) setReceipt("unavailable"); },
+    );
+    return () => { current = false; };
+  }, [attemptId, createScope, retry]);
+
+  return <div className="result-section">
+    {receipt === "unavailable"
+      ? <p role="alert">Reward unavailable. <button type="button" className="cb sm" onClick={() => {
+          setReceipt(null);
+          setRetry((value) => value + 1);
+        }}>Retry reward</button></p>
+      : <p role="status">{receipt === null ? "Loading reward…" : <strong className="gold">+{receipt} EXP</strong>}</p>}
+    <Link className="cb sm" to="/learn/profile">View profile</Link>
+  </div>;
+}
+
+export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
+  const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
+  const [savedNotice, setSavedNotice] = useState("");
   const result = attempt.result;
   if (!result) return <div className="banner banner-warning">The attempt is submitted, but its stored result is unavailable.</div>;
   const stars = starCount(result.accuracy, result.correctCount);
   const feedbackById = new Map(result.feedback.map((item) => [item.questionId, item]));
   const steps = gigSteps(attempt.groups);
   const diagnostic = attempt.kind === "diagnostic";
+  const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "attempt_review" : "placement_test");
   return (
     <section className="gig-result" aria-labelledby="feedback-heading">
       <div className="gig-result-backdrop" aria-hidden="true"><canvas data-world="scene" /></div>
@@ -110,6 +154,7 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
           </div>
           <p className="d d-sm center feedback-score"><strong>{result.correctCount}</strong> / {result.totalCount} correct · {result.accuracy}%</p>
           <p className="sm mute center">{result.incorrectAnsweredCount} incorrect · {result.unansweredCount} unanswered</p>
+          {!diagnostic && <RewardReceipt key={attempt.id} attemptId={attempt.id} createScope={createScope} />}
           {actions && <div className="hstack result-actions">{actions}</div>}
           {result.startingStage && (
             <section className="result-section">
@@ -128,15 +173,46 @@ export function AttemptFeedback({ attempt, title, place, actions }: Props) {
             <button className="cb sm" type="button" aria-expanded={showMaterials} onClick={() => setShowMaterials((value) => !value)}>{showMaterials ? "Hide materials" : "Show materials"}</button>
           </div>
           <p className="sm mute">Answers are final. Open a question to read its stored explanation.</p>
+          {savedNotice && <p className="vocab-saved-toast sm" role="status">{savedNotice}</p>}
           <div className="review-list">
             {steps.map(({ question }, index) => {
               const item = feedbackById.get(question.id);
-              return item && <ReviewItem key={question.id} number={index + 1} prompt={question.prompt || `Part ${question.toeicPart} question`} options={question.options} item={item} />;
+              const questionPrompt = question.prompt || `Part ${question.toeicPart} question`;
+              return item && (
+                <ReviewItem
+                  key={question.id}
+                  number={index + 1}
+                  prompt={questionPrompt}
+                  options={question.options}
+                  item={item}
+                  onSaveWord={allowSaveVocab ? () => {
+                    const { word, sentence } = extractSelectionContext();
+                    setSavePrefill({
+                      word,
+                      attemptId: attempt.id,
+                      lessonId: attempt.targetId,
+                      questionId: item.questionId,
+                      sourceType: "question",
+                      lessonTitle: title || place || "Practice Lesson",
+                      toeicPart: item.toeicPart,
+                      contextText: sentence || item.evidence || questionPrompt,
+                    });
+                  } : undefined}
+                />
+              );
             })}
           </div>
-          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled />)}
+          {showMaterials && attempt.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} attemptId={attempt.id} feedback={result.feedback} disabled createScope={createScope} />)}
         </article>
       </div>
+      {allowSaveVocab && savePrefill && (
+        <SaveVocabularyModal
+          open={true}
+          prefill={savePrefill}
+          onClose={() => setSavePrefill(null)}
+          onSaved={(saved) => setSavedNotice(`Saved “${saved.word}” to your Vocabulary Notebook.`)}
+        />
+      )}
     </section>
   );
 }

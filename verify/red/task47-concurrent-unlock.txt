@@ -1,0 +1,5 @@
+--- FAIL: TestConcurrentAwardsPersistEarnedMapBeforeWorldRead (0.29s)
+    world_test.go:268: committed EXP=200, Lv2 unlocks=0; want 200 and 1 before any world read
+FAIL
+FAIL	littlebird/server/modules/lessons/persistence/postgres	0.292s
+FAIL

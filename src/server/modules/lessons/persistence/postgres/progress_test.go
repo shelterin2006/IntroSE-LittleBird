@@ -40,8 +40,8 @@ func TestLearnerProgressSummarizesOnlyTheOwnersAttempts(t *testing.T) {
 			}
 		}
 	}
-	run(storeLearnerA, firstA, base, map[string]string{storeQ1: storeQ1A}, true)                                    // 1/2, Q2 unanswered
-	run(storeLearnerA, secondA, base.Add(time.Hour), map[string]string{storeQ1: storeQ1A, storeQ2: storeQ2A}, true) // 2/2
+	run(storeLearnerA, firstA, base, map[string]string{storeQ1: storeQ1A, storeQ2: storeQ2A}, true) // 2/2
+	run(storeLearnerA, secondA, base.Add(time.Hour), map[string]string{storeQ1: storeQ1A}, true)    // 1/2, Q2 unanswered
 	run(storeLearnerA, activeA, base.Add(2*time.Hour), map[string]string{storeQ1: storeQ1B}, false)
 	run(storeLearnerB, onlyB, base, map[string]string{storeQ1: storeQ1B, storeQ2: storeQ2B}, true) // 0/2
 

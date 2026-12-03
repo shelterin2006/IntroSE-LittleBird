@@ -15,7 +15,10 @@ import (
 	"littlebird/server/shared/httpx"
 )
 
-type Handler struct{ service *Service }
+type Handler struct {
+	service *Service
+	media   PinnedMediaReader
+}
 
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
 
@@ -26,12 +29,16 @@ func (h *Handler) Routes() http.Handler {
 }
 
 func (h *Handler) Register(router chi.Router) {
+	router.With(requireLearner).Post("/lessons/{lessonID}/prepared-attempts", httpx.HandlerFunc(h.startPreparedLesson).ServeHTTP)
 	router.With(requireLearner).Post("/lessons/{lessonID}/attempts", httpx.HandlerFunc(h.start).ServeHTTP)
+	router.With(requireLearner).Post("/map-locations/{locationID}/practice-sets/{placementID}/attempts", httpx.HandlerFunc(h.startPractice).ServeHTTP)
+	router.With(requireLearner).Post("/diagnostics/nexus/attempts", httpx.HandlerFunc(h.startPreparedDiagnostic).ServeHTTP)
 	router.With(requireLearner).Post("/diagnostics/sample/attempts", httpx.HandlerFunc(h.startSampleDiagnostic).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}", httpx.HandlerFunc(h.read).ServeHTTP)
 	router.With(requireLearner).Put("/attempts/{attemptID}/answers/{questionID}", httpx.HandlerFunc(h.save).ServeHTTP)
 	router.With(requireLearner).Post("/attempts/{attemptID}/submit", httpx.HandlerFunc(h.submit).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}/resources/{resourceID}", httpx.HandlerFunc(h.resource).ServeHTTP)
+	router.With(requireLearner).Get("/attempts/{attemptID}/resources/{resourceID}/bytes", httpx.HandlerFunc(h.resourceBytes).ServeHTTP)
 }
 
 type startSampleDiagnosticRequest struct {
@@ -82,6 +89,20 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) error {
 		return mapDomainError(err)
 	}
 	httpx.WriteData(w, http.StatusOK, projectAttempt(attempt))
+	return nil
+}
+
+func (h *Handler) startPractice(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", "private, no-store")
+	if err := decodeEmptyBody(r); err != nil {
+		return err
+	}
+	principal, _ := auth.FromContext(r.Context())
+	attempt, err := h.service.StartPractice(r.Context(), principal.UserID, chi.URLParam(r, "locationID"), chi.URLParam(r, "placementID"))
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusCreated, projectAttempt(attempt))
 	return nil
 }
 
@@ -139,11 +160,16 @@ func decodeEmptyBody(r *http.Request) error {
 }
 
 func mapDomainError(err error) error {
+	var teachingOnly teachingOnlyStartError
 	switch {
+	case errors.As(err, &teachingOnly):
+		return httpx.NewError(http.StatusUnprocessableEntity, "CONTENT_INVALID", teachingOnly.Error(), nil)
 	case errors.Is(err, ErrNotFound):
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested resource was not found.", nil)
 	case errors.Is(err, ErrForbidden):
 		return httpx.NewError(http.StatusForbidden, "FORBIDDEN", "This operation is not allowed.", nil)
+	case errors.Is(err, ErrMapLocked):
+		return httpx.NewError(http.StatusForbidden, "MAP_LOCKED", "This map requires a higher level.", nil)
 	case errors.Is(err, ErrConflict):
 		return httpx.NewError(http.StatusConflict, "ATTEMPT_FINALIZED", "The attempt can no longer be changed.", nil)
 	case errors.Is(err, ErrUnavailable):
@@ -177,17 +203,19 @@ func requireLearner(next http.Handler) http.Handler {
 }
 
 type attemptPublic struct {
-	ID             string        `json:"id"`
-	Kind           AttemptKind   `json:"kind"`
-	TargetID       string        `json:"targetId"`
-	ContentVersion int           `json:"contentVersion"`
-	PlaybackPolicy string        `json:"playbackPolicy"`
-	Status         AttemptStatus `json:"status"`
-	Groups         []groupPublic `json:"groups"`
-	Answers        []Answer      `json:"answers"`
-	StartedAt      string        `json:"startedAt"`
-	SubmittedAt    *string       `json:"submittedAt"`
-	Result         *Result       `json:"result,omitempty"`
+	Practice       *PracticePlacement `json:"practicePlacement,omitempty"`
+	ID             string             `json:"id"`
+	Kind           AttemptKind        `json:"kind"`
+	TargetID       string             `json:"targetId"`
+	ContentVersion int                `json:"contentVersion"`
+	PlaybackPolicy string             `json:"playbackPolicy"`
+	Status         AttemptStatus      `json:"status"`
+	Groups         []groupPublic      `json:"groups"`
+	Answers        []Answer           `json:"answers"`
+	StartedAt      string             `json:"startedAt"`
+	SubmittedAt    *string            `json:"submittedAt"`
+	Result         *Result            `json:"result,omitempty"`
+	QuestContext   *QuestContext      `json:"questContext,omitempty"`
 }
 
 type groupPublic struct {
@@ -240,6 +268,8 @@ type optionPublic struct {
 func projectAttempt(attempt Attempt) attemptPublic {
 	out := attemptPublic{ID: attempt.ID, Kind: attempt.Manifest.Kind, TargetID: attempt.Manifest.Target.ID, ContentVersion: attempt.Manifest.Target.Version, PlaybackPolicy: attempt.Manifest.PlaybackPolicy, Status: attempt.Status, Answers: append([]Answer{}, attempt.Answers...), StartedAt: attempt.StartedAt.UTC().Format(time.RFC3339Nano), Groups: []groupPublic{}}
 	out.Result = attempt.Result
+	out.QuestContext = attempt.QuestContext
+	out.Practice = attempt.Manifest.Practice
 	if attempt.SubmittedAt != nil {
 		value := attempt.SubmittedAt.UTC().Format(time.RFC3339Nano)
 		out.SubmittedAt = &value
@@ -254,7 +284,12 @@ func projectAttempt(attempt Attempt) attemptPublic {
 			value := *group.SourceGroup
 			gp.SourceGroup = &value
 		}
+		visibleResources := map[VersionRef]bool{}
 		for _, resource := range group.Resources {
+			if resource.Protected && attempt.Status != StatusSubmitted {
+				continue
+			}
+			visibleResources[resource.VersionRef] = true
 			gp.Resources = append(gp.Resources, resourcePublic{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Role: resource.Role, Order: resource.Position, AccessRef: resource.AccessRef, Description: resource.Description})
 		}
 		for _, question := range group.Questions {
@@ -262,9 +297,14 @@ func projectAttempt(attempt Attempt) attemptPublic {
 				ID: question.ID, Version: question.Version, GroupID: question.GroupID, Position: question.Position,
 				Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType,
 				Level: question.Level, Topic: question.Topic, SkillTags: append([]string{}, question.SkillTags...),
-				Options: []optionPublic{}, ResourceRefs: append([]VersionRef{}, question.ResourceRefs...),
+				Options: []optionPublic{}, ResourceRefs: []VersionRef{},
 				Instructions: question.Instructions, BlankRef: question.BlankRef,
 				InsertionPositions: append([]string(nil), question.InsertionPositions...),
+			}
+			for _, ref := range question.ResourceRefs {
+				if visibleResources[ref] {
+					qp.ResourceRefs = append(qp.ResourceRefs, ref)
+				}
 			}
 			if definition, ok := DefinitionForLevel(question.Level); ok {
 				qp.LevelName = definition.Name

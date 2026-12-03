@@ -48,6 +48,13 @@ lerna-debug.log*
 coverage/
 .nyc_output/
 *.lcov
+/src/.go-cache-repair/
+playwright-report/
+test-results/
+**/playwright/.auth/
+
+# Local security scan reports
+/safe-anything.sarif
 
 # Operating System Files
 .DS_Store

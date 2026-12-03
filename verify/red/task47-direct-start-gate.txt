@@ -1,0 +1,5 @@
+--- FAIL: TestPlacedLessonStartDeniesLockedMapBeforeCreatingAttempt (0.22s)
+    world_test.go:173: start locked map: <nil>
+FAIL
+FAIL	littlebird/server/modules/lessons/persistence/postgres	0.230s
+FAIL

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { LessonStudy } from "./LessonStudy";
 import { QuestionGroup } from "./QuestionGroup";
 import type { AnswerState, QuestionFormat, QuestionGroup as Group } from "./types";
 
@@ -84,6 +86,29 @@ describe("Lesson format renderers", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("retries delivery when a photo URL fails to load", async () => {
+    const fixture = group("PHOTO_DESCRIPTION", 1);
+    fixture.resources = fixture.resources.filter((resource) => resource.kind === "photo");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({ data: { id: "photo", version: 1, kind: "photo", content: "/media/photo.png" } }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<QuestionGroup group={fixture} attemptId="attempt-1" disabled />);
+    const zoom = await screen.findByRole("button", { name: "Zoom Office photo" });
+    fireEvent.error(zoom.querySelector("img")!);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Zoom Office photo" })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("puts a Part 1 photograph before its playback control", () => {
+    const fixture = group("PHOTO_DESCRIPTION", 1);
+    const { container } = render(<QuestionGroup group={fixture} />);
+    const media = container.querySelector(".group-resources");
+    expect(media?.firstElementChild?.getAttribute("aria-label")).toBe("Office photo");
+    expect(media?.lastElementChild?.className).toBe("audio-resource");
+  });
+
   it("loads an audio URL from the protected resource API and supports keyboard playback", async () => {
     const fixture = group("CONVERSATION", 3);
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
@@ -129,4 +154,24 @@ describe("Lesson format renderers", () => {
     expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
     expect(screen.getByText(/Replay is unavailable/)).toBeTruthy();
   });
+});
+
+it("renders teaching-only content through LessonStudy without a Start control", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ data: {
+      id: "lesson", title: "Study notes", toeicPart: 5, skill: "reading", version: 1,
+      groups: [], teachings: [
+        { id: "t1", kind: "grammar", title: "First rule", body: "Learn this rule.", position: 1, displayPhase: "before" },
+        { id: "t2", kind: "examples", title: "Second rule", body: "Read this example.", position: 2, displayPhase: "after" },
+      ],
+    } }),
+  }));
+  render(<MemoryRouter initialEntries={["/learn/lessons/lesson"]}>
+    <Routes><Route path="/learn/lessons/:lessonId" element={<LessonStudy />} /></Routes>
+  </MemoryRouter>);
+  await screen.findByText("Read this example.");
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First rule", "Second rule"]);
+  expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
 });

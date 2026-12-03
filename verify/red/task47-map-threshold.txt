@@ -1,0 +1,14 @@
+--- FAIL: TestOpenMapUsesPlayerLevelAndDoesNotGateItsZones (0.00s)
+    policy_test.go:23: EXP 0 map level 7: open=true want false
+    policy_test.go:23: EXP 199 map level 2: open=true want false
+    policy_test.go:23: EXP 499 map level 3: open=true want false
+    policy_test.go:23: EXP 999 map level 4: open=true want false
+    policy_test.go:23: EXP 1699 map level 5: open=true want false
+    policy_test.go:23: EXP 2499 map level 6: open=true want false
+    policy_test.go:23: EXP 3499 map level 7: open=true want false
+    policy_test.go:23: EXP 4699 map level 8: open=true want false
+    policy_test.go:23: EXP 5999 map level 9: open=true want false
+    policy_test.go:23: EXP 7499 map level 10: open=true want false
+FAIL
+FAIL	littlebird/server/modules/world	0.003s
+FAIL

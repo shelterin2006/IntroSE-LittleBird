@@ -5,8 +5,20 @@ import (
 	"strings"
 	"testing"
 
+	"littlebird/server/modules/lessons/attempts"
 	lessoncontent "littlebird/server/modules/lessons/content"
 )
+
+func TestSeedLessonsUseLearnerFacingTitles(t *testing.T) {
+	for _, lesson := range seedLessons() {
+		if strings.Contains(lesson.Title, "FG04") || strings.Contains(lesson.Title, "_") {
+			t.Fatalf("seeded lesson shows implementation labels: %q", lesson.Title)
+		}
+		if lesson.Groups[0].Format == attempts.FormatSentenceCompletion && lesson.Title != "Sentence completion" {
+			t.Fatalf("sentence completion title = %q", lesson.Title)
+		}
+	}
+}
 
 func TestSeedLessonsCoverAllFormatsWithValidUUIDs(t *testing.T) {
 	lessons := seedLessons()

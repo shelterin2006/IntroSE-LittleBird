@@ -24,12 +24,23 @@ func Register(r chi.Router, svc *Service, requireAdmin func(http.Handler) http.H
 		r.Use(requireAdmin)
 		r.Method(http.MethodGet, "/lessons", httpx.HandlerFunc(h.listLessons))
 		r.Method(http.MethodPost, "/lessons", httpx.HandlerFunc(h.createLesson))
+		r.Method(http.MethodGet, "/lessons/{id}/draft-definition", httpx.HandlerFunc(h.draftDefinition))
+		r.Method(http.MethodPut, "/lessons/{id}/draft-definition", httpx.HandlerFunc(h.patchDraftDefinition))
+		r.Method(http.MethodGet, "/lessons/{id}/media-candidates", httpx.HandlerFunc(h.mediaCandidates))
+		r.Method(http.MethodPost, "/lessons/{id}/media-assets", httpx.HandlerFunc(h.mediaRegistrationUnavailable))
 		r.Method(http.MethodGet, "/lessons/{id}", httpx.HandlerFunc(h.getLesson))
 		r.Method(http.MethodPatch, "/lessons/{id}", httpx.HandlerFunc(h.updateLesson))
 		r.Method(http.MethodDelete, "/lessons/{id}", httpx.HandlerFunc(h.deleteLesson))
+		r.Method(http.MethodGet, "/lessons/{id}/teachings", httpx.HandlerFunc(h.listTeachings))
+		r.Method(http.MethodPost, "/lessons/{id}/teachings", httpx.HandlerFunc(h.saveTeaching))
+		r.Method(http.MethodPut, "/lessons/{id}/teachings/{teachingID}", httpx.HandlerFunc(h.saveTeaching))
 		r.Method(http.MethodPost, "/lessons/{id}/questions", httpx.HandlerFunc(h.createQuestion))
 		r.Method(http.MethodPost, "/lessons/{id}/publish", httpx.HandlerFunc(h.publish))
 		r.Method(http.MethodPost, "/lessons/{id}/archive", httpx.HandlerFunc(h.archive))
+		r.Method(http.MethodPost, "/map-locations/{locationId}/practice-sets", httpx.HandlerFunc(h.generatePracticeSet))
+		r.Method(http.MethodPost, "/practice-sets/{revisionId}/review", httpx.HandlerFunc(h.reviewPracticeSet))
+		r.Method(http.MethodPost, "/practice-sets/{revisionId}/publish", httpx.HandlerFunc(h.publishPracticeSet))
+		r.Method(http.MethodPost, "/lessons/{id}/practice-listening-approval", httpx.HandlerFunc(h.approvePracticeListeningGroup))
 		r.Method(http.MethodPatch, "/questions/{id}", httpx.HandlerFunc(h.updateQuestion))
 		r.Method(http.MethodDelete, "/questions/{id}", httpx.HandlerFunc(h.deleteQuestion))
 	})
@@ -43,6 +54,9 @@ type handler struct {
 
 // toHTTP maps domain errors to API errors; anything else becomes a logged 500.
 func toHTTP(err error) error {
+	if errors.Is(err, ErrStaleDraft) {
+		return httpx.NewError(409, "STALE_VERSION", "Refresh the draft before retrying.", nil)
+	}
 	var verr *ValidationError
 	var cerr *ConflictError
 	var lerr *LifecycleError
@@ -108,11 +122,11 @@ func (h *handler) listLessons(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) getLesson(w http.ResponseWriter, r *http.Request) error {
-	l, questions, err := h.svc.GetLesson(r.Context(), pathID(r))
+	detail, err := h.svc.authoringLessonDetail(r.Context(), pathID(r))
 	if err != nil {
 		return toHTTP(err)
 	}
-	httpx.WriteData(w, http.StatusOK, toLessonDetailDTO(l, questions))
+	httpx.WriteData(w, http.StatusOK, detail)
 	return nil
 }
 
@@ -178,7 +192,15 @@ func (h *handler) updateQuestion(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) deleteQuestion(w http.ResponseWriter, r *http.Request) error {
-	if err := h.svc.DeleteQuestion(r.Context(), pathID(r)); err != nil {
+	var base *int64
+	if r.URL.Query().Has("baseRevision") {
+		value, err := strconv.ParseInt(r.URL.Query().Get("baseRevision"), 10, 64)
+		if err != nil || value < 1 {
+			return toHTTP(invalid(FieldErrors{"baseRevision": "Required positive integer"}))
+		}
+		base = &value
+	}
+	if err := h.svc.deleteQuestion(r.Context(), pathID(r), base); err != nil {
 		return toHTTP(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -200,5 +222,32 @@ func (h *handler) archive(w http.ResponseWriter, r *http.Request) error {
 		return toHTTP(err)
 	}
 	httpx.WriteData(w, http.StatusOK, toLessonDTO(l))
+	return nil
+}
+
+func (h *handler) listTeachings(w http.ResponseWriter, r *http.Request) error {
+	items, err := h.svc.ListTeachings(r.Context(), pathID(r))
+	if err != nil {
+		return toHTTP(err)
+	}
+	httpx.WriteData(w, http.StatusOK, items)
+	return nil
+}
+
+func (h *handler) saveTeaching(w http.ResponseWriter, r *http.Request) error {
+	var in TeachingWrite
+	if err := httpx.DecodeJSON(w, r, &in); err != nil {
+		return err
+	}
+	id := chi.URLParam(r, "teachingID")
+	item, err := h.svc.SaveTeaching(r.Context(), pathID(r), id, in)
+	if err != nil {
+		return toHTTP(err)
+	}
+	status := http.StatusOK
+	if id == "" {
+		status = http.StatusCreated
+	}
+	httpx.WriteData(w, status, item)
 	return nil
 }
