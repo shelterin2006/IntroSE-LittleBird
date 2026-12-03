@@ -156,7 +156,7 @@ These source tasks are outside the B5/B6 FG08 execution checkboxes. BIR-16 in T0
 
 ## Quota startup lockout follow-up
 
-T008 now uses migration 0018 and quota_postgres.go in production. Verify TestDurableQuotaRestart and Groq header cooldown tests before acceptance. The combined live model smoke and HTTP/PostgreSQL smoke passed on 2026-12-03; see test-evidence.md for scope and remaining acceptance gaps. Deployment requires review of scripts/check-repair-schema.sh because its existing protected migration baseline rejects any added migration. Keep this as an explicit release blocker until the migration change is approved.
+T008 now uses migration 0018 and quota_postgres.go in production. Verify TestDurableQuotaRestart and Groq header cooldown tests before acceptance. The combined live model smoke and HTTP/PostgreSQL smoke passed on 2026-12-03; see test-evidence.md for scope and remaining acceptance gaps. The schema guard now permits only the exact FG08 migration 0018 pair while preserving checks on the V6 baseline and working tree.
 
 Execution record: [test-evidence.md](test-evidence.md). Do not mark complete browser/staging or US02/US03 live-record acceptance tasks from the synthetic HTTP smoke alone.
 

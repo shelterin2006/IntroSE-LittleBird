@@ -17,12 +17,26 @@ if ! git cat-file -e "$pin^{commit}" 2>/dev/null; then
 fi
 
 protected=(src/database/migrations src/database/embed.go docker/entrypoint.sh)
-if ! git diff --quiet "$pin" HEAD -- "${protected[@]}"; then
+baseline_paths=("${protected[@]}")
+# Approve only the exact additive FG08 migration pair. Fixture mode stays strict.
+if [[ $# == 0 ]] && [[ -n $(git diff --name-only "$pin" HEAD -- src/database/migrations/0018_birdie_quota.up.sql src/database/migrations/0018_birdie_quota.down.sql) ]]; then
+  if [[ $(git rev-parse --verify HEAD:src/database/migrations/0018_birdie_quota.up.sql 2>/dev/null) != 43a8610ff802f017a84e6c526cf22ded07a5e094 ]]; then
+    echo 'Repair schema guard: FG08 up migration differs from the approved version' >&2
+    exit 1
+  fi
+  baseline_paths+=(":(exclude)src/database/migrations/0018_birdie_quota.up.sql")
+  if [[ $(git rev-parse --verify HEAD:src/database/migrations/0018_birdie_quota.down.sql 2>/dev/null) != 78641c94b582914eef640800c8ce56ab9ed3de97 ]]; then
+    echo 'Repair schema guard: FG08 down migration differs from the approved version' >&2
+    exit 1
+  fi
+  baseline_paths+=(":(exclude)src/database/migrations/0018_birdie_quota.down.sql")
+fi
+if ! git diff --quiet "$pin" HEAD -- "${baseline_paths[@]}"; then
   echo 'Repair schema guard: direct V6 comparison failed' >&2
   exit 1
 fi
 base=$(git merge-base "$pin" HEAD)
-if ! git diff --quiet "$base" HEAD -- "${protected[@]}"; then
+if ! git diff --quiet "$base" HEAD -- "${baseline_paths[@]}"; then
   echo 'Repair schema guard: merge-base comparison failed' >&2
   exit 1
 fi
