@@ -53,30 +53,30 @@ Commit messages and task-branch PR titles into `staging` follow Conventional Com
 ### Example
 
 ```text
-feat(fg01): implement session login endpoint [SE-12]
+feat(fg01): implement session login endpoint [TASK-123]
 ```
 
 ### Linking Jira Issues to GitHub
 
-A Jira issue key such as `SE-12` identifies an issue in the `SE` project. Include the actual issue key in the task branch, commit messages, and PR title so that the team can trace development work back to its Jira issue. Keep the Conventional Commits prefix on commits and PR titles:
+A Jira issue key has the form `TASK-<number>`, where `TASK` is this project's current key and the number identifies the issue. The `TASK-123` and `TASK-124` keys below are illustrative placeholders. Include the actual issue key in the task branch, commit messages, and PR title so that the team can trace development work back to its Jira issue. Keep the Conventional Commits prefix on commits and PR titles:
 
 | Item | Example |
 | --- | --- |
-| Feature branch | `feat/SE-12-user-login` |
-| Bug fix branch | `fix/SE-13-login-error` |
-| Commit message | `feat(auth): implement user login [SE-12]` |
-| PR title | `feat(auth): implement user login [SE-12]` |
+| Feature branch | `feat/TASK-123-user-login` |
+| Bug fix branch | `fix/TASK-124-login-error` |
+| Commit message | `feat(auth): implement user login [TASK-123]` |
+| PR title | `feat(auth): implement user login [TASK-123]` |
 
 For example, after identifying the real issue key in Jira:
 
 ```bash
 git switch staging
 git pull --ff-only origin staging
-git switch -c feat/SE-12-user-login
+git switch -c feat/TASK-123-user-login
 # Make and review the changes, then stage the relevant files.
 git add <files>
-git commit -m "feat(auth): implement user login [SE-12]"
-git push -u origin feat/SE-12-user-login
+git commit -m "feat(auth): implement user login [TASK-123]"
+git push -u origin feat/TASK-123-user-login
 ```
 
 Open a PR into `staging` and include the Jira issue in the PR template. The examples above are placeholders; use the key of the actual task and never invent an issue key.
@@ -151,7 +151,7 @@ Before opening a PR, complete and attach verifiable evidence in `.github/PULL_RE
 
 1. **Business Logic / API PRs:** Include companion unit-test files covering **positive** (normal), **boundary**, and **negative** (invalid input, unauthorized access, failure) cases, plus local command output (`go test -race ./...` / `npm test`).
 2. **UI / Frontend PRs:** Verify on desktop browsers (**`>= 1024px` width, target `1280×800`** per Constitution — no horizontal scroll), confirm zero browser console errors, and attach a screenshot or short recording.
-3. **Major Feature PRs (FG01–FG10):** Link the corresponding `src/specs/<NNN>-.../` folder and Jira ticket (`[SE-XX]`).
+3. **Major Feature PRs (FG01–FG10):** Link the corresponding `src/specs/<NNN>-.../` folder and Jira ticket (`[TASK-<number>]`).
 4. **Hygiene & Secrets:** Confirm linters/typechecks pass locally and zero secrets or debug prints are present.
 
 ### Review Responsibilities
