@@ -178,6 +178,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, sessionCookie(token, h.config, int(time.Until(expires).Seconds())))
+	clearLegacySessionCookie(w, h.config)
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"user": user}})
 }
 
@@ -194,6 +195,7 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	clearLegacySessionCookie(w, h.config)
 	http.SetCookie(w, sessionCookie("", h.config, -1))
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -226,7 +228,7 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 }
 
 func sessionCookie(token string, config Config, maxAge int) *http.Cookie {
-	return &http.Cookie{Name: sessionCookieName, Value: token, Path: "/api/v1", Domain: config.CookieDomain,
+	return &http.Cookie{Name: sessionCookieName, Value: token, Path: "/api", Domain: config.CookieDomain,
 		HttpOnly: true, Secure: config.CookieSecure, SameSite: http.SameSiteLaxMode, MaxAge: maxAge}
 }
 
@@ -270,4 +272,11 @@ func writeError(w http.ResponseWriter, r *http.Request, status int, code, messag
 	writeJSON(w, status, map[string]any{"error": map[string]any{
 		"code": code, "message": message, "requestId": requestID,
 	}})
+}
+
+// Remove the previous narrow cookie to avoid duplicate session cookies on /api/v1.
+func clearLegacySessionCookie(w http.ResponseWriter, config Config) {
+	cookie := sessionCookie("", config, -1)
+	cookie.Path = "/api/v1"
+	http.SetCookie(w, cookie)
 }

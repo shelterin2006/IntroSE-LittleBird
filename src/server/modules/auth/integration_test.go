@@ -131,7 +131,7 @@ func TestRegistrationAndSessionLifecycle(t *testing.T) {
 		t.Fatalf("duplicate: %d %s", duplicate.Code, duplicate.Body.String())
 	}
 	login := authRequest(router, "POST", "/api/v1/auth/login", loginBody)
-	if login.Code != 200 || len(login.Result().Cookies()) != 1 {
+	if login.Code != 200 || len(login.Result().Cookies()) != 2 {
 		t.Fatalf("login: %d %s", login.Code, login.Body.String())
 	}
 	cookie := login.Result().Cookies()[0]

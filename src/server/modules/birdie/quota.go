@@ -1,6 +1,7 @@
 package birdie
 
 import (
+	"context"
 	"errors"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"sync"
@@ -140,4 +141,32 @@ func (q *Quota) Cooldown(model string, until time.Time) {
 	if (model == "" || model == PrimaryModel || model == FallbackModel) && until.After(q.cooldown[model]) {
 		q.cooldown[model] = until
 	}
+}
+
+// LearnerQuota reports application model-call allowance, not provider capacity.
+type LearnerQuota struct {
+	Limit     int       `json:"limit"`
+	Remaining int       `json:"remaining"`
+	ResetsAt  time.Time `json:"resetsAt"`
+}
+
+func (q *Quota) learnerQuota(ctx context.Context, owner string) (LearnerQuota, error) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	now := q.now().UTC()
+	day := now.Truncate(24 * time.Hour)
+	used := 0
+	if q.pool != nil {
+		if err := q.pool.QueryRow(ctx, "SELECT count(*) FROM birdie_quota_reservations WHERE learner_id=$1 AND reserved_at >= $2", owner, day).Scan(&used); err != nil {
+			return LearnerQuota{}, ErrQuotaStorage
+		}
+	} else {
+		for _, call := range q.calls {
+			if call.owner == owner && !call.unsent && !call.when.Before(day) {
+				used++
+			}
+		}
+	}
+	remaining := max(0, q.userDaily-used)
+	return LearnerQuota{Limit: q.userDaily, Remaining: remaining, ResetsAt: day.Add(24 * time.Hour)}, nil
 }

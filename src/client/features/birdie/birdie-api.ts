@@ -25,12 +25,15 @@ export interface BirdieResponse {
   followUpQuestions: string[];
 }
 
+export interface BirdieQuota { limit: number; remaining: number; resetsAt: string }
+export interface BirdieAvailability { available: boolean; quota?: BirdieQuota }
+
+export async function readBirdieStatus(signal?: AbortSignal): Promise<BirdieAvailability> {
+  const { data } = await request<BirdieAvailability>("GET", "/availability", undefined, { api: "birdie", signal });
+  return data;
+}
 export async function readBirdieAvailability(signal?: AbortSignal): Promise<boolean> {
-  const { data } = await request<{ available: boolean }>("GET", "/availability", undefined, {
-    api: "birdie",
-    signal,
-  });
-  return data.available === true;
+  return (await readBirdieStatus(signal)).available === true;
 }
 
 export async function askBirdie(body: BirdieRequest, signal?: AbortSignal): Promise<BirdieResponse> {

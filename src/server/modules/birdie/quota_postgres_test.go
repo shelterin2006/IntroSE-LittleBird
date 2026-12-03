@@ -55,6 +55,14 @@ func TestDurableQuotaRestart(t *testing.T) {
 		t.Fatal(e)
 	}
 	q = makeQ(false)
+	status, err := q.learnerQuota(ctx, owner)
+	if err != nil || status.Remaining != 9 || status.Limit != 10 {
+		t.Fatalf("durable quota status: %+v %v", status, err)
+	}
+	other, err := q.learnerQuota(ctx, "00000000-0000-4000-8000-000000000002")
+	if err != nil || other.Remaining != 10 {
+		t.Fatalf("other learner quota: %+v %v", other, err)
+	}
 	var count atomic.Int32
 	var group sync.WaitGroup
 	for i := 0; i < 20; i++ {

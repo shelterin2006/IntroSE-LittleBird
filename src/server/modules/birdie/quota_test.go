@@ -90,3 +90,25 @@ func TestQuotaCooldownScope(t *testing.T) {
 		t.Fatal("shared cooldown should block fallback")
 	}
 }
+
+func TestLearnerQuotaUsesOwnCallsAndUTCReset(t *testing.T) {
+	now := time.Date(2026, 12, 3, 23, 59, 0, 0, time.UTC)
+	q, err := NewQuota(func() time.Time { return now }, now.Add(-time.Hour), 10, 100, testBudgets(10000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, owner := range []string{"alice", "alice", "bob"} {
+		if _, err = q.Reserve(owner, PrimaryModel, 10); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status, err := q.learnerQuota(t.Context(), "alice")
+	if err != nil || status.Remaining != 8 || status.Limit != 10 || status.ResetsAt != now.Truncate(24*time.Hour).Add(24*time.Hour) {
+		t.Fatalf("wrong quota: %+v %v", status, err)
+	}
+	now = now.Add(2 * time.Minute)
+	status, err = q.learnerQuota(t.Context(), "alice")
+	if err != nil || status.Remaining != 10 {
+		t.Fatalf("quota did not reset: %+v %v", status, err)
+	}
+}

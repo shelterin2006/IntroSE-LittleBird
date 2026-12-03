@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError, AUTH_UNAUTHORIZED_EVENT } from "../../shared/api";
-import { askBirdie, readBirdieAvailability, type BirdieContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
+import { askBirdie, readBirdieStatus, type BirdieQuota, type BirdieContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
 import styles from "./BirdieWidget.module.css";
 
 const POLL_MS = 2000;
@@ -35,6 +35,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
   onClose?: () => void;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
+  const [quota, setQuota] = useState<BirdieQuota>();
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -61,6 +62,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
       setReady(false);
       setPending(false);
       setTurns([]);
+      setQuota(undefined);
       setDraft("");
       setStatus(nextStatus);
     };
@@ -77,7 +79,8 @@ function Conversation({ context, initiallyOpen, onClose }: {
       check = controller;
       timeout = setTimeout(() => controller.abort(), POLICY_TIMEOUT_MS);
       try {
-        const available = await readBirdieAvailability(controller.signal);
+        const availability = await readBirdieStatus(controller.signal);
+        const available = availability.available;
         if (disposed || check !== controller) return;
         if (!available || controller.signal.aborted) {
           clear(FALLBACK_NOTICE);
@@ -85,6 +88,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
         }
         const recovered = freshAt.current === null;
         freshAt.current = started;
+        setQuota(availability.quota);
         setReady(true);
         if (recovered) setStatus("");
         clearTimeout(expiry);
@@ -177,8 +181,15 @@ function Conversation({ context, initiallyOpen, onClose }: {
       }
     } finally {
       if (active.current === controller) {
-        active.current = null;
-        setPending(false);
+        try {
+          const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(POLICY_TIMEOUT_MS)]);
+          const availability = await readBirdieStatus(signal);
+          if (active.current === controller && !controller.signal.aborted) setQuota(availability.quota);
+        } catch { /* Regular policy polling handles unavailable state. */ }
+        if (active.current === controller) {
+          active.current = null;
+          setPending(false);
+        }
       }
     }
   }
@@ -193,6 +204,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
           <div><h3>Birdie</h3><span>{review ? "Submitted answer review" : "TOEIC tutor"}</span></div>
           <button type="button" className="cb sm" onClick={close}>Close</button>
         </header>
+        {quota && <p className={styles.quota}>AI calls remaining today: <strong>{quota.remaining} / {quota.limit}</strong><br /><small>Resets at {new Date(quota.resetsAt).toLocaleTimeString()}. Fallback uses an additional call. Provider limits may apply sooner.</small></p>}
         <div className={styles.history} role="log" aria-label="Birdie conversation">
           {turns.map(({ message, response }, index) => <div key={index} className={styles.turn}>
             <p className={styles.question}>{message}</p>

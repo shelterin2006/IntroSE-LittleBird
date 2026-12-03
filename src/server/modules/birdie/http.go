@@ -33,7 +33,19 @@ func Register(router chi.Router, service *Service) {
 				writeBirdieError(w, r, err)
 				return
 			}
-			httpx.WriteData(w, http.StatusOK, map[string]bool{"available": true})
+			var quota *LearnerQuota
+			if service.Quota != nil {
+				value, err := service.Quota.learnerQuota(r.Context(), actor)
+				if err != nil {
+					writeBirdieError(w, r, err)
+					return
+				}
+				quota = &value
+			}
+			httpx.WriteData(w, http.StatusOK, struct {
+				Available bool          `json:"available"`
+				Quota     *LearnerQuota `json:"quota,omitempty"`
+			}{true, quota})
 		})
 		r.Post("/chat", func(w http.ResponseWriter, r *http.Request) {
 			deadline := time.Now().Add(TotalTimeout)

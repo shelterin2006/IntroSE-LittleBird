@@ -159,3 +159,9 @@ These source tasks are outside the B5/B6 FG08 execution checkboxes. BIR-16 in T0
 T008 now uses migration 0018 and quota_postgres.go in production. Verify TestDurableQuotaRestart and Groq header cooldown tests before acceptance. The combined live model smoke and HTTP/PostgreSQL smoke passed on 2026-12-03; see test-evidence.md for scope and remaining acceptance gaps. Deployment requires review of scripts/check-repair-schema.sh because its existing protected migration baseline rejects any added migration. Keep this as an explicit release blocker until the migration change is approved.
 
 Execution record: [test-evidence.md](test-evidence.md). Do not mark complete browser/staging or US02/US03 live-record acceptance tasks from the synthetic HTTP smoke alone.
+
+## Map chat and prepare-page correction
+
+- [x] BIR-UI01: Correct session-cookie scope /api with legacy-cookie cleanup; cookie-jar regression covers both Birdie endpoints and existing auth paths (server/modules/auth/handler_test.go).
+- [x] BIR-UI02: Add authenticated durable daily allowance to availability with own-account isolation and UTC reset tests (server/modules/birdie/quota.go, http.go and companion tests).
+- [x] BIR-UI03: Open shared FREE_CHAT modal from map B/button, pause/resume movement, display quota in shared widget; run actual Chrome prepare-chat/quota-decrement/map-open/close regression (client/e2e/birdie-smoke.cjs).

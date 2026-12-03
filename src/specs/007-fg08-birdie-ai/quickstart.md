@@ -23,3 +23,7 @@ Live validation on 2026-12-03 produced schema-valid Qwen replies (217/255 tokens
 Execution update: go vet ./..., go build ./... and go test -race -count=1 ./... passed on 2026-12-03 with TEST_DATABASE_URL pointing to isolated schemas on the local PostgreSQL test database. The quota integration test verified initial confirmed-clear availability, preserved count after reconstruction, concurrent cap enforcement, expired windows, unknown usage retention and persisted shared cooldown. Groq header unit tests passed. Migration 0018 was applied to the local test database. Running API has not yet been restarted with this build.
 
 Latest executed results and precise E2E scope: [test-evidence.md](test-evidence.md). Browser E2E and a production API process restart remain pending.
+
+### Prepare/map browser regression
+
+Run normal local API with APP_ENV=development and AUTH_COOKIE_SECURE=false for HTTP loopback, then normal client `npm run dev`. Sign out/in once after updating cookie scope. Use `client/e2e/birdie-smoke.cjs` with Playwright available to Node, BIRDIE_TEST_EMAIL and BIRDIE_TEST_PASSWORD from the environment, and optionally BIRDIE_CHROME_PATH pointing to installed Chrome. BIRDIE_BASE_URL defaults to http://127.0.0.1:5173. This opt-in test spends real Free Tier calls, uses the seeded Part 1 lesson, and requires a learner without an active attempt. It checks the real prepare chat, daily count decrease and map B/button/Close/Escape lifecycle. Do not put credentials or model responses into test evidence.

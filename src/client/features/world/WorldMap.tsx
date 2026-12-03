@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { BirdieWidget } from "../birdie/BirdieWidget";
 import { Link, useNavigate } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
@@ -127,6 +128,10 @@ export function WorldMap() {
   usePrototypeArt();
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
+  const [birdieOpen, setBirdieOpen] = useState(false);
+  const birdieDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (birdieOpen) birdieDialog.current?.showModal(); }, [birdieOpen]);
+  const worldRef = useRef<NightCityWorld | null>(null);
   const [mode, setMode] = useState<CityMode>("loading");
   const [toasts, setToasts] = useState<{ id: number; text: string; kind?: string }[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -171,8 +176,9 @@ export function WorldMap() {
       world = window.startNightCity(stage, {
         tagLayer, width: stage.clientWidth, height: stage.clientHeight, extras: false,
         npcs: ({ talk }) => cityPeople(talk, () => factsRef.current, (path) => navigate(path), toast),
-        async birdie({ talk }) {
-          await talk("Birdie", null, ["Walk up to a sector door and press <b>E</b> to go inside. Rook at the plaza knows your next gig."]);
+        async birdie() {
+          worldRef.current?.pause();
+          setBirdieOpen(true);
         },
         sectorAction(name) {
           const sector = SECTORS.find((item) => item.name === name);
@@ -184,12 +190,14 @@ export function WorldMap() {
         toast,
         say: speak,
       });
+      worldRef.current = world;
       setMode("walk");
     }, () => {
       if (!cancelled) setMode("static");
     });
     return () => {
       cancelled = true;
+      worldRef.current = null;
       world?.destroy();
     };
   }, [navigate]);
@@ -222,7 +230,12 @@ export function WorldMap() {
         </div>
       )}
       <div className="toasts" aria-live="polite">{toasts.map((item) => <div key={item.id} className={`toast${item.kind ? ` ${item.kind}` : ""}`}>{item.text}</div>)}</div>
+      {birdieOpen && <dialog ref={birdieDialog} aria-label="Chat with Birdie" aria-modal="true" className="birdie-map-dialog"
+        onCancel={(event) => { event.preventDefault(); setBirdieOpen(false); worldRef.current?.resume(); }}>
+        <BirdieWidget context={{type:"FREE_CHAT"}} initiallyOpen onClose={() => {setBirdieOpen(false); worldRef.current?.resume();}} />
+      </dialog>}
       <aside className="world-map-hud" aria-label="Mission status">
+        <button className="cb gold" type="button" onClick={() => {worldRef.current?.pause();setBirdieOpen(true);}}>Ask Birdie (B)</button>
         {state.status === "loading" && <StatusBanner kind="info">Scanning Night City…</StatusBanner>}
         {state.status === "error" && <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>}
         {ready && (

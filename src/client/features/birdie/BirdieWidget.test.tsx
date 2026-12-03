@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../shared/api";
-import { askBirdie, readBirdieAvailability, type BirdieResponse } from "./birdie-api";
+import { askBirdie, readBirdieStatus, type BirdieResponse } from "./birdie-api";
 import { BirdieWidget } from "./BirdieWidget";
 
-vi.mock("./birdie-api", () => ({ askBirdie: vi.fn(), readBirdieAvailability: vi.fn() }));
+vi.mock("./birdie-api", () => ({ askBirdie: vi.fn(), readBirdieStatus: vi.fn() }));
 
 const answer: BirdieResponse = {
   answer: "Dùng hiện tại hoàn thành.",
@@ -14,7 +14,7 @@ const answer: BirdieResponse = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(readBirdieAvailability).mockResolvedValue(true);
+  vi.mocked(readBirdieStatus).mockResolvedValue({available:true,quota:{remaining:9,limit:10,resetsAt:"2026-12-04T00:00:00Z"}});
   vi.mocked(askBirdie).mockResolvedValue(answer);
 });
 afterEach(() => {cleanup();vi.useRealTimers();});
@@ -31,6 +31,7 @@ describe("Birdie widget", () => {
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
     send("Present perfect?", "Send question");
     await screen.findByText(answer.answer);
+    expect(screen.getByText("9 / 10")).toBeTruthy();
     expect(askBirdie).toHaveBeenLastCalledWith({
       action:"EXPLAIN_CONTENT", context:{type:"FREE_CHAT"}, message:"Present perfect?", history:[],
     }, expect.any(AbortSignal));
@@ -75,7 +76,7 @@ describe("Birdie widget", () => {
 
   it("clears visible chat when a foreground poll observes a cross-tab assessment", async () => {
     vi.useFakeTimers();
-    vi.mocked(readBirdieAvailability).mockResolvedValueOnce(true)
+    vi.mocked(readBirdieStatus).mockResolvedValueOnce({available:true})
       .mockRejectedValue(new ApiError(403,"ASSESSMENT_ACTIVE","restricted"));
     render(<BirdieWidget context={{type:"FREE_CHAT"}} initiallyOpen />);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
