@@ -86,6 +86,7 @@ func mapError(err error) error {
 
 func requireLearner(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "private, no-store")
 		principal, ok := auth.FromContext(r.Context())
 		if !ok {
 			httpx.WriteError(w, r, httpx.NewError(http.StatusUnauthorized, "UNAUTHENTICATED", "Please sign in to continue.", nil))

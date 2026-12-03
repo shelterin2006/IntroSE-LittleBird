@@ -17,8 +17,7 @@ var (
 // Transaction exposes every repository required by one start/save/submit operation.
 // Implementations must commit the callback completely or roll it back completely.
 type Transaction interface {
-	AuthorizeLessonStart(ctx context.Context, ownerID, lessonID string) error
-	LessonForStart(ctx context.Context, lessonID string) (Lesson, error)
+	AuthorizedLessonForStart(ctx context.Context, ownerID, lessonID string) (Lesson, error)
 	PracticeLessonForStart(ctx context.Context, ownerID, locationID, placementID string) (Lesson, error)
 	Attempt(ctx context.Context, attemptID string) (Attempt, error)
 	PutAttempt(ctx context.Context, attempt Attempt) error

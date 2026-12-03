@@ -135,7 +135,15 @@ type memoryTx memoryState
 // integration tests and by the dedicated world policy tests.
 func (tx *memoryTx) AuthorizeLessonStart(context.Context, string, string) error { return nil }
 
+func (tx *memoryTx) AuthorizedLessonForStart(ctx context.Context, _, lessonID string) (attempts.Lesson, error) {
+	return tx.LessonForStart(ctx, lessonID)
+}
+
 func (m *Memory) AuthorizeLesson(context.Context, string, string) error { return nil }
+
+func (m *Memory) PublishedLessonForOwner(ctx context.Context, _, lessonID string) (attempts.Lesson, error) {
+	return m.PublishedLesson(ctx, lessonID)
+}
 
 func (tx *memoryTx) PracticeLessonForStart(context.Context, string, string, string) (attempts.Lesson, error) {
 	return attempts.Lesson{}, attempts.ErrNotFound

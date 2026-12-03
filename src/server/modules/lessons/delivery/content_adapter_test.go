@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -106,6 +107,107 @@ func seedSQLContent(t *testing.T, pool *pgxpool.Pool) []attempts.Lesson {
 		lessons = append(lessons, lesson)
 	}
 	return lessons
+}
+
+type withdrawMapBeforeManifest struct {
+	pool  *pgxpool.Pool
+	moved bool
+	err   error
+}
+
+func (tracer *withdrawMapBeforeManifest) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if !tracer.moved && strings.Contains(data.SQL, "FROM lessons l") &&
+		strings.Contains(data.SQL, "fg04_lesson_manifests") {
+		tracer.moved = true
+		_, tracer.err = tracer.pool.Exec(ctx, `UPDATE game_maps SET status='draft' WHERE slug='night-city'`)
+	}
+	return ctx
+}
+
+func (*withdrawMapBeforeManifest) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+type withdrawMapBeforeZoneBinding struct {
+	pool  *pgxpool.Pool
+	moved bool
+	err   error
+}
+
+func (tracer *withdrawMapBeforeZoneBinding) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if !tracer.moved && strings.Contains(data.SQL, "FROM map_locations loc") &&
+		strings.Contains(data.SQL, "map.slug") {
+		tracer.moved = true
+		_, tracer.err = tracer.pool.Exec(ctx, `UPDATE game_maps SET status='draft' WHERE slug='night-city'`)
+	}
+	return ctx
+}
+
+func (*withdrawMapBeforeZoneBinding) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {
+}
+
+func TestTrainingResolverDoesNotMixMapAndZoneBindingSnapshots(t *testing.T) {
+	pool := sqlContentPool(t)
+	ctx := context.Background()
+	const learner = "00000000-0000-4000-8000-0000000000d2"
+	if _, err := pool.Exec(ctx, `INSERT INTO users(id,email,password_hash,role)
+		VALUES ($1,'resolver-race@fg04.test','!x','learner')`, learner); err != nil {
+		t.Fatal(err)
+	}
+	var schema string
+	if err := pool.QueryRow(ctx, `SELECT current_schema()`).Scan(&schema); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := pgxpool.ParseConfig(os.Getenv("TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	tracer := &withdrawMapBeforeZoneBinding{pool: pool}
+	cfg.ConnConfig.Tracer = tracer
+	readerPool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(readerPool.Close)
+	_, err = delivery.NewSQLContentReader(readerPool).TrainingZone(ctx, learner, "night-city", 7)
+	if tracer.err != nil || !tracer.moved || err != attempts.ErrNotFound {
+		t.Fatalf("catalogue changed before resolver read: edit=%v observed=%v error=%v, want not found", tracer.err, tracer.moved, err)
+	}
+}
+
+func TestLessonDetailDoesNotAuthorizeOldMapThenReadNewManifest(t *testing.T) {
+	pool := sqlContentPool(t)
+	lessons := seedSQLContent(t, pool)
+	ctx := context.Background()
+	const learner = "00000000-0000-4000-8000-0000000000d2"
+	if _, err := pool.Exec(ctx, `INSERT INTO users(id,email,password_hash,role)
+		VALUES ($1,'catalogue-race@fg04.test','!x','learner')`, learner); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO lesson_placements(location_id,lesson_id,position,status)
+		SELECT loc.id,$1,1,'published' FROM map_locations loc
+		JOIN game_maps m ON m.id=loc.map_id WHERE m.slug='night-city' AND loc.toeic_part=7`, lessons[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	var schema string
+	if err := pool.QueryRow(ctx, `SELECT current_schema()`).Scan(&schema); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := pgxpool.ParseConfig(os.Getenv("TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	tracer := &withdrawMapBeforeManifest{pool: pool}
+	cfg.ConnConfig.Tracer = tracer
+	readerPool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(readerPool.Close)
+	_, err = delivery.NewService(delivery.NewSQLContentReader(readerPool)).Detail(ctx, learner, lessons[0].ID)
+	if tracer.err != nil || !tracer.moved || err != attempts.ErrNotFound {
+		t.Fatalf("catalogue changed before manifest: edit=%v observed=%v detail error=%v, want not found", tracer.err, tracer.moved, err)
+	}
 }
 
 func TestSQLContentReaderRetainsVersionsAndProtectedFieldsPrivately(t *testing.T) {

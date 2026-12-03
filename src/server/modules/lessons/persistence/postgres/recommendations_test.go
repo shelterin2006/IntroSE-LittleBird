@@ -45,6 +45,20 @@ func TestRecommendationInputsSeparateAttemptsFromPublishedCandidates(t *testing.
 		exec(`INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,3,$2)`, lesson.ID, payload)
 	}
 	const lastValid = "61000000-0000-4000-8000-000000000121"
+	for _, query := range []string{
+		`INSERT INTO game_maps(id,slug,title,asset_key,status,required_level)
+		 VALUES ('70000000-0000-4000-8000-000000000002','test-map','Test Map','test-map','published',2)`,
+		`INSERT INTO map_locations(id,map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 VALUES ('71000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000002',
+		 'test-zone','Test Zone','training',5,1,1,1,'published')`,
+		`INSERT INTO lesson_placements(id,location_id,lesson_id,position,status)
+		 VALUES ('73000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000002',
+		 '` + lastValid + `',1,'published')`,
+		`INSERT INTO learner_map_unlocks(owner_id,map_id)
+		 VALUES ('` + storeLearnerA + `','70000000-0000-4000-8000-000000000002')`,
+	} {
+		exec(query)
+	}
 	exec(`INSERT INTO lesson_attempts (id,owner_id,kind,target_id,content_version,status,manifest,started_at)
 		VALUES ($1,$2,'lesson',$3,3,'in_progress','{}',now())`, storeAttempt, storeLearnerA, lastValid)
 	exec(`WITH seeded AS (
@@ -75,7 +89,13 @@ func TestRecommendationInputsSeparateAttemptsFromPublishedCandidates(t *testing.
 		t.Fatalf("owned suggestions: %+v", items)
 	}
 	other, err := store.RecommendationInputs(ctx, storeLearnerB)
-	if err != nil || other.DailyMinutes != 0 || len(other.Practice)+len(other.WeakSkills)+len(other.Lessons) != 0 {
+	if err != nil || other.DailyMinutes != 0 || len(other.Practice)+len(other.WeakSkills)+len(other.Lessons) != 0 ||
+		len(other.Candidates) != 20 {
 		t.Fatalf("other learner received private evidence: %+v, %v", other, err)
+	}
+	for _, candidate := range other.Candidates {
+		if candidate.ID == lastValid {
+			t.Fatalf("locked placed lesson offered to other learner: %+v", candidate)
+		}
 	}
 }

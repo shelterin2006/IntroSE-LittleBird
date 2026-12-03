@@ -3,6 +3,8 @@ package postgres_test
 import (
 	"context"
 	"errors"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -113,6 +115,113 @@ func TestWorldMapsOpenEveryZoneAtLevelOneAndIsolateFutureMaps(t *testing.T) {
 	}
 }
 
+type withdrawZoneOnRead struct {
+	pool  *pgxpool.Pool
+	moved bool
+	err   error
+}
+
+func (tracer *withdrawZoneOnRead) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if !tracer.moved && strings.Contains(data.SQL, "FROM map_locations loc JOIN game_maps m") {
+		tracer.moved = true
+		_, tracer.err = tracer.pool.Exec(ctx, `UPDATE map_locations SET status='draft'
+			WHERE id='72000000-0000-4000-8000-000000000017'`)
+	}
+	return ctx
+}
+
+func (*withdrawZoneOnRead) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+type withdrawMapBeforeLessonRead struct {
+	pool  *pgxpool.Pool
+	moved bool
+	err   error
+}
+
+func (tracer *withdrawMapBeforeLessonRead) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if !tracer.moved && strings.Contains(data.SQL, "FROM lessons l") &&
+		strings.Contains(data.SQL, "fg04_lesson_manifests") {
+		tracer.moved = true
+		_, tracer.err = tracer.pool.Exec(ctx, `UPDATE game_maps SET status='draft' WHERE slug='night-city'`)
+	}
+	return ctx
+}
+
+func (*withdrawMapBeforeLessonRead) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {
+}
+
+func TestLessonStartDoesNotAuthorizeOldMapThenCreateNewManifest(t *testing.T) {
+	pool := newSchema(t)
+	lesson := storeLessonFixture(t, pool)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `INSERT INTO lesson_placements(location_id,lesson_id,position,status)
+		SELECT loc.id,$1,1,'published' FROM map_locations loc
+		JOIN game_maps m ON m.id=loc.map_id WHERE m.slug='night-city' AND loc.toeic_part=6`, lesson.ID); err != nil {
+		t.Fatal(err)
+	}
+	var schema string
+	if err := pool.QueryRow(ctx, `SELECT current_schema()`).Scan(&schema); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := pgxpool.ParseConfig(os.Getenv("TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	tracer := &withdrawMapBeforeLessonRead{pool: pool}
+	cfg.ConnConfig.Tracer = tracer
+	reader, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(reader.Close)
+	svc := attempts.NewService(lessonpostgres.NewStore(reader), fixedIDs{id: storeAttempt}, fixedClock{})
+	_, err = svc.StartLesson(ctx, storeLearnerA, lesson.ID)
+	if tracer.err != nil || !tracer.moved || !errors.Is(err, attempts.ErrNotFound) {
+		t.Fatalf("catalogue changed before manifest: edit=%v observed=%v start=%v, want not found", tracer.err, tracer.moved, err)
+	}
+	var count int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM lesson_attempts WHERE owner_id=$1`, storeLearnerA).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("withdrawn map created %d attempts: %v", count, err)
+	}
+}
+
+func TestWorldMapAndItsZonesComeFromOneCatalogueSnapshot(t *testing.T) {
+	pool := newSchema(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `INSERT INTO users(id,email,password_hash,role)
+		VALUES ('60000000-0000-4000-8000-0000000000a1','snapshot@world.test','!x','learner')`); err != nil {
+		t.Fatal(err)
+	}
+	var schema string
+	if err := pool.QueryRow(ctx, `SELECT current_schema()`).Scan(&schema); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := pgxpool.ParseConfig(os.Getenv("TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	tracer := &withdrawZoneOnRead{pool: pool}
+	cfg.ConnConfig.Tracer = tracer
+	reader, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(reader.Close)
+	state, err := world.NewStore(reader).Maps(ctx, storeLearnerA)
+	if err != nil || tracer.err != nil || !tracer.moved {
+		t.Fatalf("world snapshot read error=%v catalogue edit=%v observed=%v", err, tracer.err, tracer.moved)
+	}
+	if len(state.Maps) == 0 || len(state.Maps[0].Zones) != 7 {
+		t.Fatalf("mixed pre-edit map with post-edit zones: %+v", state.Maps)
+	}
+	next, err := world.NewStore(reader).Maps(ctx, storeLearnerA)
+	if err != nil || len(next.Maps[0].Zones) != 6 {
+		t.Fatalf("next world read did not see withdrawn zone: %+v err=%v", next, err)
+	}
+}
+
 func TestPlacedLessonDetailDoesNotLeakFromLockedMap(t *testing.T) {
 	pool := newSchema(t)
 	lesson := storeLessonFixture(t, pool)
@@ -200,6 +309,9 @@ func TestPlacedLessonStartDeniesLockedMapBeforeCreatingAttempt(t *testing.T) {
 	svc := attempts.NewService(lessonpostgres.NewStore(pool), fixedIDs{id: storeAttempt}, fixedClock{})
 	if _, err := svc.StartLesson(ctx, storeLearnerA, lesson.ID); !errors.Is(err, attempts.ErrMapLocked) {
 		t.Fatalf("start locked map: %v", err)
+	}
+	if _, err := svc.StartSampleDiagnostic(ctx, storeLearnerA, lesson.ID, lesson.ID); !errors.Is(err, attempts.ErrMapLocked) {
+		t.Fatalf("sample diagnostic accepted locked source lesson: %v", err)
 	}
 	var count int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM lesson_attempts WHERE owner_id=$1`, storeLearnerA).Scan(&count); err != nil || count != 0 {

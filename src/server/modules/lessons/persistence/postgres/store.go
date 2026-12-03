@@ -37,23 +37,11 @@ func (s *Store) WithinTransaction(ctx context.Context, fn func(attempts.Transact
 
 type transaction struct{ tx pgx.Tx }
 
-func (t *transaction) LessonForStart(ctx context.Context, lessonID string) (attempts.Lesson, error) {
-	var raw []byte
-	var completionEXP int
-	err := t.tx.QueryRow(ctx, `SELECT m.payload, l.completion_exp FROM lessons l
-		JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.id=$1 AND l.status='published'
-			AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
-		FOR KEY SHARE OF l`, lessonID).Scan(&raw, &completionEXP)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return attempts.Lesson{}, attempts.ErrNotFound
-	}
-	if err != nil {
+func (t *transaction) AuthorizedLessonForStart(ctx context.Context, ownerID, lessonID string) (attempts.Lesson, error) {
+	if _, err := world.SyncUnlocks(ctx, t.tx, ownerID); err != nil {
 		return attempts.Lesson{}, err
 	}
-	lesson, err := lessonpersistence.DecodeLesson(raw)
-	lesson.CompletionEXP = completionEXP
-	return lesson, err
+	return lessonpersistence.ReadAuthorizedLesson(ctx, t.tx, ownerID, lessonID, true)
 }
 
 func (t *transaction) PracticeLessonForStart(ctx context.Context, ownerID, locationID, placementID string) (attempts.Lesson, error) {

@@ -149,6 +149,26 @@ func TestLockedMapHidesPlacedLessonFromAuthenticatedListDetailAndStart(t *testin
 	if got := check(other, "GET", "/api/v1/lessons?toeicPart=7", "", 200); strings.Contains(got, lessonID) {
 		t.Fatalf("another learner inherited visibility: %s", got)
 	}
+	logout := apiRequest(handler, "POST", "/api/v1/auth/logout", "", "http://example.com", learner)
+	if logout.Code != 204 {
+		t.Fatalf("logout status=%d body=%s", logout.Code, logout.Body.String())
+	}
+	if stale := apiRequest(handler, "GET", "/api/v1/world/maps", "", "", learner); stale.Code != 401 {
+		t.Fatalf("revoked session read world: %d %s", stale.Code, stale.Body.String())
+	}
+	login := apiRequest(handler, "POST", "/api/v1/auth/login",
+		`{"email":"locked-learner@world.test","password":"correct horse battery staple"}`, "http://example.com")
+	if login.Code != 200 || len(login.Result().Cookies()) != 1 {
+		t.Fatalf("new session login status=%d body=%s", login.Code, login.Body.String())
+	}
+	newSession := login.Result().Cookies()[0]
+	if got := check(newSession, "GET", "/api/v1/world/maps", "", 200); !strings.Contains(got, `"id":"locked-world","name":"Locked World","requiredLevel":2,"unlocked":true`) {
+		t.Fatalf("new session lost earned map: %s", got)
+	}
+	if got := check(newSession, "GET", "/api/v1/world/maps/locked-world/zones/test-zone", "", 200); !strings.Contains(got, `"toeicPart":7`) {
+		t.Fatalf("new session lost earned zone: %s", got)
+	}
+	check(other, "GET", "/api/v1/world/maps/locked-world/zones/test-zone", "", 403)
 	if _, err := pool.Exec(ctx, `UPDATE game_maps SET required_level=1 WHERE id=$1`, mapID); err != nil {
 		t.Fatal(err)
 	}

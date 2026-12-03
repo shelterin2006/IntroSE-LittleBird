@@ -2,6 +2,7 @@ package world
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -30,6 +31,22 @@ type Map struct {
 	RequiredLevel int    `json:"requiredLevel"`
 	Unlocked      bool   `json:"unlocked"`
 	Zones         []Zone `json:"zones,omitempty"`
+}
+
+func (m Map) MarshalJSON() ([]byte, error) {
+	type plain Map
+	if !m.Unlocked {
+		m.Zones = nil
+		return json.Marshal(plain(m))
+	}
+	zones := m.Zones
+	if zones == nil {
+		zones = []Zone{}
+	}
+	return json.Marshal(struct {
+		plain
+		Zones []Zone `json:"zones"`
+	}{plain: plain(m), Zones: zones})
 }
 
 type State struct {

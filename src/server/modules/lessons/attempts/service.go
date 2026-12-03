@@ -33,10 +33,7 @@ func NewService(transactions Transactor, ids IDGenerator, clock Clock, options .
 
 func (s *Service) StartLesson(ctx context.Context, ownerID, lessonID string) (Attempt, error) {
 	return s.startLesson(ctx, ownerID, nil, func(tx Transaction) (Lesson, error) {
-		if err := tx.AuthorizeLessonStart(ctx, ownerID, lessonID); err != nil {
-			return Lesson{}, err
-		}
-		return tx.LessonForStart(ctx, lessonID)
+		return tx.AuthorizedLessonForStart(ctx, ownerID, lessonID)
 	})
 }
 
@@ -73,11 +70,11 @@ func (s *Service) startLesson(ctx context.Context, ownerID string, practice *Pra
 func (s *Service) StartSampleDiagnostic(ctx context.Context, ownerID, listeningLessonID, readingLessonID string) (Attempt, error) {
 	var created Attempt
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		listening, err := tx.LessonForStart(ctx, listeningLessonID)
+		listening, err := tx.AuthorizedLessonForStart(ctx, ownerID, listeningLessonID)
 		if err != nil {
 			return err
 		}
-		reading, err := tx.LessonForStart(ctx, readingLessonID)
+		reading, err := tx.AuthorizedLessonForStart(ctx, ownerID, readingLessonID)
 		if err != nil {
 			return err
 		}

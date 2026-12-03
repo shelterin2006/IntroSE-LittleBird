@@ -43,3 +43,45 @@ it("shows server-authorized maps and does not advertise an unplaced generic less
   expect(screen.getByText("Generic reading").closest("a")?.getAttribute("href")).toBe("/learn/lessons/generic-part-7");
   expect(calls).toContain("/api/v1/world/maps");
 });
+
+it("keeps every published sector enterable when one optional gig list fails", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.startsWith("/api/v1/lessons?")) return Response.json({ data: [], meta: { page: 1, pageSize: 100, total: 0 } });
+    if (url === "/api/v1/progress/me") return Response.json({ data: {
+      lessons: [], parts: [], totalExp: 0, level: 1, levelName: "Rookie", levelMinExp: 0, nextLevelExp: 200, skills: [],
+    } });
+    if (url === "/api/v1/world/maps") return Response.json({ data: {
+      level: 1, maps: [{ id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true,
+        zones: [1, 2, 3, 4, 5, 6, 7].map((part) => ({
+          id: `zone-${part}`, name: `Zone ${part}`, toeicPart: part, available: part === 1,
+        })) }],
+    } });
+    if (url === "/api/v1/maps/night-city/training-zones/1") return Response.json({ data: { locationId: "zone-one" } });
+    if (url === "/api/v1/map-locations/zone-one/practice-sets") return Response.json({
+      error: { code: "WORLD_UNAVAILABLE", message: "Practice is temporarily unavailable." },
+    }, { status: 503 });
+    throw new Error(`unexpected request ${url}`);
+  }));
+  render(<MemoryRouter><WorldMap /></MemoryRouter>);
+  expect(await screen.findByRole("link", { name: /Media Tower, Part 7/ })).toBeTruthy();
+  expect(screen.getByText("Night City")).toBeTruthy();
+});
+
+it("does not link to a zone absent from the published world catalogue", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.startsWith("/api/v1/lessons?")) return Response.json({ data: [], meta: { page: 1, pageSize: 100, total: 0 } });
+    if (url === "/api/v1/progress/me") return Response.json({ data: {
+      lessons: [], parts: [], totalExp: 0, level: 1, levelName: "Rookie", levelMinExp: 0, nextLevelExp: 200, skills: [],
+    } });
+    if (url === "/api/v1/world/maps") return Response.json({ data: {
+      level: 1, maps: [{ id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true,
+        zones: [1, 2, 3, 4, 5, 6].map((part) => ({
+          id: `zone-${part}`, name: `Zone ${part}`, toeicPart: part, available: false,
+        })) }],
+    } });
+    throw new Error(`unexpected request ${url}`);
+  }));
+  render(<MemoryRouter><WorldMap /></MemoryRouter>);
+  expect(await screen.findByText("Night City")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Media Tower, Part 7/ })).toBeNull();
+});

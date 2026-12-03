@@ -2,6 +2,7 @@ package world_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -75,5 +76,21 @@ func TestWorldRoutesFailClosedWithoutLeakingStorageErrors(t *testing.T) {
 		if got := res.Header().Get("Cache-Control"); got != "private, no-store" {
 			t.Errorf("%s failure cache policy=%q", path, got)
 		}
+	}
+}
+
+func TestEmptyOpenMapHasAnEmptyZoneArrayWhileLockedMapHasNoZones(t *testing.T) {
+	body, err := json.Marshal(world.State{Level: 1, Maps: []world.Map{
+		{ID: "empty-open", Name: "Empty Open", RequiredLevel: 1, Unlocked: true, Zones: []world.Zone{}},
+		{ID: "locked", Name: "Locked", RequiredLevel: 2, Unlocked: false, Zones: []world.Zone{{ID: "hidden"}}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), `"unlocked":true,"zones":[]`) {
+		t.Fatalf("empty open map omitted its zone list: %s", body)
+	}
+	if strings.Contains(string(body), `"unlocked":false,"zones"`) {
+		t.Fatalf("locked map serialized zones: %s", body)
 	}
 }

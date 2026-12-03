@@ -39,10 +39,7 @@ func (s *Service) List(ctx context.Context, ownerID string, filter ListFilter) (
 }
 
 func (s *Service) Detail(ctx context.Context, ownerID, lessonID string) (LessonPublic, error) {
-	if err := s.content.AuthorizeLesson(ctx, ownerID, lessonID); err != nil {
-		return LessonPublic{}, err
-	}
-	lesson, err := s.content.PublishedLesson(ctx, lessonID)
+	lesson, err := s.content.PublishedLessonForOwner(ctx, ownerID, lessonID)
 	if err != nil {
 		return LessonPublic{}, err
 	}

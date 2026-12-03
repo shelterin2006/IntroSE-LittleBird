@@ -28,16 +28,20 @@ func (s *Store) Reconcile(ctx context.Context, ownerID string) error {
 	return tx.Commit(ctx)
 }
 
-// Maps reconciles old learners from committed awards and reads the resulting
-// owner-scoped unlocks in one transaction.
+// Maps reconciles committed awards, then reads catalogue and unlocks from one
+// repeatable-read snapshot. A catalogue edit between map and zone queries
+// cannot combine map metadata with a newer set of zones.
 func (s *Store) Maps(ctx context.Context, ownerID string) (State, error) {
-	tx, err := s.pool.Begin(ctx)
+	if err := s.Reconcile(ctx, ownerID); err != nil {
+		return State{}, err
+	}
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return State{}, err
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	exp, err := SyncUnlocks(ctx, tx, ownerID)
-	if err != nil {
+	var exp int
+	if err := tx.QueryRow(ctx, `SELECT coalesce(sum(amount),0) FROM lesson_exp_awards WHERE owner_id=$1`, ownerID).Scan(&exp); err != nil {
 		return State{}, err
 	}
 	level, ok := levelForEXP(exp)
@@ -117,7 +121,7 @@ func readZones(ctx context.Context, tx pgx.Tx, mapID string) ([]Zone, error) {
 		EXISTS (SELECT 1 FROM lesson_placements p JOIN lessons l ON l.id=p.lesson_id
 			WHERE p.location_id=loc.id AND p.status='published' AND l.status='published')
 		FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
-		WHERE m.slug=$1 AND loc.status='published' ORDER BY loc.position,loc.id`, mapID)
+		WHERE m.slug=$1 AND m.status='published' AND loc.status='published' ORDER BY loc.position,loc.id`, mapID)
 	if err != nil {
 		return nil, err
 	}

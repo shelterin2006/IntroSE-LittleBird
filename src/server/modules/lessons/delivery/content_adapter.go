@@ -110,6 +110,13 @@ func (r *SQLContentReader) PublishedLesson(ctx context.Context, lessonID string)
 	return decodeLesson(raw)
 }
 
+func (r *SQLContentReader) PublishedLessonForOwner(ctx context.Context, ownerID, lessonID string) (attempts.Lesson, error) {
+	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
+		return attempts.Lesson{}, err
+	}
+	return lessonpersistence.ReadAuthorizedLesson(ctx, r.db, ownerID, lessonID, false)
+}
+
 func (r *SQLContentReader) PracticePlacements(ctx context.Context, ownerID, locationID, placementID string) ([]lessonpersistence.PracticePlacement, error) {
 	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
 		return nil, err
@@ -123,11 +130,15 @@ func (r *SQLContentReader) TrainingZone(ctx context.Context, ownerID, mapSlug st
 	}
 	var required, experience int
 	var unlocked bool
+	var ids []string
 	err := r.db.QueryRow(ctx, `SELECT map.required_level,
 		coalesce((SELECT sum(amount) FROM lesson_exp_awards WHERE owner_id=$1),0),
-		EXISTS (SELECT 1 FROM learner_map_unlocks u WHERE u.owner_id=$1 AND u.map_id=map.id)
-		FROM game_maps map WHERE map.slug=$2 AND map.status='published'`, ownerID, mapSlug).
-		Scan(&required, &experience, &unlocked)
+		EXISTS (SELECT 1 FROM learner_map_unlocks u WHERE u.owner_id=$1 AND u.map_id=map.id),
+		ARRAY(SELECT loc.id::text FROM map_locations loc
+			WHERE loc.map_id=map.id AND loc.status='published'
+				AND loc.kind='training' AND loc.toeic_part=$3 ORDER BY loc.id LIMIT 2)
+		FROM game_maps map WHERE map.slug=$2 AND map.status='published'`, ownerID, mapSlug, part).
+		Scan(&required, &experience, &unlocked, &ids)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, attempts.ErrNotFound
 	}
@@ -136,18 +147,6 @@ func (r *SQLContentReader) TrainingZone(ctx context.Context, ownerID, mapSlug st
 	}
 	if !unlocked && !world.Eligible(experience, required) {
 		return nil, attempts.ErrMapLocked
-	}
-	rows, err := r.db.Query(ctx, `SELECT loc.id::text FROM map_locations loc
-		JOIN game_maps map ON map.id=loc.map_id
-		WHERE map.slug=$1 AND map.status='published' AND loc.status='published'
-			AND loc.kind='training' AND loc.toeic_part=$2 LIMIT 2`, mapSlug, part)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return nil, err
 	}
 	switch len(ids) {
 	case 0:
