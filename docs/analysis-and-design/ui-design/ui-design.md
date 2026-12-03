@@ -1,7 +1,7 @@
 # UI Design – Wireframes and Mockups
 
 > **Project:** Little Bird – Virtual World English Learning Platform
-> **Version:** 0.7 (draft for group review, story-based UI with a Codédex-style shell, neon Night City visual; old versions removed, v0.6 wireframes added) · **Date:** 2026-11-04
+> **Version:** 0.8 (sectors follow TOEIC Parts with data-driven level locks; UI–Tech handoff added) · **Date:** 2026-12-01
 
 ---
 
@@ -23,7 +23,7 @@ The requirements documents in `/docs/requirements/` are not written yet. This de
 
 1. One user type in this version: **Learner**. Admin / content-editor screens are out of scope.
 2. The AI features are an **AI NPC** inside each scene and an **AI tutor chat ("Birdie")** with an hourly usage limit.
-3. Each level (Lv 1–7) is one **training sector** of the world map; TOEIC parts are practised inside the sectors.
+3. Each TOEIC Part (1–7) is one **training sector** of the world map, as in the code (`sectors.ts`). Sector locks come from a required level stored as data ([Map by level](map-by-level.md)).
 4. The UI language is **English** (immersion). A Vietnamese UI option is an open question (Section 8).
 
 ---
@@ -51,18 +51,18 @@ flowchart TD
 
 ### Training sectors on the world map
 
-The map has 7 training sectors, one per level (Lv 1–7), and NEXUS Tower for tests (Lv 8–9). Sector N opens at Lv N. Full rules: [Story and World, Section 5](../story/story-and-world.md#5-story-structure).
+The map has 7 training sectors, one per TOEIC Part, and NEXUS Tower for the NEXUS scan and later the mock tests. A sector or gig unlocks when the learner level (from EXP) reaches its `required_level`. The default values are decision D1 in the [UI–Tech handoff](ui-tech-handoff.md#9-decisions-needed-before-implementation). Locked, open, empty, current, done and unknown states, paths and the "level too low" texts are specified in **[map-by-level.md](map-by-level.md)**.
 
-| Lv | Sector | Host (AI NPC) | Unlock rule |
+| Part | Sector | Host (AI NPC) | Skill |
 | :--- | :--- | :--- | :--- |
-| 1 | Night Market | Leo Martins | Open from the start |
-| 2 | Pixel Alley | Nina Park | Reach Lv 2 |
-| 3 | Dispatch Hub | Ava Reyes | Reach Lv 3 |
-| 4 | Data Archive | Arthur Hale | Reach Lv 4 |
-| 5 | Net Café | Rosa Duarte | Reach Lv 5 |
-| 6 | Corpo Plaza | Grace Lee | Reach Lv 6 |
-| 7 | Media Tower | Max Okafor | Reach Lv 7 |
-| 8–9 | NEXUS Tower (Test area) | The Examiner | Reach Lv 8 |
+| 1 | Night Market | Leo Martins | Listening |
+| 2 | Pixel Alley | Nina Park | Listening |
+| 3 | Dispatch Hub | Ava Reyes | Listening |
+| 4 | Data Archive | Arthur Hale | Listening |
+| 5 | Net Café | Rosa Duarte | Reading |
+| 6 | Corpo Plaza | Grace Lee | Reading |
+| 7 | Media Tower | Max Okafor | Reading |
+| – | NEXUS Tower (Test area) | The Examiner | Both |
 
 The placement test (NEXUS intake scan) can set a higher start level, so strong learners do not repeat easy content.
 
@@ -177,7 +177,7 @@ The NEXUS intake scan at the City Gate, run by Officer Ben Carter. Story pane on
 
 ### 04 · World map
 
-The Night City hub. Each sector has a name plate and a level chip; locked sectors show the red "NEXUS LOCK · LV N REQUIRED" overlay. The top bar, sidebar cards and the Birdie bar sit around the map.
+The Night City hub. Each sector has a name plate and a chip (`c/t`, `DONE`, `NO GIGS` or `LV N`); locked sectors show the red "NEXUS LOCK · LV N REQUIRED" overlay. The top bar, sidebar cards and the Birdie bar sit around the map. States and interactions: [map-by-level.md](map-by-level.md).
 
 | Wireframe | Mockup |
 | :---: | :---: |
@@ -263,7 +263,7 @@ Performed by: Tạ Đức Dũng | Reviewed by: | Edited by:
 
 1. Should the UI also be available in Vietnamese for learners below ~450?
 2. Is the world a map with gig screens, or the walkable map (Phaser) for everything? This affects effort and the tech stack (Technical lead).
-3. Unlock rules for sectors: strict level order, or free choice after the placement test?
+3. ~~Unlock rules for sectors: strict level order, or free choice after the placement test?~~ Moved to decision D1 in the [UI–Tech handoff](ui-tech-handoff.md#9-decisions-needed-before-implementation).
 4. Which text-to-speech and chat models will be used, and what is the real hourly quota?
 5. Is an admin / content-review screen needed in this course scope?
 6. Mobile layout: required for the course, or a later sprint?
