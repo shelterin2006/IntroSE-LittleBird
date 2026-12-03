@@ -29,7 +29,9 @@ function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
   const part = steps[0]?.group.toeicPart ?? 0;
   const sector = sectorForPart(part);
   if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" };
-  return { sector, place: sector?.name ?? "Night City", exit: sector ? sectorPath(sector.part) : "/learn/map", host: sector?.host ?? "rook" };
+  const zone = attempt.practicePlacement?.locationId;
+  const exit = sector ? sectorPath(sector.part) + (zone ? `?locationId=${encodeURIComponent(zone)}` : "") : "/learn/map";
+  return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? "rook" };
 }
 
 function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigMeta | null; media?: Map<string, ReadyMedia> }) {
@@ -49,7 +51,7 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
   const context = gigContext(attempt, steps);
-  const title = meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
+  const title = attempt.practicePlacement?.title ?? meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
   function leave() {
     if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) navigate(context.exit);
   }
@@ -66,7 +68,7 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
         <AttemptFeedback attempt={attempt} title={title} place={context.place} actions={
           <>
             <Link className="cb" to={context.exit}>Back to {context.place}</Link>
-            {attempt.kind === "lesson" && <Link className="cb gold" to={`/learn/lessons/${encodeURIComponent(attempt.targetId)}`}>Replay gig</Link>}
+            {attempt.kind === "lesson" && <Link className="cb gold" to={`/learn/lessons/${encodeURIComponent(attempt.targetId)}${attempt.practicePlacement ? `?placementId=${encodeURIComponent(attempt.practicePlacement.placementId)}` : ""}`}>Replay gig</Link>}
           </>
         } />
         {message && <StatusBanner kind="error">{message}</StatusBanner>}
@@ -81,6 +83,7 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
   const selected = choices[question.id] ?? answer?.selectedOptionId;
   const locked = (q: QuestionPublic) => answers[q.id]?.status === "confirmed";
   const lockedCount = steps.filter((item) => locked(item.question)).length;
+  const savedCount = steps.filter(({ question: item }) => answers[item.id]?.confirmedOptionId !== undefined).length;
   const failedCount = Object.values(answers).filter(({ status }) => status === "failed").length;
   const currentLocked = choices[question.id] === undefined && (locked(question) || answer?.status === "saving" || skipped[question.id]);
   const isLast = index === steps.length - 1;
@@ -149,8 +152,8 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
       <header className="topnav gig-topnav">
         <button type="button" className="logo text-button" onClick={leave} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></button>
         <div className="crumb">{context.place} / <b>{title}</b></div>
-        <div className="meter green gig-meter" role="progressbar" aria-label="Answers locked" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={lockedCount}>
-          <i style={{ width: `${(lockedCount / steps.length) * 100}%` }} />
+        <div className="meter green gig-meter" role="progressbar" aria-label="Answers saved" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={savedCount}>
+          <i style={{ width: `${(savedCount / steps.length) * 100}%` }} />
         </div>
         <span className="sm mute" aria-live="polite">Q {index + 1} / {steps.length}{pendingCount > 0 ? " · saving…" : ""}</span>
         {failedCount > 0 && <span role="status">{failedCount} unsaved {failedCount === 1 ? "answer" : "answers"}</span>}
@@ -167,7 +170,7 @@ function GigScene({ initial, meta, media }: { initial: AttemptPublic; meta: GigM
           </div>
           <div className="pane-h">Your task</div>
           <div className="pane-b vstack sm">
-            <div className="hstack"><span className={`box${unanswered === 0 ? " on" : ""}`} aria-hidden="true" />Lock {steps.length} answer{steps.length === 1 ? "" : "s"} <span className="mute">({lockedCount} / {steps.length})</span></div>
+            <div className="hstack"><span className={`box${savedCount === steps.length ? " on" : ""}`} aria-hidden="true" />Answers saved <span className="mute" aria-live="polite">({savedCount} / {steps.length})</span></div>
             <div className="hstack"><span className="box" aria-hidden="true" />Submit the gig for grading</div>
           </div>
           <div className="pane-h">Questions</div>
@@ -286,7 +289,8 @@ export function AttemptStudy() {
     try {
       const attempt = (await getAttempt(attemptId)).data;
       setState({ status: "ready", attempt });
-      if (attempt.kind === "lesson") {
+      setMeta(null);
+      if (attempt.kind === "lesson" && !attempt.practicePlacement) {
         // Titles are presentation only; an archived lesson still leaves its attempt playable.
         getLesson(attempt.targetId).then((lesson) => setMeta({ title: lesson.data.title, description: lesson.data.description }), () => setMeta(null));
       }

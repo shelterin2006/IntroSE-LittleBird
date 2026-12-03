@@ -92,6 +92,14 @@ Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Nguyễn D
   populated pre-v6 schema, rollback through every down file and re-apply.
 - **Review:** Schema review by the team before merge; no production migration.
 
+## 2026-11-28: FG05 learner progress and study recommendations
+
+- **Task:** SCRUM-44, US4–US6; contributor Huynh Thanh Phuc; independent review pending.
+- **Tool:** OpenCode assisted with planning, tests, implementation and verification.
+- **Scope:** Acknowledged answers and per-attempt reward; profile EXP, levels and skill metrics;
+  deterministic recommendations from daily minutes, Placement and recent submitted practice.
+- **Evidence:** See [FG05 local verification](docs/test/fg05-progress-manual-tests.md).
+
 ## 2026-11-28: Lesson data dictionary, import mapping and reviewed sample (SCRUM-41)
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Huỳnh Thanh Phúc) | Edited by: Claude Code
 

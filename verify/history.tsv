@@ -1,0 +1,12 @@
+ts	id	event	commit	hash	note	result
+2026-12-03T06:42:52Z	task47-map-threshold	add	22267ea	a2d26f2e76493189	A published map requiring LvN opens only after the canonical EXP ladder reaches N; no TOEIC Part is a map-level gate	unchecked
+2026-12-03T06:42:55Z	task47-map-threshold	run	22267ea	a2d26f2e76493189	exit 0, 1.1 s	holds
+2026-12-03T06:43:36Z	task47-direct-start-gate	add	22267ea	282a2e22fffa06d9	A placed lesson on a published locked map cannot start an attempt for a learner below its level	unchecked
+2026-12-03T06:43:40Z	task47-direct-start-gate	run	22267ea	282a2e22fffa06d9	exit 0, 0.7 s	holds
+2026-12-03T09:26:02Z	task47-concurrent-unlock	add	22267ea	f3e5cf987e568452	Two concurrent committed awards that together reach Lv2 persist exactly one Lv2 owner/map unlock before any world read	unchecked
+2026-12-03T09:26:06Z	task47-concurrent-unlock	run	22267ea	f3e5cf987e568452	exit 0, 0.8 s	holds
+2026-12-03T09:26:35Z	task47-direct-start-gate	amend	22267ea	282a2e22fffa06d9	was {"property":"A placed lesson on a published locked map cannot start an attempt for a learner below its level","covers":"src/server/modules/lessons/persistence/postgres/map_access.go","command":"cd src && TEST_DATABASE_URL='postgresql://faze01@localhost/postgres?host=/tmp/opencode&port=55482' go test ./server/modules/lessons/persistence/postgres -run TestPlacedLessonStartDeniesLockedMapBeforeCreatingAttempt -count=1","level":"sampled"} evidence: Require a caller-supplied disposable PostgreSQL URL instead of hardcoding the temporary socket	unchecked
+2026-12-03T09:26:40Z	task47-concurrent-unlock	amend	22267ea	f3e5cf987e568452	was {"property":"Two concurrent committed awards that together reach Lv2 persist exactly one Lv2 owner/map unlock before any world read","covers":"src/server/modules/world/store.go","command":"cd src && TEST_DATABASE_URL='postgresql://faze01@localhost/postgres?host=/tmp/opencode&port=55482' go test ./server/modules/lessons/persistence/postgres -run '^TestConcurrentAwardsPersistEarnedMapBeforeWorldRead$' -count=1","level":"sampled"} evidence: Require a caller-supplied disposable PostgreSQL URL instead of hardcoding the temporary socket	unchecked
+2026-12-03T09:26:45Z	task47-map-threshold	run	22267ea	a2d26f2e76493189	exit 0, 0.3 s	holds
+2026-12-03T09:26:45Z	task47-direct-start-gate	run	22267ea	282a2e22fffa06d9	exit 0, 0.5 s	holds
+2026-12-03T09:26:46Z	task47-concurrent-unlock	run	22267ea	f3e5cf987e568452	exit 0, 0.6 s	holds

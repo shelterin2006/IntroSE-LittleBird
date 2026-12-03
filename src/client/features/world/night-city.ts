@@ -22,6 +22,7 @@ export interface NightCityApi {
   npcs: (tools: { talk: Talk }) => WorldNpc[];
   birdie: (tools: { talk: Talk }) => Promise<void>;
   sectorAction: (name: string) => void;
+  isSectorAvailable: (name: string) => boolean;
   show: (screen: string) => void;
   toast: (text: string, kind?: string) => void;
   say: (lines: [string, number?][]) => void;

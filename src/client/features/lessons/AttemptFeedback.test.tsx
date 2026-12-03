@@ -1,7 +1,14 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it, vi } from "vitest";
+import { readAttemptReward } from "./lesson-api";
 import { AttemptFeedback } from "./AttemptFeedback";
 import type { AttemptPublic } from "./types";
+
+vi.mock("./lesson-api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./lesson-api")>(),
+  readAttemptReward: vi.fn(),
+}));
 
 function submittedAttempt(): AttemptPublic {
   return {
@@ -44,6 +51,17 @@ function submittedAttempt(): AttemptPublic {
 }
 
 describe("submitted attempt feedback", () => {
+  it("retries an unavailable receipt without hiding the result or inventing an award", async () => {
+    vi.mocked(readAttemptReward).mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ data: { attemptId: "attempt-1", expAwarded: 0 } });
+    render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind: "lesson" }} /></MemoryRouter>);
+    const retry = await screen.findByRole("button", { name: "Retry reward" });
+    expect(screen.getByText("A singular subject uses is.")).toBeTruthy();
+    expect(screen.queryByText("+0 EXP")).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByText("+0 EXP")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View profile" }).getAttribute("href")).toBe("/learn/profile");
+  });
   it("renders immutable counts, not-assessed categories and diagnostic placement", () => {
     render(<AttemptFeedback attempt={submittedAttempt()} />);
     expect(screen.getByText("1", { selector: ".feedback-score strong" })).toBeTruthy();

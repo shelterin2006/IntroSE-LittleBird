@@ -22,7 +22,7 @@ type PreparedLessonAccess interface {
 func (s *Service) StartPreparedLesson(ctx context.Context, ownerID string, target VersionRef, placementID string) (Attempt, error) {
 	var out Attempt
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		lesson, err := tx.LessonForStart(ctx, target.ID)
+		lesson, err := tx.AuthorizedLessonForStart(ctx, ownerID, target.ID)
 		if err != nil {
 			return err
 		}

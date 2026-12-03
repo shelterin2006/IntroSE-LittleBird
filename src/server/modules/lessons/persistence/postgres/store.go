@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"littlebird/server/modules/lessons/attempts"
+	lessoncontent "littlebird/server/modules/lessons/content"
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
 	"littlebird/server/modules/profile/nexus"
 	"littlebird/server/modules/world"
@@ -37,22 +38,36 @@ func (s *Store) WithinTransaction(ctx context.Context, fn func(attempts.Transact
 
 type transaction struct{ tx pgx.Tx }
 
-func (t *transaction) LessonForStart(ctx context.Context, lessonID string) (attempts.Lesson, error) {
-	var raw []byte
-	err := t.tx.QueryRow(ctx, `SELECT m.payload FROM lessons l
-		JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.id=$1 AND l.status='published' FOR KEY SHARE OF l`, lessonID).Scan(&raw)
-	if errors.Is(err, pgx.ErrNoRows) {
+func (t *transaction) AuthorizedLessonForStart(ctx context.Context, ownerID, lessonID string) (attempts.Lesson, error) {
+	if _, err := world.SyncUnlocks(ctx, t.tx, ownerID); err != nil {
+		return attempts.Lesson{}, err
+	}
+	return lessonpersistence.ReadAuthorizedLesson(ctx, t.tx, ownerID, lessonID, true)
+}
+
+func (t *transaction) PracticeLessonForStart(ctx context.Context, ownerID, locationID, placementID string) (attempts.Lesson, error) {
+	if placementID == "" {
 		return attempts.Lesson{}, attempts.ErrNotFound
 	}
+	if _, err := world.SyncUnlocks(ctx, t.tx, ownerID); err != nil {
+		return attempts.Lesson{}, err
+	}
+	items, err := lessonpersistence.ReadPracticePlacements(ctx, t.tx, ownerID, locationID, placementID)
 	if err != nil {
 		return attempts.Lesson{}, err
 	}
-	return lessonpersistence.DecodeLesson(raw)
+	lesson := items[0].Lesson
+	if err := lessoncontent.ValidateLesson(lesson); err != nil {
+		return attempts.Lesson{}, err
+	}
+	return lesson, nil
 }
 
-func (t *transaction) AuthorizePreparedLesson(ctx context.Context, _ string, lessonID, placementID string) error {
-	return world.AuthorizeLesson(ctx, t.tx, lessonID, placementID, true)
+func (t *transaction) AuthorizePreparedLesson(ctx context.Context, ownerID, lessonID, placementID string) error {
+	if _, err := lessonpersistence.ReadAuthorizedLesson(ctx, t.tx, ownerID, lessonID, true); err != nil {
+		return err
+	}
+	return lessonpersistence.CheckLessonPlacement(ctx, t.tx, lessonID, placementID)
 }
 
 func (t *transaction) CurrentDiagnostic(ctx context.Context) (attempts.Manifest, error) {
@@ -192,6 +207,26 @@ func (t *transaction) PutDiagnosticResult(ctx context.Context, result attempts.D
 		(attempt_id,starting_stage,weak_skills,scoring_version) VALUES ($1,$2,$3,$4)`,
 		result.AttemptID, result.StartingStage, weakSkills, result.ScoringVersion)
 	return mapConstraint(err)
+}
+
+func (t *transaction) AwardLessonCompletion(ctx context.Context, attemptID string, amount int) error {
+	_, err := t.tx.Exec(ctx, `
+		INSERT INTO lesson_exp_awards (owner_id, lesson_id, attempt_id, amount, policy_version)
+		SELECT a.owner_id, a.target_id, a.id, $2, 'fg05-v1'
+		FROM lesson_attempts a
+		JOIN attempt_results r ON r.attempt_id = a.id
+		WHERE a.id = $1 AND a.kind = 'lesson' AND a.status = 'submitted'
+		ON CONFLICT (owner_id, lesson_id) DO NOTHING`, attemptID, amount)
+	if err != nil {
+		return err
+	}
+	var ownerID string
+	if err := t.tx.QueryRow(ctx, `SELECT owner_id::text FROM lesson_attempts
+		WHERE id=$1 AND kind='lesson'`, attemptID).Scan(&ownerID); err != nil {
+		return err
+	}
+	_, err = world.SyncUnlocks(ctx, t.tx, ownerID)
+	return err
 }
 
 func mapConstraint(err error) error {

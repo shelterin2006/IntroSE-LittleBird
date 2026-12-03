@@ -154,18 +154,36 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			lessonattempts.WithGrader(grading.Grade),
 			lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()))
 		r.Route("/api/v1", func(api chi.Router) {
-			if fixture == nil {
-				api.Use(func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, next) })
+			withSession := func(router chi.Router) {
+				if fixture == nil {
+					router.Use(func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, next) })
+				}
 			}
-			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithMediaOrigin(os.Getenv("R2_PUBLIC_URL"))).Register(api)
-			lessonattempts.NewHandler(lessonService).WithPinnedMedia(
-				lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient)).Register(api)
-			lessonprogress.NewHandler(lessonStore).Register(api)
-			profile.NewHandler(pool).Register(api)
-			world.RegisterLearner(api, pool)
-			registerNexusPreflight(api, pool, os.Getenv("R2_PUBLIC_URL"))
-			characters.NewHandler(pool).Register(api)
-			vocabulary.NewHandler(pool).Register(api)
+			api.Group(func(learner chi.Router) {
+				withSession(learner)
+				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithMediaOrigin(os.Getenv("R2_PUBLIC_URL"))).Register(learner)
+				lessonattempts.NewHandler(lessonService).WithPinnedMedia(
+					lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient)).Register(learner)
+				lessonprogress.NewHandler(lessonStore).Register(learner)
+				profile.NewHandler(pool).Register(learner)
+				characters.NewHandler(pool).Register(learner)
+				world.NewHandler(world.NewStore(pool)).Register(learner)
+				world.RegisterLearner(learner, pool)
+				registerNexusPreflight(learner, pool, os.Getenv("R2_PUBLIC_URL"))
+				vocabulary.NewHandler(pool).Register(learner)
+			})
+			api.Group(func(private chi.Router) {
+				// Apply the cache policy even if session middleware rejects the request.
+				private.Use(func(next http.Handler) http.Handler {
+					return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+						w.Header().Set("Cache-Control", "private, no-store")
+						next.ServeHTTP(w, r)
+					})
+				})
+				withSession(private)
+				lessonattempts.RegisterReward(private, lessonStore)
+				lessonprogress.RegisterRecommendations(private, lessonStore)
+			})
 		})
 		if fixtureMedia != nil {
 			r.Handle("/media/fixtures/*", fixtureMedia)

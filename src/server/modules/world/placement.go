@@ -136,12 +136,15 @@ type Activity struct {
 	Composition string `json:"composition"`
 }
 
-func SectorActivities(ctx context.Context, db Queryer, part int) ([]Activity, error) {
+func SectorActivities(ctx context.Context, db Queryer, part int, locationID string) ([]Activity, error) {
 	rows, err := db.Query(ctx, `SELECT l.id::text,lp.id::text,l.title,
  EXISTS(SELECT 1 FROM questions q WHERE q.lesson_id=l.id),
  EXISTS(SELECT 1 FROM teachings t WHERE t.lesson_id=l.id)
  FROM `+placementJoin+` JOIN fg04_lesson_manifests f ON f.lesson_id=l.id
- WHERE l.toeic_part=$1 AND `+eligiblePlacement+` ORDER BY gm.slug,ml.position,lp.position,lp.id`, part)
+ WHERE l.toeic_part=$1 AND `+eligiblePlacement+`
+ AND (nullif($2,'')::uuid IS NULL OR ml.id=nullif($2,'')::uuid)
+ AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
+ ORDER BY gm.slug,ml.position,lp.position,lp.id`, part, locationID)
 	if err != nil {
 		return nil, err
 	}
