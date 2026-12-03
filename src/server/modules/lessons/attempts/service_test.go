@@ -98,3 +98,25 @@ func TestRepeatedStartsCreateDistinctAttempts(t *testing.T) {
 		t.Fatal("repeated start reused attempt")
 	}
 }
+
+func TestTeachingOnlyDeniesGradedStarts(t *testing.T) {
+	graded := testsupport.ExpandedLesson()
+	teaching := attempts.Lesson{
+		VersionRef: attempts.VersionRef{ID: "teaching-only", Version: 1},
+		Published:  true, Title: "Teaching", Teachings: []attempts.Teaching{{ID: "t1", Title: "Study"}},
+	}
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{}
+	s := attempts.NewService(testsupport.NewMemory([]attempts.Lesson{graded, teaching}, ids, clock), ids, clock)
+	ctx := context.Background()
+	assertDenied := func(a attempts.Attempt, err error) {
+		t.Helper()
+		var invalid interface{ ValidationIssuesPresent() bool }
+		if !errors.As(err, &invalid) || !invalid.ValidationIssuesPresent() || a.ID != "" {
+			t.Fatalf("expected denial before attempt construction, got %q and %v", a.ID, err)
+		}
+	}
+	assertDenied(s.StartLesson(ctx, "learner", teaching.ID))
+	assertDenied(s.StartSampleDiagnostic(ctx, "learner", teaching.ID, graded.ID))
+	assertDenied(s.StartSampleDiagnostic(ctx, "learner", graded.ID, teaching.ID))
+}

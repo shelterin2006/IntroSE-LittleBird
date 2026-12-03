@@ -32,6 +32,8 @@ import (
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 	lessonprogress "littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/profile"
+	"littlebird/server/modules/profile/nexus"
+	"littlebird/server/modules/vocabulary"
 	"littlebird/server/modules/world"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
@@ -51,6 +53,9 @@ func run() error {
 	defer stop()
 
 	appEnv := os.Getenv("APP_ENV")
+	if err := media.ValidateConfigFromEnv(); err != nil {
+		return err
+	}
 	cfg, err := app.ConfigFromEnv()
 	if err != nil {
 		return err
@@ -93,7 +98,7 @@ func run() error {
 	}
 
 	server := &http.Server{
-		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia), MaxHeaderBytes: 16 * 1024,
+		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia, nil), MaxHeaderBytes: 16 * 1024,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute,
 	}
@@ -120,7 +125,7 @@ func run() error {
 // composition separate from process startup lets integration tests exercise the same middleware
 // and route tree that production serves.
 func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Handler) http.Handler,
-	fixture *auth.Principal, audio content.AudioPolicy, fixtureMedia http.Handler) http.Handler {
+	fixture *auth.Principal, audio content.AudioPolicy, fixtureMedia http.Handler, mediaClient *http.Client) http.Handler {
 	router := chi.NewRouter()
 	router.NotFound(httpx.NotFound)
 	router.MethodNotAllowed(httpx.MethodNotAllowed)
@@ -138,7 +143,11 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
 			}
 		}
-		content.Register(r, content.NewService(pool, audio), adminGuard)
+		contentService := content.NewService(pool, audio)
+		content.Register(r, contentService, adminGuard)
+		registerWorldAdmin(r, pool, contentService, adminGuard, sessionauth.RecheckAdminSession)
+		nexus.RegisterAdmin(r, nexus.NewFormStore(pool), adminGuard, sessionauth.RecheckAdminSession)
+		sessionauth.RegisterAdminAccounts(r, pool, profile.Initialize, adminGuard)
 
 		lessonStore := lessonpostgres.NewStore(pool)
 		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
@@ -152,12 +161,16 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			}
 			api.Group(func(learner chi.Router) {
 				withSession(learner)
-				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool))).Register(learner)
-				lessonattempts.NewHandler(lessonService).Register(learner)
+				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithMediaOrigin(os.Getenv("R2_PUBLIC_URL"))).Register(learner)
+				lessonattempts.NewHandler(lessonService).WithPinnedMedia(
+					lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient)).Register(learner)
 				lessonprogress.NewHandler(lessonStore).Register(learner)
 				profile.NewHandler(pool).Register(learner)
 				characters.NewHandler(pool).Register(learner)
 				world.NewHandler(world.NewStore(pool)).Register(learner)
+				world.RegisterLearner(learner, pool)
+				registerNexusPreflight(learner, pool, os.Getenv("R2_PUBLIC_URL"))
+				vocabulary.NewHandler(pool).Register(learner)
 			})
 			api.Group(func(private chi.Router) {
 				// Apply the cache policy even if session middleware rejects the request.

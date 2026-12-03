@@ -47,6 +47,7 @@ export interface AuthoringQuestion {
 
 export interface LessonDetail extends Lesson {
   questions: AuthoringQuestion[];
+  draftRevision?: number;
 }
 
 export interface LessonWrite {

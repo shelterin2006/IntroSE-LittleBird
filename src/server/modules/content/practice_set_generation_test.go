@@ -179,7 +179,9 @@ func seedPracticeBank(t *testing.T, e *testEnv) (string, attempts.Group, string)
 		t.Fatal(err)
 	}
 	practiceExec(t, e, `INSERT INTO fg04_lesson_manifests (lesson_id, content_version, payload)
-		VALUES ($1, $2, $3)`, lesson.ID, lesson.Version, payload)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (lesson_id) DO UPDATE
+		SET content_version=EXCLUDED.content_version, payload=EXCLUDED.payload`, lesson.ID, lesson.Version, payload)
 	practiceExec(t, e, `UPDATE questions SET difficulty_level = 2, difficulty_status = 'reviewed' WHERE id = $1`, q.ID)
 	return lesson.ID, group, q.ID
 }

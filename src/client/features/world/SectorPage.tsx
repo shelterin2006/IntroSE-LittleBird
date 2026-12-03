@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { describeError } from "../../shared/api";
+import { describeError, request } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { listPracticeSets, resolveTrainingZone, startPracticeSet } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
@@ -9,7 +9,8 @@ import { readProgress, type LearnerProgress, type LessonProgress } from "./progr
 import { readWorldState } from "./world-api";
 import { TILE, sectorForPart } from "./sectors";
 
-type SectorLesson = LessonSummary & { placementId?: string };
+type SectorLesson = Partial<LessonSummary> & { id: string; title: string; placementId?: string; teachingOnly?: boolean };
+type Activity = { lessonId: string; placementId: string; title: string; kind: "teaching" | "question" };
 
 type State =
   | { status: "loading" }
@@ -19,11 +20,12 @@ type State =
 
 function GigStep({ index, lesson, progress, starting, onStart }: {
   index: number;
-  lesson: LessonSummary;
+  lesson: SectorLesson;
   progress?: LessonProgress;
   starting: boolean;
   onStart: (lessonId: string) => void;
 }) {
+  const lessonURL = `/learn/lessons/${encodeURIComponent(lesson.id)}${lesson.placementId ? "?" + new URLSearchParams({ placementId: lesson.placementId }) : ""}`;
   const done = (progress?.submittedCount ?? 0) > 0;
   const active = progress?.activeAttemptId ?? null;
   const best = done && progress?.bestTotalCount ? `Best ${progress.bestCorrectCount}/${progress.bestTotalCount}` : null;
@@ -39,7 +41,9 @@ function GigStep({ index, lesson, progress, starting, onStart }: {
       <span className="step-actions">
         {active && <Link className="cb gold sm" to={`/learn/attempts/${active}`}>Continue</Link>}
         {!active && done && progress?.lastSubmittedAttemptId && <Link className="cb sm" to={`/learn/attempts/${progress.lastSubmittedAttemptId}`}>Review</Link>}
-        {!active && <button className={`cb sm${done ? "" : " gold"}`} type="button" disabled={starting} onClick={() => onStart(lesson.id)}>{done ? "Replay" : "Start"}</button>}
+        {!active && (lesson.teachingOnly
+          ? <Link className="cb sm gold" to={lessonURL}>Read</Link>
+          : <button className={`cb sm${done ? "" : " gold"}`} type="button" disabled={starting} onClick={() => onStart(lesson.id)}>{done ? "Replay" : "Start"}</button>)}
       </span>
     </li>
   );
@@ -75,12 +79,16 @@ export function SectorPage() {
           if (current) setState({ status: "unavailable" });
           return;
         }
-        const [lessons, progress] = await Promise.all([
+        const [lessons, progress, activities] = await Promise.all([
           listPracticeSets(locationId),
           readProgress(),
+          request<Activity[]>("GET", `/world/sectors/${part}/activities`).catch(() => ({ data: [] as Activity[] })),
         ]);
         if (current) {
-          setState({ status: "ready", key: requestKey, locationId, lessons: lessons.data.filter((lesson) => lesson.toeicPart === part), progress });
+          const practice = lessons.data.filter((lesson) => lesson.toeicPart === part);
+          const teaching = activities.data.filter((item) => item.kind === "teaching" && !practice.some((lesson) => lesson.id === item.lessonId))
+            .map((item) => ({ id: item.lessonId, title: item.title, placementId: item.placementId, teachingOnly: true }));
+          setState({ status: "ready", key: requestKey, locationId, lessons: [...teaching, ...practice], progress });
         }
       } catch (error) {
         if (current) setState({ status: "error", message: describeError(error) });

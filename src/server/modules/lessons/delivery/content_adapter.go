@@ -161,3 +161,13 @@ func (r *SQLContentReader) TrainingZone(ctx context.Context, ownerID, mapSlug st
 func decodeLesson(raw []byte) (attempts.Lesson, error) {
 	return lessonpersistence.DecodeLesson(raw)
 }
+
+func (r *SQLContentReader) AuthorizePreparedLesson(ctx context.Context, ownerID, lessonID, placementID string) error {
+	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
+		return err
+	}
+	if _, err := lessonpersistence.ReadAuthorizedLesson(ctx, r.db, ownerID, lessonID, false); err != nil {
+		return err
+	}
+	return lessonpersistence.CheckLessonPlacement(ctx, r.db, lessonID, placementID)
+}

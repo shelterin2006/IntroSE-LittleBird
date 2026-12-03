@@ -132,6 +132,9 @@ func normalizeQuestionWrite(in *QuestionWrite) {
 // structural publication rules (3–4 options, one key, explanation), so drafts stay consistent.
 func ValidateQuestionWrite(in QuestionWrite, audio AudioPolicy) FieldErrors {
 	fe := FieldErrors{}
+	for field, message := range ValidateQuestionMetadata(in.SourceNumber, in.DifficultyLevel, in.DifficultyStatus) {
+		fe[field] = message
+	}
 	checkText(fe, "prompt", in.Prompt, true, maxPrompt)
 	if in.Position < 1 {
 		fe["position"] = "Position must be 1 or greater"

@@ -16,6 +16,7 @@ import (
 	"littlebird/server/modules/lessons/attempts"
 	lessoncontent "littlebird/server/modules/lessons/content"
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
+	"littlebird/server/modules/profile/nexus"
 	"littlebird/server/modules/world"
 )
 
@@ -60,6 +61,17 @@ func (t *transaction) PracticeLessonForStart(ctx context.Context, ownerID, locat
 		return attempts.Lesson{}, err
 	}
 	return lesson, nil
+}
+
+func (t *transaction) AuthorizePreparedLesson(ctx context.Context, ownerID, lessonID, placementID string) error {
+	if _, err := lessonpersistence.ReadAuthorizedLesson(ctx, t.tx, ownerID, lessonID, true); err != nil {
+		return err
+	}
+	return lessonpersistence.CheckLessonPlacement(ctx, t.tx, lessonID, placementID)
+}
+
+func (t *transaction) CurrentDiagnostic(ctx context.Context) (attempts.Manifest, error) {
+	return nexus.CurrentManifest(ctx, t.tx, true)
 }
 
 func (t *transaction) Attempt(ctx context.Context, attemptID string) (attempts.Attempt, error) {

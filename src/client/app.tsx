@@ -1,3 +1,4 @@
+import { AdminUsersPage } from "./features/auth/AdminUsersPage";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
 import { AuthProvider, useAuth } from "./features/auth/auth-context";
 import { defaultPathForRole } from "./features/auth/auth-validation";
@@ -11,8 +12,11 @@ import { LessonStudy } from "./features/lessons/LessonStudy";
 import { AppShell } from "./features/shell/AppShell";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { DiagnosisPage } from "./features/diagnostic/DiagnosisPage";
+import { NexusFormsPage } from "./features/diagnostic/NexusFormsPage";
 import { PrototypeLanding } from "./features/prototype/PrototypeLanding";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
+import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebookPage";
+import { VocabularyReviewPage } from "./features/vocabulary/VocabularyReviewPage";
 import { SectorPage } from "./features/world/SectorPage";
 import { WorldMap } from "./features/world/WorldMap";
 import { PublicOnly, RequireRole } from "./shared/route-guards";
@@ -62,6 +66,8 @@ function AppRoutes() {
           <Route path="/learn/profile" element={<ProfilePage />} />
           <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
+          <Route path="/vocabulary" element={<VocabularyNotebookPage />} />
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
         </Route>
         {/* The gig scene is immersive: it brings its own top bar instead of the app shell. */}
         <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />
@@ -69,6 +75,8 @@ function AppRoutes() {
       <Route element={<RequireRole role="admin" />}>
         <Route element={<AppShell />}>
           <Route path="/admin/lessons" element={<LessonListPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/assessments/nexus" element={<NexusFormsPage />} />
           <Route path="/admin/lessons/new" element={<NewLessonPage />} />
           <Route path="/admin/lessons/:id" element={<LessonEditorRoute />} />
         </Route>

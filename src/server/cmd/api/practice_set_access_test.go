@@ -20,7 +20,7 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil)
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil)
 	qualified := registerAndLogin(t, handler, "qualified@example.com", "Qualified")
 	other := registerAndLogin(t, handler, "other@example.com", "Other")
 	admin := registerAndLogin(t, handler, "practice-admin@example.com", "Practice Admin")

@@ -21,7 +21,7 @@ func TestWorldRouteExposesEveryNightCityZoneAtStartingLevel(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()},
-		func(next http.Handler) http.Handler { return next }, nil, audio, nil)
+		func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil)
 	learner := registerAndLogin(t, handler, "world-learner@example.com", "World Learner")
 	anon := apiRequest(handler, "GET", "/api/v1/world/maps", "", "")
 	if anon.Code != 401 {
@@ -41,7 +41,7 @@ func TestLockedMapHidesPlacedLessonFromAuthenticatedListDetailAndStart(t *testin
 		t.Fatal(err)
 	}
 	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()},
-		func(next http.Handler) http.Handler { return next }, nil, audio, nil)
+		func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil)
 	learner := registerAndLogin(t, handler, "locked-learner@world.test", "Locked Learner")
 	other := registerAndLogin(t, handler, "other-learner@world.test", "Other Learner")
 	author := registerAndLogin(t, handler, "world-author@world.test", "World Author")

@@ -48,6 +48,7 @@ lerna-debug.log*
 coverage/
 .nyc_output/
 *.lcov
+/src/.go-cache-repair/
 
 # Operating System Files
 .DS_Store

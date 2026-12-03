@@ -44,6 +44,8 @@ func mapWriteError(err error) error {
 			return &ConflictError{Fields: FieldErrors{"slug": "This slug is already used by another lesson"}}
 		case "questions_lesson_id_position_key":
 			return &ConflictError{Fields: FieldErrors{"position": "Another question in this lesson already uses this position"}}
+		case "questions_lesson_source_number_key":
+			return &ConflictError{Fields: FieldErrors{"sourceNumber": "Another question in this lesson already uses this source number"}}
 		}
 		return &ConflictError{Fields: FieldErrors{}}
 	case "23514", "22001": // check_violation, string_data_right_truncation
@@ -108,6 +110,61 @@ func (s *Service) GetLesson(ctx context.Context, id string) (Lesson, []Question,
 	}
 	questions, err := loadQuestions(ctx, s.pool, id)
 	return l, questions, err
+}
+
+func (s *Service) authoringLessonDetail(ctx context.Context, id string) (LessonDetailDTO, error) {
+	if !validID(id) {
+		return LessonDetailDTO{}, ErrNotFound
+	}
+	var result LessonDetailDTO
+	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		lesson, err := getLesson(ctx, tx, id, noLock)
+		if err != nil {
+			return err
+		}
+		questions, err := loadQuestions(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		result = toLessonDetailDTO(lesson, questions)
+		if lesson.Status == StatusDraft {
+			result.DraftRevision, err = questionEditRevision(ctx, tx, lesson, questions)
+		}
+		return err
+	})
+	return result, err
+}
+
+func questionEditRevision(ctx context.Context, tx pgx.Tx, lesson Lesson, questions []Question) (int64, error) {
+	teachings, err := loadTeachings(ctx, tx, lesson.ID)
+	if err != nil {
+		return 0, err
+	}
+	var raw []byte
+	err = tx.QueryRow(ctx, "SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1", lesson.ID).Scan(&raw)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, err
+	}
+	return draftRevision(lesson, questions, teachings, raw)
+}
+
+func checkQuestionEditRevision(ctx context.Context, tx pgx.Tx, lessonID string, base *int64) error {
+	lesson, err := lockDraft(ctx, tx, lessonID)
+	if err != nil || base == nil {
+		return err
+	}
+	if *base < 1 {
+		return invalid(FieldErrors{"baseRevision": "Required positive integer"})
+	}
+	questions, err := loadQuestions(ctx, tx, lessonID)
+	if err != nil {
+		return err
+	}
+	revision, err := questionEditRevision(ctx, tx, lesson, questions)
+	if err == nil && revision != *base {
+		return ErrStaleDraft
+	}
+	return err
 }
 
 // CreateLesson creates a draft lesson at version 1 owned by actorID.
@@ -176,7 +233,7 @@ func (s *Service) CreateQuestion(ctx context.Context, lessonID string, in Questi
 	}
 	var out Question
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
-		if _, err := lockDraft(ctx, tx, lessonID); err != nil {
+		if err := checkQuestionEditRevision(ctx, tx, lessonID, in.BaseRevision); err != nil {
 			return err
 		}
 		id, err := insertQuestion(ctx, tx, lessonID, in)
@@ -208,7 +265,7 @@ func (s *Service) UpdateQuestion(ctx context.Context, questionID string, in Ques
 		if err != nil {
 			return err
 		}
-		if _, err := lockDraft(ctx, tx, lessonID); err != nil {
+		if err := checkQuestionEditRevision(ctx, tx, lessonID, in.BaseRevision); err != nil {
 			return err
 		}
 		if err := updateQuestionRow(ctx, tx, questionID, in); err != nil {
@@ -226,6 +283,10 @@ func (s *Service) UpdateQuestion(ctx context.Context, questionID string, in Ques
 
 // DeleteQuestion removes an unreferenced question from a draft lesson.
 func (s *Service) DeleteQuestion(ctx context.Context, questionID string) error {
+	return s.deleteQuestion(ctx, questionID, nil)
+}
+
+func (s *Service) deleteQuestion(ctx context.Context, questionID string, base *int64) error {
 	if !validID(questionID) {
 		return ErrNotFound
 	}
@@ -234,16 +295,27 @@ func (s *Service) DeleteQuestion(ctx context.Context, questionID string) error {
 		if err != nil {
 			return err
 		}
-		if _, err := lockDraft(ctx, tx, lessonID); err != nil {
+		if err := checkQuestionEditRevision(ctx, tx, lessonID, base); err != nil {
 			return err
 		}
 		return mapDeleteError(deleteQuestionRow(ctx, tx, questionID))
 	})
 }
 
-// Publish validates the whole draft lesson and publishes it in one transaction. On any violation
-// nothing changes and the error lists every field to fix.
+// Publish publishes a legacy draft using the same candidate compiler and transaction as PublishRevision.
 func (s *Service) Publish(ctx context.Context, id string) (Lesson, error) {
+	return s.publish(ctx, id, nil)
+}
+
+// PublishRevision holds the lesson lock for revision validation, compilation and placement.
+func (s *Service) PublishRevision(ctx context.Context, id string, revision PublicationRevision) (Lesson, error) {
+	if revision.BaseRevision < 1 || revision.Authorize == nil || revision.Place == nil {
+		return Lesson{}, invalid(FieldErrors{"publication": "A revision, current authorization and placement are required."})
+	}
+	return s.publish(ctx, id, &revision)
+}
+
+func (s *Service) publish(ctx context.Context, id string, revision *PublicationRevision) (Lesson, error) {
 	if !validID(id) {
 		return Lesson{}, ErrNotFound
 	}
@@ -259,18 +331,48 @@ func (s *Service) Publish(ctx context.Context, id string) (Lesson, error) {
 		if l.Status != StatusDraft {
 			return &LifecycleError{Message: "Only draft lessons can be published."}
 		}
-		questions, err := loadQuestions(ctx, tx, id)
+		if revision != nil {
+			if err := revision.Authorize(ctx, tx); err != nil {
+				return err
+			}
+		}
+		draft, err := readPublicationDraft(ctx, tx, l)
 		if err != nil {
 			return err
 		}
-		if fe := ValidatePublish(l, questions, s.audio); len(fe) > 0 {
-			return &ValidationError{Code: "PUBLICATION_INVALID",
-				Message: "This lesson cannot be published yet. Fix the listed fields and try again.", Fields: fe}
+		if revision != nil && revision.BaseRevision != draft.Revision {
+			return ErrStaleDraft
+		}
+		if !draft.HasDefinition && len(draft.Teachings) == 0 {
+			if fields := ValidatePublish(l, draft.Questions, s.audio); len(fields) > 0 {
+				return &ValidationError{Code: "PUBLICATION_INVALID", Message: "Fix the listed fields before publishing.", Fields: fields}
+			}
+		}
+		compiled, err := CompileDraftPublicationWithTeachings(l, draft.Questions, draft.Teachings, draft.Groups)
+		if err != nil {
+			field := "draftDefinition"
+			if len(draft.Questions) == 0 && len(draft.Teachings) > 0 {
+				field = "teachings"
+			}
+			return &ValidationError{Code: "PUBLICATION_INVALID", Message: "Fix the lesson content before publishing.", Fields: FieldErrors{field: err.Error()}}
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,$2,$3)
+         ON CONFLICT (lesson_id) DO UPDATE SET content_version=EXCLUDED.content_version,payload=EXCLUDED.payload,updated_at=now()`, id, l.Version, compiled); err != nil {
+			return err
 		}
 		out, err = setLessonStatus(ctx, tx, id, StatusPublished)
-		return err
+		if err != nil {
+			return err
+		}
+		if revision != nil {
+			return revision.Place(ctx, tx, out)
+		}
+		return nil
 	})
-	return out, err
+	if err != nil {
+		return Lesson{}, err
+	}
+	return out, nil
 }
 
 // Archive hides a published lesson from discovery and new attempts. Existing attempts keep working.
