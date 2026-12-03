@@ -143,10 +143,20 @@ func (tx *memoryTx) LessonForStart(ctx context.Context, lessonID string) (attemp
 	if !ok || !lesson.Published {
 		return attempts.Lesson{}, attempts.ErrNotFound
 	}
+	if lesson.IsTeachingOnly() {
+		return cloneLesson(lesson), nil
+	}
 	if err := lessoncontent.ValidateLesson(lesson); err != nil {
 		return attempts.Lesson{}, err
 	}
 	return cloneLesson(lesson), nil
+}
+
+func (tx *memoryTx) AuthorizePreparedLesson(ctx context.Context, _ string, _ string, placementID string) error {
+	if placementID != "" {
+		return attempts.ErrNotFound
+	}
+	return ctx.Err()
 }
 
 func (tx *memoryTx) Attempt(ctx context.Context, attemptID string) (attempts.Attempt, error) {

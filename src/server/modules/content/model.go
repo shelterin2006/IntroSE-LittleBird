@@ -51,18 +51,32 @@ type Option struct {
 
 // Question is a stored question with its ordered options and correct option.
 type Question struct {
-	ID              string
-	LessonID        string
-	Prompt          string
-	Type            string
-	Position        int
-	Passage         *string
-	AudioURL        *string
-	Explanation     string
-	Options         []Option
-	CorrectOptionID string
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID               string
+	LessonID         string
+	Prompt           string
+	Type             string
+	Position         int
+	Passage          *string
+	AudioURL         *string
+	Explanation      string
+	SourceNumber     *int
+	DifficultyLevel  *int
+	DifficultyStatus *string
+	Options          []Option
+	CorrectOptionID  string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+// Teaching mirrors the existing lesson-owned teachings row.
+type Teaching struct {
+	ID           string
+	LessonID     string
+	Kind         string
+	Title        string
+	Body         string
+	DisplayPhase string
+	Position     int
 }
 
 // LessonCreate is the request body of POST /admin/lessons.
@@ -91,6 +105,7 @@ type OptionWrite struct {
 
 // QuestionWrite is the complete question payload for create and update.
 type QuestionWrite struct {
+	BaseRevision       *int64        `json:"baseRevision,omitempty"`
 	Prompt             string        `json:"prompt"`
 	Position           int           `json:"position"`
 	Type               string        `json:"type"`
@@ -99,6 +114,9 @@ type QuestionWrite struct {
 	Explanation        string        `json:"explanation"`
 	AudioURL           *string       `json:"audioUrl"`
 	Passage            *string       `json:"passage"`
+	SourceNumber       *int          `json:"sourceNumber,omitempty"`
+	DifficultyLevel    *int          `json:"difficultyLevel,omitempty"`
+	DifficultyStatus   *string       `json:"difficultyStatus,omitempty"`
 }
 
 // FieldErrors maps a request field path (for example "questions[0].audioUrl") to a message.
@@ -169,7 +187,8 @@ type LessonSummaryDTO struct {
 // LessonDetailDTO is the authoring lesson with every question, key and explanation (admin only).
 type LessonDetailDTO struct {
 	LessonDTO
-	Questions []AuthoringQuestionDTO `json:"questions"`
+	Questions     []AuthoringQuestionDTO `json:"questions"`
+	DraftRevision int64                  `json:"draftRevision,omitempty"`
 }
 
 // AuthoringQuestionDTO exposes the answer key and explanation; it is only served behind RequireAdmin.

@@ -15,7 +15,10 @@ import (
 	"littlebird/server/shared/httpx"
 )
 
-type Handler struct{ service *Service }
+type Handler struct {
+	service *Service
+	media   PinnedMediaReader
+}
 
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
 
@@ -26,13 +29,16 @@ func (h *Handler) Routes() http.Handler {
 }
 
 func (h *Handler) Register(router chi.Router) {
+	router.With(requireLearner).Post("/lessons/{lessonID}/prepared-attempts", httpx.HandlerFunc(h.startPreparedLesson).ServeHTTP)
 	router.With(requireLearner).Post("/lessons/{lessonID}/attempts", httpx.HandlerFunc(h.start).ServeHTTP)
 	router.With(requireLearner).Post("/map-locations/{locationID}/practice-sets/{placementID}/attempts", httpx.HandlerFunc(h.startPractice).ServeHTTP)
+	router.With(requireLearner).Post("/diagnostics/nexus/attempts", httpx.HandlerFunc(h.startPreparedDiagnostic).ServeHTTP)
 	router.With(requireLearner).Post("/diagnostics/sample/attempts", httpx.HandlerFunc(h.startSampleDiagnostic).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}", httpx.HandlerFunc(h.read).ServeHTTP)
 	router.With(requireLearner).Put("/attempts/{attemptID}/answers/{questionID}", httpx.HandlerFunc(h.save).ServeHTTP)
 	router.With(requireLearner).Post("/attempts/{attemptID}/submit", httpx.HandlerFunc(h.submit).ServeHTTP)
 	router.With(requireLearner).Get("/attempts/{attemptID}/resources/{resourceID}", httpx.HandlerFunc(h.resource).ServeHTTP)
+	router.With(requireLearner).Get("/attempts/{attemptID}/resources/{resourceID}/bytes", httpx.HandlerFunc(h.resourceBytes).ServeHTTP)
 }
 
 type startSampleDiagnosticRequest struct {
@@ -154,7 +160,10 @@ func decodeEmptyBody(r *http.Request) error {
 }
 
 func mapDomainError(err error) error {
+	var teachingOnly teachingOnlyStartError
 	switch {
+	case errors.As(err, &teachingOnly):
+		return httpx.NewError(http.StatusUnprocessableEntity, "CONTENT_INVALID", teachingOnly.Error(), nil)
 	case errors.Is(err, ErrNotFound):
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested resource was not found.", nil)
 	case errors.Is(err, ErrForbidden):
@@ -271,7 +280,12 @@ func projectAttempt(attempt Attempt) attemptPublic {
 			value := *group.SourceGroup
 			gp.SourceGroup = &value
 		}
+		visibleResources := map[VersionRef]bool{}
 		for _, resource := range group.Resources {
+			if resource.Protected && attempt.Status != StatusSubmitted {
+				continue
+			}
+			visibleResources[resource.VersionRef] = true
 			gp.Resources = append(gp.Resources, resourcePublic{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Role: resource.Role, Order: resource.Position, AccessRef: resource.AccessRef, Description: resource.Description})
 		}
 		for _, question := range group.Questions {
@@ -279,9 +293,14 @@ func projectAttempt(attempt Attempt) attemptPublic {
 				ID: question.ID, Version: question.Version, GroupID: question.GroupID, Position: question.Position,
 				Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType,
 				Level: question.Level, Topic: question.Topic, SkillTags: append([]string{}, question.SkillTags...),
-				Options: []optionPublic{}, ResourceRefs: append([]VersionRef{}, question.ResourceRefs...),
+				Options: []optionPublic{}, ResourceRefs: []VersionRef{},
 				Instructions: question.Instructions, BlankRef: question.BlankRef,
 				InsertionPositions: append([]string(nil), question.InsertionPositions...),
+			}
+			for _, ref := range question.ResourceRefs {
+				if visibleResources[ref] {
+					qp.ResourceRefs = append(qp.ResourceRefs, ref)
+				}
 			}
 			if definition, ok := DefinitionForLevel(question.Level); ok {
 				qp.LevelName = definition.Name

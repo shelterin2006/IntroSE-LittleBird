@@ -7,7 +7,7 @@ vi.mock("../prototype/use-prototype-art", () => ({ usePrototypeArt: () => {} }))
 
 afterEach(() => vi.unstubAllGlobals());
 
-function renderSector(placements: unknown[], startStatus = 201) {
+function renderSector(placements: unknown[], startStatus = 201, activities: unknown[] = []) {
   const calls: string[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, options: RequestInit) => {
     calls.push(`${options.method} ${url}`);
@@ -16,6 +16,8 @@ function renderSector(placements: unknown[], startStatus = 201) {
         return Response.json({ data: { locationId: "zone-5" } });
       case "/api/v1/map-locations/zone-5/practice-sets":
         return Response.json({ data: placements });
+      case "/api/v1/world/sectors/5/activities":
+        return Response.json({ data: activities });
       case "/api/v1/progress/me":
         return Response.json({ data: { lessons: [], parts: [] } });
       case "/api/v1/map-locations/zone-5/practice-sets/placement-5/attempts":
@@ -55,4 +57,13 @@ it("shows a failed placement start and does not retry on the unscoped route", as
   fireEvent.click(await screen.findByRole("button", { name: "Start" }));
   expect(await screen.findByText("Practice is no longer available.")).toBeTruthy();
   expect(calls.some((call) => call.startsWith("POST /api/v1/lessons"))).toBe(false);
+});
+
+it("keeps teaching activities visible beside level-scoped practice sets", async () => {
+  renderSector([placedLesson], 201, [
+    { lessonId: "teaching-5", placementId: "teaching-placement", title: "Grammar guide", kind: "teaching" },
+  ]);
+  expect(await screen.findByText("Grammar guide")).toBeTruthy();
+  expect(screen.getByText("Scoped grammar")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Read" }).getAttribute("href")).toContain("placementId=teaching-placement");
 });

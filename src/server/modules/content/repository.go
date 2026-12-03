@@ -103,7 +103,7 @@ func deleteLessonRow(ctx context.Context, q DBTX, id string) error {
 // loadQuestions returns the lesson's questions in position order with options (label order) and keys.
 func loadQuestions(ctx context.Context, q DBTX, lessonID string) ([]Question, error) {
 	rows, err := q.Query(ctx, `SELECT id::text, lesson_id::text, prompt, type, position, passage, audio_url,
-			explanation, created_at, updated_at
+			explanation, source_number, difficulty_level, difficulty_status, created_at, updated_at
 		FROM questions WHERE lesson_id = $1 ORDER BY position`, lessonID)
 	if err != nil {
 		return nil, err
@@ -113,7 +113,7 @@ func loadQuestions(ctx context.Context, q DBTX, lessonID string) ([]Question, er
 	for rows.Next() {
 		var qu Question
 		if err := rows.Scan(&qu.ID, &qu.LessonID, &qu.Prompt, &qu.Type, &qu.Position, &qu.Passage, &qu.AudioURL,
-			&qu.Explanation, &qu.CreatedAt, &qu.UpdatedAt); err != nil {
+			&qu.Explanation, &qu.SourceNumber, &qu.DifficultyLevel, &qu.DifficultyStatus, &qu.CreatedAt, &qu.UpdatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -170,6 +170,24 @@ func loadQuestions(ctx context.Context, q DBTX, lessonID string) ([]Question, er
 	return questions, rows.Err()
 }
 
+func loadTeachings(ctx context.Context, q DBTX, lessonID string) ([]Teaching, error) {
+	rows, err := q.Query(ctx, `SELECT id::text,lesson_id::text,kind,title,body_md,display_phase,position
+		FROM teachings WHERE lesson_id=$1 ORDER BY position,id`, lessonID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Teaching{}
+	for rows.Next() {
+		var item Teaching
+		if err := rows.Scan(&item.ID, &item.LessonID, &item.Kind, &item.Title, &item.Body, &item.DisplayPhase, &item.Position); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
 func questionLessonID(ctx context.Context, q DBTX, questionID string) (string, error) {
 	var lessonID string
 	err := q.QueryRow(ctx, `SELECT lesson_id::text FROM questions WHERE id = $1`, questionID).Scan(&lessonID)
@@ -181,9 +199,9 @@ func questionLessonID(ctx context.Context, q DBTX, questionID string) (string, e
 
 func insertQuestion(ctx context.Context, q DBTX, lessonID string, in QuestionWrite) (string, error) {
 	var id string
-	if err := q.QueryRow(ctx, `INSERT INTO questions (lesson_id, prompt, type, position, passage, audio_url, explanation)
-		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id::text`,
-		lessonID, in.Prompt, in.Type, in.Position, in.Passage, in.AudioURL, in.Explanation).Scan(&id); err != nil {
+	if err := q.QueryRow(ctx, `INSERT INTO questions (lesson_id, prompt, type, position, passage, audio_url, explanation, source_number, difficulty_level, difficulty_status)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id::text`,
+		lessonID, in.Prompt, in.Type, in.Position, in.Passage, in.AudioURL, in.Explanation, in.SourceNumber, in.DifficultyLevel, in.DifficultyStatus).Scan(&id); err != nil {
 		return "", err
 	}
 	return id, writeOptionsAndKey(ctx, q, id, in)
@@ -192,8 +210,11 @@ func insertQuestion(ctx context.Context, q DBTX, lessonID string, in QuestionWri
 // updateQuestionRow replaces the question fields and its whole option/key set.
 func updateQuestionRow(ctx context.Context, q DBTX, questionID string, in QuestionWrite) error {
 	if _, err := q.Exec(ctx, `UPDATE questions
-		SET prompt = $2, type = $3, position = $4, passage = $5, audio_url = $6, explanation = $7, updated_at = now()
-		WHERE id = $1`, questionID, in.Prompt, in.Type, in.Position, in.Passage, in.AudioURL, in.Explanation); err != nil {
+		SET prompt = $2, type = $3, position = $4, passage = $5, audio_url = $6, explanation = $7,
+			source_number = COALESCE($8, source_number), difficulty_level = COALESCE($9, difficulty_level),
+			difficulty_status = COALESCE($10, difficulty_status), updated_at = now()
+		WHERE id = $1`, questionID, in.Prompt, in.Type, in.Position, in.Passage, in.AudioURL, in.Explanation,
+		in.SourceNumber, in.DifficultyLevel, in.DifficultyStatus); err != nil {
 		return err
 	}
 	// Deleting the options cascades to the answer key.

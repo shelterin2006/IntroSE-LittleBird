@@ -5,14 +5,153 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"littlebird/server/modules/lessons/attempts"
+	lessonpersistence "littlebird/server/modules/lessons/persistence"
 )
 
 const missingID = "00000000-0000-4000-8000-000000000999"
+
+func TestQuestionEditsRequireMatchingDraftRevisionWhenProvided(t *testing.T) {
+	e := newTestEnv(t)
+	lesson := e.createLesson("revision-bound-questions", 5, SkillReading)
+	lessonRoute := "/api/v1/admin/lessons/" + lesson.ID
+	var snapshot LessonDetailDTO
+	e.expect(e.admin(http.MethodGet, lessonRoute, nil), http.StatusOK, "", &snapshot)
+	if snapshot.DraftRevision < 1 {
+		t.Fatalf("draft revision missing: %+v", snapshot)
+	}
+	stale := snapshot.DraftRevision
+	item := QuestionWrite{BaseRevision: &stale, Prompt: "She ___ early.", Position: 1, Type: TypeSingleChoice, Explanation: "Grammar", CorrectOptionLabel: "B", Options: []OptionWrite{{"A", "arrive"}, {"B", "arrives"}, {"C", "arriving"}, {"D", "arrival"}}}
+	var question AuthoringQuestionDTO
+	e.expect(e.admin(http.MethodPost, lessonRoute+"/questions", item), http.StatusCreated, "", &question)
+	questionRoute := "/api/v1/admin/questions/" + question.ID
+	item.Prompt = "Changed prompt"
+	e.expect(e.admin(http.MethodPatch, questionRoute, item), http.StatusConflict, "STALE_VERSION", nil)
+	e.expect(e.admin(http.MethodDelete, questionRoute+"?baseRevision="+strconv.FormatInt(stale, 10), nil), http.StatusConflict, "STALE_VERSION", nil)
+	e.expect(e.admin(http.MethodGet, lessonRoute, nil), http.StatusOK, "", &snapshot)
+	if len(snapshot.Questions) != 1 || snapshot.Questions[0].Prompt == item.Prompt || snapshot.DraftRevision == stale {
+		t.Fatalf("stale edits changed the stored draft: %+v", snapshot)
+	}
+	item.BaseRevision = &snapshot.DraftRevision
+	e.expect(e.admin(http.MethodPatch, questionRoute, item), http.StatusOK, "", &question)
+}
+
+func TestAdminPublishCompilesPersistedDraftDefinition(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	lesson := e.createLesson("compiled-admin-draft", 5, SkillReading)
+	row, err := e.svc.CreateQuestion(ctx, lesson.ID, QuestionWrite{Prompt: "She ___ early.", Position: 1, Type: TypeSingleChoice, Explanation: "Grammar", CorrectOptionLabel: "B", Options: []OptionWrite{{"A", "arrive"}, {"B", "arrives"}, {"C", "arriving"}, {"D", "arrival"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	group := attempts.Group{VersionRef: attempts.VersionRef{ID: row.ID, Version: 1}, ToeicPart: 5, Format: attempts.FormatSentenceCompletion, Convention: attempts.ConventionStandard, Position: 1, Questions: []attempts.Question{{VersionRef: attempts.VersionRef{ID: row.ID, Version: 1}, Position: 1, Level: attempts.LevelNewArrival, BlankRef: "__"}}}
+	encode := func(groups []attempts.Group) []byte {
+		raw, err := lessonpersistence.EncodeDraft(lessonpersistence.DraftDefinition{LessonID: lesson.ID, Revision: lesson.Version, Groups: groups})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	if _, err := e.pool.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,$2,$3)`, lesson.ID, lesson.Version, encode([]attempts.Group{{VersionRef: group.VersionRef, ToeicPart: 5, Format: group.Format, Convention: group.Convention, Position: 1}})); err != nil {
+		t.Fatal(err)
+	}
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+lesson.ID+"/publish", nil), http.StatusUnprocessableEntity, "PUBLICATION_INVALID", nil)
+	var status string
+	if err := e.pool.QueryRow(ctx, `SELECT status FROM lessons WHERE id=$1`, lesson.ID).Scan(&status); err != nil || status != StatusDraft {
+		t.Fatalf("invalid draft status=%s err=%v", status, err)
+	}
+	if _, err := e.pool.Exec(ctx, `UPDATE fg04_lesson_manifests SET payload=$2 WHERE lesson_id=$1`, lesson.ID, encode([]attempts.Group{group})); err != nil {
+		t.Fatal(err)
+	}
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+lesson.ID+"/publish", nil), http.StatusOK, "", nil)
+	var raw []byte
+	if err := e.pool.QueryRow(ctx, `SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1`, lesson.ID).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	got, err := lessonpersistence.DecodeLesson(raw)
+	if err != nil || got.ID != lesson.ID || got.Groups[0].Questions[0].ID != row.ID || got.Groups[0].Questions[0].CorrectOptionID != row.CorrectOptionID {
+		t.Fatalf("compiled admin manifest: %+v %v", got, err)
+	}
+}
+
+func TestAdminPublishTeachingRowsAndMixed(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	lesson := e.createLesson("teaching-only-draft", 5, SkillReading)
+	for _, item := range []struct {
+		kind, title, body, phase string
+		position                 int
+	}{{"strategy", "First", "Read headings.", "before", 1}, {"examples", "Second", "She works.", "after", 2}} {
+		if _, err := e.pool.Exec(ctx, `INSERT INTO teachings (lesson_id,kind,title,body_md,display_phase,position) VALUES ($1,$2,$3,$4,$5,$6)`, lesson.ID, item.kind, item.title, item.body, item.phase, item.position); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+lesson.ID+"/publish", nil), http.StatusOK, "", nil)
+	var raw []byte
+	if err := e.pool.QueryRow(ctx, `SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1`, lesson.ID).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	got, err := lessonpersistence.DecodeLesson(raw)
+	if err != nil || got.Kind != "teaching" || len(got.Groups) != 0 || len(got.Teachings) != 2 || got.Teachings[0].Position != 1 || got.Teachings[1].DisplayPhase != "after" {
+		t.Fatalf("teaching manifest: %+v %v", got, err)
+	}
+	mixed := e.createLesson("mixed-draft", 5, SkillReading)
+	if _, err := e.svc.CreateQuestion(ctx, mixed.ID, QuestionWrite{Prompt: "She ___ early.", Position: 1, Type: TypeSingleChoice, Explanation: "Grammar", CorrectOptionLabel: "B", Options: []OptionWrite{{"A", "arrive"}, {"B", "arrives"}, {"C", "arriving"}, {"D", "arrival"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(ctx, `INSERT INTO teachings (lesson_id,kind,title,body_md,position) VALUES ($1,'grammar','Rule','Use a verb.',1)`, mixed.ID); err != nil {
+		t.Fatal(err)
+	}
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+mixed.ID+"/publish", nil), http.StatusOK, "", nil)
+	var status string
+	if err := e.pool.QueryRow(ctx, `SELECT status FROM lessons WHERE id=$1`, mixed.ID).Scan(&status); err != nil || status != StatusPublished {
+		t.Fatalf("mixed draft status=%s err=%v", status, err)
+	}
+	if err := e.pool.QueryRow(ctx, `SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1`, mixed.ID).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	got, err = lessonpersistence.DecodeLesson(raw)
+	if err != nil || len(got.Groups) != 1 || len(got.Teachings) != 1 || got.Groups[0].Questions[0].CorrectOptionID == "" {
+		t.Fatalf("mixed manifest: %+v %v", got, err)
+	}
+}
+
+func TestSourceMetadataRoundTripAndDuplicate(t *testing.T) {
+	e := newTestEnv(t)
+	lesson := e.createLesson("source-metadata", 5, SkillReading)
+	number, level, status := 200, 6, "reviewed"
+	in := QuestionWrite{Prompt: "Choose the answer.", Position: 1, Type: TypeSingleChoice,
+		Options:            []OptionWrite{{"A", "one"}, {"B", "two"}, {"C", "three"}},
+		CorrectOptionLabel: "A", Explanation: "Synthetic test item.",
+		SourceNumber: &number, DifficultyLevel: &level, DifficultyStatus: &status}
+	q, err := e.svc.CreateQuestion(context.Background(), lesson.ID, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q.SourceNumber == nil || *q.SourceNumber != 200 || q.DifficultyLevel == nil || *q.DifficultyLevel != 6 ||
+		q.DifficultyStatus == nil || *q.DifficultyStatus != "reviewed" {
+		t.Fatalf("metadata lost: %+v", q)
+	}
+	in.Position = 2
+	if _, err := e.svc.CreateQuestion(context.Background(), lesson.ID, in); err == nil {
+		t.Fatal("duplicate source number accepted")
+	}
+	in.SourceNumber, in.DifficultyLevel, in.DifficultyStatus = nil, nil, nil
+	in.Position = 1
+	q, err = e.svc.UpdateQuestion(context.Background(), q.ID, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q.SourceNumber == nil || *q.SourceNumber != 200 || q.DifficultyLevel == nil || *q.DifficultyLevel != 6 {
+		t.Fatal("legacy update erased recorded metadata")
+	}
+}
 
 func TestAccessMatrix(t *testing.T) {
 	e := newTestEnv(t)
@@ -170,14 +309,13 @@ func TestPublishRejectsInvalidMaterial(t *testing.T) {
 		t.Fatalf("expected no published lessons, got %d", len(published))
 	}
 
-	// Once corrected, the listening lesson publishes.
+	// Audio alone cannot establish a versioned listening group.
 	fixed := questionBody(2, "/media/fixtures/q2.mp3")
 	e.expect(e.admin("PATCH", "/api/v1/admin/questions/"+mustQuestionID(t, e, noAudio.ID, 1), fixed), http.StatusOK, "", nil)
-	var l LessonDTO
-	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+noAudio.ID+"/publish", nil), http.StatusOK, "", &l)
-	if l.Status != StatusPublished || l.PublishedAt == nil {
-		t.Fatalf("publish failed: %+v", l)
-	}
+	resp = e.admin("POST", "/api/v1/admin/lessons/"+noAudio.ID+"/publish", nil)
+	e.expect(resp, http.StatusUnprocessableEntity, "PUBLICATION_INVALID", nil)
+	e.expectField(resp, "draftDefinition")
+
 }
 
 func mustQuestionID(t *testing.T, e *testEnv, lessonID string, index int) string {
@@ -357,4 +495,32 @@ func TestListPaginationAndFilters(t *testing.T) {
 	for _, field := range []string{"pageSize", "status", "page"} {
 		e.expectField(resp, field)
 	}
+}
+
+func TestTeachingAuthoringAndCanonicalPublication(t *testing.T) {
+	e := newTestEnv(t)
+	l := e.createLesson("teaching-authoring", 7, SkillReading)
+	path := "/api/v1/admin/lessons/" + l.ID + "/teachings"
+	item := func(title string, position int) TeachingWrite {
+		return TeachingWrite{Kind: "strategy", Title: title, Body: "**Read carefully.**", DisplayPhase: "after", Position: position}
+	}
+	var first Teaching
+	e.expect(e.admin("POST", path, item("Second", 2)), http.StatusCreated, "", nil)
+	e.expect(e.admin("POST", path, item("First", 1)), http.StatusCreated, "", &first)
+	e.expect(e.admin("PUT", path+"/"+first.ID, item("Updated", 1)), http.StatusOK, "", nil)
+	var rows []Teaching
+	e.expect(e.admin("GET", path, nil), http.StatusOK, "", &rows)
+	if len(rows) != 2 || rows[0].ID != first.ID || rows[0].Title != "Updated" || rows[1].Position != 2 {
+		t.Fatalf("unexpected rows: %+v", rows)
+	}
+	e.expect(e.admin("POST", "/api/v1/admin/lessons/"+l.ID+"/publish", nil), http.StatusOK, "", nil)
+	var raw []byte
+	if err := e.pool.QueryRow(context.Background(), "SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1", l.ID).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	got, err := lessonpersistence.DecodeLesson(raw)
+	if err != nil || got.ToeicPart != 7 || got.Skill != attempts.SkillReading || len(got.Groups) != 0 || len(got.Teachings) != 2 || got.Teachings[0].Body != "**Read carefully.**" {
+		t.Fatalf("manifest: %+v, %v", got, err)
+	}
+	e.expect(e.admin("PUT", path+"/"+first.ID, item("Immutable", 1)), http.StatusConflict, "", nil)
 }

@@ -3,17 +3,19 @@ package delivery
 import "littlebird/server/modules/lessons/attempts"
 
 type LessonSummary struct {
-	ID          string         `json:"id"`
-	Title       string         `json:"title"`
-	Description string         `json:"description"`
-	ToeicPart   int            `json:"toeicPart"`
-	Skill       attempts.Skill `json:"skill"`
-	Version     int            `json:"version"`
+	TeachingOnly bool           `json:"teachingOnly,omitempty"`
+	ID           string         `json:"id"`
+	Title        string         `json:"title"`
+	Description  string         `json:"description"`
+	ToeicPart    int            `json:"toeicPart"`
+	Skill        attempts.Skill `json:"skill"`
+	Version      int            `json:"version"`
 }
 
 type LessonPublic struct {
 	LessonSummary
-	Groups []GroupPublic `json:"groups"`
+	Teachings []attempts.Teaching `json:"teachings,omitempty"`
+	Groups    []GroupPublic       `json:"groups"`
 }
 
 type ResourcePublic struct {
@@ -69,6 +71,8 @@ type GroupPublic struct {
 func projectSummary(lesson attempts.Lesson) LessonSummary {
 	summary := LessonSummary{ID: lesson.ID, Title: lesson.Title, Description: lesson.Description, Version: lesson.Version}
 	if len(lesson.Groups) == 0 {
+		summary.ToeicPart, summary.Skill = lesson.ToeicPart, lesson.Skill
+		summary.TeachingOnly = lesson.IsTeachingOnly()
 		return summary
 	}
 	summary.ToeicPart = lesson.Groups[0].ToeicPart
@@ -80,6 +84,11 @@ func projectSummary(lesson attempts.Lesson) LessonSummary {
 
 func ProjectLesson(lesson attempts.Lesson) LessonPublic {
 	out := LessonPublic{LessonSummary: projectSummary(lesson), Groups: make([]GroupPublic, 0, len(lesson.Groups))}
+	for _, teaching := range lesson.Teachings {
+		if len(lesson.Groups) == 0 || teaching.DisplayPhase == "before" || teaching.DisplayPhase == "both" {
+			out.Teachings = append(out.Teachings, teaching)
+		}
+	}
 	for _, group := range lesson.Groups {
 		gp := GroupPublic{
 			ID: group.ID, Version: group.Version, ToeicPart: group.ToeicPart, Format: group.Format,
@@ -90,7 +99,12 @@ func ProjectLesson(lesson attempts.Lesson) LessonPublic {
 			value := *group.SourceGroup
 			gp.SourceGroup = &value
 		}
+		visibleResources := make(map[attempts.VersionRef]bool, len(group.Resources))
 		for _, resource := range group.Resources {
+			if resource.Protected {
+				continue
+			}
+			visibleResources[resource.VersionRef] = true
 			gp.Resources = append(gp.Resources, ResourcePublic{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Role: resource.Role, Order: resource.Position, AccessRef: resource.AccessRef, Description: resource.Description})
 		}
 		for _, question := range group.Questions {
@@ -98,9 +112,14 @@ func ProjectLesson(lesson attempts.Lesson) LessonPublic {
 				ID: question.ID, Version: question.Version, GroupID: question.GroupID, Position: question.Position,
 				Skill: question.Skill, ToeicPart: question.ToeicPart, Format: question.Format, AnswerType: question.AnswerType,
 				Level: question.Level, Topic: question.Topic, SkillTags: append([]string{}, question.SkillTags...),
-				Options: make([]OptionPublic, 0, len(question.Options)), ResourceRefs: append([]attempts.VersionRef{}, question.ResourceRefs...),
+				Options: make([]OptionPublic, 0, len(question.Options)), ResourceRefs: []attempts.VersionRef{},
 				Instructions: question.Instructions, BlankRef: question.BlankRef,
 				InsertionPositions: append([]string(nil), question.InsertionPositions...),
+			}
+			for _, ref := range question.ResourceRefs {
+				if visibleResources[ref] {
+					qp.ResourceRefs = append(qp.ResourceRefs, ref)
+				}
 			}
 			if definition, ok := attempts.DefinitionForLevel(question.Level); ok {
 				qp.LevelName = definition.Name

@@ -25,6 +25,7 @@ func (h *Handler) Routes() http.Handler {
 
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Get("/lessons", httpx.HandlerFunc(h.list).ServeHTTP)
+	router.With(requireLearner).Get("/lessons/{lessonID}/preflight", httpx.HandlerFunc(h.preflight).ServeHTTP)
 	router.With(requireLearner).Get("/lessons/{lessonID}", httpx.HandlerFunc(h.detail).ServeHTTP)
 	router.With(requireLearner).Get("/maps/{mapSlug}/training-zones/{part}", httpx.HandlerFunc(h.trainingZone).ServeHTTP)
 	router.With(requireLearner).Get("/map-locations/{locationID}/practice-sets", httpx.HandlerFunc(h.practiceList).ServeHTTP)
@@ -49,7 +50,17 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *Handler) detail(w http.ResponseWriter, r *http.Request) error {
-	lesson, err := h.service.Detail(r.Context(), chi.URLParam(r, "lessonID"))
+	lessonID := chi.URLParam(r, "lessonID")
+	p, _ := auth.FromContext(r.Context())
+	placementID := r.URL.Query().Get("placementId")
+	if access, ok := h.service.content.(PreflightAccess); ok {
+		if err := access.AuthorizePreparedLesson(r.Context(), p.UserID, lessonID, placementID); err != nil {
+			return mapError(err)
+		}
+	} else if placementID != "" {
+		return mapError(attempts.ErrNotFound)
+	}
+	lesson, err := h.service.Detail(r.Context(), lessonID)
 	if err != nil {
 		return mapError(err)
 	}

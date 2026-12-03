@@ -20,7 +20,7 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil)
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil)
 	qualified := registerAndLogin(t, handler, "qualified@example.com", "Qualified")
 	other := registerAndLogin(t, handler, "other@example.com", "Other")
 	admin := registerAndLogin(t, handler, "practice-admin@example.com", "Practice Admin")
@@ -108,6 +108,9 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 	}
 	check("GET", "/api/v1/lessons/"+lessonID, "", qualified, 404)
 	check("POST", "/api/v1/lessons/"+lessonID+"/attempts", "{}", qualified, 404)
+	check("GET", "/api/v1/lessons/"+lessonID+"/preflight", "", qualified, 404)
+	check("POST", "/api/v1/lessons/"+lessonID+"/prepared-attempts",
+		`{"targetId":"`+lessonID+`","version":1,"placementId":"`+placement+`"}`, qualified, 404)
 	check("POST", "/api/v1/diagnostics/sample/attempts", `{"listeningLessonId":"`+lessonID+`","readingLessonId":"`+lessonID+`"}`, qualified, 404)
 	check("GET", path(emptyZone)+"/"+placement, "", qualified, 404)
 	check("POST", path(zone)+"/"+placement+"/attempts", "{}", other, 404)

@@ -1,3 +1,4 @@
+import type { Preparation } from "./media-readiness";
 import { request } from "../../shared/api";
 import type { AttemptPublic, AttemptResult, Lesson, LessonSummary, SavedAnswer } from "./types";
 
@@ -9,7 +10,8 @@ export function listLessons(page = 1, pageSize = 20, toeicPart?: number) {
   return request<LessonSummary[]>("GET", `/lessons?${query.toString()}`);
 }
 
-export const getLesson = (lessonId: string) => request<Lesson>("GET", `/lessons/${enc(lessonId)}`);
+export const getLesson = (lessonId: string, placementId?: string) =>
+  request<Lesson>("GET", `/lessons/${enc(lessonId)}${placementId ? "?" + new URLSearchParams({ placementId }) : ""}`);
 export const startAttempt = (lessonId: string) => request<AttemptPublic>("POST", `/lessons/${enc(lessonId)}/attempts`, {});
 export const resolveTrainingZone = (mapSlug: string, part: number) =>
   request<{ locationId: string | null }>("GET", `/maps/${enc(mapSlug)}/training-zones/${part}`);
@@ -26,3 +28,12 @@ export const readAttemptReward = (attemptId: string) =>
 export const saveAnswer = (attemptId: string, questionId: string, selectedOptionId: string) =>
   request<SavedAnswer>("PUT", `/attempts/${enc(attemptId)}/answers/${enc(questionId)}`, { selectedOptionId });
 export const submitAttempt = (attemptId: string) => request<AttemptResult>("POST", `/attempts/${enc(attemptId)}/submit`, {});
+
+export const prepareLesson = (lessonId: string, placementId?: string) =>
+  request<Preparation>("GET", `/lessons/${enc(lessonId)}/preflight${placementId ? "?" + new URLSearchParams({ placementId }) : ""}`);
+export const startPreparedLesson = (lessonId: string, version: number, placementId?: string) =>
+  request<AttemptPublic>("POST", `/lessons/${enc(lessonId)}/prepared-attempts`, { targetId: lessonId, version, placementId });
+
+export const prepareNexus = () => request<Preparation>("GET", "/diagnostics/nexus/preflight");
+export const startPreparedNexus = (targetId: string, version: number) =>
+  request<AttemptPublic>("POST", "/diagnostics/nexus/attempts", { targetId, version });
