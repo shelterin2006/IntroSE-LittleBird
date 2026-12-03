@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError, AUTH_UNAUTHORIZED_EVENT } from "../../shared/api";
 import { askBirdie, readBirdieStatus, type BirdieQuota, type BirdieContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
 import styles from "./BirdieWidget.module.css";
@@ -49,6 +49,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
   const panel = useRef<HTMLElement>(null);
   const review = context.type === "QUESTION_REVIEW";
 
+  const notifyClose = useEffectEvent(() => onClose?.());
   useEffect(() => {
     if (!open) return;
     let disposed = false;
@@ -111,6 +112,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
       cancelCheck();
       clear("Sign in again to use Birdie.");
       setOpen(false);
+      notifyClose();
     };
     panel.current?.focus();
     void poll();
@@ -199,12 +201,17 @@ function Conversation({ context, initiallyOpen, onClose }: {
       {!initiallyOpen && <button ref={opener} type="button" className="cb gold sm" aria-controls={open ? panelId : undefined}
         aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>Ask Birdie</button>}
       {open && <section ref={panel} id={panelId} className={styles.panel} aria-label="Birdie" tabIndex={-1}
-        onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            close();
+          }
+        }}>
         <header className={styles.header}>
           <div><h3>Birdie</h3><span>{review ? "Submitted answer review" : "TOEIC tutor"}</span></div>
           <button type="button" className="cb sm" onClick={close}>Close</button>
         </header>
-        {quota && <p className={styles.quota}>AI calls remaining today: <strong>{quota.remaining} / {quota.limit}</strong><br /><small>Resets at {new Date(quota.resetsAt).toLocaleTimeString()}. Fallback uses an additional call. Provider limits may apply sooner.</small></p>}
+        {quota && <p className={styles.quota}>AI calls remaining today: <strong>{quota.remaining} / {quota.limit}</strong><br /><small>Resets at midnight UTC. Fallback uses an additional call. Provider limits may apply sooner.</small></p>}
         <div className={styles.history} role="log" aria-label="Birdie conversation">
           {turns.map(({ message, response }, index) => <div key={index} className={styles.turn}>
             <p className={styles.question}>{message}</p>

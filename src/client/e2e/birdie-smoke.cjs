@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
  },prior);
  console.log('prepare: account quota decreases after real response');
  await page.goto(base+'/learn/map');
- await page.waitForTimeout(2500);
+ await page.getByRole('button',{name:'Ask Birdie (B)',exact:true}).waitFor();
  await page.keyboard.press('KeyB');
  const dialog=page.getByRole('dialog',{name:'Chat with Birdie'});
  await dialog.waitFor({timeout:15000});

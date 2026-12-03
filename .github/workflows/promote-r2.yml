@@ -1,0 +1,53 @@
+name: Copy R2 Assets
+
+on:
+  workflow_call:
+    secrets:
+      R2_ENDPOINT:
+        required: true
+      R2_STAGING_ACCESS_KEY_ID:
+        required: true
+      R2_STAGING_SECRET_ACCESS_KEY:
+        required: true
+      R2_PROD_ACCESS_KEY_ID:
+        required: true
+      R2_PROD_SECRET_ACCESS_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  promote-r2:
+    name: Copy Staging Assets to Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Install rclone
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y rclone
+
+      - name: Copy R2 assets
+        env:
+          R2_STAGING_BUCKET: ${{ vars.R2_STAGING_BUCKET }}
+          R2_PROD_BUCKET: ${{ vars.R2_PROD_BUCKET }}
+          RCLONE_CONFIG_STAGING_TYPE: s3
+          RCLONE_CONFIG_STAGING_PROVIDER: Cloudflare
+          RCLONE_CONFIG_STAGING_REGION: auto
+          RCLONE_CONFIG_STAGING_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RCLONE_CONFIG_STAGING_ACCESS_KEY_ID: ${{ secrets.R2_STAGING_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_STAGING_SECRET_ACCESS_KEY: ${{ secrets.R2_STAGING_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_PRODUCTION_TYPE: s3
+          RCLONE_CONFIG_PRODUCTION_PROVIDER: Cloudflare
+          RCLONE_CONFIG_PRODUCTION_REGION: auto
+          RCLONE_CONFIG_PRODUCTION_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RCLONE_CONFIG_PRODUCTION_ACCESS_KEY_ID: ${{ secrets.R2_PROD_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_PRODUCTION_SECRET_ACCESS_KEY: ${{ secrets.R2_PROD_SECRET_ACCESS_KEY }}
+        run: |
+          : "${RCLONE_CONFIG_STAGING_ENDPOINT:?Missing R2_ENDPOINT}"
+          rclone copy \
+            "staging:${R2_STAGING_BUCKET:?Missing R2_STAGING_BUCKET}" \
+            "production:${R2_PROD_BUCKET:?Missing R2_PROD_BUCKET}" \
+            --s3-no-check-bucket

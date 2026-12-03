@@ -6,7 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"littlebird/server/modules/lessons/delivery"
+	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/modules/lessons/persistence"
 	"littlebird/server/shared/assessment"
 )
 
@@ -37,8 +38,10 @@ func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) Fallback
 			}
 		}
 		if learning.Practice != nil {
-			check := StoredPracticeReader{Lessons: delivery.NewSQLContentReader(tx)}
-			if err := check.RecheckCandidates(ctx, actor, learning.Practice.Candidates); err != nil {
+			readLesson := func(ctx context.Context, owner, lessonID string) (attempts.Lesson, error) {
+				return persistence.ReadAuthorizedLesson(ctx, tx, owner, lessonID, false)
+			}
+			if err := recheckCandidates(ctx, actor, learning.Practice.Candidates, readLesson); err != nil {
 				return ModelResult{}, err
 			}
 		}

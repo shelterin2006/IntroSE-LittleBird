@@ -46,7 +46,7 @@ func versionList(value string) map[string]bool {
 
 // NewRuntime uses the existing attempt persistence. Enabling another assessment
 // mode requires coordinating its start writes with the fallback dispatch gate.
-func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *http.Client) (*Service, error) {
+func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *http.Client, questAttempts bool) (*Service, error) {
 	cfg, err := LoadConfig(os.Getenv)
 	if err != nil || !cfg.Enabled {
 		return nil, err
@@ -72,19 +72,19 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		window := time.Duration(l.Seconds) * time.Second
 		budgets = append(budgets, ProviderBudget{Model: l.Model, Window: window, Requests: l.Requests, Tokens: l.Tokens})
 	}
+	cost, err := strconv.Atoi(os.Getenv("BIRDIE_IMAGE_TOKEN_COST"))
+	if err != nil || cost <= 0 {
+		return nil, ErrInvalidConfiguration
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	quota, err := newPostgresQuota(ctx, pool, time.Now, cfg.UserDailyLimit, cfg.GlobalDailyLimit, budgets, os.Getenv("BIRDIE_QUOTA_BOOTSTRAP") == "confirmed-clear")
 	if err != nil {
 		return nil, err
 	}
-	cost, err := strconv.Atoi(os.Getenv("BIRDIE_IMAGE_TOKEN_COST"))
-	if err != nil || cost <= 0 {
-		return nil, ErrInvalidConfiguration
-	}
 
 	store := lessonpostgres.NewStore(pool)
-	review := SubmittedReviewReader{Pool: pool, Media: media, Approval: approvedVersions{
+	review := SubmittedReviewReader{Pool: pool, Media: media, QuestAttempts: questAttempts, Approval: approvedVersions{
 		questions:        versionList(os.Getenv("BIRDIE_APPROVED_QUESTIONS")),
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),

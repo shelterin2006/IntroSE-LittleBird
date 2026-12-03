@@ -2,12 +2,18 @@ package birdie
 
 import (
 	"context"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"littlebird/database"
 )
 
 func TestDurableQuotaRestart(t *testing.T) {
@@ -16,81 +22,138 @@ func TestDurableQuotaRestart(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL required")
 	}
 	ctx := t.Context()
-	p, e := pgxpool.New(ctx, url)
-	if e != nil {
-		t.Fatal(e)
+	admin, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatal(err)
 	}
-	defer p.Close()
-	// Use a disposable schema to isolate quota records from running application.
-	schema := "birdie_test_" + time.Now().Format("150405000000")
-	if _, e = p.Exec(ctx, "CREATE SCHEMA "+schema); e != nil {
-		t.Fatal(e)
+	defer admin.Close()
+	schema := fmt.Sprintf("birdie_test_%d", time.Now().UnixNano())
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
 	}
-	defer p.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE")
-	cfg, _ := pgxpool.ParseConfig(url)
+	defer admin.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE")
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
 	cfg.ConnConfig.RuntimeParams["search_path"] = schema
-	db, e := pgxpool.NewWithConfig(ctx, cfg)
-	if e != nil {
-		t.Fatal(e)
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
 	}
-	defer db.Close()
-	for _, sql := range []string{"CREATE TABLE birdie_quota_state(scope text primary key,blocked_until timestamptz not null)", "CREATE TABLE birdie_quota_reservations(id bigint generated always as identity primary key,learner_id uuid,model text,reserved_at timestamptz,tokens int,settled boolean default false)"} {
-		if _, e = db.Exec(ctx, sql); e != nil {
-			t.Fatal(e)
-		}
+	defer pool.Close()
+	migration, err := fs.ReadFile(database.Migrations, "migrations/0022_birdie_quota.up.sql")
+	if err != nil {
+		t.Fatal(err)
 	}
-	now := time.Now().UTC()
+	if _, err := pool.Exec(ctx, string(migration)); err != nil {
+		t.Fatal(err)
+	}
+
+	utcMidnight := time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
+	now := utcMidnight.Add(-time.Second).In(time.FixedZone("ICT", 7*60*60))
 	clock := func() time.Time { return now }
-	makeQ := func(clear bool) *Quota {
-		q, e := newPostgresQuota(ctx, db, clock, 10, 10, testBudgets(1000), clear)
-		if e != nil {
-			t.Fatal(e)
+	makeQuota := func(p *pgxpool.Pool, confirmedClear bool) *Quota {
+		t.Helper()
+		q, err := newPostgresQuota(ctx, p, clock, 10, 12, testBudgets(1000), confirmedClear)
+		if err != nil {
+			t.Fatal(err)
 		}
 		return q
 	}
-	q := makeQ(true)
-	owner := "00000000-0000-4000-8000-000000000001"
-	r, e := q.reserve(ctx, owner, PrimaryModel, 100)
-	if e != nil {
-		t.Fatal(e)
+	first := makeQuota(pool, false)
+	const owner = "00000000-0000-4000-8000-000000000001"
+	const other = "00000000-0000-4000-8000-000000000002"
+	if _, err := first.reserve(ctx, owner, PrimaryModel, 1); !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("unknown prior usage allowed a model call: %v", err)
 	}
-	q = makeQ(false)
-	status, err := q.learnerQuota(ctx, owner)
-	if err != nil || status.Remaining != 9 || status.Limit != 10 {
-		t.Fatalf("durable quota status: %+v %v", status, err)
+	pool.Close()
+	reopened, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
 	}
-	other, err := q.learnerQuota(ctx, "00000000-0000-4000-8000-000000000002")
-	if err != nil || other.Remaining != 10 {
-		t.Fatalf("other learner quota: %+v %v", other, err)
+	defer reopened.Close()
+	quota := makeQuota(reopened, true)
+	if _, err := quota.reserve(ctx, owner, PrimaryModel, 1); !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("restart changed the bootstrap decision: %v", err)
 	}
-	var count atomic.Int32
+	now = utcMidnight.In(now.Location())
+	reservation, err := quota.reserve(ctx, owner, PrimaryModel, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := quota.reconcile(ctx, reservation, 10); err != nil {
+		t.Fatal(err)
+	}
+	secondPool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer secondPool.Close()
+	second := makeQuota(secondPool, false)
+	assertRemaining := func(q *Quota, actor string, remaining int, reset time.Time) {
+		t.Helper()
+		status, err := q.learnerQuota(ctx, actor)
+		if err != nil || status.Remaining != remaining || status.Limit != 10 || !status.ResetsAt.Equal(reset) {
+			t.Fatalf("quota status: %+v %v (want %d remaining and reset %v)", status, err, remaining, reset)
+		}
+	}
+	reset := utcMidnight.Add(24 * time.Hour)
+	assertRemaining(second, owner, 9, reset)
+	assertRemaining(second, other, 10, reset)
+
+	var reserved atomic.Int32
 	var group sync.WaitGroup
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
+		q := quota
+		if i%2 == 0 {
+			q = second
+		}
 		group.Go(func() {
-			if _, e := q.reserve(ctx, owner, FallbackModel, 100); e == nil {
-				count.Add(1)
+			if _, err := q.reserve(ctx, owner, FallbackModel, 1); err == nil {
+				reserved.Add(1)
+			} else if !errors.Is(err, ErrRateLimited) {
+				t.Errorf("unexpected reservation result: %v", err)
 			}
 		})
 	}
 	group.Wait()
-	if count.Load() != 9 {
-		t.Fatalf("restart/concurrency allowed %d want 9", count.Load())
+	if reserved.Load() != 9 {
+		t.Fatalf("concurrent instances allowed %d calls, want 9", reserved.Load())
 	}
-	if e = q.reconcile(ctx, r, 10); e != nil {
-		t.Fatal(e)
+	assertRemaining(quota, owner, 0, reset)
+	assertRemaining(quota, other, 10, reset)
+	for range 2 {
+		if _, err := second.reserve(ctx, other, PrimaryModel, 1); err != nil {
+			t.Fatal(err)
+		}
 	}
-	now = now.Add(24 * time.Hour)
-	if _, e = q.reserve(ctx, owner, PrimaryModel, 100); e != nil {
-		t.Fatal(e)
+	if _, err := quota.reserve(ctx, other, PrimaryModel, 1); !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("shared application cap bypassed: %v", err)
 	}
-	if e = q.storeCooldown(ctx, "", now.Add(time.Minute)); e != nil {
-		t.Fatal(e)
+
+	now = reset.Add(-time.Second).In(now.Location())
+	assertRemaining(quota, owner, 0, reset)
+	now = reset.In(now.Location())
+	assertRemaining(second, owner, 10, reset.Add(24*time.Hour))
+	if err := quota.storeCooldown(ctx, PrimaryModel, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
 	}
-	if _, e = makeQ(false).reserve(ctx, owner, FallbackModel, 1); e != ErrProviderCooldown {
-		t.Fatalf("cooldown lost: %v", e)
+	if _, err := second.reserve(ctx, owner, PrimaryModel, 1); !errors.Is(err, ErrProviderCooldown) {
+		t.Fatalf("model cooldown lost: %v", err)
 	}
-	now = now.Add(time.Minute)
-	if _, e = q.reserve(ctx, owner, FallbackModel, 1); e != nil {
-		t.Fatal(e)
+	if _, err := second.reserve(ctx, owner, FallbackModel, 1); err != nil {
+		t.Fatalf("model cooldown affected fallback: %v", err)
+	}
+	if err := quota.storeCooldown(ctx, "", now.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	restarted := makeQuota(secondPool, false)
+	if _, err := restarted.reserve(ctx, other, FallbackModel, 1); !errors.Is(err, ErrProviderCooldown) {
+		t.Fatalf("shared cooldown lost: %v", err)
+	}
+	now = now.Add(2 * time.Minute)
+	if _, err := restarted.reserve(ctx, other, FallbackModel, 1); err != nil {
+		t.Fatal(err)
 	}
 }

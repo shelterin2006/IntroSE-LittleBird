@@ -27,7 +27,7 @@ async function submit(page, lessonId, whileActive = async () => {}) {
   await page.getByRole("button", { name: "Accept gig", exact: true }).click();
   await page.waitForURL("**/learn/attempts/*");
   await whileActive();
-  const total = Number(await page.getByRole("progressbar", { name: "Answers locked" }).getAttribute("aria-valuemax"));
+  const total = Number(await page.getByRole("progressbar", { name: "Answers saved" }).getAttribute("aria-valuemax"));
   assert.ok(total > 0, "prepared fixture has questions");
   for (let pos = 0; pos < total; pos++) {
     await page.getByRole("radio").nth(1).check();
@@ -35,7 +35,10 @@ async function submit(page, lessonId, whileActive = async () => {}) {
   }
   await page.getByRole("button", { name: "Submit gig", exact: true }).click();
   await page.getByRole("heading", { name: "Answer review", exact: true }).waitFor();
-  await page.getByRole("button", { name: "Ask Birdie about question 1", exact: true }).click();
+  const firstReview = page.locator("details.review-item").first();
+  await firstReview.waitFor();
+  if (!(await firstReview.evaluate((item) => item.open))) await firstReview.locator("summary").click();
+  await firstReview.getByRole("button", { name: "Ask Birdie about question 1", exact: true }).click();
 }
 
 async function send(page, action, question) {

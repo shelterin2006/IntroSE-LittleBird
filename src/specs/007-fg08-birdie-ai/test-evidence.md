@@ -37,3 +37,19 @@ The local Chromium/Playwright run at 1280 × 800 used the normal Vite proxy, aut
 - Local Go vet, build and full race suite with PostgreSQL passed after the review fix. The repeatable extended test is `client/e2e/birdie-stories.cjs`.
 
 This run covers local FREE_CHAT and submitted Lesson review. Placement browser review, reviewed staging materials, image-dependent live review, the wider B6 suite, and the full FG03-backed practice matrix remain outstanding. No prompts, answers, session tokens or Groq credentials are included in this evidence.
+
+## Staging reconciliation
+
+Staging removed the V6 schema guard in `e400079`. Birdie now installs as `0022_birdie_quota` after the world map migration. The upgrade keeps reservations, cooldowns and the bootstrap decision in databases that already ran the earlier FG08 migration. Historical checks above describe the build on which they ran.
+
+The FG07 development flow uses the same committed lesson-attempt state and dispatch lock, so an active Quest checkpoint blocks Birdie. Quest-bound review requests are outside the approved FG08 review scope and receive `CONTEXT_NOT_FOUND`. Birdie’s practice candidates use the same actor-specific world access rules as lesson delivery and perform read-only checks against scores, EXP and map access.
+
+### Local verification after the staging merge
+
+The merge uses staging commit `184e973`. The verification stack used Node 24.22.2, Go 1.27.3 and PostgreSQL 18.6.
+
+- A clean database applied all 24 ledger entries. A database upgraded from staging kept its 23 original entries and their timestamps, preserved a fixture learner, and added only `0022_birdie_quota`. Repeating migration applied nothing. A separate Go test preserved existing quota and cooldown rows from the earlier FG08 migration.
+- The client passed typecheck, build and 254 tests. Go passed vet, build and the race suite with PostgreSQL enabled. The two opt-in live-provider tests were skipped.
+- Chrome with a fixture Groq transport verified Prepare, Map and submitted Lesson and Placement review. Parts 5 and 7 used pinned fixtures. The map paused while Birdie was open and resumed on close. The API denied anonymous, active and foreign review requests, and submitted Placement scores stayed unchanged. The account quota and shared cooldown survived an API process restart. The real login/logout routes replaced the old cookie path and revoked the session. PostgreSQL tests covered concurrent reservations, separate learner allowances and reset at UTC midnight.
+- A browser starting with only the valid legacy cookie could open Birdie after normal app startup without another login. The server kept the original token and expiry. Closing Birdie on a submitted review returned keyboard focus to the originating question button.
+- Staging acceptance still needs deployment with migration 0022 and real Groq checks against approved Lesson and Placement records, practice data, text fallback and image-required review. Record the outcomes against the B5/B6 gates before enabling Birdie for learners.

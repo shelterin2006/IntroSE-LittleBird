@@ -30,17 +30,17 @@ func (f *practiceFixture) PartTotals(context.Context, string) ([]progress.PartTo
 	}
 	return []progress.PartTotals{{ToeicPart: 2, TotalCount: 0}, {ToeicPart: 5, TotalCount: 8, CorrectCount: 3}}, nil
 }
-func (f *practiceFixture) ListPublished(_ context.Context, filter delivery.ListFilter) (delivery.LessonPage, error) {
+func (f *practiceFixture) ListPublishedReadOnly(_ context.Context, actor string, filter delivery.ListFilter) (delivery.LessonPage, error) {
+	if actor != "learner" {
+		return delivery.LessonPage{}, attempts.ErrNotFound
+	}
 	return delivery.LessonPage{Lessons: []attempts.Lesson{{VersionRef: attempts.VersionRef{ID: "practice"}, Title: "Grammar", ToeicPart: filter.ToeicPart}}}, nil
 }
-func (f *practiceFixture) PublishedLesson(context.Context, string) (attempts.Lesson, error) {
-	if f.revoked {
+func (f *practiceFixture) PublishedLessonReadOnly(_ context.Context, actor, id string) (attempts.Lesson, error) {
+	if f.revoked || actor != "learner" {
 		return attempts.Lesson{}, attempts.ErrNotFound
 	}
-	return attempts.Lesson{Title: "Grammar"}, nil
-}
-func (f *practiceFixture) AuthorizePreparedLesson(context.Context, string, string, string) error {
-	return nil
+	return attempts.Lesson{VersionRef: attempts.VersionRef{ID: id}, Title: "Grammar"}, nil
 }
 
 func TestPracticeProjection(t *testing.T) {

@@ -23,6 +23,8 @@ type SubmittedReviewReader struct {
 	Pool     *pgxpool.Pool
 	Approval ReviewApproval
 	Media    attempts.PinnedMediaReader
+	// QuestAttempts excludes FG07 development reviews from the approved FG08 flow.
+	QuestAttempts bool
 }
 
 const ownedReview = `
@@ -32,6 +34,14 @@ const ownedReview = `
 	WHERE a.id::text=$1 AND a.owner_id::text=$2 AND i.question_id::text=$3
 		AND a.status='submitted' AND a.submitted_at IS NOT NULL
 		AND a.kind IN ('lesson','diagnostic')`
+
+func (r SubmittedReviewReader) ownedReview() string {
+	if r.QuestAttempts {
+		return ownedReview + ` AND NOT EXISTS (
+			SELECT 1 FROM fg07_dev.bindings b WHERE b.attempt_id=a.id)`
+	}
+	return ownedReview
+}
 
 type reviewQuery interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -43,7 +53,7 @@ func (r SubmittedReviewReader) RecheckReview(ctx context.Context, actor string, 
 
 func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context) error {
 	var version int
-	err := db.QueryRow(ctx, "SELECT i.question_version "+ownedReview, resource.AttemptID, actor, resource.ID).Scan(&version)
+	err := db.QueryRow(ctx, "SELECT i.question_version "+r.ownedReview(), resource.AttemptID, actor, resource.ID).Scan(&version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrContextNotFound
 	}
@@ -61,7 +71,7 @@ func (r SubmittedReviewReader) ResolveReview(ctx context.Context, actor string, 
 		return ReviewEvidence{}, err
 	}
 	var manifestBytes, resultBytes []byte
-	err := r.Pool.QueryRow(ctx, "SELECT a.manifest,r.payload "+ownedReview, resource.AttemptID, actor, resource.ID).Scan(&manifestBytes, &resultBytes)
+	err := r.Pool.QueryRow(ctx, "SELECT a.manifest,r.payload "+r.ownedReview(), resource.AttemptID, actor, resource.ID).Scan(&manifestBytes, &resultBytes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ReviewEvidence{}, ErrContextNotFound
 	}

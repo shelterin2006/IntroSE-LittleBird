@@ -138,7 +138,7 @@ As a learner with limited study time, I want a next practice activity that fits 
 
 ## Durable quota correction
 
-BIR-20 now requires PostgreSQL reservations and persisted cooldowns across restarts. Migration 0018 adds content-free learner/model/time/token reservations and scope cooldown/bootstrap state. A single advisory lock serializes reservations and reconciliation across API instances. Daily application counts use UTC boundaries and configured provider windows use rolling reservations.
+BIR-20 now requires PostgreSQL reservations and persisted cooldowns across restarts. Migration 0022 adds content-free learner/model/time/token reservations and scope cooldown/bootstrap state. A single advisory lock serializes reservations and reconciliation across API instances. Daily application counts use UTC boundaries and configured provider windows use rolling reservations.
 
 Remove the startup-relative 24-hour wait. On the first database initialization only, unknown legacy application usage is blocked until the next UTC day. An operator may select BIRDIE_QUOTA_BOOTSTRAP=confirmed-clear only after verifying no earlier local application usage. The stored bootstrap decision survives restart. Groq enforces actual organization limits and external usage.
 
@@ -148,4 +148,4 @@ Live validation on 2026-12-03 produced schema-valid Qwen replies (217/255 tokens
 
 ## Approved UI correction (2026-12-03)
 
-US01 / BIR-FR01–04, BIR-FR09: requester authorizes FREE_CHAT at Lesson preparation and map. Map B opens a real modal conversation with the same limits, RAM-only history, zero educational retrieval and assessment guard as the Lesson entry point. Closing/unmounting clears history; map movement pauses while the dialog is open. Display the authenticated account's remaining daily model calls and limit; refresh after completion and via availability polling. Label fallback charging explicitly and explain that provider limits may apply sooner. Quota reset is UTC midnight. No other account usage or provider secret is exposed.
+US01 / BIR-FR01â€“04, BIR-FR09: requester authorizes FREE_CHAT at Lesson preparation and map. Map B opens a real modal conversation with the same limits, RAM-only history, zero educational retrieval and assessment guard as the Lesson entry point. Closing/unmounting clears history; map movement pauses while the dialog is open. Display the authenticated account's remaining daily model calls and limit; refresh after completion and via availability polling. Label fallback charging explicitly and explain that provider limits may apply sooner. Quota reset is UTC midnight. No other account usage or provider secret is exposed.

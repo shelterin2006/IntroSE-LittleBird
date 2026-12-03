@@ -3,21 +3,49 @@ package postgres
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+
 	"littlebird/server/modules/lessons/progress"
 )
 
-// LessonProgress reads the caller's lesson attempts only. Best results are ordered by accuracy, then
+// ProgressTotals reads all summary inputs from a single committed database snapshot.
+func (s *Store) ProgressTotals(ctx context.Context, ownerID string) ([]progress.LessonProgress, []progress.PartTotals, int, error) {
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	lessons, err := lessonProgress(ctx, tx, ownerID)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	parts, err := partTotals(ctx, tx, ownerID)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	var exp int
+	if err := tx.QueryRow(ctx, `SELECT coalesce(sum(amount), 0) FROM lesson_exp_awards WHERE owner_id=$1`, ownerID).Scan(&exp); err != nil {
+		return nil, nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, nil, 0, err
+	}
+	return lessons, parts, exp, nil
+}
+
+// lessonProgress reads the caller's lesson attempts only. Best results are ordered by accuracy, then
 // by the earliest submission so a later equal score does not replace the first one.
-func (s *Store) LessonProgress(ctx context.Context, ownerID string) ([]progress.LessonProgress, error) {
-	rows, err := s.pool.Query(ctx, `
+func lessonProgress(ctx context.Context, tx pgx.Tx, ownerID string) ([]progress.LessonProgress, error) {
+	rows, err := tx.Query(ctx, `
 		SELECT a.target_id::text,
-			count(*) FILTER (WHERE a.status = 'submitted'),
+			count(*) FILTER (WHERE a.status = 'submitted' AND r.attempt_id IS NOT NULL),
 			(array_agg(r.correct_count ORDER BY r.correct_count::numeric / r.total_count DESC, a.submitted_at)
 				FILTER (WHERE r.attempt_id IS NOT NULL))[1],
 			(array_agg(r.total_count ORDER BY r.correct_count::numeric / r.total_count DESC, a.submitted_at)
 				FILTER (WHERE r.attempt_id IS NOT NULL))[1],
-			(array_agg(a.id::text ORDER BY a.submitted_at DESC) FILTER (WHERE a.status = 'submitted'))[1],
-			(array_agg(a.id::text ORDER BY a.started_at DESC) FILTER (WHERE a.status = 'in_progress'))[1]
+			(array_agg(a.id::text ORDER BY a.submitted_at DESC, a.id DESC)
+				FILTER (WHERE a.status = 'submitted' AND r.attempt_id IS NOT NULL))[1],
+			(array_agg(a.id::text ORDER BY a.started_at DESC, a.id DESC) FILTER (WHERE a.status = 'in_progress'))[1]
 		FROM lesson_attempts a
 		LEFT JOIN attempt_results r ON r.attempt_id = a.id
 		WHERE a.owner_id = $1 AND a.kind = 'lesson'
@@ -39,9 +67,16 @@ func (s *Store) LessonProgress(ctx context.Context, ownerID string) ([]progress.
 	return out, rows.Err()
 }
 
-// PartTotals sums the stored per-part results of every submitted attempt the caller owns.
+// PartTotals reads only the caller's graded part aggregates.
 func (s *Store) PartTotals(ctx context.Context, ownerID string) ([]progress.PartTotals, error) {
-	rows, err := s.pool.Query(ctx, `
+	return partTotals(ctx, s.pool, ownerID)
+}
+
+// partTotals sums the stored per-part results of every submitted attempt the caller owns.
+func partTotals(ctx context.Context, db interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}, ownerID string) ([]progress.PartTotals, error) {
+	rows, err := db.Query(ctx, `
 		SELECT (part->>'toeicPart')::int,
 			count(DISTINCT a.id),
 			sum((part->>'totalCount')::int),
@@ -49,7 +84,7 @@ func (s *Store) PartTotals(ctx context.Context, ownerID string) ([]progress.Part
 		FROM lesson_attempts a
 		JOIN attempt_results r ON r.attempt_id = a.id
 		CROSS JOIN LATERAL jsonb_array_elements(r.payload->'partResults') AS part
-		WHERE a.owner_id = $1 AND part->>'assessmentStatus' = 'assessed'
+		WHERE a.owner_id = $1 AND a.status = 'submitted' AND part->>'assessmentStatus' = 'assessed'
 		GROUP BY 1
 		ORDER BY 1`, ownerID)
 	if err != nil {

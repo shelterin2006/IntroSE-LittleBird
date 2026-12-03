@@ -1,4 +1,4 @@
-import { request } from "../../shared/api";
+import { request, type RequestScope } from "../../shared/api";
 
 export type UserRole = "learner" | "admin";
 
@@ -23,21 +23,21 @@ interface UserEnvelope {
   user: AuthUser;
 }
 
-export async function register(input: RegisterInput): Promise<AuthUser> {
-  const response = await request<UserEnvelope>("POST", "/auth/register", input);
+export async function register(input: RegisterInput, scope?: RequestScope): Promise<AuthUser> {
+  const response = await request<UserEnvelope>("POST", "/auth/register", input, scope);
   return response.data.user;
 }
 
-export async function login(input: LoginInput): Promise<AuthUser> {
-  const response = await request<UserEnvelope>("POST", "/auth/login", input);
+export async function login(input: LoginInput, scope?: RequestScope): Promise<AuthUser> {
+  const response = await request<UserEnvelope>("POST", "/auth/login", input, scope);
   return response.data.user;
 }
 
-export async function currentUser(): Promise<AuthUser> {
-  const response = await request<AuthUser>("GET", "/auth/me");
+export async function currentUser(scope?: RequestScope): Promise<AuthUser> {
+  const response = await request<AuthUser>("GET", "/auth/me", undefined, scope);
   return response.data;
 }
 
-export async function logout(): Promise<void> {
-  await request<void>("POST", "/auth/logout");
+export async function logout(scope?: RequestScope): Promise<void> {
+  await request<void>("POST", "/auth/logout", undefined, scope);
 }

@@ -47,7 +47,7 @@ func TestBirdieLiveHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	migration, err := os.ReadFile("../../../database/migrations/0018_birdie_quota.up.sql")
+	migration, err := os.ReadFile("../../../database/migrations/0022_birdie_quota.up.sql")
 	if err != nil {
 		t.Fatal(err)
 	}

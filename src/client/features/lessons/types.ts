@@ -144,6 +144,7 @@ export interface AttemptResult {
 }
 
 export interface AttemptPublic {
+  practicePlacement?: { locationId: string; placementId: string; title: string };
   id: string;
   kind: "lesson" | "diagnostic";
   targetId: string;
@@ -155,6 +156,7 @@ export interface AttemptPublic {
   startedAt: string;
   submittedAt: string | null;
   result?: AttemptResult;
+  questContext?: unknown;
 }
 
 export type SaveStatus = "idle" | "saving" | "confirmed" | "failed";

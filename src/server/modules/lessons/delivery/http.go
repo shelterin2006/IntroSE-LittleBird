@@ -27,11 +27,15 @@ func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Get("/lessons", httpx.HandlerFunc(h.list).ServeHTTP)
 	router.With(requireLearner).Get("/lessons/{lessonID}/preflight", httpx.HandlerFunc(h.preflight).ServeHTTP)
 	router.With(requireLearner).Get("/lessons/{lessonID}", httpx.HandlerFunc(h.detail).ServeHTTP)
+	router.With(requireLearner).Get("/maps/{mapSlug}/training-zones/{part}", httpx.HandlerFunc(h.trainingZone).ServeHTTP)
+	router.With(requireLearner).Get("/map-locations/{locationID}/practice-sets", httpx.HandlerFunc(h.practiceList).ServeHTTP)
+	router.With(requireLearner).Get("/map-locations/{locationID}/practice-sets/{placementID}", httpx.HandlerFunc(h.practiceDetail).ServeHTTP)
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
 	filter := ListFilter{Page: parseInt(r.URL.Query().Get("page")), PageSize: parseInt(r.URL.Query().Get("pageSize")), ToeicPart: parseInt(r.URL.Query().Get("toeicPart"))}
-	items, total, err := h.service.List(r.Context(), filter)
+	items, total, err := h.service.List(r.Context(), principal.UserID, filter)
 	if err != nil {
 		return mapError(err)
 	}
@@ -57,7 +61,7 @@ func (h *Handler) detail(w http.ResponseWriter, r *http.Request) error {
 	} else if placementID != "" {
 		return mapError(attempts.ErrNotFound)
 	}
-	lesson, err := h.service.Detail(r.Context(), lessonID)
+	lesson, err := h.service.Detail(r.Context(), p.UserID, lessonID)
 	if err != nil {
 		return mapError(err)
 	}
@@ -80,6 +84,9 @@ func mapError(err error) error {
 	if errors.Is(err, attempts.ErrNotFound) {
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested lesson is unavailable.", nil)
 	}
+	if errors.Is(err, attempts.ErrMapLocked) {
+		return httpx.NewError(http.StatusForbidden, "MAP_LOCKED", "This map requires a higher level.", nil)
+	}
 	var validation *lessoncontent.ValidationError
 	if errors.Is(err, ErrInvalidFilter) || errors.As(err, &validation) {
 		return httpx.NewError(http.StatusUnprocessableEntity, "VALIDATION_ERROR", "The lesson content or request is invalid.", nil)
@@ -89,6 +96,7 @@ func mapError(err error) error {
 
 func requireLearner(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "private, no-store")
 		principal, ok := auth.FromContext(r.Context())
 		if !ok {
 			httpx.WriteError(w, r, httpx.NewError(http.StatusUnauthorized, "UNAUTHENTICATED", "Please sign in to continue.", nil))

@@ -20,9 +20,8 @@ type PracticeProgress interface {
 }
 
 type PracticeLessons interface {
-	ListPublished(context.Context, delivery.ListFilter) (delivery.LessonPage, error)
-	PublishedLesson(context.Context, string) (attempts.Lesson, error)
-	AuthorizePreparedLesson(context.Context, string, string, string) error
+	ListPublishedReadOnly(context.Context, string, delivery.ListFilter) (delivery.LessonPage, error)
+	PublishedLessonReadOnly(context.Context, string, string) (attempts.Lesson, error)
 }
 
 type StoredPracticeReader struct {
@@ -73,13 +72,14 @@ func (r StoredPracticeReader) ResolvePractice(ctx context.Context, actor string,
 	if part == 0 || r.Lessons == nil {
 		return projection, nil
 	}
-	page, err := r.Lessons.ListPublished(ctx, delivery.ListFilter{Page: 1, PageSize: 12, ToeicPart: part})
+	page, err := r.Lessons.ListPublishedReadOnly(ctx, actor, delivery.ListFilter{Page: 1, PageSize: 12, ToeicPart: part})
 	if err != nil {
 		return PracticeContext{}, ErrPolicyUnavailable
 	}
-	for _, lesson := range page.Lessons {
-		if err := r.Lessons.AuthorizePreparedLesson(ctx, actor, lesson.ID, ""); err != nil {
-			if errors.Is(err, attempts.ErrNotFound) {
+	for _, summary := range page.Lessons {
+		lesson, err := r.Lessons.PublishedLessonReadOnly(ctx, actor, summary.ID)
+		if err != nil {
+			if errors.Is(err, attempts.ErrNotFound) || errors.Is(err, attempts.ErrMapLocked) {
 				continue
 			}
 			return PracticeContext{}, ErrPolicyUnavailable
@@ -93,15 +93,20 @@ func (r StoredPracticeReader) ResolvePractice(ctx context.Context, actor string,
 }
 
 func (r StoredPracticeReader) RecheckCandidates(ctx context.Context, actor string, candidates []LessonCandidate) error {
-	if r.Lessons == nil && len(candidates) > 0 {
+	if len(candidates) == 0 {
+		return nil
+	}
+	if r.Lessons == nil {
 		return ErrAIUnavailable
 	}
+	return recheckCandidates(ctx, actor, candidates, r.Lessons.PublishedLessonReadOnly)
+}
+
+func recheckCandidates(ctx context.Context, actor string, candidates []LessonCandidate,
+	readLesson func(context.Context, string, string) (attempts.Lesson, error)) error {
 	for _, candidate := range candidates {
-		lesson, err := r.Lessons.PublishedLesson(ctx, candidate.ID)
+		lesson, err := readLesson(ctx, actor, candidate.ID)
 		if err != nil || lesson.Title != candidate.Title {
-			return ErrAIUnavailable
-		}
-		if err := r.Lessons.AuthorizePreparedLesson(ctx, actor, candidate.ID, ""); err != nil {
 			return ErrAIUnavailable
 		}
 	}

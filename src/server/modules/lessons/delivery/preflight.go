@@ -120,7 +120,7 @@ func (h *Handler) preflight(w http.ResponseWriter, r *http.Request) error {
 	if err := access.AuthorizePreparedLesson(r.Context(), p.UserID, lessonID, r.URL.Query().Get("placementId")); err != nil {
 		return mapError(err)
 	}
-	lesson, err := h.service.content.PublishedLesson(r.Context(), lessonID)
+	lesson, err := h.service.content.PublishedLessonForOwner(r.Context(), p.UserID, lessonID)
 	if err != nil {
 		return mapError(err)
 	}

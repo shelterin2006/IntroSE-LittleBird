@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { LessonStudy } from "./LessonStudy";
+import { defaultMediaLimits } from "./media-readiness";
 import { QuestionGroup } from "./QuestionGroup";
 import type { AnswerState, QuestionFormat, QuestionGroup as Group } from "./types";
 
@@ -175,4 +176,49 @@ it("renders teaching-only content through LessonStudy without a Start control", 
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First rule", "Second rule"]);
   expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
   expect(screen.getByRole("button", { name: "Ask Birdie" })).toBeTruthy();
+});
+
+
+it("uses free chat during preparation and clears an in-flight chat when the attempt starts", async () => {
+  let chat: RequestInit | undefined;
+  const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
+    switch (url) {
+      case "/api/v1/lessons/lesson":
+        return Response.json({ data: {
+          id: "lesson", title: "Practice", toeicPart: 5, skill: "reading", version: 1,
+          groups: [group("SENTENCE_COMPLETION", 5)],
+        } });
+      case "/api/v1/lessons/lesson/preflight":
+        return Response.json({ data: {
+          target: { id: "lesson", version: 1, kind: "lesson" }, activityKind: "question",
+          resources: [], limits: defaultMediaLimits,
+        } });
+      case "/api/birdie/availability":
+        return Response.json({ data: { available: true } });
+      case "/api/birdie/chat":
+        chat = options;
+        return new Promise<Response>((_, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(options.signal?.reason), { once: true });
+        });
+      case "/api/v1/lessons/lesson/prepared-attempts":
+        return new Promise<Response>(() => {});
+      default:
+        throw new Error(`unexpected request: ${url}`);
+    }
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<MemoryRouter initialEntries={["/learn/lessons/lesson"]}>
+    <Routes><Route path="/learn/lessons/:lessonId" element={<LessonStudy />} /></Routes>
+  </MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: "Ask Birdie" }));
+  const textbox = screen.getByRole("textbox") as HTMLTextAreaElement;
+  await waitFor(() => expect(textbox.disabled).toBe(false));
+  fireEvent.change(textbox, { target: { value: "What does review mean?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  expect(JSON.parse(String(chat?.body))).toEqual({
+    action: "EXPLAIN_CONTENT", context: { type: "FREE_CHAT" }, message: "What does review mean?", history: [],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Accept gig" }));
+  expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();
+  expect(chat?.signal?.aborted).toBe(true);
 });
