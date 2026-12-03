@@ -80,3 +80,40 @@ export interface VocabularyPrefill {
   toeicPart: number;
   contextText: string;
 }
+
+export type ReviewRating = "again" | "hard" | "good" | "easy";
+
+export interface ReviewCard extends VocabularyItem {
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  lapses: number;
+  dueAt: string;
+  lastReviewedAt?: string | null;
+}
+
+export interface ReviewQueueResponse {
+  dueCount: number;
+  totalSavedCount: number;
+  items: ReviewCard[];
+}
+
+export interface SubmitReviewInput {
+  reviewEventId: string;
+  rating: ReviewRating;
+}
+
+export interface ReviewResult {
+  reviewEventId: string;
+  vocabularyId: string;
+  rating: ReviewRating;
+  state: string;
+  intervalDays: number;
+  easeFactor: number;
+  repetitions: number;
+  lapses: number;
+  dueAt: string;
+  schedulerVersion: string;
+  reviewedAt: string;
+  idempotentReplay: boolean;
+}

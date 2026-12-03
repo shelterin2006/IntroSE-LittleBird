@@ -148,3 +148,58 @@
 - [x] T035 Add Vitest component test in `src/client/features/vocabulary/__tests__/vocabulary.test.tsx` verifying `AttemptStudy` renders `Save Word` during an active `lesson` attempt and omits `Save Word` during an active `diagnostic` (Placement Test) attempt per US1/AC1, US1/AC4 (partial)
 - [x] T036 Sync the selected word detail (`?selected=<vocabularyId>`) and search query (`?q=`) with URL search params in `src/client/features/vocabulary/VocabularyNotebookPage.tsx` so full page reload (F5) restores both the list and the selected word detail from PostgreSQL per US2/AC3 (partial)
 - [x] T037 Add a Delete action with confirmation inside the word detail view (`<aside className="vocab-detail">`) in `src/client/features/vocabulary/VocabularyNotebookPage.tsx` and cover it in `src/client/features/vocabulary/__tests__/vocabulary.test.tsx` per US3/AC1 (partial)
+
+
+---
+
+# UC-VOC-02 Extension: FG09 Spaced Review (T07 Backend & U04 Frontend)
+
+**Scope**: Adds `UC-VOC-02 — Review Saved Vocabulary` (Backend **T07** + Frontend **U04**) without modifying any completed `UC-VOC-01` tasks (`T001`–`T037`) or breaking existing `UC-VOC-01` behavior.
+**Design Inputs**: [spec.md](spec.md) (`US5`–`US7`), [plan.md](plan.md), [srs-rules.md](srs-rules.md), [data-model.md](data-model.md), [contracts/vocabulary-api.md](contracts/vocabulary-api.md).
+
+---
+
+## Phase 9: UC-VOC-02 — SRS Rules & Pure Go Scheduler (T07)
+
+**Goal**: Lock down the deterministic `sm2-v1` spaced-repetition rules and implement pure, zero-AI, unit-tested Go scheduling logic.
+
+**Independent Test**: Run `go test -v -run TestSchedule ./server/modules/vocabulary/...` and verify deterministic outputs for all 4 ratings, repeated reviews, lapses, `ease_factor >= 1.30` floor, `state` transitions, and timestamps.
+
+- [x] T038 [US6] Review and verify the deterministic `sm2-v1` rules specification (initial values, `again`/`hard`/`good`/`easy` transitions, `ease_factor >= 1.30`, `interval_days`, `repetitions`, `lapses`, `due_at`, `mastered` threshold) in `src/specs/006-fg09-vocabulary-notebook/srs-rules.md`
+- [x] T039 [US6] Implement pure deterministic SM-2 scheduler (`SchedulerVersion = "sm2-v1"`, `ScheduleReview`, rating validation, `ease_factor` floor `>= 1.30` rounded to 2 decimal places, `state` transitions `new` -> `learning` -> `review` -> `mastered`, deterministic `now` parameter) in `src/server/modules/vocabulary/srs.go`
+- [x] T040 [US6] Add Go unit tests covering all 4 ratings (`again`/`hard`/`good`/`easy`), repeated reviews, lapses, `ease_factor` minimum bound (`1.30`), `state` transitions (`new` -> `learning` -> `review` -> `mastered`), invalid rating rejection, and deterministic timestamps in `src/server/modules/vocabulary/srs_test.go`
+
+---
+
+## Phase 10: UC-VOC-02 — Backend Review Queue & Transactional Idempotent Review API (T07)
+
+**Goal**: Expose authenticated learner endpoints for due-card retrieval and transactional, idempotent recall-rating submission backed by PostgreSQL (`learner_vocabulary` + `vocabulary_review_events`).
+
+**Independent Test**: Run `go test -v ./server/modules/vocabulary/...` against PostgreSQL and verify due-queue filtering (due vs future vs soft-deleted), transactional review persistence, idempotent retry on `reviewEventId`, `422` validation, and `401`/`404` ownership/soft-delete enforcement.
+
+- [x] T041 [P] [US5] Define Spaced Review DTOs (`ReviewCard`, `ReviewQueueResponse`, `SubmitReviewInput`, `ReviewResult`, `ReviewEvent`, `ReviewHistoryResponse`) and `ErrReviewEventConflict` in `src/server/modules/vocabulary/types.go`
+- [x] T042 [US5] Implement `GetReviewQueue` in `src/server/modules/vocabulary/service.go` returning active (`deleted_at IS NULL`) cards owned by `principal.UserID` where `due_at <= now()` ordered by `due_at ASC`, including personal snapshot fields, current SRS state, `dueCount`, and `totalSavedCount`
+- [x] T043 [US6] Implement transactional `SubmitReview` in `src/server/modules/vocabulary/service.go`: validate UUIDs and rating (`422`), lock active `learner_vocabulary` row (`FOR UPDATE`, `deleted_at IS NULL`, `404` if missing/soft-deleted/other user), check idempotency on `vocabulary_review_events.id = reviewEventId` (return stored result for same `(user_id, vocabulary_id)`, `409` on cross-card/user conflict), compute next SRS state via `srs.go`, insert into `vocabulary_review_events`, update `learner_vocabulary`, and commit
+- [x] T044 [P] [US7] Implement `ListReviews` in `src/server/modules/vocabulary/service.go` returning `vocabulary_review_events` for the authenticated learner's card ordered by `reviewed_at DESC`
+- [x] T045 [US5] Register and implement `GET /api/v1/vocabulary/review-queue`, `POST /api/v1/vocabulary/{vocabularyId}/review`, and `GET /api/v1/vocabulary/{vocabularyId}/reviews` under `requireLearner` (`auth.FromContext`, error mapping for `401`/`403`/`404`/`409`/`422`) in `src/server/modules/vocabulary/http.go`
+- [x] T046 [US7] Add Go HTTP and PostgreSQL integration tests in `src/server/modules/vocabulary/vocabulary_test.go` covering due-queue filtering (due vs future vs soft-deleted, `dueCount`, `totalSavedCount`), transactional review submission + `vocabulary_review_events` persistence, idempotency on retried `reviewEventId`, invalid rating/UUID (`422`), soft-deleted card (`404`), and cross-user/unauthenticated denial (`401`/`404`)
+
+---
+
+## Phase 11: UC-VOC-02 — Frontend Spaced Review UI & Vitest Tests (U04)
+
+**Goal**: Surface the live due count and "Start Review" entry point on `/vocabulary` and deliver the interactive `/vocabulary/review` flashcard session with flip, 4 recall ratings, next-schedule feedback, completion summary, empty states, and idempotent retry on save failure.
+
+**Independent Test**: Run `npm test` in `src/client/` and verify due-count banner, card flip, rating submission + next schedule display, next card advance, session completion summary, differentiated empty states, and failed-submit retry reusing the same `reviewEventId`.
+
+- [x] T047 [P] [US5] Add TypeScript review interfaces (`ReviewRating`, `ReviewCard`, `ReviewQueueResponse`, `SubmitReviewInput`, `ReviewResult`) in `src/client/features/vocabulary/types.ts` and extend `src/client/features/vocabulary/api.ts` with `getReviewQueue()` and `submitVocabularyReview(vocabularyId, { reviewEventId, rating })`
+- [x] T048 [US5] Update `VocabularyNotebookPage` in `src/client/features/vocabulary/VocabularyNotebookPage.tsx` to display the live due-for-review badge/count and a "Start Review" button linking to `/vocabulary/review` without breaking existing UC-VOC-01 list, detail, search, or delete behavior
+- [x] T049 [US6] Build `VocabularyReviewPage` in `src/client/features/vocabulary/VocabularyReviewPage.tsx` and register `/vocabulary/review` under learner `RequireRole` + `AppShell` in `src/client/app.tsx`: flashcard flip (front: word + optional context hiding meaning; back: Vietnamese meaning, IPA, example, personal note, 4 recall buttons `Again`/`Hard`/`Good`/`Easy`, clean fallback when optional fields are missing), per-card `crypto.randomUUID()` `reviewEventId` reused on retry after save failure (error banner + Retry without advancing), next-schedule feedback banner (`intervalDays` / `dueAt`) + advance to next card, session completion summary (total reviewed + rating breakdown + Notebook/Lessons links), Loading state, and differentiated Empty states ("No saved words yet" vs "All caught up for today"), styled with `src/client/styles.css` tokens (`#07060f`, `#0f0e1d`, `#fcee0a`, `#00f0ff`, 10px cut corners)
+- [x] T050 [US7] Add Vitest tests in `src/client/features/vocabulary/__tests__/vocabulary.test.tsx` covering due-count banner & Start Review CTA, flashcard flip (hiding/revealing meaning and missing optional fields), rating submission + next-schedule display + card advance, session completion summary, differentiated empty states ("No saved words yet" vs "All caught up for today"), and failed-submit retry reusing the exact same `reviewEventId`
+
+---
+
+## Phase 12: UC-VOC-02 — Full Verification
+
+- [x] T051 Run `go test -v ./server/modules/vocabulary/...` and `go test ./server/...` from `src/` to verify all UC-VOC-01 and UC-VOC-02 backend unit and PostgreSQL integration tests pass
+- [x] T052 Run `npm run typecheck`, `npm test`, and `npm run build` from `src/client/` to verify frontend TypeScript strictness, Vitest suite, and production bundle with zero regressions on UC-VOC-01

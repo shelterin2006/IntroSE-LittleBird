@@ -1,5 +1,12 @@
 import { request, type ApiResult } from "../../shared/api";
-import type { SaveVocabularyInput, VocabularyItem, VocabularyListResponse } from "./types";
+import type {
+  ReviewQueueResponse,
+  ReviewResult,
+  SaveVocabularyInput,
+  SubmitReviewInput,
+  VocabularyItem,
+  VocabularyListResponse,
+} from "./types";
 
 export function saveVocabulary(input: SaveVocabularyInput): Promise<ApiResult<VocabularyItem>> {
   return request<VocabularyItem>("POST", "/vocabulary", input);
@@ -19,4 +26,15 @@ export function getVocabularyDetail(vocabularyId: string): Promise<ApiResult<Voc
 
 export function deleteVocabulary(vocabularyId: string): Promise<ApiResult<void>> {
   return request<void>("DELETE", `/vocabulary/${encodeURIComponent(vocabularyId)}`);
+}
+
+export function getReviewQueue(): Promise<ApiResult<ReviewQueueResponse>> {
+  return request<ReviewQueueResponse>("GET", "/vocabulary/review-queue");
+}
+
+export function submitVocabularyReview(
+  vocabularyId: string,
+  input: SubmitReviewInput,
+): Promise<ApiResult<ReviewResult>> {
+  return request<ReviewResult>("POST", `/vocabulary/${encodeURIComponent(vocabularyId)}/review`, input);
 }

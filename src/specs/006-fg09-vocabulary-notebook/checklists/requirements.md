@@ -1,7 +1,8 @@
-# Specification Quality Checklist: FG09 Vocabulary Notebook (UC-VOC-01)
+# Specification Quality Checklist: FG09 Vocabulary Notebook & Spaced Review (UC-VOC-01 & UC-VOC-02)
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-02
+**Updated**: 2026-12-03
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -31,6 +32,7 @@
 
 ## Notes
 
-- All quality checks passed on the first validation pass.
-- Security requirements (`SR-001` through `SR-004`) and mandatory business rules to verify (`BR-001` through `BR-005`) are included to satisfy the IntroSE-LittleBird Constitution (Core Principles I and II).
+- All quality checks passed for the extended UC-VOC-01 + UC-VOC-02 specification.
+- Existing UC-VOC-01 user stories (US1–US4), functional requirements (`FR-001`–`FR-010`), security requirements (`SR-001`–`SR-004`), business rules (`BR-001`–`BR-005`), and success criteria (`SC-001`–`SC-007`) are preserved without breaking changes.
+- Added UC-VOC-02 user stories (US5–US7), functional requirements (`FR-011`–`FR-022`), security requirement (`SR-005`), mandatory business rules (`BR-006`–`BR-010`), review history entity (`Vocabulary Review Event`), and measurable outcomes (`SC-008`–`SC-012`) in compliance with the IntroSE-LittleBird Constitution (Core Principles I and II).
 - Ready to proceed to `/speckit-plan`.

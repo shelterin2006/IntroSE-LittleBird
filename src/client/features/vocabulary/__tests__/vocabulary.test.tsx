@@ -8,9 +8,10 @@ import * as lessonApi from "../../lessons/lesson-api";
 import type { AttemptPublic } from "../../lessons/types";
 import * as vocabApi from "../api";
 import { SaveVocabularyModal } from "../SaveVocabularyModal";
-import type { VocabularyItem } from "../types";
+import type { ReviewCard, VocabularyItem } from "../types";
 import { canSaveVocabularyInContext, normalizeWord, validateSaveVocabularyForm } from "../validation";
 import { VocabularyNotebookPage } from "../VocabularyNotebookPage";
+import { VocabularyReviewPage } from "../VocabularyReviewPage";
 
 vi.mock("../../lessons/lesson-api", async () => {
   const actual = await vi.importActual<typeof import("../../lessons/lesson-api")>("../../lessons/lesson-api");
@@ -29,6 +30,8 @@ vi.mock("../api", async () => {
     listVocabulary: vi.fn(),
     getVocabularyDetail: vi.fn(),
     deleteVocabulary: vi.fn(),
+    getReviewQueue: vi.fn(),
+    submitVocabularyReview: vi.fn(),
   };
 });
 
@@ -368,5 +371,220 @@ describe("VocabularyNotebookPage", () => {
 
     await waitFor(() => expect(vocabApi.deleteVocabulary).toHaveBeenCalledWith(sampleItem.vocabularyId));
     expect(await screen.findByText("No saved words yet")).toBeTruthy();
+  });
+});
+
+const sampleReviewCard1: ReviewCard = {
+  ...sampleItem,
+  easeFactor: 2.5,
+  intervalDays: 0,
+  repetitions: 0,
+  lapses: 0,
+  dueAt: "2026-12-03T03:00:00Z",
+  lastReviewedAt: null,
+};
+
+const sampleReviewCard2: ReviewCard = {
+  vocabularyId: "10000000-0000-4000-8000-000000000002",
+  word: "deadline",
+  normalizedWord: "deadline",
+  partOfSpeech: "noun",
+  senseKey: "",
+  meaningVi: "hạn chót",
+  definitionEn: "",
+  ipa: "",
+  exampleEn: "",
+  exampleVi: "",
+  note: "",
+  state: "new",
+  savedAt: "2026-12-03T02:00:00Z",
+  easeFactor: 2.5,
+  intervalDays: 0,
+  repetitions: 0,
+  lapses: 0,
+  dueAt: "2026-12-03T03:10:00Z",
+  lastReviewedAt: null,
+};
+
+describe("VocabularyReviewPage & Notebook Due State (U04)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("displays live due-for-review badge and Start Review CTA on VocabularyNotebookPage", async () => {
+    vi.mocked(vocabApi.listVocabulary).mockResolvedValue({ data: { items: [sampleItem] } });
+    vi.mocked(vocabApi.getReviewQueue).mockResolvedValue({
+      data: { dueCount: 2, totalSavedCount: 5, items: [sampleReviewCard1, sampleReviewCard2] },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/vocabulary"]}>
+        <Routes>
+          <Route path="/vocabulary" element={<VocabularyNotebookPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect((await screen.findByTestId("vocab-due-badge")).textContent).toContain("2 words due for review");
+    const startLink = screen.getByRole("link", { name: "Start Review" });
+    expect(startLink.getAttribute("href")).toBe("/vocabulary/review");
+  });
+
+  it("flips flashcard, submits rating, shows next schedule, advances, and renders session summary", async () => {
+    vi.mocked(vocabApi.getReviewQueue).mockResolvedValue({
+      data: { dueCount: 2, totalSavedCount: 2, items: [sampleReviewCard1, sampleReviewCard2] },
+    });
+    vi.mocked(vocabApi.submitVocabularyReview)
+      .mockResolvedValueOnce({
+        data: {
+          reviewEventId: "ev-1",
+          vocabularyId: sampleReviewCard1.vocabularyId,
+          rating: "good",
+          state: "learning",
+          intervalDays: 1,
+          easeFactor: 2.5,
+          repetitions: 1,
+          lapses: 0,
+          dueAt: "2026-12-04T03:00:00Z",
+          schedulerVersion: "sm2-v1",
+          reviewedAt: "2026-12-03T03:00:00Z",
+          idempotentReplay: false,
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          reviewEventId: "ev-2",
+          vocabularyId: sampleReviewCard2.vocabularyId,
+          rating: "easy",
+          state: "review",
+          intervalDays: 4,
+          easeFactor: 2.65,
+          repetitions: 1,
+          lapses: 0,
+          dueAt: "2026-12-07T03:00:00Z",
+          schedulerVersion: "sm2-v1",
+          reviewedAt: "2026-12-03T03:01:00Z",
+          idempotentReplay: false,
+        },
+      });
+
+    render(
+      <MemoryRouter initialEntries={["/vocabulary/review"]}>
+        <Routes>
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    // Front hides meaning
+    expect(await screen.findByText("invoice")).toBeTruthy();
+    expect(screen.queryByText("hóa đơn")).toBeNull();
+
+    // Flip reveals meaning, IPA, note, and 4 rating buttons
+    fireEvent.click(screen.getByRole("button", { name: "Flip Card" }));
+    expect(screen.getByText("hóa đơn")).toBeTruthy();
+    expect(screen.getByText("/ˈɪn.vɔɪs/")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Again" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hard" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Good" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Easy" })).toBeTruthy();
+
+    // Rate Good -> shows next schedule and advances to card 2 (missing optional fields)
+    fireEvent.click(screen.getByRole("button", { name: "Good" }));
+    expect(await screen.findByText("deadline")).toBeTruthy();
+    expect(screen.getByTestId("next-schedule-feedback").textContent).toContain("1 day");
+
+    // Flip card 2 (no IPA/context/note) and rate Easy -> session summary
+    fireEvent.click(screen.getByRole("button", { name: "Flip Card" }));
+    expect(screen.getByText("hạn chót")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Easy" }));
+
+    const summary = await screen.findByTestId("vocab-review-summary");
+    expect(within(summary).getByText("Review Session Summary")).toBeTruthy();
+    expect(screen.getByTestId("summary-good").textContent).toBe("1");
+    expect(screen.getByTestId("summary-easy").textContent).toBe("1");
+  });
+
+  it("shows differentiated empty states for no saved words vs all caught up", async () => {
+    vi.mocked(vocabApi.getReviewQueue).mockResolvedValueOnce({
+      data: { dueCount: 0, totalSavedCount: 0, items: [] },
+    });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/vocabulary/review"]}>
+        <Routes>
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("No saved words yet")).toBeTruthy();
+    unmount();
+
+    vi.mocked(vocabApi.getReviewQueue).mockResolvedValueOnce({
+      data: { dueCount: 0, totalSavedCount: 4, items: [] },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/vocabulary/review"]}>
+        <Routes>
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("All caught up for today")).toBeTruthy();
+  });
+
+  it("shows error banner without advancing on failed submit and reuses the same reviewEventId on Retry", async () => {
+    vi.mocked(vocabApi.getReviewQueue).mockResolvedValue({
+      data: { dueCount: 1, totalSavedCount: 1, items: [sampleReviewCard1] },
+    });
+    vi.mocked(vocabApi.submitVocabularyReview)
+      .mockRejectedValueOnce(new ApiError(500, "INTERNAL", "Temporary database error"))
+      .mockResolvedValueOnce({
+        data: {
+          reviewEventId: "reused-id",
+          vocabularyId: sampleReviewCard1.vocabularyId,
+          rating: "hard",
+          state: "learning",
+          intervalDays: 1,
+          easeFactor: 2.35,
+          repetitions: 1,
+          lapses: 0,
+          dueAt: "2026-12-04T03:00:00Z",
+          schedulerVersion: "sm2-v1",
+          reviewedAt: "2026-12-03T03:00:00Z",
+          idempotentReplay: false,
+        },
+      });
+
+    render(
+      <MemoryRouter initialEntries={["/vocabulary/review"]}>
+        <Routes>
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("invoice")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Flip Card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hard" }));
+
+    // Error banner shown, card did NOT advance
+    expect(await screen.findByText("Temporary database error")).toBeTruthy();
+    expect(screen.getByText("invoice")).toBeTruthy();
+    expect(screen.queryByTestId("vocab-review-summary")).toBeNull();
+
+    // Retry reuses exact same reviewEventId
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("vocab-review-summary")).toBeTruthy();
+    });
+
+    expect(vocabApi.submitVocabularyReview).toHaveBeenCalledTimes(2);
+    const firstCall = vi.mocked(vocabApi.submitVocabularyReview).mock.calls[0]?.[1];
+    const secondCall = vi.mocked(vocabApi.submitVocabularyReview).mock.calls[1]?.[1];
+    expect(firstCall?.reviewEventId).toBeTruthy();
+    expect(secondCall?.reviewEventId).toBe(firstCall?.reviewEventId);
+    expect(secondCall?.rating).toBe("hard");
   });
 });

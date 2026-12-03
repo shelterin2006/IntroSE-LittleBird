@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { deleteVocabulary, getVocabularyDetail, listVocabulary } from "./api";
+import { deleteVocabulary, getReviewQueue, getVocabularyDetail, listVocabulary } from "./api";
 import type { VocabularyItem } from "./types";
 
 type LoadState =
@@ -28,6 +28,22 @@ export function VocabularyNotebookPage() {
   const [confirmDetailDelete, setConfirmDetailDelete] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [dueCount, setDueCount] = useState<number | null>(null);
+
+  const loadDueCount = useCallback(async () => {
+    try {
+      const res = await getReviewQueue();
+      if (res?.data && typeof res.data.dueCount === "number") {
+        setDueCount(res.data.dueCount);
+      }
+    } catch {
+      // Keep notebook list usable even if due count fetch fails transiently.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDueCount();
+  }, [loadDueCount]);
 
   useEffect(() => {
     setQueryInput(activeQuery);
@@ -101,6 +117,7 @@ export function VocabularyNotebookPage() {
         if (prev.status !== "ready") return prev;
         return { status: "ready", items: prev.items.filter((item) => item.vocabularyId !== vocabularyId) };
       });
+      void loadDueCount();
       if (selectedParam === vocabularyId) {
         const next = new URLSearchParams(searchParams);
         next.delete("selected");
@@ -154,6 +171,14 @@ export function VocabularyNotebookPage() {
           <p className="sm mute">
             Review words saved from your practice gigs and answer reviews, complete with Vietnamese meanings, personal notes, and original lesson context.
           </p>
+          <div className="vocab-review-bar" style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.85rem", flexWrap: "wrap" }}>
+            <span className="pill" data-testid="vocab-due-badge" style={{ borderColor: "#00f0ff", color: "#00f0ff" }}>
+              {dueCount === null ? "Checking due cards…" : `${dueCount} ${dueCount === 1 ? "word" : "words"} due for review`}
+            </span>
+            <Link className="btn btn-primary" to="/vocabulary/review">
+              Start Review
+            </Link>
+          </div>
         </div>
         <form className="vocab-search" onSubmit={handleSearchSubmit} role="search" aria-label="Search saved vocabulary">
           <label className="visually-hidden" htmlFor="vocab-search-input">Search vocabulary</label>

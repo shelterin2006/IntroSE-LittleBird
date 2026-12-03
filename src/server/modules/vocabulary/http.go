@@ -24,8 +24,11 @@ func NewHandlerWithStore(store Store) *Handler {
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Post("/vocabulary", httpx.HandlerFunc(h.save).ServeHTTP)
 	router.With(requireLearner).Get("/vocabulary", httpx.HandlerFunc(h.list).ServeHTTP)
+	router.With(requireLearner).Get("/vocabulary/review-queue", httpx.HandlerFunc(h.reviewQueue).ServeHTTP)
 	router.With(requireLearner).Get("/vocabulary/{vocabularyId}", httpx.HandlerFunc(h.detail).ServeHTTP)
 	router.With(requireLearner).Delete("/vocabulary/{vocabularyId}", httpx.HandlerFunc(h.delete).ServeHTTP)
+	router.With(requireLearner).Post("/vocabulary/{vocabularyId}/review", httpx.HandlerFunc(h.submitReview).ServeHTTP)
+	router.With(requireLearner).Get("/vocabulary/{vocabularyId}/reviews", httpx.HandlerFunc(h.listReviews).ServeHTTP)
 }
 
 func (h *Handler) save(w http.ResponseWriter, r *http.Request) error {
@@ -74,6 +77,40 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func (h *Handler) reviewQueue(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
+	queue, err := h.service.GetReviewQueue(r.Context(), principal.UserID)
+	if err != nil {
+		return mapError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, queue)
+	return nil
+}
+
+func (h *Handler) submitReview(w http.ResponseWriter, r *http.Request) error {
+	var input SubmitReviewInput
+	if err := httpx.DecodeJSON(w, r, &input); err != nil {
+		return err
+	}
+	principal, _ := auth.FromContext(r.Context())
+	result, err := h.service.SubmitReview(r.Context(), principal.UserID, chi.URLParam(r, "vocabularyId"), input)
+	if err != nil {
+		return mapError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, result)
+	return nil
+}
+
+func (h *Handler) listReviews(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
+	history, err := h.service.ListReviews(r.Context(), principal.UserID, chi.URLParam(r, "vocabularyId"))
+	if err != nil {
+		return mapError(err)
+	}
+	httpx.WriteData(w, http.StatusOK, history)
+	return nil
+}
+
 func requireLearner(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		principal, ok := auth.FromContext(r.Context())
@@ -114,6 +151,9 @@ func mapError(err error) error {
 			"Saving vocabulary is not allowed during Placement, Zone Trial, or Mock assessments.",
 			nil,
 		)
+	}
+	if errors.Is(err, ErrReviewEventConflict) {
+		return httpx.NewError(http.StatusConflict, "REVIEW_EVENT_CONFLICT", "This review event identifier has already been used for another card.", nil)
 	}
 	if errors.Is(err, ErrNotFound) {
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The vocabulary entry was not found.", nil)

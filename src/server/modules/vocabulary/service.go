@@ -22,6 +22,9 @@ type Store interface {
 	List(ctx context.Context, userID string, filter ListFilter) ([]VocabularyItem, error)
 	GetByID(ctx context.Context, userID, vocabularyID string) (VocabularyItem, error)
 	Delete(ctx context.Context, userID, vocabularyID string) error
+	GetReviewQueue(ctx context.Context, userID string, now time.Time) (ReviewQueueResponse, error)
+	SubmitReview(ctx context.Context, userID, vocabularyID, reviewEventID, rating string, now time.Time) (ReviewResult, error)
+	ListReviews(ctx context.Context, userID, vocabularyID string) ([]ReviewEvent, error)
 }
 
 type normalizedContextInput struct {
@@ -251,6 +254,54 @@ func (s *Service) Delete(ctx context.Context, userID, vocabularyID string) error
 		return ErrNotFound
 	}
 	return s.store.Delete(ctx, userID, id)
+}
+
+func (s *Service) GetReviewQueue(ctx context.Context, userID string) (ReviewQueueResponse, error) {
+	queue, err := s.store.GetReviewQueue(ctx, userID, time.Now().UTC())
+	if err != nil {
+		return ReviewQueueResponse{}, err
+	}
+	if queue.Items == nil {
+		queue.Items = []ReviewCard{}
+	}
+	return queue, nil
+}
+
+func (s *Service) SubmitReview(ctx context.Context, userID, vocabularyID string, input SubmitReviewInput) (ReviewResult, error) {
+	vocabID := strings.TrimSpace(vocabularyID)
+	if !isValidUUID(vocabID) {
+		return ReviewResult{}, ErrNotFound
+	}
+
+	fields := map[string]string{}
+	reviewEventID := strings.TrimSpace(input.ReviewEventID)
+	if !isValidUUID(reviewEventID) {
+		fields["reviewEventId"] = "Must be a valid UUID."
+	}
+	rating := NormalizeRating(input.Rating)
+	if !IsValidRating(rating) {
+		fields["rating"] = "Rating must be one of: again, hard, good, easy."
+	}
+	if len(fields) > 0 {
+		return ReviewResult{}, &ValidationError{Fields: fields}
+	}
+
+	return s.store.SubmitReview(ctx, userID, vocabID, reviewEventID, rating, time.Now().UTC())
+}
+
+func (s *Service) ListReviews(ctx context.Context, userID, vocabularyID string) (ReviewHistoryResponse, error) {
+	vocabID := strings.TrimSpace(vocabularyID)
+	if !isValidUUID(vocabID) {
+		return ReviewHistoryResponse{}, ErrNotFound
+	}
+	items, err := s.store.ListReviews(ctx, userID, vocabID)
+	if err != nil {
+		return ReviewHistoryResponse{}, err
+	}
+	if items == nil {
+		items = []ReviewEvent{}
+	}
+	return ReviewHistoryResponse{Items: items}, nil
 }
 
 // PostgresStore implements Store against PostgreSQL 18 via pgxpool.
@@ -550,6 +601,329 @@ func (p *PostgresStore) Delete(ctx context.Context, userID, vocabularyID string)
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (p *PostgresStore) GetReviewQueue(ctx context.Context, userID string, now time.Time) (ReviewQueueResponse, error) {
+	var totalSavedCount int
+	err := p.pool.QueryRow(ctx, `
+		SELECT COUNT(*)
+		FROM learner_vocabulary
+		WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID,
+	).Scan(&totalSavedCount)
+	if err != nil {
+		return ReviewQueueResponse{}, err
+	}
+
+	rows, err := p.pool.Query(ctx, `
+		SELECT
+			ve.id::text,
+			ve.lemma,
+			ve.normalized_lemma,
+			ve.part_of_speech,
+			ve.sense_key,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.meaning_vi ELSE ve.meaning_vi END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.definition_en ELSE ve.definition_en END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.ipa ELSE ve.ipa END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.example_en ELSE ve.example_en END,
+			CASE WHEN lv.meaning_vi <> '' THEN lv.example_vi ELSE ve.example_vi END,
+			lv.note,
+			lv.state,
+			lv.ease_factor::double precision,
+			lv.interval_days,
+			lv.repetitions,
+			lv.lapses,
+			lv.due_at,
+			lv.last_reviewed_at,
+			CASE WHEN lv.context_text IS NOT NULL THEN lv.vocabulary_id::text ELSE NULL END,
+			lv.context_lesson_id::text,
+			lv.context_question_id::text,
+			lv.context_teaching_id::text,
+			lv.context_source_type,
+			lv.context_text,
+			lv.context_lesson_title,
+			lv.context_toeic_part,
+			COALESCE(lv.context_saved_at, lv.created_at)
+		FROM learner_vocabulary lv
+		JOIN vocabulary_entries ve ON ve.id = lv.vocabulary_id
+		WHERE lv.user_id = $1
+		  AND lv.deleted_at IS NULL
+		  AND lv.due_at <= $2
+		ORDER BY lv.due_at ASC, ve.normalized_lemma ASC`,
+		userID, now.UTC(),
+	)
+	if err != nil {
+		return ReviewQueueResponse{}, err
+	}
+	defer rows.Close()
+
+	items := make([]ReviewCard, 0)
+	for rows.Next() {
+		card, err := scanReviewCard(rows)
+		if err != nil {
+			return ReviewQueueResponse{}, err
+		}
+		items = append(items, card)
+	}
+	if err := rows.Err(); err != nil {
+		return ReviewQueueResponse{}, err
+	}
+
+	return ReviewQueueResponse{
+		DueCount:        len(items),
+		TotalSavedCount: totalSavedCount,
+		Items:           items,
+	}, nil
+}
+
+func (p *PostgresStore) SubmitReview(ctx context.Context, userID, vocabularyID, reviewEventID, rating string, now time.Time) (ReviewResult, error) {
+	tx, err := p.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return ReviewResult{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// 1. Lock the learner's active vocabulary card row.
+	var prev SRSState
+	err = tx.QueryRow(ctx, `
+		SELECT state, ease_factor::double precision, interval_days, repetitions, lapses, due_at
+		FROM learner_vocabulary
+		WHERE user_id = $1 AND vocabulary_id = $2 AND deleted_at IS NULL
+		FOR UPDATE`,
+		userID, vocabularyID,
+	).Scan(&prev.State, &prev.EaseFactor, &prev.IntervalDays, &prev.Repetitions, &prev.Lapses, &prev.DueAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ReviewResult{}, ErrNotFound
+	}
+	if err != nil {
+		return ReviewResult{}, err
+	}
+
+	// 2. Check idempotency on vocabulary_review_events.id = reviewEventID.
+	var (
+		evUserID         string
+		evVocabID        string
+		evRating         string
+		evNextDueAt      time.Time
+		evNextInterval   int
+		evSchedulerVer   string
+		evReviewedAt     time.Time
+	)
+	err = tx.QueryRow(ctx, `
+		SELECT user_id::text, vocabulary_id::text, rating, next_due_at, next_interval_days, scheduler_version, reviewed_at
+		FROM vocabulary_review_events
+		WHERE id = $1`,
+		reviewEventID,
+	).Scan(&evUserID, &evVocabID, &evRating, &evNextDueAt, &evNextInterval, &evSchedulerVer, &evReviewedAt)
+	if err == nil {
+		if evUserID != userID || evVocabID != vocabularyID {
+			return ReviewResult{}, ErrReviewEventConflict
+		}
+		if commitErr := tx.Commit(ctx); commitErr != nil {
+			return ReviewResult{}, commitErr
+		}
+		return ReviewResult{
+			ReviewEventID:    reviewEventID,
+			VocabularyID:     vocabularyID,
+			Rating:           evRating,
+			State:            prev.State,
+			IntervalDays:     evNextInterval,
+			EaseFactor:       prev.EaseFactor,
+			Repetitions:      prev.Repetitions,
+			Lapses:           prev.Lapses,
+			DueAt:            evNextDueAt,
+			SchedulerVersion: evSchedulerVer,
+			ReviewedAt:       evReviewedAt,
+			IdempotentReplay: true,
+		}, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return ReviewResult{}, err
+	}
+
+	// 3. Compute deterministic next SRS schedule.
+	reviewTime := now.UTC()
+	next, err := ScheduleReview(prev, rating, reviewTime)
+	if err != nil {
+		return ReviewResult{}, err
+	}
+
+	// 4. Insert immutable review history event.
+	_, err = tx.Exec(ctx, `
+		INSERT INTO vocabulary_review_events (
+			id, user_id, vocabulary_id, rating,
+			previous_due_at, next_due_at,
+			previous_interval_days, next_interval_days,
+			scheduler_version, reviewed_at
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		reviewEventID, userID, vocabularyID, rating,
+		prev.DueAt, next.DueAt,
+		prev.IntervalDays, next.IntervalDays,
+		SchedulerVersion, reviewTime,
+	)
+	if err != nil {
+		return ReviewResult{}, err
+	}
+
+	// 5. Update learner_vocabulary SRS schedule.
+	_, err = tx.Exec(ctx, `
+		UPDATE learner_vocabulary
+		SET state = $3,
+			ease_factor = $4,
+			interval_days = $5,
+			repetitions = $6,
+			lapses = $7,
+			due_at = $8,
+			last_reviewed_at = $9,
+			updated_at = $9
+		WHERE user_id = $1 AND vocabulary_id = $2`,
+		userID, vocabularyID,
+		next.State, next.EaseFactor, next.IntervalDays, next.Repetitions, next.Lapses, next.DueAt, reviewTime,
+	)
+	if err != nil {
+		return ReviewResult{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return ReviewResult{}, err
+	}
+
+	return ReviewResult{
+		ReviewEventID:    reviewEventID,
+		VocabularyID:     vocabularyID,
+		Rating:           rating,
+		State:            next.State,
+		IntervalDays:     next.IntervalDays,
+		EaseFactor:       next.EaseFactor,
+		Repetitions:      next.Repetitions,
+		Lapses:           next.Lapses,
+		DueAt:            next.DueAt,
+		SchedulerVersion: SchedulerVersion,
+		ReviewedAt:       reviewTime,
+		IdempotentReplay: false,
+	}, nil
+}
+
+func (p *PostgresStore) ListReviews(ctx context.Context, userID, vocabularyID string) ([]ReviewEvent, error) {
+	var exists bool
+	err := p.pool.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM learner_vocabulary WHERE user_id = $1 AND vocabulary_id = $2
+		)`,
+		userID, vocabularyID,
+	).Scan(&exists)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrNotFound
+	}
+
+	rows, err := p.pool.Query(ctx, `
+		SELECT
+			id::text,
+			vocabulary_id::text,
+			rating,
+			previous_due_at,
+			next_due_at,
+			previous_interval_days,
+			next_interval_days,
+			scheduler_version,
+			reviewed_at
+		FROM vocabulary_review_events
+		WHERE user_id = $1 AND vocabulary_id = $2
+		ORDER BY reviewed_at DESC`,
+		userID, vocabularyID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	events := make([]ReviewEvent, 0)
+	for rows.Next() {
+		var ev ReviewEvent
+		if err := rows.Scan(
+			&ev.ID,
+			&ev.VocabularyID,
+			&ev.Rating,
+			&ev.PreviousDueAt,
+			&ev.NextDueAt,
+			&ev.PreviousIntervalDays,
+			&ev.NextIntervalDays,
+			&ev.SchedulerVersion,
+			&ev.ReviewedAt,
+		); err != nil {
+			return nil, err
+		}
+		events = append(events, ev)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return events, nil
+}
+
+func scanReviewCard(row pgx.Row) (ReviewCard, error) {
+	var card ReviewCard
+	var (
+		ctxID        *string
+		lessonID     *string
+		questionID   *string
+		teachingID   *string
+		sourceType   *string
+		contextText  *string
+		lessonTitle  *string
+		toeicPart    *int16
+		ctxCreatedAt *time.Time
+	)
+	err := row.Scan(
+		&card.VocabularyID,
+		&card.Word,
+		&card.NormalizedWord,
+		&card.PartOfSpeech,
+		&card.SenseKey,
+		&card.MeaningVi,
+		&card.DefinitionEn,
+		&card.IPA,
+		&card.ExampleEn,
+		&card.ExampleVi,
+		&card.Note,
+		&card.State,
+		&card.EaseFactor,
+		&card.IntervalDays,
+		&card.Repetitions,
+		&card.Lapses,
+		&card.DueAt,
+		&card.LastReviewedAt,
+		&ctxID,
+		&lessonID,
+		&questionID,
+		&teachingID,
+		&sourceType,
+		&contextText,
+		&lessonTitle,
+		&toeicPart,
+		&ctxCreatedAt,
+	)
+	if err != nil {
+		return ReviewCard{}, err
+	}
+	if ctxID != nil && sourceType != nil && contextText != nil && lessonTitle != nil && toeicPart != nil && ctxCreatedAt != nil {
+		card.Context = &VocabularyContext{
+			ID:          *ctxID,
+			LessonID:    lessonID,
+			QuestionID:  questionID,
+			TeachingID:  teachingID,
+			SourceType:  *sourceType,
+			ContextText: *contextText,
+			LessonTitle: *lessonTitle,
+			ToeicPart:   int(*toeicPart),
+			CreatedAt:   *ctxCreatedAt,
+		}
+	}
+	return card, nil
 }
 
 type rowQuerier interface {

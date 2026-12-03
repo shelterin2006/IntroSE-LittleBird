@@ -6,9 +6,10 @@ import (
 )
 
 var (
-	ErrNotFound          = errors.New("vocabulary entry not found")
-	ErrInvalidInput      = errors.New("invalid vocabulary input")
-	ErrRestrictedContext = errors.New("saving vocabulary is not allowed in restricted assessment contexts")
+	ErrNotFound            = errors.New("vocabulary entry not found")
+	ErrInvalidInput        = errors.New("invalid vocabulary input")
+	ErrRestrictedContext   = errors.New("saving vocabulary is not allowed in restricted assessment contexts")
+	ErrReviewEventConflict = errors.New("review event id already used for another card or learner")
 )
 
 // ValidationError carries field-level validation failures for 422 responses.
@@ -93,4 +94,74 @@ type VocabularyListResponse struct {
 type ListFilter struct {
 	LessonID string
 	Query    string
+}
+
+// ReviewCard represents a due learner vocabulary card returned by GET /api/v1/vocabulary/review-queue.
+type ReviewCard struct {
+	VocabularyID   string             `json:"vocabularyId"`
+	Word           string             `json:"word"`
+	NormalizedWord string             `json:"normalizedWord"`
+	PartOfSpeech   string             `json:"partOfSpeech"`
+	SenseKey       string             `json:"senseKey"`
+	MeaningVi      string             `json:"meaningVi"`
+	DefinitionEn   string             `json:"definitionEn"`
+	IPA            string             `json:"ipa"`
+	ExampleEn      string             `json:"exampleEn"`
+	ExampleVi      string             `json:"exampleVi"`
+	Note           string             `json:"note"`
+	Context        *VocabularyContext `json:"context,omitempty"`
+	State          string             `json:"state"`
+	EaseFactor     float64            `json:"easeFactor"`
+	IntervalDays   int                `json:"intervalDays"`
+	Repetitions    int                `json:"repetitions"`
+	Lapses         int                `json:"lapses"`
+	DueAt          time.Time          `json:"dueAt"`
+	LastReviewedAt *time.Time         `json:"lastReviewedAt,omitempty"`
+}
+
+// ReviewQueueResponse wraps due cards and aggregate counts for empty-state differentiation.
+type ReviewQueueResponse struct {
+	DueCount        int          `json:"dueCount"`
+	TotalSavedCount int          `json:"totalSavedCount"`
+	Items           []ReviewCard `json:"items"`
+}
+
+// SubmitReviewInput is the client payload for POST /api/v1/vocabulary/{vocabularyId}/review.
+type SubmitReviewInput struct {
+	ReviewEventID string `json:"reviewEventId"`
+	Rating        string `json:"rating"`
+}
+
+// ReviewResult is returned by POST /api/v1/vocabulary/{vocabularyId}/review.
+type ReviewResult struct {
+	ReviewEventID    string    `json:"reviewEventId"`
+	VocabularyID     string    `json:"vocabularyId"`
+	Rating           string    `json:"rating"`
+	State            string    `json:"state"`
+	IntervalDays     int       `json:"intervalDays"`
+	EaseFactor       float64   `json:"easeFactor"`
+	Repetitions      int       `json:"repetitions"`
+	Lapses           int       `json:"lapses"`
+	DueAt            time.Time `json:"dueAt"`
+	SchedulerVersion string    `json:"schedulerVersion"`
+	ReviewedAt       time.Time `json:"reviewedAt"`
+	IdempotentReplay bool      `json:"idempotentReplay"`
+}
+
+// ReviewEvent represents an immutable row in vocabulary_review_events.
+type ReviewEvent struct {
+	ID                   string    `json:"id"`
+	VocabularyID         string    `json:"vocabularyId"`
+	Rating               string    `json:"rating"`
+	PreviousDueAt        time.Time `json:"previousDueAt"`
+	NextDueAt            time.Time `json:"nextDueAt"`
+	PreviousIntervalDays int       `json:"previousIntervalDays"`
+	NextIntervalDays     int       `json:"nextIntervalDays"`
+	SchedulerVersion     string    `json:"schedulerVersion"`
+	ReviewedAt           time.Time `json:"reviewedAt"`
+}
+
+// ReviewHistoryResponse wraps review history events for a single vocabulary card.
+type ReviewHistoryResponse struct {
+	Items []ReviewEvent `json:"items"`
 }

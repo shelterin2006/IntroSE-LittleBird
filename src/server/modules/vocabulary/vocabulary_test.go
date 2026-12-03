@@ -39,18 +39,24 @@ type memoryVocabEntry struct {
 }
 
 type memoryLearnerCard struct {
-	UserID       string
-	VocabularyID string
-	MeaningVi    string
-	DefinitionEn string
-	IPA          string
-	ExampleEn    string
-	ExampleVi    string
-	Note         string
-	State        string
-	SavedAt      time.Time
-	DeletedAt    *time.Time
-	Context      *VocabularyContext
+	UserID         string
+	VocabularyID   string
+	MeaningVi      string
+	DefinitionEn   string
+	IPA            string
+	ExampleEn      string
+	ExampleVi      string
+	Note           string
+	State          string
+	EaseFactor     float64
+	IntervalDays   int
+	Repetitions    int
+	Lapses         int
+	DueAt          time.Time
+	LastReviewedAt *time.Time
+	SavedAt        time.Time
+	DeletedAt      *time.Time
+	Context        *VocabularyContext
 }
 
 type memoryStore struct {
@@ -59,6 +65,8 @@ type memoryStore struct {
 	entries           map[string]memoryVocabEntry  // id -> entry
 	bySense           map[string]string            // normalized|pos|sense -> id
 	cards             map[string]memoryLearnerCard // userID|vocabID -> card
+	reviewEvents      map[string]ReviewEvent       // eventID -> event
+	reviewEventOwner  map[string]string            // eventID -> userID
 	restrictedAttempt map[string]string            // attemptID -> kind ('diagnostic', 'zone_trial', 'mock_full', etc.)
 	restrictedLesson  map[string]string            // formID -> kind
 	restrictedQ       map[string]string            // questionID -> kind
@@ -72,6 +80,8 @@ func newMemoryStore() *memoryStore {
 		entries:           map[string]memoryVocabEntry{},
 		bySense:           map[string]string{},
 		cards:             map[string]memoryLearnerCard{},
+		reviewEvents:      map[string]ReviewEvent{},
+		reviewEventOwner:  map[string]string{},
 		restrictedAttempt: map[string]string{},
 		restrictedLesson:  map[string]string{},
 		restrictedQ:       map[string]string{},
@@ -876,5 +886,438 @@ func TestPostgresVocabularyIsolationSoftDeleteAndBR004(t *testing.T) {
 	}`)
 	if resave.Code != http.StatusCreated {
 		t.Fatalf("pg re-save after soft-delete = %d, want 201 (%s)", resave.Code, resave.Body.String())
+	}
+}
+
+func (m *memoryStore) GetReviewQueue(_ context.Context, userID string, now time.Time) (ReviewQueueResponse, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	totalSaved := 0
+	items := make([]ReviewCard, 0)
+	for _, card := range m.cards {
+		if card.UserID != userID || card.DeletedAt != nil {
+			continue
+		}
+		totalSaved++
+		dueAt := card.DueAt
+		if dueAt.IsZero() {
+			dueAt = card.SavedAt
+		}
+		if dueAt.After(now.UTC()) {
+			continue
+		}
+		entry := m.entries[card.VocabularyID]
+		ef := card.EaseFactor
+		if ef <= 0 {
+			ef = DefaultEaseFactor
+		}
+		rc := ReviewCard{
+			VocabularyID:   entry.ID,
+			Word:           entry.Word,
+			NormalizedWord: entry.NormalizedWord,
+			PartOfSpeech:   entry.PartOfSpeech,
+			SenseKey:       entry.SenseKey,
+			MeaningVi:      card.MeaningVi,
+			DefinitionEn:   card.DefinitionEn,
+			IPA:            card.IPA,
+			ExampleEn:      card.ExampleEn,
+			ExampleVi:      card.ExampleVi,
+			Note:           card.Note,
+			State:          card.State,
+			EaseFactor:     ef,
+			IntervalDays:   card.IntervalDays,
+			Repetitions:    card.Repetitions,
+			Lapses:         card.Lapses,
+			DueAt:          dueAt,
+			LastReviewedAt: card.LastReviewedAt,
+		}
+		if card.Context != nil {
+			cp := *card.Context
+			rc.Context = &cp
+		}
+		items = append(items, rc)
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if !items[i].DueAt.Equal(items[j].DueAt) {
+			return items[i].DueAt.Before(items[j].DueAt)
+		}
+		return items[i].NormalizedWord < items[j].NormalizedWord
+	})
+	return ReviewQueueResponse{
+		DueCount:        len(items),
+		TotalSavedCount: totalSaved,
+		Items:           items,
+	}, nil
+}
+
+func (m *memoryStore) SubmitReview(_ context.Context, userID, vocabularyID, reviewEventID, rating string, now time.Time) (ReviewResult, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	key := userID + "|" + vocabularyID
+	card, ok := m.cards[key]
+	if !ok || card.DeletedAt != nil {
+		return ReviewResult{}, ErrNotFound
+	}
+	if card.EaseFactor <= 0 {
+		card.EaseFactor = DefaultEaseFactor
+	}
+	if card.DueAt.IsZero() {
+		card.DueAt = card.SavedAt
+	}
+
+	if existing, exists := m.reviewEvents[reviewEventID]; exists {
+		if m.reviewEventOwner[reviewEventID] != userID || existing.VocabularyID != vocabularyID {
+			return ReviewResult{}, ErrReviewEventConflict
+		}
+		return ReviewResult{
+			ReviewEventID:    reviewEventID,
+			VocabularyID:     vocabularyID,
+			Rating:           existing.Rating,
+			State:            card.State,
+			IntervalDays:     existing.NextIntervalDays,
+			EaseFactor:       card.EaseFactor,
+			Repetitions:      card.Repetitions,
+			Lapses:           card.Lapses,
+			DueAt:            existing.NextDueAt,
+			SchedulerVersion: existing.SchedulerVersion,
+			ReviewedAt:       existing.ReviewedAt,
+			IdempotentReplay: true,
+		}, nil
+	}
+
+	prev := SRSState{
+		State:        card.State,
+		EaseFactor:   card.EaseFactor,
+		IntervalDays: card.IntervalDays,
+		Repetitions:  card.Repetitions,
+		Lapses:       card.Lapses,
+		DueAt:        card.DueAt,
+	}
+	next, err := ScheduleReview(prev, rating, now.UTC())
+	if err != nil {
+		return ReviewResult{}, err
+	}
+	reviewTime := now.UTC()
+	m.reviewEvents[reviewEventID] = ReviewEvent{
+		ID:                   reviewEventID,
+		VocabularyID:         vocabularyID,
+		Rating:               rating,
+		PreviousDueAt:        prev.DueAt,
+		NextDueAt:            next.DueAt,
+		PreviousIntervalDays: prev.IntervalDays,
+		NextIntervalDays:     next.IntervalDays,
+		SchedulerVersion:     SchedulerVersion,
+		ReviewedAt:           reviewTime,
+	}
+	m.reviewEventOwner[reviewEventID] = userID
+
+	card.State = next.State
+	card.EaseFactor = next.EaseFactor
+	card.IntervalDays = next.IntervalDays
+	card.Repetitions = next.Repetitions
+	card.Lapses = next.Lapses
+	card.DueAt = next.DueAt
+	card.LastReviewedAt = &reviewTime
+	m.cards[key] = card
+
+	return ReviewResult{
+		ReviewEventID:    reviewEventID,
+		VocabularyID:     vocabularyID,
+		Rating:           rating,
+		State:            next.State,
+		IntervalDays:     next.IntervalDays,
+		EaseFactor:       next.EaseFactor,
+		Repetitions:      next.Repetitions,
+		Lapses:           next.Lapses,
+		DueAt:            next.DueAt,
+		SchedulerVersion: SchedulerVersion,
+		ReviewedAt:       reviewTime,
+		IdempotentReplay: false,
+	}, nil
+}
+
+func (m *memoryStore) ListReviews(_ context.Context, userID, vocabularyID string) ([]ReviewEvent, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if _, ok := m.cards[userID+"|"+vocabularyID]; !ok {
+		return nil, ErrNotFound
+	}
+	out := make([]ReviewEvent, 0)
+	for id, ev := range m.reviewEvents {
+		if m.reviewEventOwner[id] == userID && ev.VocabularyID == vocabularyID {
+			out = append(out, ev)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].ReviewedAt.After(out[j].ReviewedAt)
+	})
+	return out, nil
+}
+
+func TestReviewQueueAndSubmitHTTP(t *testing.T) {
+	store := newMemoryStore()
+	router := chi.NewRouter()
+	router.Use(httpx.RequestID)
+	router.Route("/api/v1", func(api chi.Router) {
+		NewHandlerWithStore(store).Register(api)
+	})
+
+	learnerA := &auth.Principal{UserID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", Role: auth.RoleLearner}
+	learnerB := &auth.Principal{UserID: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", Role: auth.RoleLearner}
+
+	// Unauthenticated -> 401
+	if rec := doRequest(router, nil, http.MethodGet, "/api/v1/vocabulary/review-queue", ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauth review-queue = %d, want 401", rec.Code)
+	}
+
+	// Save a word for learnerA
+	saveRec := doRequest(router, learnerA, http.MethodPost, "/api/v1/vocabulary", `{
+		"word": "Invoice",
+		"partOfSpeech": "noun",
+		"meaningVi": "hóa đơn",
+		"ipa": "/ˈɪn.vɔɪs/"
+	}`)
+	if saveRec.Code != http.StatusCreated {
+		t.Fatalf("save = %d (%s)", saveRec.Code, saveRec.Body.String())
+	}
+	var saved struct {
+		Data VocabularyItem `json:"data"`
+	}
+	_ = json.Unmarshal(saveRec.Body.Bytes(), &saved)
+	vocabID := saved.Data.VocabularyID
+
+	// Queue shows 1 due card
+	qRec := doRequest(router, learnerA, http.MethodGet, "/api/v1/vocabulary/review-queue", "")
+	if qRec.Code != http.StatusOK {
+		t.Fatalf("review-queue = %d (%s)", qRec.Code, qRec.Body.String())
+	}
+	var queueEnv struct {
+		Data ReviewQueueResponse `json:"data"`
+	}
+	_ = json.Unmarshal(qRec.Body.Bytes(), &queueEnv)
+	if queueEnv.Data.DueCount != 1 || queueEnv.Data.TotalSavedCount != 1 || len(queueEnv.Data.Items) != 1 {
+		t.Fatalf("unexpected queue: %+v", queueEnv.Data)
+	}
+
+	// Invalid rating -> 422
+	badRec := doRequest(router, learnerA, http.MethodPost, "/api/v1/vocabulary/"+vocabID+"/review", `{
+		"reviewEventId": "90000000-0000-4000-8000-000000000001",
+		"rating": "invalid"
+	}`)
+	if badRec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("invalid rating = %d, want 422", badRec.Code)
+	}
+
+	// Cross-user submit -> 404
+	crossRec := doRequest(router, learnerB, http.MethodPost, "/api/v1/vocabulary/"+vocabID+"/review", `{
+		"reviewEventId": "90000000-0000-4000-8000-000000000002",
+		"rating": "good"
+	}`)
+	if crossRec.Code != http.StatusNotFound {
+		t.Fatalf("cross-user submit = %d, want 404", crossRec.Code)
+	}
+
+	// Valid submit + idempotent replay
+	eventID := "90000000-0000-4000-8000-000000000003"
+	body := `{"reviewEventId":"` + eventID + `","rating":"good"}`
+	first := doRequest(router, learnerA, http.MethodPost, "/api/v1/vocabulary/"+vocabID+"/review", body)
+	if first.Code != http.StatusOK {
+		t.Fatalf("first submit = %d (%s)", first.Code, first.Body.String())
+	}
+	var res1 struct {
+		Data ReviewResult `json:"data"`
+	}
+	_ = json.Unmarshal(first.Body.Bytes(), &res1)
+	if res1.Data.State != StateLearning || res1.Data.IntervalDays != 1 || res1.Data.Repetitions != 1 || res1.Data.IdempotentReplay {
+		t.Fatalf("unexpected first result: %+v", res1.Data)
+	}
+
+	replay := doRequest(router, learnerA, http.MethodPost, "/api/v1/vocabulary/"+vocabID+"/review", body)
+	if replay.Code != http.StatusOK {
+		t.Fatalf("replay submit = %d (%s)", replay.Code, replay.Body.String())
+	}
+	var res2 struct {
+		Data ReviewResult `json:"data"`
+	}
+	_ = json.Unmarshal(replay.Body.Bytes(), &res2)
+	if !res2.Data.IdempotentReplay || res2.Data.Repetitions != 1 || res2.Data.IntervalDays != 1 {
+		t.Fatalf("replay should be idempotent without double-applying: %+v", res2.Data)
+	}
+
+	// Soft-delete excludes card from review
+	if del := doRequest(router, learnerA, http.MethodDelete, "/api/v1/vocabulary/"+vocabID, ""); del.Code != http.StatusNoContent {
+		t.Fatalf("delete = %d, want 204", del.Code)
+	}
+	afterDel := doRequest(router, learnerA, http.MethodPost, "/api/v1/vocabulary/"+vocabID+"/review", `{
+		"reviewEventId": "90000000-0000-4000-8000-000000000004",
+		"rating": "easy"
+	}`)
+	if afterDel.Code != http.StatusNotFound {
+		t.Fatalf("review soft-deleted card = %d, want 404", afterDel.Code)
+	}
+}
+
+func TestPostgresSpacedReviewWorkflow(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var suffix [8]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		t.Fatal(err)
+	}
+	schema := "vocab_srs_" + hex.EncodeToString(suffix[:])
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
+		_ = admin.Close(ctx)
+	})
+
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+
+	userA := "50000000-0000-4000-8000-000000000001"
+	userB := "50000000-0000-4000-8000-000000000002"
+	for _, u := range []struct {
+		id    string
+		email string
+	}{
+		{userA, "srs-a@example.com"},
+		{userB, "srs-b@example.com"},
+	} {
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO users (id, email, password_hash, role, status)
+			VALUES ($1, $2, 'hash', 'learner', 'active')`,
+			u.id, u.email); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	router := chi.NewRouter()
+	router.Use(httpx.RequestID)
+	router.Route("/api/v1", func(api chi.Router) {
+		NewHandler(pool).Register(api)
+	})
+	pA := &auth.Principal{UserID: userA, Role: auth.RoleLearner}
+	pB := &auth.Principal{UserID: userB, Role: auth.RoleLearner}
+
+	saveWord := func(word, meaning string) string {
+		rec := doRequest(router, pA, http.MethodPost, "/api/v1/vocabulary",
+			`{"word":"`+word+`","partOfSpeech":"noun","meaningVi":"`+meaning+`"}`)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("save %s = %d (%s)", word, rec.Code, rec.Body.String())
+		}
+		var env struct {
+			Data VocabularyItem `json:"data"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &env)
+		return env.Data.VocabularyID
+	}
+
+	idDueEarly := saveWord("Deadline", "hạn chót")
+	idDueLate := saveWord("Budget", "ngân sách")
+	idFuture := saveWord("Shipment", "lô hàng")
+	idDeleted := saveWord("Receipt", "biên lai")
+
+	// Set explicit due timestamps: early < late <= now() < future, and soft-delete idDeleted.
+	if _, err := pool.Exec(ctx, `UPDATE learner_vocabulary SET due_at = now() - interval '2 hours' WHERE user_id = $1 AND vocabulary_id = $2`, userA, idDueEarly); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE learner_vocabulary SET due_at = now() - interval '5 minutes' WHERE user_id = $1 AND vocabulary_id = $2`, userA, idDueLate); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE learner_vocabulary SET due_at = now() + interval '2 days' WHERE user_id = $1 AND vocabulary_id = $2`, userA, idFuture); err != nil {
+		t.Fatal(err)
+	}
+	if del := doRequest(router, pA, http.MethodDelete, "/api/v1/vocabulary/"+idDeleted, ""); del.Code != http.StatusNoContent {
+		t.Fatalf("delete = %d", del.Code)
+	}
+
+	// 1. Due queue returns only active due cards ordered earliest due_at first.
+	qRec := doRequest(router, pA, http.MethodGet, "/api/v1/vocabulary/review-queue", "")
+	if qRec.Code != http.StatusOK {
+		t.Fatalf("pg review-queue = %d (%s)", qRec.Code, qRec.Body.String())
+	}
+	var qEnv struct {
+		Data ReviewQueueResponse `json:"data"`
+	}
+	_ = json.Unmarshal(qRec.Body.Bytes(), &qEnv)
+	if qEnv.Data.DueCount != 2 || qEnv.Data.TotalSavedCount != 3 || len(qEnv.Data.Items) != 2 {
+		t.Fatalf("pg queue counts/items = %+v, want dueCount=2 totalSavedCount=3", qEnv.Data)
+	}
+	if qEnv.Data.Items[0].VocabularyID != idDueEarly || qEnv.Data.Items[1].VocabularyID != idDueLate {
+		t.Fatalf("pg queue ordering = [%s, %s], want [%s, %s]",
+			qEnv.Data.Items[0].VocabularyID, qEnv.Data.Items[1].VocabularyID, idDueEarly, idDueLate)
+	}
+
+	// 2. Transactional review submission + vocabulary_review_events persistence + idempotency.
+	eventID := "60000000-0000-4000-8000-000000000001"
+	reviewBody := `{"reviewEventId":"` + eventID + `","rating":"good"}`
+	sub1 := doRequest(router, pA, http.MethodPost, "/api/v1/vocabulary/"+idDueEarly+"/review", reviewBody)
+	if sub1.Code != http.StatusOK {
+		t.Fatalf("pg submit 1 = %d (%s)", sub1.Code, sub1.Body.String())
+	}
+	var r1 struct {
+		Data ReviewResult `json:"data"`
+	}
+	_ = json.Unmarshal(sub1.Body.Bytes(), &r1)
+	if r1.Data.State != StateLearning || r1.Data.IntervalDays != 1 || r1.Data.Repetitions != 1 || r1.Data.SchedulerVersion != SchedulerVersion || r1.Data.IdempotentReplay {
+		t.Fatalf("pg submit 1 unexpected result: %+v", r1.Data)
+	}
+
+	// Retry with same reviewEventId must not double-apply or duplicate history.
+	sub2 := doRequest(router, pA, http.MethodPost, "/api/v1/vocabulary/"+idDueEarly+"/review", reviewBody)
+	if sub2.Code != http.StatusOK {
+		t.Fatalf("pg submit replay = %d (%s)", sub2.Code, sub2.Body.String())
+	}
+	var r2 struct {
+		Data ReviewResult `json:"data"`
+	}
+	_ = json.Unmarshal(sub2.Body.Bytes(), &r2)
+	if !r2.Data.IdempotentReplay || r2.Data.Repetitions != 1 || r2.Data.IntervalDays != 1 {
+		t.Fatalf("pg submit replay not idempotent: %+v", r2.Data)
+	}
+	var evCount int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM vocabulary_review_events WHERE user_id = $1 AND vocabulary_id = $2`, userA, idDueEarly).Scan(&evCount); err != nil {
+		t.Fatal(err)
+	}
+	if evCount != 1 {
+		t.Fatalf("vocabulary_review_events count = %d, want 1", evCount)
+	}
+
+	// 3. Invalid rating (422), soft-deleted card (404), cross-user (404), unauthenticated (401).
+	if rec := doRequest(router, pA, http.MethodPost, "/api/v1/vocabulary/"+idDueLate+"/review", `{"reviewEventId":"60000000-0000-4000-8000-000000000002","rating":"bad"}`); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("pg invalid rating = %d, want 422", rec.Code)
+	}
+	if rec := doRequest(router, pA, http.MethodPost, "/api/v1/vocabulary/"+idDeleted+"/review", `{"reviewEventId":"60000000-0000-4000-8000-000000000003","rating":"good"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("pg soft-deleted review = %d, want 404", rec.Code)
+	}
+	if rec := doRequest(router, pB, http.MethodPost, "/api/v1/vocabulary/"+idDueLate+"/review", `{"reviewEventId":"60000000-0000-4000-8000-000000000004","rating":"good"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("pg cross-user review = %d, want 404", rec.Code)
+	}
+	if rec := doRequest(router, nil, http.MethodPost, "/api/v1/vocabulary/"+idDueLate+"/review", `{"reviewEventId":"60000000-0000-4000-8000-000000000005","rating":"good"}`); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("pg unauth review = %d, want 401", rec.Code)
 	}
 }
