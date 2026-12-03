@@ -26,6 +26,7 @@ func newSchema(t *testing.T) *pgxpool.Pool {
 }
 
 func schemaWithMigrations(t *testing.T, migrations fs.FS) *pgxpool.Pool {
+	t.Helper()
 	pool := emptySchema(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -79,6 +80,18 @@ func emptySchema(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
+func TestPracticeMigrationsFollowStagingMediaVersion(t *testing.T) {
+	pool := newSchema(t)
+	var count int
+	err := pool.QueryRow(context.Background(), `
+		SELECT count(*) FROM schema_migrations
+		WHERE version IN ('0018_practice_sets', '0019_practice_listening_completeness', '0020_practice_publication')
+	`).Scan(&count)
+	if err != nil || count != 3 {
+		t.Fatalf("expected all three practice migrations after staging media migration, got %d: %v", count, err)
+	}
+}
+
 func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
 	ctx := context.Background()
 	prior := fstest.MapFS{}
@@ -111,16 +124,13 @@ func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fg05 := fstest.MapFS{}
-	for _, suffix := range []string{"up", "down"} {
-		name := "migrations/0009_fg05_progress." + suffix + ".sql"
-		body, readErr := fs.ReadFile(database.Migrations, name)
-		if readErr != nil {
-			t.Fatal(readErr)
-		}
-		fg05[name] = &fstest.MapFile{Data: body}
+	const fg05 = "migrations/0009_fg05_progress.up.sql"
+	body, err := fs.ReadFile(database.Migrations, fg05)
+	if err != nil {
+		t.Fatal(err)
 	}
-	applied, err := db.ApplyMigrations(ctx, pool, fg05, "migrations")
+	prior[fg05] = &fstest.MapFile{Data: body}
+	applied, err := db.ApplyMigrations(ctx, pool, prior, "migrations")
 	if err != nil || len(applied) != 1 || applied[0] != "0009_fg05_progress" {
 		t.Fatalf("FG05 migration: applied=%v err=%v", applied, err)
 	}
@@ -131,7 +141,7 @@ func TestFG05BackfillsEarliestCompletionAndDownPreservesResults(t *testing.T) {
 	if err != nil || count != 2 || amount != 20 || recipients[0] != "1" || recipients[1] != "3" {
 		t.Fatalf("backfill: count=%d amount=%d recipients=%v err=%v", count, amount, recipients, err)
 	}
-	if applied, err := db.ApplyMigrations(ctx, pool, fg05, "migrations"); err != nil || len(applied) != 0 {
+	if applied, err := db.ApplyMigrations(ctx, pool, prior, "migrations"); err != nil || len(applied) != 0 {
 		t.Fatalf("repeat migration: %v, %v", applied, err)
 	}
 	for _, constraint := range []struct{ statement, state string }{

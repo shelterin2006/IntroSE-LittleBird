@@ -16,7 +16,7 @@ The original T04 backend below already exists on this branch. The new work conne
 ### Extension constitution checks (before research → after design)
 
 | Gate | Assessment |
-|---|---|
+| --- | --- |
 | Scope/ownership | The requester confirmed [SCRUM-44](https://nguyendiepthan.atlassian.net/browse/SCRUM-44) covers US4–US6, with Huynh Thanh Phuc accountable, and authorized implementation of `study-v1`. The existing [Hero sheet design](../../../docs/analysis-and-design/ui-design/ui-design.md) supplies the profile layout and components; the course Figma reference still needs verification before release. |
 | Technical choices | Existing stack → same stack, read-only projections, deterministic v1 rules; see research. |
 | Structure | Existing modules and feature folder → keep those locations; update `docs/test/fg05-progress-manual-tests.md` and course submission exports at delivery. |
@@ -49,7 +49,7 @@ No separate before-research assessment was recorded; it cannot be reconstructed 
 contemporaneous result. The table records the current post-design review and follow-up work.
 
 | Gate | Status and evidence or follow-up |
-|---|---|
+| --- | --- |
 | Scope and ownership | **Satisfied:** FG05 / Tech T04 is linked to [SCRUM-44](https://nguyendiepthan.atlassian.net/browse/SCRUM-44). Huynh Thanh Phuc confirmed that he is the accountable owner. Acceptance scenarios are in [spec.md](spec.md). |
 | Technical decisions | **Satisfied for design:** `requirements.txt` and the existing module structure establish the stack. The owner approved the [tiered 10/20/30 EXP policy](research.md) and 10 EXP legacy fallback. Verify the actual manifests, builds, lint and tests before delivery. |
 | Structure and documentation | **Unresolved:** application work is planned under `src/`; add core-use-case manual cases in `docs/test/`, with the repository's course-document attribution conventions, and arrange required submission exports. |

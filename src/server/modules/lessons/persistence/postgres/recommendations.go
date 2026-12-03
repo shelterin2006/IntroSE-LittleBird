@@ -5,6 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"littlebird/server/modules/lessons/attempts"
 	lessoncontent "littlebird/server/modules/lessons/content"
 	"littlebird/server/modules/lessons/persistence"
 	"littlebird/server/modules/lessons/progress"
@@ -36,7 +37,7 @@ func (s *Store) RecommendationInputs(ctx context.Context, ownerID string) (progr
 	if err != nil {
 		return progress.StudyInputs{}, err
 	}
-	input.Candidates, err = studyCandidates(ctx, tx)
+	input.Candidates, err = studyCandidates(ctx, tx, ownerID)
 	if err != nil {
 		return progress.StudyInputs{}, err
 	}
@@ -63,10 +64,28 @@ func recentPractice(ctx context.Context, tx pgx.Tx, ownerID string) ([]progress.
 	})
 }
 
-func studyCandidates(ctx context.Context, tx pgx.Tx) ([]progress.StudyLesson, error) {
-	rows, err := tx.Query(ctx, `SELECT l.id::text, m.payload FROM lessons l
+func studyCandidates(ctx context.Context, tx pgx.Tx, ownerID string) ([]progress.StudyLesson, error) {
+	catalog := attempts.QuestionLevelCatalog()
+	thresholds := make([]int32, len(catalog))
+	for i, level := range catalog {
+		thresholds[i] = int32(level.MinExperience)
+	}
+	rows, err := tx.Query(ctx, `WITH learner AS (
+			SELECT count(*) AS level FROM unnest($2::int[]) AS threshold
+			WHERE threshold <= (SELECT coalesce(sum(amount),0) FROM lesson_exp_awards WHERE owner_id=$1)
+		)
+		SELECT l.id::text, m.payload FROM lessons l
 		JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-		WHERE l.status='published'`)
+		CROSS JOIN learner
+		WHERE l.status='published' AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
+			AND NOT EXISTS (
+				SELECT 1 FROM lesson_placements p JOIN map_locations loc ON loc.id=p.location_id
+				JOIN game_maps map ON map.id=loc.map_id WHERE p.lesson_id=l.id
+					AND (p.status<>'published' OR loc.status<>'published' OR map.status<>'published'
+						OR (NOT EXISTS (SELECT 1 FROM learner_map_unlocks u
+							WHERE u.owner_id=$1 AND u.map_id=map.id)
+							AND map.required_level>learner.level))
+			)`, ownerID, thresholds)
 	if err != nil {
 		return nil, err
 	}

@@ -62,6 +62,106 @@ func TestAttemptHTTPGuardsStrictBodiesAndOwnership(t *testing.T) {
 	}
 }
 
+func TestQuestBoundAttemptUsesAccessGuardWithoutChangingStandalone(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
+	clock := testsupport.FixedClock{Value: time.Now()}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
+	const owner = "00000000-0000-0000-0000-0000000000a1"
+	var binding *attempts.QuestContext
+	revoked := false
+	guard := func(ctx context.Context, tx attempts.Transaction, ownerID, attemptID string, action attempts.AttemptAccessAction) (*attempts.QuestContext, error) {
+		if ownerID != owner {
+			t.Fatal("guard received the foreign owner")
+		}
+		if binding == nil || attemptID != binding.AttemptID {
+			return nil, nil
+		}
+		bound, err := tx.Attempt(ctx, attemptID)
+		if err != nil || bound.OwnerID != owner {
+			t.Fatalf("guard could not see the owned attempt in the same transaction: %v", err)
+		}
+		if revoked {
+			return nil, attempts.ErrNotFound
+		}
+		switch action {
+		case attempts.AttemptAccessRead:
+			return binding, nil
+		case attempts.AttemptAccessSubmit:
+			return nil, attempts.ErrConflict
+		default:
+			return nil, nil
+		}
+	}
+	service := attempts.NewService(store, ids, clock, attempts.WithGrader(grading.Grade), attempts.WithAccessGuard(guard))
+	handler := testsupport.IdentityMiddleware(attempts.NewHandler(service).Routes())
+	request := func(method, path, persona, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set(testsupport.PersonaHeader, persona)
+		req.Header.Set("Content-Type", "application/json")
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		return res
+	}
+	started, err := service.StartLesson(context.Background(), owner, lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	binding = &attempts.QuestContext{ContractVersion: "fg07-dev/v0", QuestID: "dev-starter", CheckpointID: "first", AttemptID: started.ID}
+	path := "/attempts/" + started.ID
+	res := request(http.MethodGet, path, "learnerA", "")
+	var envelope struct {
+		Data struct {
+			QuestContext *attempts.QuestContext `json:"questContext"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &envelope); err != nil || res.Code != http.StatusOK || envelope.Data.QuestContext == nil || *envelope.Data.QuestContext != *binding {
+		t.Fatalf("owned read=%d %s", res.Code, res.Body)
+	}
+	if res := request(http.MethodGet, path, "learnerB", ""); res.Code != http.StatusNotFound || strings.Contains(res.Body.String(), "questContext") {
+		t.Fatalf("foreign read=%d %s", res.Code, res.Body)
+	}
+	if res := request(http.MethodPost, path+"/submit", "learnerA", ""); res.Code != http.StatusConflict {
+		t.Fatalf("generic submit=%d %s", res.Code, res.Body)
+	}
+	bound, err := service.Read(context.Background(), owner, started.ID)
+	if err != nil || bound.Status != attempts.StatusInProgress || bound.Result != nil {
+		t.Fatalf("generic submit changed bound attempt: %#v %v", bound, err)
+	}
+	question := started.Manifest.Groups[0].Questions[0]
+	answerPath := path + "/answers/" + question.ID
+	answerBody := `{"selectedOptionId":"` + question.Options[0].ID + `"}`
+	if res := request(http.MethodPut, answerPath, "learnerA", answerBody); res.Code != http.StatusOK {
+		t.Fatalf("owned answer save=%d %s", res.Code, res.Body)
+	}
+	resource := started.Manifest.Groups[0].Resources[1]
+	resourcePath := path + "/resources/" + resource.ID + "?version=" + strconv.Itoa(resource.Version)
+	if res := request(http.MethodGet, resourcePath, "learnerA", ""); res.Code != http.StatusOK {
+		t.Fatalf("owned resource=%d %s", res.Code, res.Body)
+	}
+	revoked = true
+	if res := request(http.MethodGet, resourcePath, "learnerA", ""); res.Code != http.StatusNotFound {
+		t.Fatalf("revoked resource=%d %s", res.Code, res.Body)
+	}
+	if res := request(http.MethodPut, answerPath, "learnerA", answerBody); res.Code != http.StatusNotFound {
+		t.Fatalf("revoked answer save=%d %s", res.Code, res.Body)
+	}
+	if res := request(http.MethodGet, path, "learnerA", ""); res.Code != http.StatusNotFound {
+		t.Fatalf("revoked read=%d %s", res.Code, res.Body)
+	}
+	standalone, err := service.StartLesson(context.Background(), owner, lesson.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	standalonePath := "/attempts/" + standalone.ID
+	if res := request(http.MethodGet, standalonePath, "learnerA", ""); res.Code != http.StatusOK || strings.Contains(res.Body.String(), "questContext") {
+		t.Fatalf("standalone read=%d %s", res.Code, res.Body)
+	}
+	if res := request(http.MethodPost, standalonePath+"/submit", "learnerA", ""); res.Code != http.StatusOK {
+		t.Fatalf("standalone submit=%d %s", res.Code, res.Body)
+	}
+}
+
 func TestAttemptResponseMatchesOpenAPIFields(t *testing.T) {
 	lesson := testsupport.ExpandedLesson()
 	ids := &testsupport.SequenceIDs{Prefix: "attempt"}
