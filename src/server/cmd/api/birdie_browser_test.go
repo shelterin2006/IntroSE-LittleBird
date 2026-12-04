@@ -97,9 +97,14 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 		return
 	}
 	cmd := exec.CommandContext(t.Context(), "node", filepath.Join("..", "..", "..", "client", "e2e", "birdie-page-access.cjs"))
-	cmd.Env = append(os.Environ(), "BIRDIE_BASE_URL="+server.URL, "BIRDIE_TEST_EMAIL="+email,
-		"BIRDIE_TEST_PASSWORD="+password, "BIRDIE_PREPARE_LESSON="+lesson.ID,
-		"BIRDIE_SUBMITTED_ATTEMPT="+submitted, "BIRDIE_UNFINISHED_ATTEMPT="+unfinished)
+	cmd.Env = append(os.Environ(),
+		"BIRDIE_BASE_URL="+server.URL,
+		"BIRDIE_TEST_EMAIL="+email,
+		"BIRDIE_PREPARE_LESSON="+lesson.ID,
+		"BIRDIE_SUBMITTED_ATTEMPT="+submitted,
+		"BIRDIE_UNFINISHED_ATTEMPT="+unfinished,
+		"BIRDIE_TEST_PASSWORD="+password,
+	)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("browser E2E failed: %v\n%s", err, output)
