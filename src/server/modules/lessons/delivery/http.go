@@ -29,6 +29,7 @@ func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Get("/lessons/{lessonID}", httpx.HandlerFunc(h.detail).ServeHTTP)
 	router.With(requireLearner).Get("/maps/{mapSlug}/training-zones/{part}", httpx.HandlerFunc(h.trainingZone).ServeHTTP)
 	router.With(requireLearner).Get("/map-locations/{locationID}/practice-sets", httpx.HandlerFunc(h.practiceList).ServeHTTP)
+	router.With(requireLearner).Get("/map-locations/{locationID}/practice-sets/{placementID}/preflight", httpx.HandlerFunc(h.practicePreflight).ServeHTTP)
 	router.With(requireLearner).Get("/map-locations/{locationID}/practice-sets/{placementID}", httpx.HandlerFunc(h.practiceDetail).ServeHTTP)
 }
 

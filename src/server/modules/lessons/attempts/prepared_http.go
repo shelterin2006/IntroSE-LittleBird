@@ -88,6 +88,42 @@ func (h *Handler) startPreparedLesson(w http.ResponseWriter, r *http.Request) er
 	return nil
 }
 
+func (s *Service) StartPreparedPractice(ctx context.Context, ownerID, locationID, placementID string, target VersionRef) (Attempt, error) {
+	practice := &PracticePlacement{LocationID: locationID, PlacementID: placementID}
+	return s.startLesson(ctx, ownerID, practice, func(tx Transaction) (Lesson, error) {
+		lesson, err := tx.PracticeLessonForStart(ctx, ownerID, locationID, placementID)
+		if err != nil {
+			return Lesson{}, err
+		}
+		if lesson.VersionRef != target {
+			return Lesson{}, ErrStalePreparation
+		}
+		return lesson, nil
+	})
+}
+
+func (h *Handler) startPreparedPractice(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", "private, no-store")
+	var input preparedStartRequest
+	if err := httpx.DecodeJSON(w, r, &input); err != nil {
+		return err
+	}
+	locationID, placementID := chi.URLParam(r, "locationID"), chi.URLParam(r, "placementID")
+	if !preparedUUID(input.TargetID) || input.Version < 1 || input.PlacementID != "" {
+		return httpx.NewError(http.StatusUnprocessableEntity, "VALIDATION_ERROR", "Provide the prepared practice lesson ID and version.", nil)
+	}
+	p, _ := auth.FromContext(r.Context())
+	result, err := h.service.StartPreparedPractice(r.Context(), p.UserID, locationID, placementID, VersionRef{ID: input.TargetID, Version: input.Version})
+	if errors.Is(err, ErrStalePreparation) {
+		return httpx.NewError(http.StatusConflict, "STALE_VERSION", "Prepare the current practice set before starting.", nil)
+	}
+	if err != nil {
+		return mapDomainError(err)
+	}
+	httpx.WriteData(w, http.StatusCreated, projectAttempt(result))
+	return nil
+}
+
 type PreparedDiagnosticAccess interface {
 	CurrentDiagnostic(context.Context) (Manifest, error)
 }

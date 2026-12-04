@@ -13,6 +13,8 @@ Base path: `/api/v1`. Responses use the existing `{ "data": ... }` envelope; aut
 
 All protected lesson/zone reads and direct attempt starts must check the server-owned map association; a mismatch, foreign owner, unknown map, or unavailable source never falls back to Night City. Keep existing owner-protected submitted-attempt read rules and diagnostic/review behavior unchanged.
 
-The learner's generic `GET /lessons` list excludes lessons placed in an inaccessible or unpublished map before paging/counting. Published generic lessons without a map placement remain available separately; a published zone without an eligible practice set does not advertise those generic lessons as zone gigs.
+The learner's generic `GET /lessons` list excludes generated practice and lessons placed in an inaccessible or unpublished map before paging/counting. Published generic lessons without a map placement remain available. A published baseline training zone can link to these lessons separately from its gigs and progress totals.
 
-`GET /world/sectors/{part}/activities?locationId={locationId}` scopes existing placed activities to that training zone. Generate-and-publish practice sets are available through the scoped practice endpoint.
+`GET /world/sectors/{part}/activities?locationId={locationId}` scopes placed activities to the selected training zone. The same response may include published unplaced lessons for the Part. Their missing `placementId` distinguishes them from zone activities. Generated practice sets are available through the scoped practice endpoint.
+
+For generated practice, use `GET /map-locations/{locationID}/practice-sets/{placementID}/preflight` with the learner session before Start or Replay. Fetch and decode its versioned media, then submit `{targetId, version}` to `POST /map-locations/{locationID}/practice-sets/{placementID}/prepared-attempts`. Start rechecks map, zone, learner level, placement and content revision before creating a pinned attempt. A changed revision returns `409 STALE_VERSION`. Previously owned attempts remain readable through the normal attempt routes.

@@ -127,15 +127,32 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 	}
 	check("GET", "/api/v1/lessons/"+lessonID, "", qualified, 404)
 	check("POST", "/api/v1/lessons/"+lessonID+"/attempts", "{}", qualified, 404)
+	check("GET", "/api/v1/lessons/"+lessonID+"/preflight", "", qualified, 404)
+	check("POST", "/api/v1/lessons/"+lessonID+"/prepared-attempts",
+		`{"targetId":"`+lessonID+`","version":1,"placementId":"`+placement+`"}`, qualified, 404)
 	check("POST", "/api/v1/diagnostics/sample/attempts", `{"listeningLessonId":"`+lessonID+`","readingLessonId":"`+lessonID+`"}`, qualified, 404)
 	check("GET", path(emptyZone)+"/"+placement, "", qualified, 404)
 	check("POST", path(zone)+"/"+placement+"/attempts", "{}", other, 404)
 	detail := check("GET", path(zone)+"/"+placement, "", qualified, 200)
-	started := check("POST", path(zone)+"/"+placement+"/attempts", "{}", qualified, 201)
+	preflightPath := path(zone) + "/" + placement + "/preflight"
+	startPath := path(zone) + "/" + placement + "/prepared-attempts"
+	preparedBody := `{"targetId":"` + lessonID + `","version":1}`
+	check("GET", preflightPath, "", nil, 401)
+	check("GET", preflightPath, "", admin, 403)
+	check("GET", preflightPath, "", other, 404)
+	check("GET", path(emptyZone)+"/"+placement+"/preflight", "", qualified, 404)
+	check("POST", startPath, preparedBody, other, 404)
+	check("POST", path(emptyZone)+"/"+placement+"/prepared-attempts", preparedBody, qualified, 404)
+	check("POST", startPath, strings.Replace(preparedBody, `"version":1`, `"version":2`, 1), qualified, 409)
+	preflight := check("GET", preflightPath, "", qualified, 200)
+	if !strings.Contains(preflight, `"target":{"id":"`+lessonID+`","version":1,"kind":"lesson"}`) {
+		t.Fatalf("misbound practice preflight: %s", preflight)
+	}
+	started := check("POST", startPath, preparedBody, qualified, 201)
 	if !strings.Contains(started, `"practicePlacement":{"locationId":"`+zone+`","placementId":"`+placement+`"`) {
 		t.Fatalf("scoped attempt did not retain the placement needed for a replay: %s", started)
 	}
-	for _, response := range []string{list, detail, started} {
+	for _, response := range []string{list, detail, preflight, started} {
 		if strings.Contains(response, "correctOptionId") || strings.Contains(response, "difficultyHundredths") {
 			t.Fatalf("protected metadata disclosed: %s", response)
 		}
@@ -150,4 +167,6 @@ func TestGeneratedPracticeRequiresAuthorizedZonePlacement(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("POST", path(zone)+"/"+placement+"/attempts", "{}", qualified, 404)
+	check("GET", preflightPath, "", qualified, 404)
+	check("POST", startPath, preparedBody, qualified, 404)
 }

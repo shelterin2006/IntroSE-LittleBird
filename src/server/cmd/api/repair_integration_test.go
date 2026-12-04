@@ -89,6 +89,23 @@ func TestPlacedPublicationAndSectorAccess(t *testing.T) {
 	if scoped, err := world.SectorActivities(ctx, pool, 5, wrongLocation); err != nil || len(scoped) != 0 {
 		t.Fatalf("activity shown in a different zone: %+v %v", scoped, err)
 	}
+	legacy, err := compiler.CreateLesson(ctx, admin, content.LessonCreate{Slug: "unplaced-teaching", Title: "Published study notes", ToeicPart: 5, Skill: "reading"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compiler.SaveTeaching(ctx, legacy.ID, "", content.TeachingWrite{Kind: "grammar", Title: "Notes", Body: "Unplaced notes", Position: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compiler.Publish(ctx, legacy.ID); err != nil {
+		t.Fatal(err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, 5, location); err != nil || len(scoped) != 2 ||
+		scoped[0] != activities[0] || scoped[1].LessonID != legacy.ID || scoped[1].PlacementID != "" {
+		t.Fatalf("expected a placed activity and a separately identified unplaced lesson: %+v %v", scoped, err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, 5, wrongLocation); err != nil || len(scoped) != 0 {
+		t.Fatalf("unplaced Part 5 lesson leaked into a Part 2 zone: %+v %v", scoped, err)
+	}
 	if err := world.AuthorizeLesson(ctx, pool, lesson.ID, activities[0].PlacementID, false); err != nil {
 		t.Fatal(err)
 	}

@@ -100,6 +100,26 @@ it("does not link to a zone absent from the published world catalogue", async ()
   expect(screen.getByRole("navigation", { name: "Night City sectors" }).querySelectorAll("a")).toHaveLength(6);
 });
 
+it("opens the exact training zone for a recommended gig when the Part has several zones", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.startsWith("/api/v1/lessons?")) return Response.json({ data: [] });
+    if (url === "/api/v1/progress/me") return Response.json({ data: { lessons: [], parts: [] } });
+    if (url === "/api/v1/world/maps") return Response.json({ data: {
+      level: 1, maps: [{ id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true, zones: [
+        { id: "main", locationId: "main-5", name: "Net Café", toeicPart: 5, available: true },
+        { id: "annex", locationId: "annex-5", name: "Net Café Annex", toeicPart: 5, available: true },
+      ] }],
+    } });
+    if (url === "/api/v1/map-locations/main-5/practice-sets") return Response.json({ data: [] });
+    if (url === "/api/v1/map-locations/annex-5/practice-sets") {
+      return Response.json({ data: [{ id: "grammar", title: "Annex grammar", toeicPart: 5 }] });
+    }
+    throw new Error(`unexpected request ${url}`);
+  }));
+  render(<MemoryRouter><WorldMap /></MemoryRouter>);
+  const recommendation = await screen.findByRole("link", { name: "Go to Net Café" });
+  expect(recommendation.getAttribute("href")).toBe("/learn/sectors/5?locationId=annex-5");
+});
 
 it("pauses the walkable map for Birdie and resumes it after either close control", async () => {
   const world = { pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };

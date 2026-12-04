@@ -65,6 +65,7 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
           {enableDevQuests && <Route path="/learn/quests" element={<QuestDevRoute />} />}
           <Route path="/learn/sectors/:part" element={<SectorPage />} />
           <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
+          <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<LessonStudy />} />
           <Route path="/learn/profile" element={<ProfilePage />} />
           <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />

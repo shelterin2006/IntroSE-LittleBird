@@ -459,7 +459,7 @@ describe("proposed FG07 development routes", () => {
       }
       if (url.pathname === `${standalonePath}/submit`) return ok(devResult(devOtherAttemptId));
       if (url.pathname === `/api/v1/lessons/${lessonId}/preflight`) {
-        return ok({ target: { id: lessonId, version: 1 }, activityKind: "question", resources: [], limits: { maxAssetBytes: 1024, maxTotalBytes: 1024, concurrency: 1 } });
+        return ok({ target: { id: lessonId, version: 1, kind: "lesson" }, activityKind: "question", resources: [], limits: { maxAssetBytes: 1024, maxTotalBytes: 1024, concurrency: 1 } });
       }
       if (url.pathname === `/api/v1/lessons/${lessonId}/prepared-attempts` && method === "POST") {
         return ok({ ...standalone, id: devReplayAttemptId });

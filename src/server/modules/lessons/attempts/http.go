@@ -31,6 +31,7 @@ func (h *Handler) Routes() http.Handler {
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Post("/lessons/{lessonID}/prepared-attempts", httpx.HandlerFunc(h.startPreparedLesson).ServeHTTP)
 	router.With(requireLearner).Post("/lessons/{lessonID}/attempts", httpx.HandlerFunc(h.start).ServeHTTP)
+	router.With(requireLearner).Post("/map-locations/{locationID}/practice-sets/{placementID}/prepared-attempts", httpx.HandlerFunc(h.startPreparedPractice).ServeHTTP)
 	router.With(requireLearner).Post("/map-locations/{locationID}/practice-sets/{placementID}/attempts", httpx.HandlerFunc(h.startPractice).ServeHTTP)
 	router.With(requireLearner).Post("/diagnostics/nexus/attempts", httpx.HandlerFunc(h.startPreparedDiagnostic).ServeHTTP)
 	router.With(requireLearner).Post("/diagnostics/sample/attempts", httpx.HandlerFunc(h.startSampleDiagnostic).ServeHTTP)

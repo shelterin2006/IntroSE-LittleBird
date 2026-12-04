@@ -9,7 +9,7 @@ import { QUEST_ATTEMPT_UNAVAILABLE, QuestAttemptVerificationError, readQuestAtte
 import type { QuestAttemptContext } from "../quests/quest-contract-v0";
 import { useQuestRequestScope } from "../quests/use-quest-request-scope";
 import { DIRECTIONS, formatLabel, sectorForPart, sectorPath } from "../world/sectors";
-import { getAttempt, getLesson, startPracticeSet, submitAttempt } from "./lesson-api";
+import { getAttempt, getLesson, practiceStudyPath, submitAttempt } from "./lesson-api";
 import { AttemptFeedback } from "./AttemptFeedback";
 import { gigSteps, type GigStep } from "./gig-steps";
 import { orderedGroupResources, ResourceView } from "./QuestionGroup";
@@ -38,7 +38,7 @@ function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
   const sector = sectorForPart(part);
   if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" };
   const zone = attempt.practicePlacement?.locationId;
-  const exit = sector ? sectorPath(sector.part) + (zone ? `?locationId=${encodeURIComponent(zone)}` : "") : "/learn/map";
+  const exit = sector ? sectorPath(sector.part, zone) : "/learn/map";
   return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? "rook" };
 }
 
@@ -67,7 +67,6 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
   const [message, setMessage] = useState("");
   const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
-  const [replaying, setReplaying] = useState(false);
   const [submissionHint, setSubmissionHint] = useState(() =>
     Boolean(binding && initial.status === "in_progress" && (binding.submitPending || readQuestSubmitHint(sessionSignal, binding))));
   const [recoveryAllowed, setRecoveryAllowed] = useState(false);
@@ -91,25 +90,6 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
     if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) navigate(context.exit);
   }
 
-  async function replayPractice() {
-    const scope = createScope?.();
-    const placement = attempt.practicePlacement;
-    if (!placement || replaying || (scope && !scope.isCurrent())) return;
-    setReplaying(true);
-    setMessage("");
-    try {
-      const { data } = await (scope
-        ? startPracticeSet(placement.locationId, placement.placementId, scope)
-        : startPracticeSet(placement.locationId, placement.placementId));
-      if (!scope || scope.isCurrent()) navigate(`/learn/attempts/${encodeURIComponent(data.id)}`);
-    } catch (error) {
-      if (!scope || scope.isCurrent()) {
-        setMessage(describeError(error));
-        setReplaying(false);
-      }
-    }
-  }
-
   if (attempt.status === "submitted") {
     return (
       <div className="gig-result-screen">
@@ -117,7 +97,7 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
           <>
             <Link className="cb" to={exit}>{binding ? "Return to quests" : `Back to ${context.place}`}</Link>
             {attempt.kind === "lesson" && !binding && (attempt.practicePlacement
-              ? <button className="cb gold" type="button" disabled={replaying} onClick={() => void replayPractice()}>{replaying ? "Starting…" : "Replay gig"}</button>
+              ? <Link className="cb gold" to={practiceStudyPath(attempt.practicePlacement.locationId, attempt.practicePlacement.placementId)}>Replay gig</Link>
               : <Link className="cb gold" to={`/learn/lessons/${encodeURIComponent(attempt.targetId)}`}>Replay gig</Link>)}
           </>
         } />

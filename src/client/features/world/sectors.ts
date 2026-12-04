@@ -41,8 +41,9 @@ export function sectorForPart(part: number): Sector | undefined {
   return SECTORS.find((sector) => sector.part === part);
 }
 
-export function sectorPath(part: number): string {
-  return `/learn/sectors/${part}`;
+export function sectorPath(part: number, locationId?: string): string {
+  const path = `/learn/sectors/${part}`;
+  return locationId ? `${path}?${new URLSearchParams({ locationId })}` : path;
 }
 
 /** Standard TOEIC directions, used when a question group has no authored instructions. */

@@ -12,10 +12,12 @@ import { readWorldState, type WorldState } from "./world-api";
 import { loadNightCity, speak, type NightCityApi, type NightCityWorld, type Talk, type WorldNpc } from "./night-city";
 import { MAP_HEIGHT, MAP_WIDTH, NEXUS_TOWER, SECTORS, TILE, sectorForPart, sectorPath, type Sector } from "./sectors";
 
+type ScopedLesson = LessonSummary & { locationId: string };
+
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; lessons: LessonSummary[]; standalone: LessonSummary[]; progress: LearnerProgress; world: WorldState;
+  | { status: "ready"; lessons: ScopedLesson[]; standalone: LessonSummary[]; progress: LearnerProgress; world: WorldState;
       gigsError: boolean; gigsLoading: boolean; gigsUnknown: number[] };
 
 interface SectorStatus {
@@ -36,8 +38,8 @@ export function sectorStatuses(lessons: LessonSummary[], progress: LearnerProgre
 }
 
 /** The gig to show in the HUD: an unfinished attempt first, otherwise the first gig never submitted. */
-export function currentGig(lessons: LessonSummary[], progress: LearnerProgress):
-  { lesson: LessonSummary; attemptId: string | null } | null {
+export function currentGig<T extends LessonSummary>(lessons: T[], progress: LearnerProgress):
+  { lesson: T; attemptId: string | null } | null {
   const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
   for (const item of progress.lessons) {
     const lesson = byId.get(item.lessonId);
@@ -73,7 +75,7 @@ function SectorTag({ sector, status, current, unknown }: { sector: Sector; statu
 }
 
 interface MapFacts {
-  gig: { lesson: LessonSummary; attemptId: string | null } | null;
+  gig: { lesson: ScopedLesson; attemptId: string | null } | null;
   weakestPart: number | null;
 }
 
@@ -94,7 +96,7 @@ function cityPeople(talk: Talk, facts: () => MapFacts, go: (path: string) => voi
         [gig ? (gig.attemptId ? `Continue "${gig.lesson.title}"` : `Start "${gig.lesson.title}"`) : "What's on the board?", "Where should I train?", "See you later"]);
       if (k === 0) {
         if (!gig) await talk("Rook", "rook", ["Board's empty – every published gig is cleared, or none is published yet."]);
-        else go(gig.attemptId ? `/learn/attempts/${gig.attemptId}` : sectorPath(gig.lesson.toeicPart));
+        else go(gig.attemptId ? `/learn/attempts/${gig.attemptId}` : sectorPath(gig.lesson.toeicPart, gig.lesson.locationId));
       }
       if (k === 1) {
         await talk("Rook", "rook", [weakSector
@@ -176,9 +178,12 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
     setState((current) => current.status === "ready" ? { ...current, gigsLoading: true } : current);
     const results = await Promise.all(zones.filter((zone) => zone.available).map(async (zone) => {
       try {
-        return { part: zone.toeicPart, lessons: (await listPracticeSets(zone.locationId, scope)).data.filter((lesson) => lesson.toeicPart === zone.toeicPart), failed: false };
+        const { data } = await listPracticeSets(zone.locationId, scope);
+        const lessons = data.filter((lesson) => lesson.toeicPart === zone.toeicPart)
+          .map((lesson) => ({ ...lesson, locationId: zone.locationId }));
+        return { part: zone.toeicPart, lessons, failed: false };
       } catch {
-        return { part: zone.toeicPart, lessons: [] as LessonSummary[], failed: true };
+        return { part: zone.toeicPart, lessons: [] as ScopedLesson[], failed: true };
       }
     }));
     if (!scope.isCurrent()) return;
@@ -257,7 +262,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
       world = window.startNightCity(stage, {
         tagLayer, width: stage.clientWidth, height: stage.clientHeight, extras: false,
         npcs: ({ talk }) => cityPeople(talk, () => factsRef.current, (path) => {
-          const part = Number(path.match(/^\/learn\/sectors\/(\d+)$/)?.[1]);
+          const part = Number(path.match(/^\/learn\/sectors\/(\d+)(?:\?|$)/)?.[1]);
           if (part && !publishedPartsRef.current.has(part)) toast("This sector is not available.", "lock");
           else navigate(path);
         }, toast),
@@ -351,7 +356,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
                   <p className="sm mute">{gigSector.name} · {gigSector.focus}</p>
                   {gig.attemptId
                     ? <Link className="cb gold wide mt-2" to={`/learn/attempts/${gig.attemptId}`}>Continue</Link>
-                    : <Link className="cb gold wide mt-2" to={sectorPath(gigSector.part)}>Go to {gigSector.name}</Link>}
+                    : <Link className="cb gold wide mt-2" to={sectorPath(gigSector.part, gig.lesson.locationId)}>Go to {gigSector.name}</Link>}
                 </>
               ) : (
                 <>

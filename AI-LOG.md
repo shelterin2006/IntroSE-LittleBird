@@ -9,6 +9,13 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-03: Reconcile zone practice with staging (PR #24)
+
+- **Tool:** Codex for merge resolution, implementation and local verification.
+- **Scope:** Integrated the verified FG05 result, retained learner map and practice access checks, and routed Start and Replay through scoped preflight. Restored access to published unplaced lessons in multi-zone Parts.
+- **Review:** Terra High identified the dependency between the two catalog requests and the mobile layout issues. Ordinary lessons remain available during a practice-list outage. The compact Sector view brings the lesson into view and increases the Map touch target.
+- **Evidence:** Local PostgreSQL suites and signed-in browser tests covered scoped practice media, group answers, rewards and the map chooser.
+
 ## 2026-12-03: Reconcile FG05 with staging (PR #16)
 
 - **Tool:** Codex for merge resolution, local verification and Markdown cleanup.

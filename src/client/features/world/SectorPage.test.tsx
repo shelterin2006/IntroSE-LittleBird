@@ -9,10 +9,11 @@ vi.mock("../prototype/use-prototype-art", () => ({ usePrototypeArt: () => {} }))
 afterEach(() => vi.unstubAllGlobals());
 
 function renderSector(placements: unknown[], {
-  startStatus = 201, published = true, part = 5, anotherZone = false, linkedLocation, progress = [],
+  published = true, part = 5, anotherZone = false, linkedLocation, progress = [],
   activities = (_locationId: string) => Response.json({ data: [] }),
-}: { startStatus?: number; published?: boolean; part?: number; anotherZone?: boolean; linkedLocation?: string;
-  activities?: (locationId: string) => Response; progress?: LessonProgress[] } = {}) {
+  practice = () => Response.json({ data: placements }),
+}: { published?: boolean; part?: number; anotherZone?: boolean; linkedLocation?: string;
+  activities?: (locationId: string) => Response; practice?: () => Response; progress?: LessonProgress[] } = {}) {
   const calls: string[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, options: RequestInit) => {
     calls.push(`${options.method} ${url}`);
@@ -28,15 +29,11 @@ function renderSector(placements: unknown[], {
             ...(anotherZone ? [{ id: "annex", locationId: "annex-location", name: "Net Café Annex", toeicPart: part, available: true }] : []),
           ] : [] }] } });
       case `/api/v1/map-locations/zone-${part}/practice-sets`:
-        return Response.json({ data: placements });
+        return practice();
       case "/api/v1/map-locations/annex-location/practice-sets":
         return Response.json({ data: [] });
       case "/api/v1/progress/me":
         return Response.json({ data: { lessons: progress, parts: [] } });
-      case "/api/v1/map-locations/zone-5/practice-sets/placement-5/attempts":
-        return startStatus === 201
-          ? Response.json({ data: { id: "new-attempt" } }, { status: 201 })
-          : Response.json({ error: { code: "NOT_FOUND", message: "Practice is no longer available." } }, { status: startStatus });
       default:
         return Response.json({ error: { message: "Unexpected request" } }, { status: 500 });
     }
@@ -44,7 +41,7 @@ function renderSector(placements: unknown[], {
   render(<MemoryRouter initialEntries={[`/learn/sectors/${part}${linkedLocation ? `?locationId=${linkedLocation}` : ""}`]}>
     <Routes>
       <Route path="/learn/sectors/:part" element={<SectorPage />} />
-      <Route path="/learn/attempts/:attemptId" element={<p>Attempt opened</p>} />
+      <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<p>Practice briefing</p>} />
     </Routes>
   </MemoryRouter>);
   return calls;
@@ -52,11 +49,13 @@ function renderSector(placements: unknown[], {
 
 const placedLesson = { id: "lesson-5", placementId: "placement-5", title: "Scoped grammar", toeicPart: 5 };
 
-it("starts the lesson through the server's placement", async () => {
+it("opens the scoped briefing instead of creating an attempt from the sector", async () => {
   const calls = renderSector([placedLesson]);
-  fireEvent.click(await screen.findByRole("button", { name: "Start" }));
-  expect(await screen.findByText("Attempt opened")).toBeTruthy();
-  expect(calls).toContain("POST /api/v1/map-locations/zone-5/practice-sets/placement-5/attempts");
+  const start = await screen.findByRole("link", { name: "Start" });
+  expect(start.getAttribute("href")).toBe("/learn/practice-sets/zone-5/placement-5");
+  fireEvent.click(start);
+  expect(await screen.findByText("Practice briefing")).toBeTruthy();
+  expect(calls.some((call) => call.startsWith("POST"))).toBe(false);
 });
 
 it("keeps an empty practice zone empty", async () => {
@@ -68,11 +67,16 @@ it("keeps an empty practice zone empty", async () => {
   expect(calls.some((call) => call.startsWith("GET /api/v1/lessons"))).toBe(false);
 });
 
-it("shows a failed placement start and does not retry on the unscoped route", async () => {
-  const calls = renderSector([placedLesson], { startStatus: 404 });
-  fireEvent.click(await screen.findByRole("button", { name: "Start" }));
-  expect(await screen.findByText("Practice is no longer available.")).toBeTruthy();
-  expect(calls.some((call) => call.startsWith("POST /api/v1/lessons"))).toBe(false);
+it("keeps published unplaced lessons separate from a zone's generated practice and gig count", async () => {
+  renderSector([placedLesson], {
+    activities: () => Response.json({ data: [
+      { lessonId: "legacy-5", title: "Published sentence completion", kind: "question" },
+    ] }),
+  });
+  const legacy = await screen.findByRole("link", { name: "Published sentence completion" });
+  expect(legacy.getAttribute("href")).toBe("/learn/lessons/legacy-5");
+  expect(legacy.closest("section")?.getAttribute("aria-labelledby")).toBe("other-part-lessons");
+  expect(await screen.findByText("0 / 1")).toBeTruthy();
 });
 
 it("refuses a withdrawn zone instead of falling back to generic lessons", async () => {
@@ -117,9 +121,7 @@ it("keeps scoped practice visible and retries only activities after HTTP 503", a
   expect(screen.queryByText("Duplicate practice")).toBeNull();
   expect(activities).toHaveBeenCalledTimes(2);
   expect(calls.filter((call) => call === "GET /api/v1/map-locations/zone-5/practice-sets")).toHaveLength(1);
-  fireEvent.click(screen.getByRole("button", { name: "Start" }));
-  expect(await screen.findByText("Attempt opened")).toBeTruthy();
-  expect(calls).toContain("POST /api/v1/map-locations/zone-5/practice-sets/placement-5/attempts");
+  expect(screen.getByRole("link", { name: "Start" }).getAttribute("href")).toBe("/learn/practice-sets/zone-5/placement-5");
 });
 
 it("distinguishes an activity outage from an empty sector", async () => {
@@ -149,6 +151,7 @@ it("opens a Part with two published zones and scopes both requests when switchin
   fireEvent.click(screen.getByRole("link", { name: "Net Café Annex" }));
 
   expect(await screen.findByText("Annex question")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Net Café Annex" })).toBeTruthy();
   expect(screen.queryByText("Scoped grammar")).toBeNull();
   expect(screen.queryByText("Main zone question")).toBeNull();
   expect(calls).toContain("GET /api/v1/map-locations/annex-location/practice-sets");
@@ -183,4 +186,27 @@ it("shows the sector total only when all activities are known", async () => {
 
   expect(await screen.findByText("1 / 2")).toBeTruthy();
   expect(screen.queryByText("Unavailable", { exact: true })).toBeNull();
+});
+
+it("keeps ordinary published lessons reachable when the practice list fails, then retries only practice", async () => {
+  const practice = vi.fn()
+    .mockImplementationOnce(() => Response.json({ error: { message: "Practice temporarily unavailable." } }, { status: 503 }))
+    .mockImplementationOnce(() => Response.json({ data: [placedLesson] }));
+  const activities = vi.fn(() => Response.json({ data: [
+    { lessonId: "legacy-5", title: "Published sentence completion", kind: "question" },
+    { lessonId: "placed-5", title: "Placed grammar question", placementId: "placed-grammar", kind: "question" },
+  ] }));
+  const calls = renderSector([], { practice, activities });
+
+  expect(await screen.findByRole("link", { name: "Published sentence completion" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Prepare" }).getAttribute("href")).toBe("/learn/lessons/placed-5?placementId=placed-grammar");
+  expect(screen.getByRole("alert").textContent).toContain("Practice temporarily unavailable");
+  expect(screen.queryByText("0 / 1")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Retry practice" }));
+  expect(await screen.findByText("Scoped grammar")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Published sentence completion" })).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(practice).toHaveBeenCalledTimes(2);
+  expect(activities).toHaveBeenCalledTimes(1);
+  expect(calls.filter((call) => call === "GET /api/v1/progress/me")).toHaveLength(1);
 });
