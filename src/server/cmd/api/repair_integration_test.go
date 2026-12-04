@@ -11,6 +11,7 @@ import (
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/grading"
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
+	"littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/lessons/testsupport"
 	"littlebird/server/modules/profile/nexus"
 	"littlebird/server/modules/world"
@@ -209,6 +210,16 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 	var placed int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM diagnostic_results WHERE attempt_id=$1", pinned.ID).Scan(&placed); err != nil || placed != 1 {
 		t.Fatalf("placement not written: %d %v", placed, err)
+	}
+
+	summary, err := progress.Load(ctx, lessonpostgres.NewStore(pool), actor)
+	if err != nil || !summary.NexusCompleted || len(summary.Parts) != 7 {
+		t.Fatalf("archived NEXUS with zero correct should count as complete: %+v %v", summary, err)
+	}
+	for _, part := range summary.Parts {
+		if !part.ChipInstalled || part.CorrectCount != 0 {
+			t.Fatalf("expected installed chip with unchanged score: %+v", part)
+		}
 	}
 
 	var status string

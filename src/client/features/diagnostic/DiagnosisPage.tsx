@@ -1,3 +1,4 @@
+import { readProgress } from "../world/progress-api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
@@ -10,7 +11,7 @@ import { listLessons, prepareNexus, startPreparedNexus, startSampleDiagnostic } 
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "../lessons/media-readiness";
 import { handOffMedia } from "../lessons/prepared-attempt-media";
 
-type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; profile: ProfileOverview };
+type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; profile: ProfileOverview; nexusCompleted: boolean };
 
 export function DiagnosisPage() {
   usePrototypeArt();
@@ -79,7 +80,10 @@ export function DiagnosisPage() {
 
   const load = useCallback(async () => {
     setState({ status: "loading" });
-    try { setState({ status: "ready", profile: await readProfile() }); }
+    try {
+      const [profile, progress] = await Promise.all([readProfile(), readProgress()]);
+      setState({ status: "ready", profile, nexusCompleted: progress.nexusCompleted ?? (profile.diagnostic.status === "submitted") });
+    }
     catch (error) { setState({ status: "error", message: describeError(error) }); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -114,7 +118,7 @@ export function DiagnosisPage() {
         <p>Take the Listening and Reading assessment to find your starting stage. Each listening group can be played once.</p>
       </div>
       <div className="diagnosis-console panel">
-        {result.status === "submitted" ? <>
+        {state.nexusCompleted && result.status === "submitted" ? <>
           <p className="xs green">SCAN COMPLETE</p><h2 className="d d-md">NEXUS evidence verified</h2>
           <div className="diagnosis-score"><strong>{formatAccuracy(result.accuracy)}</strong><span>{result.correctCount} / {result.totalCount} correct</span></div>
           <div className="result-section"><h3>Starting stage</h3><p className="d d-sm gold">{result.startingStage?.replaceAll("_", " ")}</p><p>Focus: {result.weakSkills.length ? result.weakSkills.join(", ") : "no weak skill identified"}</p><p className="mono muted">Scoring rule {result.scoringVersion}</p></div>

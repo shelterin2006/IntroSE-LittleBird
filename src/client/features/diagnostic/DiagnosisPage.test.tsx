@@ -1,3 +1,4 @@
+import { readProgress } from "../world/progress-api";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +12,8 @@ vi.mock("../profile/profile-api", async (load) => {
   return { ...actual, readProfile: vi.fn() };
 });
 
+vi.mock("../world/progress-api", () => ({ readProgress: vi.fn() }));
+
 vi.mock("../lessons/lesson-api", () => ({ listLessons: vi.fn(), prepareNexus: vi.fn(), startPreparedNexus: vi.fn(), startSampleDiagnostic: vi.fn() }));
 
 const base: ProfileOverview = {
@@ -20,7 +23,17 @@ const base: ProfileOverview = {
 };
 
 describe("DiagnosisPage", () => {
-  beforeEach(() => vi.mocked(readProfile).mockReset());
+  beforeEach(() => {
+    vi.mocked(readProfile).mockReset();
+    vi.mocked(readProgress).mockResolvedValue({ lessons: [], parts: [], skills: [], totalExp: 0, level: 1, levelName: "", levelMinExp: 0, nextLevelExp: null });
+  });
+
+  it("offers the default pretest after a legacy diagnostic", async () => {
+    vi.mocked(readProfile).mockResolvedValue({ ...base, diagnostic: { ...base.diagnostic, status: "submitted" } });
+    vi.mocked(readProgress).mockResolvedValueOnce({ ...await readProgress(), nexusCompleted: false });
+    render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: "Prepare NEXUS" })).toBeTruthy();
+  });
 
   it("does not invent a diagnosis when no server result exists", async () => {
     vi.mocked(readProfile).mockResolvedValue(base);

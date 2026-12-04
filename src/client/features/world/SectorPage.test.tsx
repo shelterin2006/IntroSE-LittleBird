@@ -1,19 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+﻿import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { SectorPage } from "./SectorPage";
-import type { LessonProgress } from "./progress-api";
+import type { LessonProgress, PartProgress } from "./progress-api";
 
 vi.mock("../prototype/use-prototype-art", () => ({ usePrototypeArt: () => {} }));
 
 afterEach(() => vi.unstubAllGlobals());
 
 function renderSector(placements: unknown[], {
-  published = true, part = 5, anotherZone = false, linkedLocation, progress = [],
+  published = true, part = 5, anotherZone = false, linkedLocation, progress = [], parts = [],
   activities = (_locationId: string) => Response.json({ data: [] }),
   practice = () => Response.json({ data: placements }),
 }: { published?: boolean; part?: number; anotherZone?: boolean; linkedLocation?: string;
-  activities?: (locationId: string) => Response; practice?: () => Response; progress?: LessonProgress[] } = {}) {
+  activities?: (locationId: string) => Response; practice?: () => Response; progress?: LessonProgress[]; parts?: PartProgress[] } = {}) {
   const calls: string[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, options: RequestInit) => {
     calls.push(`${options.method} ${url}`);
@@ -33,7 +33,7 @@ function renderSector(placements: unknown[], {
       case "/api/v1/map-locations/annex-location/practice-sets":
         return Response.json({ data: [] });
       case "/api/v1/progress/me":
-        return Response.json({ data: { lessons: progress, parts: [] } });
+        return Response.json({ data: { lessons: progress, parts } });
       default:
         return Response.json({ error: { message: "Unexpected request" } }, { status: 500 });
     }
@@ -209,4 +209,13 @@ it("keeps ordinary published lessons reachable when the practice list fails, the
   expect(practice).toHaveBeenCalledTimes(2);
   expect(activities).toHaveBeenCalledTimes(1);
   expect(calls.filter((call) => call === "GET /api/v1/progress/me")).toHaveLength(1);
+});
+
+it("shows an installed chip even without an accuracy value", async () => {
+  renderSector([placedLesson], {
+    parts: [{ toeicPart: 5, skill: "reading", attemptCount: 0, totalCount: 0, correctCount: 0, accuracy: null, chipInstalled: true }],
+  });
+  expect(await screen.findByText("Installed")).toBeTruthy();
+  expect(screen.getByText("no data yet")).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Start" })).toBeTruthy();
 });

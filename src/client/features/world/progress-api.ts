@@ -11,6 +11,7 @@ export interface LessonProgress {
 }
 
 export interface PartProgress {
+  chipInstalled?: boolean;
   toeicPart: number;
   skill: Skill;
   attemptCount: number;
@@ -20,6 +21,7 @@ export interface PartProgress {
 }
 
 export interface LearnerProgress {
+  nexusCompleted?: boolean;
   lessons: LessonProgress[];
   /** Always parts 1–7 in order; accuracy is null when nothing was graded for that part. */
   parts: PartProgress[];

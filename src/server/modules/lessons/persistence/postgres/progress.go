@@ -9,28 +9,40 @@ import (
 )
 
 // ProgressTotals reads all summary inputs from a single committed database snapshot.
-func (s *Store) ProgressTotals(ctx context.Context, ownerID string) ([]progress.LessonProgress, []progress.PartTotals, int, error) {
+func (s *Store) ProgressTotals(ctx context.Context, ownerID string) ([]progress.LessonProgress, []progress.PartTotals, int, bool, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, nil, 0, false, err
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	lessons, err := lessonProgress(ctx, tx, ownerID)
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, nil, 0, false, err
 	}
 	parts, err := partTotals(ctx, tx, ownerID)
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, nil, 0, false, err
 	}
 	var exp int
 	if err := tx.QueryRow(ctx, `SELECT coalesce(sum(amount), 0) FROM lesson_exp_awards WHERE owner_id=$1`, ownerID).Scan(&exp); err != nil {
-		return nil, nil, 0, err
+		return nil, nil, 0, false, err
+	}
+	var nexusCompleted bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (
+  SELECT 1 FROM lesson_attempts a
+  JOIN attempt_results r ON r.attempt_id=a.id
+  JOIN diagnostic_results d ON d.attempt_id=a.id
+  JOIN assessment_forms f ON f.id=a.target_id AND f.version=a.content_version
+  JOIN assessment_manifests m ON m.form_id=f.id
+  WHERE a.owner_id=$1 AND a.kind='diagnostic' AND a.status='submitted'
+   AND f.slug='nexus-checkpoint' AND f.kind='nexus_checkpoint' AND f.status IN ('published','archived')
+ )`, ownerID).Scan(&nexusCompleted); err != nil {
+		return nil, nil, 0, false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return nil, nil, 0, err
+		return nil, nil, 0, false, err
 	}
-	return lessons, parts, exp, nil
+	return lessons, parts, exp, nexusCompleted, nil
 }
 
 // lessonProgress reads the caller's lesson attempts only. Best results are ordered by accuracy, then

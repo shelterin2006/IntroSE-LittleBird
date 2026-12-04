@@ -1,6 +1,7 @@
 package nexus
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -53,6 +54,10 @@ func validateForm(title string, groups []attempts.Group, initial bool) (string, 
 	title = strings.TrimSpace(title)
 	if title == "" || utf8.RuneCountInString(title) > 200 {
 		return "", nil, fmt.Errorf("%w: NEXUS title must contain 1 to 200 characters", ErrInsufficientCoverage)
+	}
+	if isPretest(groups) {
+		ordered, err := validatePretest(groups)
+		return title, ordered, err
 	}
 	if !initial {
 		ordered := slices.Clone(groups)
@@ -271,6 +276,30 @@ func (s *FormStore) Publish(ctx context.Context, id string, revision int, expect
 		canonical, err := persistence.EncodeManifest(snapshot)
 		if err != nil {
 			return err
+		}
+		if isPretest(snapshot.Groups) {
+			refs := make([]groupSelection, 0, len(snapshot.Groups))
+			for _, group := range snapshot.Groups {
+				refs = append(refs, describeSelection(group))
+			}
+			groups, err := resolveSelection(ctx, tx, refs)
+			if errors.Is(err, ErrInsufficientCoverage) {
+				return ErrStaleForm
+			}
+			if err != nil {
+				return err
+			}
+			_, snapshot.Groups, err = validateForm(row.Title, groups, expected == nil)
+			if err != nil {
+				return err
+			}
+			currentPayload, err := persistence.EncodeManifest(snapshot)
+			if err != nil {
+				return err
+			}
+			if !bytes.Equal(canonical, currentPayload) {
+				return ErrStaleForm
+			}
 		}
 		hash := sha256.Sum256(canonical)
 		if _, err := tx.Exec(ctx, `INSERT INTO assessment_manifests (form_id,schema_version,payload,content_hash) VALUES ($1,$2,$3,$4)`, id, formSchemaVersion, canonical, hex.EncodeToString(hash[:])); err != nil {

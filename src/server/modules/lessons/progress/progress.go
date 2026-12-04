@@ -27,23 +27,25 @@ type LessonProgress struct {
 // PartProgress aggregates every graded item of one TOEIC part across the caller's submitted
 // lesson and diagnostic attempts. Accuracy is a percentage and is nil when nothing was assessed.
 type PartProgress struct {
-	ToeicPart    int      `json:"toeicPart"`
-	Skill        string   `json:"skill"`
-	AttemptCount int      `json:"attemptCount"`
-	TotalCount   int      `json:"totalCount"`
-	CorrectCount int      `json:"correctCount"`
-	Accuracy     *float64 `json:"accuracy"`
+	ChipInstalled bool     `json:"chipInstalled"`
+	ToeicPart     int      `json:"toeicPart"`
+	Skill         string   `json:"skill"`
+	AttemptCount  int      `json:"attemptCount"`
+	TotalCount    int      `json:"totalCount"`
+	CorrectCount  int      `json:"correctCount"`
+	Accuracy      *float64 `json:"accuracy"`
 }
 
 type Summary struct {
-	Lessons      []LessonProgress `json:"lessons"`
-	Parts        []PartProgress   `json:"parts"`
-	TotalEXP     int              `json:"totalExp"`
-	Level        int              `json:"level"`
-	LevelName    string           `json:"levelName"`
-	LevelMinEXP  int              `json:"levelMinExp"`
-	NextLevelEXP *int             `json:"nextLevelExp"`
-	Skills       []SkillProgress  `json:"skills"`
+	NexusCompleted bool             `json:"nexusCompleted"`
+	Lessons        []LessonProgress `json:"lessons"`
+	Parts          []PartProgress   `json:"parts"`
+	TotalEXP       int              `json:"totalExp"`
+	Level          int              `json:"level"`
+	LevelName      string           `json:"levelName"`
+	LevelMinEXP    int              `json:"levelMinExp"`
+	NextLevelEXP   *int             `json:"nextLevelExp"`
+	Skills         []SkillProgress  `json:"skills"`
 }
 
 type SkillProgress struct {
@@ -62,19 +64,19 @@ type PartTotals struct {
 }
 
 type Reader interface {
-	ProgressTotals(ctx context.Context, ownerID string) ([]LessonProgress, []PartTotals, int, error)
+	ProgressTotals(ctx context.Context, ownerID string) ([]LessonProgress, []PartTotals, int, bool, error)
 }
 
 // Load returns lessons the caller has touched and all seven parts in order, including parts
 // without evidence, so clients never infer missing parts.
 func Load(ctx context.Context, reader Reader, ownerID string) (Summary, error) {
-	lessons, totals, totalEXP, err := reader.ProgressTotals(ctx, ownerID)
+	lessons, totals, totalEXP, nexusCompleted, err := reader.ProgressTotals(ctx, ownerID)
 	if err != nil {
 		return Summary{}, err
 	}
 	parts := make([]PartProgress, 7)
 	for i := range parts {
-		parts[i] = PartProgress{ToeicPart: i + 1, Skill: skillForPart(i + 1)}
+		parts[i] = PartProgress{ToeicPart: i + 1, Skill: skillForPart(i + 1), ChipInstalled: nexusCompleted}
 	}
 	for _, total := range totals {
 		if total.ToeicPart < 1 || total.ToeicPart > 7 {
@@ -83,6 +85,7 @@ func Load(ctx context.Context, reader Reader, ownerID string) (Summary, error) {
 		part := &parts[total.ToeicPart-1]
 		part.AttemptCount, part.TotalCount, part.CorrectCount = total.AttemptCount, total.TotalCount, total.CorrectCount
 		part.Accuracy = accuracy(total.CorrectCount, total.TotalCount)
+		part.ChipInstalled = nexusCompleted || part.Accuracy != nil
 	}
 	skills := []SkillProgress{{Skill: "listening"}, {Skill: "reading"}}
 	for _, part := range parts {
@@ -104,7 +107,7 @@ func Load(ctx context.Context, reader Reader, ownerID string) (Summary, error) {
 	if lessons == nil {
 		lessons = []LessonProgress{}
 	}
-	return Summary{Lessons: lessons, Parts: parts, TotalEXP: totalEXP, Level: int(level.Level),
+	return Summary{NexusCompleted: nexusCompleted, Lessons: lessons, Parts: parts, TotalEXP: totalEXP, Level: int(level.Level),
 		LevelName: level.Name, LevelMinEXP: level.MinExperience, NextLevelEXP: nextEXP, Skills: skills}, nil
 }
 

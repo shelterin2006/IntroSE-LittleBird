@@ -12,7 +12,7 @@ import { SECTORS, sectorPath } from "../world/sectors";
 
 function ChipRow({ part }: { part: PartProgress }) {
   const sector = SECTORS.find((item) => item.part === part.toeicPart)!;
-  const installed = part.accuracy !== null;
+  const installed = part.chipInstalled ?? (part.accuracy !== null);
   return (
     <li className="chip-row">
       <span className={installed ? "" : "locked-badge"}><canvas data-art={sector.chipArt} aria-hidden="true" /></span>
@@ -20,7 +20,7 @@ function ChipRow({ part }: { part: PartProgress }) {
         <div className="hstack sm">
           <b>{sector.chip}</b><span className="mute">P{part.toeicPart}</span>
           <span className="spacer" />
-          <span className={installed ? "" : "mute"}>{installed ? `${part.accuracy}% · ${part.correctCount}/${part.totalCount}` : "no data yet"}</span>
+          <span className={installed ? "" : "mute"}>{part.accuracy !== null ? `${part.accuracy}% · ${part.correctCount}/${part.totalCount}` : "no data yet"}</span>
         </div>
         <div className={`meter ${part.skill === "listening" ? "cyan" : "purple"} mt-1`} role="meter" aria-label={`Part ${part.toeicPart} accuracy`}
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={part.accuracy ?? 0}><i style={{ width: `${part.accuracy ?? 0}%` }} /></div>
@@ -93,7 +93,7 @@ export function ProfilePage() {
   const levelSpan = nextLevelExp === null ? null : nextLevelExp - levelMinExp;
   const graded = parts.reduce((sum, part) => sum + part.totalCount, 0);
   const correct = parts.reduce((sum, part) => sum + part.correctCount, 0);
-  const installed = parts.filter((part) => part.accuracy !== null).length;
+  const installed = parts.filter((part) => part.chipInstalled ?? (part.accuracy !== null)).length;
 
   return (
     <section className="hero-sheet" aria-labelledby="hero-heading">
