@@ -10,9 +10,11 @@ import (
 	"littlebird/server/modules/content"
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/grading"
+	"littlebird/server/modules/lessons/persistence"
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 	"littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/lessons/testsupport"
+	"littlebird/server/modules/profile"
 	"littlebird/server/modules/profile/nexus"
 	"littlebird/server/modules/world"
 )
@@ -125,12 +127,14 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 	if err := pool.QueryRow(ctx, "INSERT INTO users(email,password_hash,role) VALUES ('form-admin@example.test','fixture','admin') RETURNING id::text").Scan(&actor); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `INSERT INTO lessons(slug,title,toeic_part,skill,created_by) VALUES ('form-fixture','Fixture',5,'reading',$1) RETURNING id::text`, actor).Scan(&lessonID); err != nil {
+	if err := pool.QueryRow(ctx, `INSERT INTO lessons(slug,title,toeic_part,skill,created_by,status,published_at) VALUES ('form-fixture','Fixture',5,'reading',$1,'published',now()) RETURNING id::text`, actor).Scan(&lessonID); err != nil {
 		t.Fatal(err)
 	}
 	source := testsupport.ExpandedLesson().Groups
 	indices := []int{0, 0, 1, 1, 2, 4, 5, 5, 6, 7}
 	groups := make([]attempts.Group, 0, len(indices))
+	sourceGroups := make([]attempts.Group, 0, len(indices))
+	difficulties := []int{3, 3, 3, 4, 3, 5, 2, 2, 3, 5}
 	position := 0
 	for slot, idx := range indices {
 		g := source[idx]
@@ -146,7 +150,7 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 		for j := range g.Questions {
 			q := &g.Questions[j]
 			position++
-			if err := pool.QueryRow(ctx, "INSERT INTO questions(lesson_id,prompt,position,explanation) VALUES ($1,'fixture',$2,'fixture') RETURNING id::text", lessonID, position).Scan(&q.ID); err != nil {
+			if err := pool.QueryRow(ctx, "INSERT INTO questions(lesson_id,prompt,position,explanation,difficulty_level,difficulty_status) VALUES ($1,'fixture',$2,'fixture',$3,'reviewed') RETURNING id::text", lessonID, position, difficulties[slot]).Scan(&q.ID); err != nil {
 				t.Fatal(err)
 			}
 			q.GroupID = g.ID
@@ -154,14 +158,26 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 			for i, ref := range q.ResourceRefs {
 				q.ResourceRefs[i] = refs[ref]
 			}
-			difficulty := 5
-			if slot == 0 || slot == 2 || slot == 6 {
-				difficulty = 3
-			}
-			q.DifficultyLevel = new(difficulty)
+			q.DifficultyLevel = new(difficulties[slot])
 			q.DifficultyStatus = new("reviewed")
 		}
+		sourceGroups = append(sourceGroups, g)
+		sourceRef := g.VersionRef
+		question := g.Questions[0]
+		g.VersionRef = question.VersionRef
+		g.SourceGroup = &sourceRef
+		g.Convention = attempts.ConventionSubset
+		question.GroupID = g.ID
+		question.Position = 1
+		g.Questions = []attempts.Question{question}
 		groups = append(groups, g)
+	}
+	payload, err := persistence.EncodeLesson(attempts.Lesson{VersionRef: attempts.VersionRef{ID: lessonID, Version: 1}, Published: true, Groups: sourceGroups})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO fg04_lesson_manifests(lesson_id,content_version,payload) VALUES ($1,1,$2)", lessonID, payload); err != nil {
+		t.Fatal(err)
 	}
 	s := nexus.NewFormStore(pool)
 	allow := func(context.Context, pgx.Tx) error { return nil }
@@ -204,7 +220,7 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 		t.Fatalf("stale start %v", err)
 	}
 	grade, err := service.Submit(ctx, actor, pinned.ID)
-	if err != nil || grade.TotalCount != 18 || grade.UnansweredCount != 18 {
+	if err != nil || grade.TotalCount != 10 || grade.UnansweredCount != 10 {
 		t.Fatalf("pinned grade: %+v %v", grade, err)
 	}
 	var placed int
@@ -227,16 +243,66 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 		t.Fatalf("old snapshot: %s %v", status, err)
 	}
 	var count int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM assessment_question_refs WHERE form_id=$1", next.ID).Scan(&count); err != nil || count != 18 {
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM assessment_question_refs WHERE form_id=$1", next.ID).Scan(&count); err != nil || count != 10 {
 		t.Fatalf("projection: %d %v", count, err)
 	}
 
-	revised := []attempts.Group{groups[9], groups[4]}
-	left, err := s.CreateDraft(ctx, actor, "Left", &next.VersionRef, revised, allow)
+	revised := []attempts.Group{sourceGroups[0], sourceGroups[9]}
+	if _, err := s.CreateDraft(ctx, actor, "Short legacy replacement", &next.VersionRef, revised, allow); !errors.Is(err, nexus.ErrInsufficientCoverage) {
+		t.Fatalf("replacement bypassed the ten-question policy: %v", err)
+	}
+	draft, err := s.CreateDraft(ctx, actor, "Source drift", &next.VersionRef, groups, allow)
 	if err != nil {
 		t.Fatal(err)
 	}
-	right, err := s.CreateDraft(ctx, actor, "Right", &next.VersionRef, revised, allow)
+	if _, err := s.UpdateDraft(ctx, draft.ID, "Short legacy update", draft.Draft.Revision, false, nil, revised, allow); !errors.Is(err, nexus.ErrInsufficientCoverage) {
+		t.Fatalf("legacy subset overwrote a draft: %v", err)
+	}
+	for _, update := range []struct{ sql, restore string }{
+		{"UPDATE questions SET difficulty_level=4 WHERE id=$1", "UPDATE questions SET difficulty_level=3 WHERE id=$1"},
+		{"UPDATE questions SET difficulty_status='automatic_estimate' WHERE id=$1", "UPDATE questions SET difficulty_status='reviewed' WHERE id=$1"},
+	} {
+		if _, err := pool.Exec(ctx, update.sql, groups[0].Questions[0].ID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Publish(ctx, draft.ID, draft.Draft.Revision, &next.VersionRef, allow); !errors.Is(err, nexus.ErrStaleForm) {
+			t.Fatalf("published drifted source metadata: %v", err)
+		}
+		if _, err := pool.Exec(ctx, update.restore, groups[0].Questions[0].ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	currentBeforeRace, err := nexus.CurrentManifest(ctx, pool, false)
+	if err != nil || currentBeforeRace.Target != next.VersionRef {
+		t.Fatalf("source conflicts changed current form: %+v %v", currentBeforeRace.Target, err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO profiles(user_id,display_name) VALUES ($1,'Form tester')", actor); err != nil {
+		t.Fatal(err)
+	}
+	legacy := attempts.Manifest{Target: attempts.VersionRef{ID: "d1000000-0000-4000-8000-000000000001", Version: 1},
+		Kind: attempts.AttemptDiagnostic, PlaybackPolicy: attempts.PlaybackRestricted, Groups: revised}
+	legacyPayload, err := persistence.EncodeManifest(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var legacyID string
+	if err := pool.QueryRow(ctx, `INSERT INTO lesson_attempts(id,owner_id,kind,target_id,content_version,status,manifest,started_at)
+ VALUES (gen_random_uuid(),$1,'diagnostic',$2,1,'in_progress',$3,now()) RETURNING id::text`, actor, legacy.Target.ID, legacyPayload).Scan(&legacyID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Submit(ctx, actor, legacyID); err != nil {
+		t.Fatal(err)
+	}
+	overview, err := profile.NewService(pool).ReadOverview(ctx, actor)
+	if err != nil || overview.Diagnostic.AttemptID != legacyID || overview.NexusDiagnostic.AttemptID != pinned.ID ||
+		overview.NexusDiagnostic.TotalCount != 10 || overview.NexusDiagnostic.CorrectCount != 0 {
+		t.Fatalf("legacy result hid archived NEXUS: %+v %v", overview, err)
+	}
+	left, err := s.CreateDraft(ctx, actor, "Left", &next.VersionRef, groups, allow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	right, err := s.CreateDraft(ctx, actor, "Right", &next.VersionRef, groups, allow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +331,7 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 		t.Fatalf("losing revision must remain a draft: %s %v", status, err)
 	}
 	current, err := nexus.CurrentManifest(ctx, pool, false)
-	if err != nil || current.Target.ID != winner.id || len(current.Groups) != 2 || current.Groups[0].ID != revised[0].ID {
+	if err != nil || current.Target.ID != winner.id || len(current.Groups) != 10 || current.Groups[0].ID != groups[0].ID {
 		t.Fatalf("winning snapshot: %+v %v", current.Target, err)
 	}
 }

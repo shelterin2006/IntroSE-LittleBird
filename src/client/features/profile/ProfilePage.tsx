@@ -87,7 +87,7 @@ export function ProfilePage() {
 
   if (loading) return <StatusBanner kind="info">Loading profile…</StatusBanner>;
   if (!profile || !progress) return <StatusBanner kind="error"><p>{failure ?? "Profile is unavailable."}</p><button className="btn" onClick={() => void load()}>Retry</button></StatusBanner>;
-  const diagnostic = profile.diagnostic;
+  const diagnostic = profile.nexusDiagnostic;
   const { parts, totalExp, level, levelName, levelMinExp, nextLevelExp, skills } = progress;
   const levelProgress = totalExp - levelMinExp;
   const levelSpan = nextLevelExp === null ? null : nextLevelExp - levelMinExp;
@@ -137,7 +137,7 @@ export function ProfilePage() {
           <StudyRecommendations goalsUpdatedAt={profile.goals?.updatedAt ?? null} />
           <section className="card" aria-labelledby="diagnostic-heading">
             <h2 className="hud-h" id="diagnostic-heading"><canvas data-art="tower" aria-hidden="true" />NEXUS rating</h2>
-            {diagnostic.status === "submitted"
+            {diagnostic?.status === "submitted"
               ? <><dl className="profile-stats"><div><dt>Accuracy</dt><dd>{formatAccuracy(diagnostic.accuracy)}</dd></div><div><dt>Correct</dt><dd>{diagnostic.correctCount}/{diagnostic.totalCount}</dd></div><div><dt>Starting stage</dt><dd>{diagnostic.startingStage}</dd></div></dl><ul>{diagnostic.skillResults.map((skill) => <li key={skill.skill}><strong>{skill.skill}</strong>: {skill.correctCount}/{skill.totalCount} ({formatAccuracy(skill.accuracy)})</li>)}</ul><p className="mono muted">Scoring: {diagnostic.scoringVersion}</p></>
               : <><p className="muted">No completed diagnostic test yet.</p><Link className="cb sm" to="/learn/diagnosis">Open NEXUS Scan</Link></>}
           </section>

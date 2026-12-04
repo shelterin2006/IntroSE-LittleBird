@@ -25,6 +25,7 @@
 ## Validation
 
 - [x] T009 Run targeted Go tests, vet, the client suite and production build for the PR in .github/PULL_REQUEST_TEMPLATE.md.
-- [ ] T010 Run the PostgreSQL-backed publish and completion cases in src/server/cmd/api/repair_integration_test.go on an isolated database.
+- [x] T010 Run the PostgreSQL-backed publish and completion cases in src/server/cmd/api/repair_integration_test.go on an isolated database.
+- [x] T013 Cover legacy form writes, source difficulty drift, missing stimulus, resumed media and NEXUS result selection in the Nexus, API and client regression tests.
 
 US1 is independent. US2 and US3 can be implemented independently after setup. Publish after US1 and US2 and verify the full journey after US3.

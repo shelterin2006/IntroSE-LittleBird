@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-
-	"littlebird/server/modules/lessons/attempts"
 )
 
 func TestSelectionProjectionExcludesPrivatePayload(t *testing.T) {
@@ -17,24 +15,16 @@ func TestSelectionProjectionExcludesPrivatePayload(t *testing.T) {
 	}
 }
 
-func TestFormRevisionKeepsCompleteGroupsInRequestedOrder(t *testing.T) {
+func TestFormRevisionRejectsLegacyFullGroupsForNewWrites(t *testing.T) {
 	groups, err := SelectDefault(Inventory{Groups: sourceGroups(), Complete: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	revised := []attempts.Group{groups[9], groups[4]}
-	if _, _, err := validateForm("Initial", revised, true); err == nil {
-		t.Fatal("initial default accepted a partial matrix")
+	if _, _, err := validateForm("Legacy matrix", groups); err == nil {
+		t.Fatal("write accepted a legacy full-group matrix")
 	}
-	_, ordered, err := validateForm("Revised", revised, false)
-	if err != nil || len(ordered) != 2 || ordered[0].ID != revised[0].ID || ordered[1].Position != 2 {
-		t.Fatalf("revised order: %+v %v", ordered, err)
-	}
-	if _, _, err := validateForm("Duplicate", append(revised, revised[0]), false); err == nil {
-		t.Fatal("revision accepted duplicate group")
-	}
-	if _, _, err := validateForm("Reading only", revised[:1], false); err == nil {
-		t.Fatal("revision accepted missing Listening")
+	if _, _, err := validateForm("Partial replacement", groups[:2]); err == nil {
+		t.Fatal("write accepted a partial replacement")
 	}
 }
 

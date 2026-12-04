@@ -2,6 +2,7 @@ package nexus
 
 import (
 	"slices"
+	"strings"
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/content"
@@ -32,10 +33,9 @@ func selectPretestQuestion(source attempts.Group, ref groupSelection) (attempts.
 	return attempts.Group{}, ErrInsufficientCoverage
 }
 
-func isPretest(groups []attempts.Group) bool {
-	return slices.ContainsFunc(groups, func(group attempts.Group) bool {
-		return group.Convention == attempts.ConventionSubset
-	})
+func matchesSourceDifficulty(question attempts.Question, level *int, status *string) bool {
+	return level != nil && status != nil && question.DifficultyLevel != nil && question.DifficultyStatus != nil &&
+		*level == *question.DifficultyLevel && *status == *question.DifficultyStatus
 }
 
 func validatePretest(groups []attempts.Group) ([]attempts.Group, error) {
@@ -57,6 +57,16 @@ func validatePretest(groups []attempts.Group) ([]attempts.Group, error) {
 		seen[question.ID] = true
 		if err := content.ValidateGroup(*group); err != nil {
 			return nil, ErrInsufficientCoverage
+		}
+		for _, resource := range group.Resources {
+			kind := resource.Kind
+			required := (group.ToeicPart <= 4 && kind == attempts.ResourceAudio) ||
+				(group.ToeicPart == 1 && kind == attempts.ResourcePhoto) ||
+				(group.ToeicPart >= 6 && (kind == attempts.ResourcePassage || kind == attempts.ResourceDocument))
+			publicMedia := !resource.Protected && (kind == attempts.ResourceAudio || kind == attempts.ResourcePhoto || kind == attempts.ResourceGraphic)
+			if (required && resource.Protected) || ((required || publicMedia) && strings.TrimSpace(resource.Body) == "") {
+				return nil, ErrInsufficientCoverage
+			}
 		}
 		group.Position = i + 1
 	}

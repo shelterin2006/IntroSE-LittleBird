@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"slices"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
@@ -77,18 +76,20 @@ func expectedCurrent(raw json.RawMessage, required bool) (*attempts.VersionRef, 
 }
 
 func resolveSelection(ctx context.Context, db CurrentFormReader, input []groupSelection) ([]attempts.Group, error) {
-	if len(input) == 0 {
+	if len(input) != len(pretestSlots) {
 		return nil, ErrInsufficientCoverage
 	}
 	out := make([]attempts.Group, 0, len(input))
 	for _, ref := range input {
-		if !validFormID(ref.ID) || len(ref.QuestionIDs) == 0 || !validFormID(ref.QuestionIDs[0]) {
+		if !validFormID(ref.ID) || len(ref.QuestionIDs) != 1 || ref.QuestionVersion < 1 || !validFormID(ref.QuestionIDs[0]) {
 			return nil, ErrInsufficientCoverage
 		}
 		var raw []byte
-		err := db.QueryRow(ctx, `SELECT m.payload FROM questions q
+		var difficulty *int
+		var difficultyStatus *string
+		err := db.QueryRow(ctx, `SELECT m.payload,q.difficulty_level,q.difficulty_status FROM questions q
     JOIN lessons l ON l.id=q.lesson_id JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-    WHERE q.id=$1 AND l.status='published' AND m.content_version=l.version FOR SHARE OF l,m`, ref.QuestionIDs[0]).Scan(&raw)
+    WHERE q.id=$1 AND l.status='published' AND m.content_version=l.version FOR SHARE OF l,m,q`, ref.QuestionIDs[0]).Scan(&raw, &difficulty, &difficultyStatus)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrInsufficientCoverage
 		}
@@ -104,11 +105,7 @@ func resolveSelection(ctx context.Context, db CurrentFormReader, input []groupSe
 			if g.VersionRef != ref.VersionRef || g.Format != ref.Format || g.ToeicPart != ref.ToeicPart {
 				continue
 			}
-			ids := make([]string, len(g.Questions))
-			for i, q := range g.Questions {
-				ids[i] = q.ID
-			}
-			if (ref.QuestionVersion == 0 && !slices.Equal(ids, ref.QuestionIDs)) || len(ref.Resources) != len(g.Resources) {
+			if len(ref.Resources) != len(g.Resources) {
 				return nil, ErrInsufficientCoverage
 			}
 			for i, res := range ref.Resources {
@@ -117,11 +114,12 @@ func resolveSelection(ctx context.Context, db CurrentFormReader, input []groupSe
 					return nil, ErrInsufficientCoverage
 				}
 			}
-			if ref.QuestionVersion != 0 {
-				g, err = selectPretestQuestion(g, ref)
-				if err != nil {
-					return nil, err
-				}
+			g, err = selectPretestQuestion(g, ref)
+			if err != nil {
+				return nil, err
+			}
+			if !matchesSourceDifficulty(g.Questions[0], difficulty, difficultyStatus) {
+				return nil, ErrStaleForm
 			}
 			out = append(out, g)
 			found = true
@@ -286,7 +284,7 @@ func (h adminForms) respond(w http.ResponseWriter, r *http.Request, status int, 
 		return httpx.NewError(404, "NOT_FOUND", "Assessment form was not found.", nil)
 	}
 	if errors.Is(err, ErrInsufficientCoverage) || errors.Is(err, ErrUnknownCoverage) {
-		return httpx.NewError(422, "INVALID_FORM", "Select compatible, complete Listening and Reading groups. The initial default requires all ten approved slots.", nil)
+		return httpx.NewError(422, "INVALID_FORM", "Select one published question for each of the ten approved NEXUS slots.", nil)
 	}
 	if err != nil {
 		var apiErr *httpx.Error
