@@ -1,27 +1,13 @@
-# Staging validation quickstart
+﻿# Staging validation quickstart
 
-## 1. Restore and verify media
+## 1. Verify same-origin media after deployment
 
-In the Cloudflare dashboard, save the current bucket CORS policy. Add the following rule to `littlebird-staging` and keep the other rules. Refresh affected URLs on the staging custom domain after saving.
+1. Confirm the staging API can read a known object on the configured R2 media origin. Leave the bucket CORS policy as configured.
+2. Sign in as a learner, open DevTools Network and prepare `ETS 2024 — Test 1 · Part 1`. Check the preflight response. Its PNG and MP3 descriptors should point to app-relative paths under the activity's `/preflight/media/` route. Repeat for an available Listening practice set and for NEXUS after its default form is published.
+3. Check one PNG and one MP3 media request. Both should use the Little Bird app hostname and return `200`, correct MIME and full playable bytes. Check that no browser request goes directly to the R2 media hostname for these assets. Confirm preparation finishes, start becomes available and both media types render in the learner flow.
+4. In a signed-out window, open an application media URL copied from the authenticated Network trace. Cloudflare Access may prompt first. With Cloudflare Access and no Little Bird session, the API returns `401`. With an authorized learner session, changing the target version returns `409` and changing the resource version to an unavailable one returns `404`.
+5. Record the deployment, preflight and media HTTP statuses, browser and activity. If preflight for NEXUS returns `404`, continue with the form verification below. If preflight resolves but a media GET returns `503`, inspect the trusted R2 object response, MIME, size and origin configuration.
 
-```json
-{
-  "AllowedOrigins": ["https://staging-littlebird.shel.id.vn"],
-  "AllowedMethods": ["GET"]
-}
-```
-
-In PowerShell, run a full GET for the exact affected asset. Repeat the probe with the MP3 path `audio/ets2024-t01-p1-g001-audio01.mp3` and capture both cold and cached response headers. The command downloads to the null device and prints response headers.
-
-```powershell
-$mediaBase = 'https://media-staging.shel.id.vn/ets2024/ets2024-t01'
-$mediaPath = 'picture/ets2024-t01-p1-g002-img01.png'
-curl.exe --silent --show-error --max-time 20 `
-  --header 'Origin: https://staging-littlebird.shel.id.vn' `
-  --dump-header - --output NUL "$mediaBase/$mediaPath"
-```
-
-Expect `200`, `image/png` or `audio/mpeg`, a complete body, and the exact `Access-Control-Allow-Origin`. In a learner browser, retry `ETS 2024 — Test 1 · Part 1` and verify decode and playback. Also prepare a reading-only lesson and any stage-enabled Listening practice set. Record exact asset path, browser, tested deployment, cache status and result. [Cloudflare R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/)
 
 ## 2. Recheck the candidate bank before release
 

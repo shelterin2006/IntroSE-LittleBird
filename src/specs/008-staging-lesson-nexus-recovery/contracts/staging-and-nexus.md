@@ -2,8 +2,9 @@
 
 ## Staging media
 
-- For existing learner-visible media, `GET` to `https://media-staging.shel.id.vn` with `Origin: https://staging-littlebird.shel.id.vn` returns `200`, the advertised MIME, a complete nonempty response that can be decoded, and a matching `Access-Control-Allow-Origin`. Apply the same check to an uncached and a subsequently cached response.
-- `GET /api/v1/lessons/{id}/preflight` and the existing zone practice preflight retain their current routes, version guards and authorization. Protected resources retain authenticated delivery. Staging changes stay within the existing bucket and custom domain.
+- Lesson, practice-set and NEXUS preflights retain their existing routes and authorization. Each learner-visible R2 descriptor returns an app-relative URL under its own preflight route at `/media/{resourceID}`. The query identifies the target, target version and resource version, and carries the lesson placement or NEXUS form when applicable. Development fixture URLs remain same-origin.
+- Each media GET rechecks learner access and current activity membership. Missing versions return `422`, stale targets return `409`, and unavailable resource memberships return `404`. Only the exact published image or audio from the configured R2 origin can be fetched. Protected resources remain on the attempt delivery path. The API accepts resource identifiers and versions and resolves the upstream URL from the published manifest.
+- A valid response is a full `200` with the advertised MIME, `Content-Length`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. The Go reader rejects redirects, incomplete responses and oversized assets. Upstream failures return `503 MEDIA_UNAVAILABLE`. R2 CORS headers are unnecessary for the server fetch.
 
 ## Admin selection and publication
 

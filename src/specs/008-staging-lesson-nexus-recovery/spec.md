@@ -2,7 +2,7 @@
 
 ## Learner outcomes
 
-1. Lessons and ETS activities that the learner can open prepare and play their required image and audio resources on staging.
+1. Lessons, ETS activities and NEXUS prepare and play learner-visible image and audio resources through the application origin on staging. R2 CORS configuration stays unchanged.
 2. The default NEXUS pretest contains exactly ten original, scored questions. Level refers to the source question difficulty on the 1–6 scale.
 3. A successfully submitted NEXUS grants all seven TOEIC Part chips. A learner can open eligible lessons in every Night City Part regardless of the NEXUS score. Existing map level, publication and placement rules still apply. Existing learner access remains available while the new pretest is prepared.
 
@@ -23,7 +23,7 @@ The revised slots use the highest available level from 4 downward with enough di
 
 ## Acceptance
 
-- A browser from the staging origin prepares a published ETS activity with images and audio using complete responses, including on a cached request.
+- A signed-in browser prepares a published ETS activity with complete image and audio responses from the application origin. A missing R2 CORS header does not block the server's media fetch. Anonymous or unauthorized requests and stale versions cannot retrieve preparation media.
 - The default preflight reports `questionCount: 10`. The attempt exposes ten selectable items and the result has `totalCount: 10`, with six Listening and four Reading items. Missing slots, duplicates, mismatched difficulty, stale source versions and missing required context prevent publication.
 - A committed real NEXUS submission with `0/10` installs all seven chips. An unanswered submission that successfully commits does the same. An in-progress attempt, failed submit or legacy sample alone does not establish NEXUS completion. Existing earned chip states and historical real NEXUS completions are retained.
 - Reload and another signed-in session for the same learner show the same seven chips after completion. UI and direct lesson access agree for eligible Night City activities. Score, existing EXP rules and access controls continue to use actual stored evidence.

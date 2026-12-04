@@ -6,8 +6,10 @@
 
 ## US1 · Media recovery
 
-- [x] T002 [US1] Record the staging CORS correction, exact object probes and rollback in src/specs/008-staging-lesson-nexus-recovery/quickstart.md.
-- [ ] T003 [US1] Apply and verify the R2 staging policy using src/specs/008-staging-lesson-nexus-recovery/quickstart.md after operator access is available.
+- [x] T002 [US1] Update src/specs/008-staging-lesson-nexus-recovery/ for same-origin prepare media with the existing R2 configuration.
+- [ ] T003 [US1] Verify preparation in a signed-in staging browser after deployment using src/specs/008-staging-lesson-nexus-recovery/quickstart.md.
+- [x] T011 [US1] Add transport and authorization tests for lesson, practice and diagnostic media preparation in src/server/modules/lessons/delivery/ and src/server/cmd/api/.
+- [x] T012 [US1] Serve prepare media through the scoped Little Bird API and reuse the configured R2 reader in src/server/modules/lessons/delivery/ and src/server/cmd/api/.
 
 ## US2 · Ten-item NEXUS
 
