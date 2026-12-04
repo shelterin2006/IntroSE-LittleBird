@@ -1,7 +1,6 @@
 package nexus
 
 import (
-	"slices"
 	"testing"
 
 	"littlebird/server/modules/lessons/attempts"
@@ -10,9 +9,9 @@ import (
 func pretestFixture(t *testing.T) []attempts.Group {
 	t.Helper()
 	var result []attempts.Group
+	sources := sourceGroups()
 	for i, slot := range pretestSlots {
-		index := slices.IndexFunc(sourceGroups(), func(g attempts.Group) bool { return g.ToeicPart == slot.part })
-		source := sourceGroups()[index]
+		source := sources[i]
 		question := &source.Questions[0]
 		question.ID += string(rune('a' + i))
 		question.Level = slot.level

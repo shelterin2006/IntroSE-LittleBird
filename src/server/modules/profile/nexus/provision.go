@@ -45,7 +45,7 @@ func PlanProvisioning(in Inventory, current *attempts.Manifest) (ProvisionPlan, 
 		out.Action = "blocked-coverage"
 		for i, s := range pretestSlots {
 			coverage := "unknown"
-			if len(ranked[i]) > 0 {
+			if groups[i].ID != "" {
 				coverage = "candidate-found"
 			}
 			if coverage == "unknown" && in.Complete && !errors.Is(err, ErrUnknownCoverage) {

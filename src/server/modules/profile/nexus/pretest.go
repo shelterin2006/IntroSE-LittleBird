@@ -27,9 +27,24 @@ func selectPretestQuestion(source attempts.Group, ref groupSelection) (attempts.
 		if question.ID != ref.QuestionIDs[0] || question.Version != ref.QuestionVersion {
 			continue
 		}
-		return pretestSubset(source, question), nil
+		if subset, ok := pretestCandidate(source, question); ok {
+			return subset, nil
+		}
 	}
 	return attempts.Group{}, ErrInsufficientCoverage
+}
+
+func pretestCandidate(source attempts.Group, question attempts.Question) (attempts.Group, bool) {
+	if source.Convention != attempts.ConventionStandard || source.SourceGroup != nil || source.ID == "" || source.Version < 1 {
+		return attempts.Group{}, false
+	}
+	for _, slot := range pretestSlots {
+		if slot.part == source.ToeicPart && slot.level == question.Level {
+			subset := pretestSubset(source, question)
+			return subset, usablePretestGroup(subset)
+		}
+	}
+	return attempts.Group{}, false
 }
 
 func pretestSubset(source attempts.Group, question attempts.Question) attempts.Group {
@@ -49,9 +64,11 @@ func validatePretest(groups []attempts.Group) ([]attempts.Group, error) {
 	}
 	ordered := slices.Clone(groups)
 	seen := make(map[string]bool, len(groups))
+	sources := make(map[attempts.VersionRef]bool, len(groups))
 	for i, slot := range pretestSlots {
 		group := &ordered[i]
-		if group.Convention != attempts.ConventionSubset || group.ToeicPart != slot.part || len(group.Questions) != 1 {
+		if group.Convention != attempts.ConventionSubset || group.ToeicPart != slot.part ||
+			len(group.Questions) != 1 || group.SourceGroup == nil || sources[*group.SourceGroup] {
 			return nil, ErrInsufficientCoverage
 		}
 		question := group.Questions[0]
@@ -59,6 +76,7 @@ func validatePretest(groups []attempts.Group) ([]attempts.Group, error) {
 			return nil, ErrInsufficientCoverage
 		}
 		seen[question.ID] = true
+		sources[*group.SourceGroup] = true
 		if !usablePretestGroup(*group) {
 			return nil, ErrInsufficientCoverage
 		}

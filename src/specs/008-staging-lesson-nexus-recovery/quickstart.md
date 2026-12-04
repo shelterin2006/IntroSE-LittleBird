@@ -39,7 +39,7 @@ ORDER BY w.part, w.level;
 ROLLBACK;
 ```
 
-Before publish, confirm ten unique approved IDs, current source versions, answer key validity and playable context. Keep the ten-item candidate worksheet in the approved team location. After the new form policy is deployed, an authorized content admin can open the admin candidates endpoint with `?part=N`, copy each chosen group's metadata, and POST `{ "title": "NEXUS pretest", "expectedCurrent": null, "groups": [...] }` to `/api/v1/admin/assessments/nexus/forms`. Fill the ten `groups` in slot order using `questionVersion` and one question ID per group as specified in the [Admin contract](contracts/staging-and-nexus.md). Publish the returned revision in the admin UI or POST its `draftRevision` and `expectedCurrent: null` to `/api/v1/admin/assessments/nexus/forms/{id}/publish`. If a default already exists, use its reviewed ID and version as `expectedCurrent` instead.
+Before publish, confirm ten unique approved IDs, current source versions, answer key validity and playable context. Keep the ten-item candidate worksheet in the approved team location. In **NEXUS Forms**, choose **New NEXUS draft**, enter a title, and choose one question for each of the ten Part and progression-level slots. Save the draft, then publish it. For API authoring, use the versioned selections from `/api/v1/admin/assessments/nexus/forms/candidates?part=N` in slot order and follow the [Admin contract](contracts/staging-and-nexus.md). For the first default use `expectedCurrent: null`. If a default exists, use its reviewed ID and version.
 
 ## 3. Verify the implementation and staged release
 

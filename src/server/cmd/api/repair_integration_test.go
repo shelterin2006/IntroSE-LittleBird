@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"littlebird/server/app"
 	"littlebird/server/modules/content"
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/grading"
@@ -18,6 +21,96 @@ import (
 	"littlebird/server/modules/profile/nexus"
 	"littlebird/server/modules/world"
 )
+
+func TestNexusCandidatesAndAuditRequireCurrentOwnedSource(t *testing.T) {
+	pool := apiDatabase(t)
+	ctx := context.Background()
+	passThrough := func(next http.Handler) http.Handler { return next }
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, passThrough, nil, content.AudioPolicy{}, nil, nil, nil)
+	email := "source-admin@example.test"
+	session := registerAndLogin(t, handler, email, "Source admin")
+	if _, err := pool.Exec(ctx, "UPDATE users SET role='admin' WHERE email=$1", email); err != nil {
+		t.Fatal(err)
+	}
+	var lessonID, otherLesson, questionID string
+	for slug, id := range map[string]*string{"nexus-source": &lessonID, "other-source": &otherLesson} {
+		if err := pool.QueryRow(ctx, `INSERT INTO lessons(slug,title,toeic_part,skill,created_by,status,published_at)
+VALUES ($1,'Fixture',3,'listening',(SELECT id FROM users WHERE email=$2),'published',now()) RETURNING id::text`, slug, email).Scan(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO questions(lesson_id,prompt,position,explanation)
+VALUES ($1,'Fixture',1,'Fixture') RETURNING id::text`, lessonID).Scan(&questionID); err != nil {
+		t.Fatal(err)
+	}
+	group := testsupport.ExpandedLesson().Groups[2]
+	group.ID = lessonID
+	for i := range group.Questions {
+		group.Questions[i].GroupID = group.ID
+	}
+	group.Questions[0].ID = questionID
+	group.Questions[0].Version = 7
+	group.Questions[1].Level = 0
+	payload, err := persistence.EncodeLesson(attempts.Lesson{
+		VersionRef: attempts.VersionRef{ID: lessonID, Version: 1}, Published: true, Groups: []attempts.Group{group},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO fg04_lesson_manifests(lesson_id,content_version,payload) VALUES ($1,1,$2)", lessonID, payload); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want int) {
+		t.Helper()
+		sources, _, err := nexus.PublishedSourceGroups(ctx, pool, 0, "", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		count := 0
+		for _, source := range sources {
+			count += len(source.Questions)
+		}
+		if count != want {
+			t.Fatalf("audit source candidates: got %d, want %d", count, want)
+		}
+		response := apiRequest(handler, "GET", "/api/v1/admin/assessments/nexus/forms/candidates?part=3", "", "", session)
+		var envelope struct {
+			Data struct {
+				Groups []struct {
+					QuestionIDs     []string
+					QuestionVersion int
+					Level           int
+				}
+			}
+		}
+		if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &envelope) != nil || len(envelope.Data.Groups) != want {
+			t.Fatalf("candidate response: %d %s", response.Code, response.Body.String())
+		}
+		if want == 1 {
+			got := envelope.Data.Groups[0]
+			if len(got.QuestionIDs) != 1 || got.QuestionIDs[0] != questionID || got.QuestionVersion != 7 || got.Level != 6 {
+				t.Fatalf("candidate lacks selected question metadata: %+v", got)
+			}
+		}
+	}
+	check(1)
+	for _, step := range []struct {
+		query string
+		args  []any
+		want  int
+	}{
+		{"UPDATE fg04_lesson_manifests SET content_version=2 WHERE lesson_id=$1", []any{lessonID}, 0},
+		{"UPDATE fg04_lesson_manifests SET content_version=1 WHERE lesson_id=$1", []any{lessonID}, 1},
+		{"UPDATE questions SET lesson_id=$1 WHERE id=$2", []any{otherLesson, questionID}, 0},
+		{"UPDATE questions SET lesson_id=$1 WHERE id=$2", []any{lessonID, questionID}, 1},
+		{"DELETE FROM questions WHERE id=$1", []any{questionID}, 0},
+	} {
+		if _, err := pool.Exec(ctx, step.query, step.args...); err != nil {
+			t.Fatal(err)
+		}
+		check(step.want)
+	}
+}
 
 func TestPlacedPublicationAndSectorAccess(t *testing.T) {
 	pool := apiDatabase(t)

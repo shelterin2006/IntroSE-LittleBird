@@ -20,7 +20,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"littlebird/database"
 	"littlebird/server/modules/lessons/attempts"
-	"littlebird/server/modules/lessons/persistence"
 	"littlebird/server/modules/profile/nexus"
 )
 
@@ -113,26 +112,13 @@ func inspect(ctx context.Context, tx pgx.Tx, approved selection) (nexus.Provisio
 	if err != nil || !slices.Equal(versions, applied) {
 		return nexus.ProvisionPlan{}, errors.New("migration ledger differs from the approved inventory")
 	}
-	rows, err := tx.Query(ctx, `SELECT m.payload FROM public.lessons l
-JOIN public.fg04_lesson_manifests m ON m.lesson_id=l.id WHERE l.status='published' ORDER BY l.id`)
+	sources, _, err := nexus.PublishedSourceGroups(ctx, tx, 0, "", 0)
 	if err != nil {
 		return nexus.ProvisionPlan{}, errors.New("published lesson inventory is unavailable")
 	}
-	defer rows.Close()
 	var groups []attempts.Group
-	for rows.Next() {
-		var payload []byte
-		if err := rows.Scan(&payload); err != nil {
-			return nexus.ProvisionPlan{}, errors.New("unable to read the published lesson inventory")
-		}
-		lesson, err := persistence.DecodeLesson(payload)
-		if err != nil || !lesson.Published {
-			return nexus.ProvisionPlan{}, errors.New("published lesson manifest could not be verified")
-		}
-		groups = append(groups, lesson.Groups...)
-	}
-	if err := rows.Err(); err != nil {
-		return nexus.ProvisionPlan{}, errors.New("published lesson inventory is incomplete")
+	for _, source := range sources {
+		groups = append(groups, source.Group)
 	}
 	current, err := nexus.CurrentManifest(ctx, tx, false)
 	if errors.Is(err, attempts.ErrNotFound) {

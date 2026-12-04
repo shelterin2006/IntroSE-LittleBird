@@ -71,15 +71,12 @@ func TestSelectDefaultUsesTenSlotsAndPrefersVerifiedPool(t *testing.T) {
 
 func TestSelectDefaultSeparatesUnknownCoverageFromVerifiedShortage(t *testing.T) {
 	edits := map[string]func(*attempts.Group){
-		"invalid level": func(g *attempts.Group) { g.Questions[0].Level = 0 },
 		"wrong progression level": func(g *attempts.Group) {
 			for i := range g.Questions {
 				g.Questions[i].Level = attempts.LevelNetrunner
 			}
 		},
-		"partial listening group": func(g *attempts.Group) { g.Questions = g.Questions[:2] },
-		"missing audio":           func(g *attempts.Group) { g.Resources = nil },
-		"duplicate original":      func(g *attempts.Group) { g.Questions[1].ID = g.Questions[0].ID },
+		"missing audio": func(g *attempts.Group) { g.Resources = nil },
 	}
 	for name, edit := range edits {
 		t.Run(name, func(t *testing.T) {
@@ -99,5 +96,39 @@ func TestSelectDefaultSeparatesUnknownCoverageFromVerifiedShortage(t *testing.T)
 				}
 			}
 		})
+	}
+}
+
+func TestSelectedQuestionDoesNotDependOnSiblingLevel(t *testing.T) {
+	groups := sourceGroups()
+	groups[4].Questions[1].Level = 0
+	got, err := SelectDefault(Inventory{Groups: groups, Complete: true})
+	if err != nil || got[4].Questions[0].ID != groups[4].Questions[0].ID {
+		t.Fatalf("valid selected Part 3 question lost: %v", err)
+	}
+	groups[4].Questions[0].ID = groups[4].Questions[2].ID
+	if _, err := SelectDefault(Inventory{Groups: groups, Complete: true}); !errors.Is(err, ErrUnknownCoverage) {
+		t.Fatalf("duplicate source question not identified: %v", err)
+	}
+}
+
+func TestAuditReportsShortageOnlyForUnfilledRepeatedSlot(t *testing.T) {
+	groups := sourceGroups()
+	groups = slices.Delete(groups, 7, 8)
+	for i := range 30 {
+		for _, source := range sourceGroups()[:6] {
+			suffix := fmt.Sprintf("-extra-%d", i)
+			source.ID += suffix
+			for q := range source.Questions {
+				source.Questions[q].ID += suffix
+				source.Questions[q].GroupID = source.ID
+			}
+			groups = append(groups, source)
+		}
+	}
+	plan, err := PlanProvisioning(Inventory{Groups: groups, Complete: true}, nil)
+	if err != nil || plan.Action != "blocked-coverage" || plan.Slots[6].Coverage != "candidate-found" ||
+		plan.Slots[7].Coverage != "missing" || plan.Slots[9].Coverage != "candidate-found" {
+		t.Fatalf("incorrect repeated-slot shortage: %+v %v", plan, err)
 	}
 }

@@ -85,9 +85,9 @@ func resolveSelection(ctx context.Context, db CurrentFormReader, input []groupSe
 			return nil, ErrInsufficientCoverage
 		}
 		var raw []byte
-		err := db.QueryRow(ctx, `SELECT m.payload FROM questions q
-    JOIN lessons l ON l.id=q.lesson_id JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-    WHERE q.id=$1 AND l.status='published' AND m.content_version=l.version FOR SHARE OF l,m,q`, ref.QuestionIDs[0]).Scan(&raw)
+		err := db.QueryRow(ctx, `SELECT m.payload `+publishedSourceJoin+`
+JOIN questions q ON q.lesson_id=l.id
+WHERE q.id=$1 AND l.status='published' FOR SHARE OF l,m,q`, ref.QuestionIDs[0]).Scan(&raw)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrInsufficientCoverage
 		}
@@ -97,6 +97,9 @@ func resolveSelection(ctx context.Context, db CurrentFormReader, input []groupSe
 		lesson, err := persistence.DecodeLesson(raw)
 		if err != nil {
 			return nil, err
+		}
+		if !lesson.Published {
+			return nil, ErrInsufficientCoverage
 		}
 		found := false
 		for _, g := range lesson.Groups {
@@ -194,45 +197,29 @@ func (h adminForms) candidates(w http.ResponseWriter, r *http.Request) error {
 	if err != nil || part < 1 || part > 7 || (after != "" && !validFormID(after)) {
 		return httpx.NewError(422, "VALIDATION_ERROR", "Select a TOEIC Part and a valid page cursor.", nil)
 	}
-	rows, err := h.store.pool.Query(r.Context(), `SELECT l.id::text,l.title,m.payload
-FROM lessons l JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-WHERE l.status='published' AND l.toeic_part=$1 AND (NULLIF($2,'')::uuid IS NULL OR l.id > NULLIF($2,'')::uuid)
-ORDER BY l.id LIMIT 21`, part, after)
+	sources, next, err := PublishedSourceGroups(r.Context(), h.store.pool, part, after, 20)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
 	type candidate struct {
 		groupSelection
-		LessonTitle string `json:"lessonTitle"`
+		LessonTitle      string                 `json:"lessonTitle"`
+		Level            attempts.QuestionLevel `json:"level"`
+		QuestionPosition int                    `json:"questionPosition"`
 	}
 	out := struct {
 		Groups []candidate `json:"groups"`
 		Next   string      `json:"next,omitempty"`
-	}{Groups: []candidate{}}
-	last := ""
-	for i := 0; rows.Next(); i++ {
-		if i == 20 {
-			out.Next = last
-			break
+	}{Groups: []candidate{}, Next: next}
+	for _, source := range sources {
+		if !validFormID(source.ID) {
+			continue
 		}
-		var title string
-		var payload []byte
-		if err := rows.Scan(&last, &title, &payload); err != nil {
-			return err
-		}
-		lesson, err := persistence.DecodeLesson(payload)
-		if err != nil {
-			return err
-		}
-		for _, group := range lesson.Groups {
-			if group.ToeicPart == part && group.Convention == attempts.ConventionStandard && len(group.Questions) > 0 {
-				out.Groups = append(out.Groups, candidate{describeSelection(group), title})
+		for _, question := range source.Questions {
+			if subset, ok := pretestCandidate(source.Group, question); ok {
+				out.Groups = append(out.Groups, candidate{describeSelection(subset), source.LessonTitle, question.Level, question.Position})
 			}
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return err
 	}
 	httpx.WriteData(w, 200, out)
 	return nil

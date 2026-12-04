@@ -6,7 +6,6 @@ import (
 	"sort"
 
 	"littlebird/server/modules/lessons/attempts"
-	lessoncontent "littlebird/server/modules/lessons/content"
 )
 
 var ErrUnknownCoverage = errors.New("NEXUS source coverage is unknown")
@@ -26,28 +25,18 @@ type candidate struct {
 	key    string
 }
 
-func eligible(g attempts.Group) bool {
-	if g.Convention != attempts.ConventionStandard {
-		return false
-	}
-	return lessoncontent.ValidateLesson(attempts.Lesson{VersionRef: attempts.VersionRef{ID: "nexus-source", Version: 1}, Title: "NEXUS candidate", Published: true, Groups: []attempts.Group{g}}) == nil
-}
-
 func rankPretestCandidates(in Inventory) [][]candidate {
 	ranked := make([][]candidate, len(pretestSlots))
 	for _, group := range in.Groups {
-		if !eligible(group) {
-			continue
-		}
 		for _, question := range group.Questions {
-			subset := pretestSubset(group, question)
-			if !usablePretestGroup(subset) {
+			subset, ok := pretestCandidate(group, question)
+			if !ok {
 				continue
 			}
 			c := candidate{group: subset, inPool: in.VerifiedPool[question.ID],
 				key: fmt.Sprintf("%s@%010d/%s@%010d", group.ID, group.Version, question.ID, question.Version)}
-			for i, s := range pretestSlots {
-				if group.ToeicPart == s.part && question.Level == s.level {
+			for i, slot := range pretestSlots {
+				if group.ToeicPart == slot.part && question.Level == slot.level {
 					ranked[i] = append(ranked[i], c)
 				}
 			}
@@ -58,61 +47,53 @@ func rankPretestCandidates(in Inventory) [][]candidate {
 
 // SelectDefault picks the same ten single-item slots enforced at publication.
 func SelectDefault(in Inventory) ([]attempts.Group, error) {
-	return selectRankedPretest(rankPretestCandidates(in), in.Complete)
+	groups, err := selectRankedPretest(rankPretestCandidates(in), in.Complete)
+	if err != nil {
+		return nil, err
+	}
+	return groups, nil
 }
 
 func selectRankedPretest(ranked [][]candidate, complete bool) ([]attempts.Group, error) {
-	for i := range ranked {
-		if len(ranked[i]) == 0 {
-			if complete {
-				return nil, fmt.Errorf("%w: slot %d", ErrInsufficientCoverage, i+1)
-			}
-			return nil, fmt.Errorf("%w: slot %d", ErrUnknownCoverage, i+1)
-		}
-		sort.Slice(ranked[i], func(a, b int) bool {
-			x, y := ranked[i][a], ranked[i][b]
+	picked := make([]attempts.Group, len(ranked))
+	usedQuestions := map[string]bool{}
+	usedSources := map[attempts.VersionRef]bool{}
+	questionOwners := map[string]attempts.VersionRef{}
+	sourceParts := map[attempts.VersionRef]int{}
+	var firstMissing int
+	for i, choices := range ranked {
+		sort.Slice(choices, func(a, b int) bool {
+			x, y := choices[a], choices[b]
 			if x.inPool != y.inPool {
 				return x.inPool
 			}
 			return x.key < y.key
 		})
-		for j := 1; j < len(ranked[i]); j++ {
-			if ranked[i][j-1].key == ranked[i][j].key {
-				return nil, fmt.Errorf("%w: ambiguous source group %s", ErrUnknownCoverage, ranked[i][j].group.ID)
+		for j, c := range choices {
+			source, question := *c.group.SourceGroup, c.group.Questions[0].ID
+			owner, ownerKnown := questionOwners[question]
+			part, partKnown := sourceParts[source]
+			if (j > 0 && choices[j-1].key == c.key) ||
+				(ownerKnown && owner != source) || (partKnown && part != c.group.ToeicPart) {
+				return picked, fmt.Errorf("%w: ambiguous source %s", ErrUnknownCoverage, source.ID)
+			}
+			questionOwners[question], sourceParts[source] = source, c.group.ToeicPart
+			if picked[i].ID == "" && !usedQuestions[question] && !usedSources[source] {
+				c.group.Position = i + 1
+				picked[i] = c.group
+				usedQuestions[question], usedSources[source] = true, true
 			}
 		}
-	}
-	picked := make([]attempts.Group, len(pretestSlots))
-	used := map[string]bool{}
-	groups := map[attempts.VersionRef]bool{}
-	var choose func(int) bool
-	choose = func(i int) bool {
-		if i == len(ranked) {
-			return true
+		if picked[i].ID == "" && firstMissing == 0 {
+			firstMissing = i + 1
 		}
-		for _, c := range ranked[i] {
-			group := c.group
-			source := *group.SourceGroup
-			question := group.Questions[0].ID
-			if groups[source] || used[question] {
-				continue
-			}
-			groups[source], used[question] = true, true
-			group.Position = i + 1
-			picked[i] = group
-			if choose(i + 1) {
-				return true
-			}
-			delete(groups, source)
-			delete(used, question)
+	}
+	if firstMissing > 0 {
+		err := ErrUnknownCoverage
+		if complete {
+			err = ErrInsufficientCoverage
 		}
-		return false
+		return picked, fmt.Errorf("%w: slot %d", err, firstMissing)
 	}
-	if choose(0) {
-		return picked, nil
-	}
-	if !complete {
-		return nil, ErrUnknownCoverage
-	}
-	return nil, ErrInsufficientCoverage
+	return picked, nil
 }
