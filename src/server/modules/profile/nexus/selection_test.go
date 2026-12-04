@@ -11,23 +11,19 @@ import (
 
 func sourceGroups() []attempts.Group {
 	all := testsupport.ExpandedLesson().Groups
-	chosen := []attempts.Group{all[0], all[1], all[2], all[4], all[5], all[6], all[7]}
-	groups := []attempts.Group{}
-	for _, g := range chosen {
+	indices := []int{0, 0, 1, 1, 2, 4, 5, 5, 6, 7}
+	groups := make([]attempts.Group, 0, len(indices))
+	for i, index := range indices {
+		g := all[index]
+		g.ID = fmt.Sprintf("%s-slot-%d", g.ID, i)
 		g.Questions = slices.Clone(g.Questions)
-		for i := range g.Questions {
-			g.Questions[i].DifficultyLevel = new(5)
-			g.Questions[i].DifficultyStatus = new("reviewed")
+		for j := range g.Questions {
+			q := &g.Questions[j]
+			q.ID = fmt.Sprintf("%s-slot-%d", q.ID, i)
+			q.GroupID = g.ID
+			q.Level = pretestSlots[i].level
 		}
 		groups = append(groups, g)
-		if len(g.Questions) == 1 {
-			g.ID += "-difficulty-3"
-			g.Questions = slices.Clone(g.Questions)
-			g.Questions[0].ID += "-difficulty-3"
-			g.Questions[0].GroupID = g.ID
-			g.Questions[0].DifficultyLevel = new(3)
-			groups = append(groups, g)
-		}
 	}
 	return groups
 }
@@ -37,8 +33,7 @@ func TestSelectDefaultUsesTenSlotsAndPrefersVerifiedPool(t *testing.T) {
 	pool := map[string]bool{}
 	g := testsupport.ExpandedLesson().Groups[3]
 	for i := range g.Questions {
-		g.Questions[i].DifficultyLevel = new(5)
-		g.Questions[i].DifficultyStatus = new("automatic_estimate")
+		g.Questions[i].Level = attempts.LevelSolo
 		pool[g.Questions[i].ID] = true
 	}
 	groups = append(groups, g)
@@ -49,7 +44,7 @@ func TestSelectDefaultUsesTenSlotsAndPrefersVerifiedPool(t *testing.T) {
 	parts := []int{1, 1, 2, 2, 3, 4, 5, 5, 6, 7}
 	seen := map[string]bool{}
 	for i, selected := range got {
-		if selected.Position != i+1 || selected.ToeicPart != parts[i] {
+		if selected.Position != i+1 || selected.ToeicPart != parts[i] || len(selected.Questions) != 1 || selected.Questions[0].Level != pretestSlots[i].level {
 			t.Fatalf("invalid slot %d: %+v", i, selected)
 		}
 		for _, q := range selected.Questions {
@@ -59,7 +54,7 @@ func TestSelectDefaultUsesTenSlotsAndPrefersVerifiedPool(t *testing.T) {
 			seen[q.ID] = true
 		}
 	}
-	if len(got) != 10 || len(seen) != 18 || got[4].ID != g.ID {
+	if len(got) != 10 || len(seen) != 10 || *got[4].SourceGroup != g.VersionRef {
 		t.Fatalf("groups=%d questions=%d part3=%s", len(got), len(seen), got[4].ID)
 	}
 	slices.Reverse(groups)
@@ -76,8 +71,12 @@ func TestSelectDefaultUsesTenSlotsAndPrefersVerifiedPool(t *testing.T) {
 
 func TestSelectDefaultSeparatesUnknownCoverageFromVerifiedShortage(t *testing.T) {
 	edits := map[string]func(*attempts.Group){
-		"unknown member":          func(g *attempts.Group) { g.Questions[0].DifficultyLevel = nil },
-		"wrong maximum":           func(g *attempts.Group) { g.Questions[0].DifficultyLevel = new(6) },
+		"invalid level": func(g *attempts.Group) { g.Questions[0].Level = 0 },
+		"wrong progression level": func(g *attempts.Group) {
+			for i := range g.Questions {
+				g.Questions[i].Level = attempts.LevelNetrunner
+			}
+		},
 		"partial listening group": func(g *attempts.Group) { g.Questions = g.Questions[:2] },
 		"missing audio":           func(g *attempts.Group) { g.Resources = nil },
 		"duplicate original":      func(g *attempts.Group) { g.Questions[1].ID = g.Questions[0].ID },

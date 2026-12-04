@@ -8,8 +8,15 @@ import (
 	"littlebird/server/modules/lessons/content"
 )
 
-var pretestSlots = [...]struct{ part, difficulty int }{
-	{1, 3}, {1, 3}, {2, 3}, {2, 4}, {3, 3}, {4, 5}, {5, 2}, {5, 2}, {6, 3}, {7, 5},
+var pretestSlots = [...]struct {
+	part  int
+	level attempts.QuestionLevel
+}{
+	{1, attempts.LevelStreetKid}, {1, attempts.LevelStreetKid},
+	{2, attempts.LevelMercenary}, {2, attempts.LevelMercenary},
+	{3, attempts.LevelSolo}, {4, attempts.LevelSolo},
+	{5, attempts.LevelAfterlifeRegular}, {5, attempts.LevelAfterlifeRegular},
+	{6, attempts.LevelAfterlifeRegular}, {7, attempts.LevelNetrunner},
 }
 
 func selectPretestQuestion(source attempts.Group, ref groupSelection) (attempts.Group, error) {
@@ -20,22 +27,20 @@ func selectPretestQuestion(source attempts.Group, ref groupSelection) (attempts.
 		if question.ID != ref.QuestionIDs[0] || question.Version != ref.QuestionVersion {
 			continue
 		}
-		original := source.VersionRef
-		source.SourceGroup = &original
-		source.Convention = attempts.ConventionSubset
-		source.ID = question.ID
-		source.Version = question.Version
-		question.GroupID = source.ID
-		question.Position = 1
-		source.Questions = []attempts.Question{question}
-		return source, nil
+		return pretestSubset(source, question), nil
 	}
 	return attempts.Group{}, ErrInsufficientCoverage
 }
 
-func matchesSourceDifficulty(question attempts.Question, level *int, status *string) bool {
-	return level != nil && status != nil && question.DifficultyLevel != nil && question.DifficultyStatus != nil &&
-		*level == *question.DifficultyLevel && *status == *question.DifficultyStatus
+func pretestSubset(source attempts.Group, question attempts.Question) attempts.Group {
+	original := source.VersionRef
+	source.SourceGroup = &original
+	source.Convention = attempts.ConventionSubset
+	source.VersionRef = question.VersionRef
+	question.GroupID = source.ID
+	question.Position = 1
+	source.Questions = []attempts.Question{question}
+	return source
 }
 
 func validatePretest(groups []attempts.Group) ([]attempts.Group, error) {
@@ -50,23 +55,12 @@ func validatePretest(groups []attempts.Group) ([]attempts.Group, error) {
 			return nil, ErrInsufficientCoverage
 		}
 		question := group.Questions[0]
-		if seen[question.ID] || question.DifficultyLevel == nil || *question.DifficultyLevel != slot.difficulty ||
-			question.DifficultyStatus == nil || (*question.DifficultyStatus != "reviewed" && *question.DifficultyStatus != "automatic_estimate") {
+		if seen[question.ID] || question.Level != slot.level {
 			return nil, ErrInsufficientCoverage
 		}
 		seen[question.ID] = true
-		if err := content.ValidateGroup(*group); err != nil {
+		if !usablePretestGroup(*group) {
 			return nil, ErrInsufficientCoverage
-		}
-		for _, resource := range group.Resources {
-			kind := resource.Kind
-			required := (group.ToeicPart <= 4 && kind == attempts.ResourceAudio) ||
-				(group.ToeicPart == 1 && kind == attempts.ResourcePhoto) ||
-				(group.ToeicPart >= 6 && (kind == attempts.ResourcePassage || kind == attempts.ResourceDocument))
-			publicMedia := !resource.Protected && (kind == attempts.ResourceAudio || kind == attempts.ResourcePhoto || kind == attempts.ResourceGraphic)
-			if (required && resource.Protected) || ((required || publicMedia) && strings.TrimSpace(resource.Body) == "") {
-				return nil, ErrInsufficientCoverage
-			}
 		}
 		group.Position = i + 1
 	}
@@ -76,4 +70,21 @@ func validatePretest(groups []attempts.Group) ([]attempts.Group, error) {
 		return nil, ErrInsufficientCoverage
 	}
 	return ordered, nil
+}
+
+func usablePretestGroup(group attempts.Group) bool {
+	if content.ValidateGroup(group) != nil {
+		return false
+	}
+	for _, resource := range group.Resources {
+		kind := resource.Kind
+		required := (group.ToeicPart <= 4 && kind == attempts.ResourceAudio) ||
+			(group.ToeicPart == 1 && kind == attempts.ResourcePhoto) ||
+			(group.ToeicPart >= 6 && (kind == attempts.ResourcePassage || kind == attempts.ResourceDocument))
+		publicMedia := !resource.Protected && (kind == attempts.ResourceAudio || kind == attempts.ResourcePhoto || kind == attempts.ResourceGraphic)
+		if (required && resource.Protected) || ((required || publicMedia) && strings.TrimSpace(resource.Body) == "") {
+			return false
+		}
+	}
+	return true
 }

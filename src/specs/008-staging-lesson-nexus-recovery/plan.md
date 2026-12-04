@@ -1,12 +1,12 @@
 # Implementation plan for staging lesson recovery and NEXUS
 
-**Branch** `feat/staging-nexus-pretest` · **Date** 2026-12-04 · **Baseline** `bf6c21f` · [Requirements](spec.md)
+**Branch** `fix/nexus-progression-level` · **Date** 2026-12-04 · **Baseline** `d5f267f` · [Requirements](spec.md)
 
 ## Summary
 
 Restore staging media delivery first. In parallel, review the source bank and implement a ten-question NEXUS form and score-independent chip installation. Publish the form after all ten slots pass review and its media prepares from the application origin.
 
-The read-only staging inventory found **70 published lessons** and **zero default NEXUS form rows**. After lowering the four missing slots to available levels, the published bank contains enough distinct candidate IDs for all ten slots. Their difficulty labels are automatic estimates. See the [inventory and diagnosis](research.md) before assigning question IDs.
+The read-only staging inventory found **70 published lessons** and **zero default NEXUS form rows**. All 2,000 questions have a progression level in their published manifests. The ten shortlisted items match the confirmed levels. See the [inventory and diagnosis](research.md).
 
 ## Technical context
 
@@ -17,7 +17,7 @@ Use the existing Go 1.27 / go1.27.3 API, PostgreSQL, Cloudflare R2 and React 19.
 | Phase | Responsible role | Work and exit evidence |
 | --- | --- | --- |
 | 1. Restore activity media | Backend and QA | Issue same-origin preflight media URLs for lessons, practice sets and NEXUS. On each media GET, reauthorize the activity and check the target and resource versions against its current manifest. Use the existing configured R2 reader and verify complete response bytes and exact MIME. Deploy the API and verify Lesson and ETS in a learner browser. Verify NEXUS as soon as its approved default is published. |
-| 2. Select and review ten existing questions | Content lead and independent reviewer | Use the [revised slot matrix](spec.md). Review Part 2 level 4 and Part 4 level 5 first because each has only two candidates. Select two distinct Part 1 level-3 questions and two distinct Part 5 level-2 questions. Verify difficulty, source revisions, answer keys and media for every selected question. Record intended group IDs and versions, original question IDs and versions, difficulty provenance, original numbering and required media. |
+| 2. Select and review ten existing questions | Content lead and independent reviewer | Use the [revised slot matrix](spec.md). Verify the progression level, source revision, answer key and media for each shortlisted item. Record original identities and versions, question numbering and required media. |
 | 3. Build the ten-item pretest policy | Backend and frontend owners | Replace the default full-group selection for this new pretest with an exact ordered slot policy. Resolve selected item IDs against current published manifests on the server. Reuse diagnostic subsets and pin full shared stimuli. Preserve protection, version checks, publication transactions and older attempts. Test the serializer, preflight and grading against an exact 10-item fixture. Scale any score presentation from the real total. |
 | 4. Install the seven chips on completion | Progress and frontend owners | Derive actual NEXUS completion in the server's progress snapshot from a submitted, owned NEXUS attempt and persisted result. Expose per-Part chip state, keep accuracy distinct and refresh result, Profile and Sector data. Allow access to eligible lessons across all seven Night City sectors regardless of score. Preserve current map level, placement, publication and ownership checks. Update Diagnosis so a legacy sample alone cannot hide the new pretest. |
 | 5. Publish and validate | Content admin and QA | Verify media and all ten slots in a disposable environment, then deploy the reviewed code to staging. Use the Admin form workflow to create and publish the approved first revision. Verify preflight shows 10, confirm complete browser prepare and submit a `0/10` attempt on a QA learner. Reload, see `7/7` chips, open eligible activities across all seven sectors and confirm the result still reads `0/10`. |

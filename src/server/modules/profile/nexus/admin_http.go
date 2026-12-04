@@ -85,11 +85,9 @@ func resolveSelection(ctx context.Context, db CurrentFormReader, input []groupSe
 			return nil, ErrInsufficientCoverage
 		}
 		var raw []byte
-		var difficulty *int
-		var difficultyStatus *string
-		err := db.QueryRow(ctx, `SELECT m.payload,q.difficulty_level,q.difficulty_status FROM questions q
+		err := db.QueryRow(ctx, `SELECT m.payload FROM questions q
     JOIN lessons l ON l.id=q.lesson_id JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
-    WHERE q.id=$1 AND l.status='published' AND m.content_version=l.version FOR SHARE OF l,m,q`, ref.QuestionIDs[0]).Scan(&raw, &difficulty, &difficultyStatus)
+    WHERE q.id=$1 AND l.status='published' AND m.content_version=l.version FOR SHARE OF l,m,q`, ref.QuestionIDs[0]).Scan(&raw)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrInsufficientCoverage
 		}
@@ -117,9 +115,6 @@ func resolveSelection(ctx context.Context, db CurrentFormReader, input []groupSe
 			g, err = selectPretestQuestion(g, ref)
 			if err != nil {
 				return nil, err
-			}
-			if !matchesSourceDifficulty(g.Questions[0], difficulty, difficultyStatus) {
-				return nil, ErrStaleForm
 			}
 			out = append(out, g)
 			found = true
