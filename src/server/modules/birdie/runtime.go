@@ -44,8 +44,6 @@ func versionList(value string) map[string]bool {
 	return out
 }
 
-// NewRuntime uses the existing attempt persistence. Enabling another assessment
-// mode requires coordinating its start writes with the fallback dispatch gate.
 func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *http.Client, questAttempts bool) (*Service, error) {
 	cfg, err := LoadConfig(os.Getenv)
 	if err != nil || !cfg.Enabled {
@@ -91,9 +89,6 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	}}
 	practice := StoredPracticeReader{Profiles: profile.NewService(pool), Progress: store, Lessons: delivery.NewSQLContentReader(pool)}
 	return &Service{
-		Policy: AssessmentPolicy{EnabledModes: []AssessmentMode{Lesson}, Readers: map[AssessmentMode]StateReader{
-			Lesson: store.HasActiveAttempt, // The shared table covers lesson and placement attempts.
-		}},
 		Resolver:  ContextResolver{Review: review, Practice: practice},
 		Generator: NewGroqClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),

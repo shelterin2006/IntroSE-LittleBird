@@ -8,6 +8,7 @@ import (
 )
 
 var (
+	ErrPolicyUnavailable   = errors.New("POLICY_UNAVAILABLE")
 	ErrAIUnavailable       = errors.New("AI_UNAVAILABLE")
 	ErrInsufficientContext = errors.New("INSUFFICIENT_CONTEXT")
 	ErrContextNotFound     = errors.New("CONTEXT_NOT_FOUND")
@@ -21,11 +22,10 @@ type Generator interface {
 type FallbackSend func(context.Context, string, ChatRequest, LearningContext, func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error)
 
 type Service struct {
-	Policy    AssessmentPolicy
 	Resolver  ContextResolver
 	Generator Generator
 	Quota     *Quota
-	// DispatchFallback must order the write with committed assessment starts.
+	// DispatchFallback rechecks access to stored evidence before the fallback write.
 	DispatchFallback FallbackSend
 	ImageTokenCost   int
 }
@@ -33,8 +33,8 @@ type Service struct {
 func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (ChatResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, TotalTimeout)
 	defer cancel()
-	if err := s.Policy.Check(ctx, actor); err != nil {
-		return ChatResponse{}, err
+	if actor == "" || ctx.Err() != nil {
+		return ChatResponse{}, ErrPolicyUnavailable
 	}
 	if err := request.ValidateActionContext(); err != nil {
 		return ChatResponse{}, err
@@ -54,9 +54,6 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	cancelPrimary()
 	if eligibleFallback(err) && provider.Err() == nil && s.DispatchFallback != nil &&
 		(learning.Review == nil || !learning.Review.RequiresImage) {
-		if err := s.Policy.Check(provider, actor); err != nil {
-			return ChatResponse{}, err
-		}
 		if err := s.recheck(provider, actor, request, learning); err != nil {
 			return ChatResponse{}, err
 		}
@@ -76,9 +73,6 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 		if errors.As(err, &failure) || errors.Is(err, ErrInvalidConfiguration) || errors.Is(err, ErrInvalidCandidate) {
 			return ChatResponse{}, ErrAIUnavailable
 		}
-		return ChatResponse{}, err
-	}
-	if err := s.Policy.Check(ctx, actor); err != nil {
 		return ChatResponse{}, err
 	}
 	if err := s.recheck(ctx, actor, request, learning); err != nil {

@@ -8,11 +8,9 @@ import (
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/persistence"
-	"littlebird/server/shared/assessment"
 )
 
-// PostgresFallback acquires the same learner lock used by attempt persistence.
-// It is suitable only when all enabled assessment start paths use that lock.
+// PostgresFallback rechecks stored review and practice access before sending.
 func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) FallbackSend {
 	return func(ctx context.Context, actor string, request ChatRequest, learning LearningContext,
 		send func(context.Context, func(error)) (ModelResult, error),
@@ -22,16 +20,6 @@ func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) Fallback
 			return ModelResult{}, ErrPolicyUnavailable
 		}
 		defer tx.Rollback(context.WithoutCancel(ctx))
-		if err := assessment.LockDispatch(ctx, tx, actor); err != nil {
-			return ModelResult{}, ErrPolicyUnavailable
-		}
-		var active bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM lesson_attempts WHERE owner_id=$1 AND status='in_progress')`, actor).Scan(&active); err != nil {
-			return ModelResult{}, ErrPolicyUnavailable
-		}
-		if active {
-			return ModelResult{}, ErrAssessmentActive
-		}
 		if learning.Review != nil {
 			if err := review.recheck(ctx, tx, actor, request.Context); err != nil {
 				return ModelResult{}, err
@@ -78,7 +66,7 @@ func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) Fallback
 				<-done
 				return ModelResult{}, ErrPolicyUnavailable
 			}
-			// Waiting for inference does not hold the transaction lock.
+			// Release the access-check transaction before waiting for inference.
 			result := <-done
 			return result.result, result.err
 		case <-timer.C:

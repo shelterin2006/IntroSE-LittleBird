@@ -58,8 +58,7 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	policy := AssessmentPolicy{EnabledModes: []AssessmentMode{Lesson}, Readers: map[AssessmentMode]StateReader{Lesson: func(context.Context, string) (bool, error) { return false, nil }}}
-	service := &Service{Policy: policy, Generator: NewGroqClient(key, nil), Quota: quota}
+	service := &Service{Generator: NewGroqClient(key, nil), Quota: quota}
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

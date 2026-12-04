@@ -1,0 +1,87 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const base = process.env.BIRDIE_BASE_URL;
+const submitted = process.env.BIRDIE_SUBMITTED_ATTEMPT;
+const unfinished = process.env.BIRDIE_UNFINISHED_ATTEMPT;
+
+async function checkAttempt(context, id, status) {
+  const response = await context.request.get(`${base}/api/v1/attempts/${id}`);
+  assert.equal(response.status(), 200);
+  assert.equal((await response.json()).data.status, status);
+}
+
+async function ask(page, widget, button, action) {
+  await widget.getByRole("textbox", { name: "Question for Birdie" }).fill("Explain the grammar briefly.");
+  const [response] = await Promise.all([
+    page.waitForResponse(reply => new URL(reply.url()).pathname === "/api/birdie/chat" && reply.request().method() === "POST"),
+    widget.getByRole("button", { name: button, exact: true }).click(),
+  ]);
+  const body = await response.json();
+  assert.equal(response.status(), 200, body.error?.code);
+  assert.equal(response.headers()["cache-control"], "no-store");
+  assert.equal(response.request().postDataJSON().action, action);
+  await widget.getByText("Fixture answer", { exact: true }).waitFor();
+  return response.request().postDataJSON();
+}
+
+async function main() {
+  assert.equal(new URL(base).hostname, "127.0.0.1", "use the local fixture server");
+  const executablePath = process.env.BIRDIE_CHROME_PATH;
+  const browser = await chromium.launch({ headless: true, executablePath });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const map = await context.newPage();
+    await map.goto(`${base}/login`);
+    await map.getByLabel("Email").fill(process.env.BIRDIE_TEST_EMAIL);
+    await map.getByLabel("Password").fill(process.env.BIRDIE_TEST_PASSWORD);
+    await Promise.all([
+      map.waitForURL("**/learn/**"),
+      map.getByRole("button", { name: "Log in", exact: true }).click(),
+    ]);
+    if (new URL(map.url()).pathname !== "/learn/map") await map.goto(`${base}/learn/map`);
+    await map.getByRole("button", { name: /^Ask Birdie/ }).click();
+    const dialog = map.getByRole("dialog", { name: "Chat with Birdie" });
+    await dialog.getByRole("textbox", { name: "Question for Birdie" }).waitFor();
+    await checkAttempt(context, unfinished, "in_progress");
+
+    const active = await context.newPage();
+    const activeRequests = [];
+    active.on("request", request => {
+      if (new URL(request.url()).pathname.startsWith("/api/birdie/")) activeRequests.push(request.url());
+    });
+    await active.goto(`${base}/learn/attempts/${unfinished}`);
+    await active.getByRole("progressbar", { name: "Answers saved" }).waitFor();
+    assert.equal(await active.getByRole("button", { name: /Birdie/ }).count(), 0);
+    assert.equal(await active.getByRole("region", { name: "Birdie" }).count(), 0);
+    await map.bringToFront();
+    const free = await ask(map, dialog, "Send question", "EXPLAIN_CONTENT");
+    assert.deepEqual(free.context, { type: "FREE_CHAT" });
+
+    await map.goto(`${base}/learn/attempts/${submitted}`);
+    await map.getByRole("heading", { name: "Answer review", exact: true }).waitFor();
+    const item = map.locator("details.review-item").first();
+    if (!(await item.evaluate(details => details.open))) await item.locator("summary").click();
+    await item.getByRole("button", { name: "Ask Birdie about question 1", exact: true }).click();
+    const review = map.getByRole("region", { name: "Birdie" });
+    const explained = await ask(map, review, "Explain answer", "EXPLAIN_MISTAKE");
+    assert.equal(explained.context.attemptId, submitted);
+
+    const denied = await context.request.post(`${base}/api/birdie/chat`, {
+      headers: { Origin: base },
+      data: { ...explained, context: { ...explained.context, attemptId: unfinished } },
+    });
+    assert.equal(denied.status(), 404);
+    assert.equal((await denied.json()).error.code, "CONTEXT_NOT_FOUND");
+    await checkAttempt(context, unfinished, "in_progress");
+    assert.deepEqual(activeRequests, []);
+    console.log("Active page has no Birdie; Map and submitted review received HTTP 200 while the other attempt stayed in progress.");
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
