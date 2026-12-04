@@ -164,6 +164,7 @@ export function SectorPage() {
   const completed = lessons.filter((lesson) => (byLesson.get(lesson.id)?.submittedCount ?? 0) > 0).length;
   const checkingCatalogs = state.status === "loading" || activities?.status === "loading" || practiceCatalog?.status === "loading";
   const partProgress = ready?.progress.parts.find((item) => item.toeicPart === sector.part);
+  const chipInstalled = partProgress?.chipInstalled ?? (partProgress?.accuracy != null);
   const skillClass = sector.skill === "listening" ? "listen" : "read";
 
   return (
@@ -234,8 +235,8 @@ export function SectorPage() {
           <div className="card">
             <h2 className="hud-h">Cyberware chip</h2>
             <div className="hstack">
-              <span className={partProgress?.accuracy == null ? "locked-badge" : ""}><canvas data-art={sector.chipArt} aria-hidden="true" /></span>
-              <div><b>{sector.chip}</b><p className="sm mute">{partProgress?.accuracy == null ? empty ? "Not installed · no gigs available yet" : "Not installed · finish a gig here" : "Installed · tuned by your graded answers"}</p></div>
+              <span className={!chipInstalled ? "locked-badge" : ""}><canvas data-art={sector.chipArt} aria-hidden="true" /></span>
+              <div><b>{sector.chip}</b><p className="sm mute">{!chipInstalled ? empty ? "Not installed · no gigs available yet" : "Not installed · finish a gig here" : "Installed"}</p></div>
             </div>
           </div>
         </aside>

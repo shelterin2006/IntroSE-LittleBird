@@ -79,7 +79,9 @@ export function DiagnosisPage() {
 
   const load = useCallback(async () => {
     setState({ status: "loading" });
-    try { setState({ status: "ready", profile: await readProfile() }); }
+    try {
+      setState({ status: "ready", profile: await readProfile() });
+    }
     catch (error) { setState({ status: "error", message: describeError(error) }); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -100,7 +102,7 @@ export function DiagnosisPage() {
 
   if (state.status === "loading") return <StatusBanner kind="info">Connecting to the City Gate…</StatusBanner>;
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="cb sm" onClick={() => void load()}>Retry</button></StatusBanner>;
-  const result = state.profile.diagnostic;
+  const result = state.profile.nexusDiagnostic;
   return (
     <section className="diagnosis-screen">
       {preparing && <div className="media-wait" role="status" aria-live="polite">
@@ -114,7 +116,7 @@ export function DiagnosisPage() {
         <p>Take the Listening and Reading assessment to find your starting stage. Each listening group can be played once.</p>
       </div>
       <div className="diagnosis-console panel">
-        {result.status === "submitted" ? <>
+        {result?.status === "submitted" ? <>
           <p className="xs green">SCAN COMPLETE</p><h2 className="d d-md">NEXUS evidence verified</h2>
           <div className="diagnosis-score"><strong>{formatAccuracy(result.accuracy)}</strong><span>{result.correctCount} / {result.totalCount} correct</span></div>
           <div className="result-section"><h3>Starting stage</h3><p className="d d-sm gold">{result.startingStage?.replaceAll("_", " ")}</p><p>Focus: {result.weakSkills.length ? result.weakSkills.join(", ") : "no weak skill identified"}</p><p className="mono muted">Scoring rule {result.scoringVersion}</p></div>

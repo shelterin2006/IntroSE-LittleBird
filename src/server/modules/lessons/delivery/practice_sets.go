@@ -108,6 +108,5 @@ func (h *Handler) practicePreflight(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return httpx.NewError(http.StatusServiceUnavailable, "MEDIA_UNAVAILABLE", "Required practice media is unavailable.", nil)
 	}
-	httpx.WriteData(w, http.StatusOK, prepared)
-	return nil
+	return WritePreparation(w, r, prepared, lesson.Groups, h.service.media)
 }

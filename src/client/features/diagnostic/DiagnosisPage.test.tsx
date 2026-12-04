@@ -22,6 +22,12 @@ const base: ProfileOverview = {
 describe("DiagnosisPage", () => {
   beforeEach(() => vi.mocked(readProfile).mockReset());
 
+  it("offers the default pretest after a legacy diagnostic", async () => {
+    vi.mocked(readProfile).mockResolvedValue({ ...base, diagnostic: { ...base.diagnostic, status: "submitted" } });
+    render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: "Prepare NEXUS" })).toBeTruthy();
+  });
+
   it("does not invent a diagnosis when no server result exists", async () => {
     vi.mocked(readProfile).mockResolvedValue(base);
     render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
@@ -29,15 +35,18 @@ describe("DiagnosisPage", () => {
     expect(screen.getByText(/No completed diagnostic attempt/)).toBeTruthy();
   });
 
-  it("renders exact persisted FG03 placement evidence", async () => {
-    vi.mocked(readProfile).mockResolvedValue({ ...base, diagnostic: {
+  it("renders the archived NEXUS result even when a legacy sample was submitted later", async () => {
+    vi.mocked(readProfile).mockResolvedValue({ ...base,
+      diagnostic: { ...base.diagnostic, status: "submitted", attemptId: "recent-sample", totalCount: 5 },
+      nexusDiagnostic: {
       status: "submitted", attemptId: "attempt-1", submittedAt: "2026-11-20T00:00:00Z",
-      totalCount: 20, correctCount: 14, incorrectAnsweredCount: 4, unansweredCount: 2,
-      accuracy: 70, skillResults: [], startingStage: "developing", weakSkills: ["reading"], scoringVersion: "foundation-v1",
+      totalCount: 10, correctCount: 0, incorrectAnsweredCount: 10, unansweredCount: 0,
+      accuracy: 0, skillResults: [], startingStage: "developing", weakSkills: ["reading"], scoringVersion: "foundation-v1",
     }});
     render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
-    expect(await screen.findByText("70%")).toBeTruthy();
-    expect(screen.getByText("14 / 20 correct")).toBeTruthy();
+    expect(await screen.findByText("0%")).toBeTruthy();
+    expect(screen.getByText("0 / 10 correct")).toBeTruthy();
+    expect(screen.queryByText("0 / 5 correct")).toBeNull();
     expect(screen.getByText(/foundation-v1/)).toBeTruthy();
   });
   it("skips Teaching-only lesson cards when preparing a graded diagnostic", async () => {

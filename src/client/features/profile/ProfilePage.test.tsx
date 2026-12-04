@@ -14,7 +14,7 @@ it.each([
 ])("shows level $level independently of parts and placement", async (level) => {
   vi.mocked(readProfile).mockResolvedValue({
     userId: "learner", displayName: "Learner", occupation: "", profileVersion: 1, character: null, goals: null,
-    diagnostic: { status: "not_started", totalCount: 0, correctCount: 0, incorrectAnsweredCount: 0,
+    diagnostic: { status: "submitted", attemptId: "legacy-sample", totalCount: 5, correctCount: 0, incorrectAnsweredCount: 5,
       unansweredCount: 0, accuracy: 0, skillResults: [], weakSkills: [] },
   });
   vi.mocked(listCharacters).mockResolvedValue([]);

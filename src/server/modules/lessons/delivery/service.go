@@ -12,14 +12,16 @@ import (
 type Service struct {
 	content     ContentReader
 	mediaOrigin string
+	media       attempts.PinnedMediaReader
 }
 
 var ErrInvalidFilter = errors.New("invalid lesson list filter")
 
 func NewService(content ContentReader) *Service { return &Service{content: content} }
 
-func (s *Service) WithMediaOrigin(origin string) *Service {
+func (s *Service) WithPreparedMedia(origin string, reader attempts.PinnedMediaReader) *Service {
 	s.mediaOrigin = origin
+	s.media = reader
 	return s
 }
 

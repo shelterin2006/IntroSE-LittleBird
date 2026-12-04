@@ -213,6 +213,8 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			lessonOptions = append(lessonOptions, lessonattempts.WithAccessGuard(quest.GuardAttempt))
 		}
 		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{}, lessonOptions...)
+		mediaOrigin := os.Getenv("R2_PUBLIC_URL")
+		mediaReader := lessonattempts.NewPublicMediaReader(mediaOrigin, mediaClient)
 		r.Route("/api/v1", func(api chi.Router) {
 			withSession := func(router chi.Router) {
 				if fixture == nil {
@@ -221,15 +223,14 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			}
 			api.Group(func(learner chi.Router) {
 				withSession(learner)
-				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithMediaOrigin(os.Getenv("R2_PUBLIC_URL"))).Register(learner)
-				lessonattempts.NewHandler(lessonService).WithPinnedMedia(
-					lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient)).Register(learner)
+				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithPreparedMedia(mediaOrigin, mediaReader)).Register(learner)
+				lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader).Register(learner)
 				lessonprogress.NewHandler(lessonStore).Register(learner)
 				profile.NewHandler(pool).Register(learner)
 				characters.NewHandler(pool).Register(learner)
 				world.NewHandler(world.NewStore(pool)).Register(learner)
 				world.RegisterLearner(learner, pool)
-				registerNexusPreflight(learner, pool, os.Getenv("R2_PUBLIC_URL"))
+				registerNexusPreflight(learner, pool, mediaOrigin, mediaReader)
 				vocabulary.NewHandler(pool).Register(learner)
 				if quest != nil && fixture == nil {
 					quest.Register(learner)

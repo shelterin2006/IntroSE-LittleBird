@@ -146,6 +146,5 @@ func (h *Handler) preflight(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return httpx.NewError(503, "MEDIA_UNAVAILABLE", "Required lesson media is unavailable.", nil)
 	}
-	httpx.WriteData(w, 200, prepared)
-	return nil
+	return WritePreparation(w, r, prepared, lesson.Groups, h.service.media)
 }

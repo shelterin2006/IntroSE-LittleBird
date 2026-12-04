@@ -12,15 +12,16 @@ import (
 )
 
 type summaryFixture struct {
-	totals []PartTotals
-	exp    int
+	totals         []PartTotals
+	exp            int
+	nexusCompleted bool
 }
 
-func (s summaryFixture) ProgressTotals(_ context.Context, owner string) ([]LessonProgress, []PartTotals, int, error) {
+func (s summaryFixture) ProgressTotals(_ context.Context, owner string) ([]LessonProgress, []PartTotals, int, bool, error) {
 	if owner != "learner" {
-		return nil, nil, 0, nil
+		return nil, nil, 0, false, nil
 	}
-	return nil, s.totals, s.exp, nil
+	return nil, s.totals, s.exp, s.nexusCompleted, nil
 }
 
 func (summaryFixture) LessonHistory(context.Context, string, *HistoryCursor, int) ([]HistoryEntry, error) {
@@ -94,5 +95,25 @@ func TestSummaryUsesExperienceLevelThresholds(t *testing.T) {
 			(tc.level == 10 && next != nil) || (tc.level < 10 && (next == nil || *next != minima[tc.level])) {
 			t.Fatalf("exp=%d: incorrect level display: %+v", tc.exp, summary)
 		}
+	}
+}
+
+func TestNexusCompletionInstallsChipsWithoutChangingScores(t *testing.T) {
+	fixture := summaryFixture{nexusCompleted: true, totals: []PartTotals{{ToeicPart: 1, TotalCount: 2}}}
+	summary, err := Load(context.Background(), fixture, "learner")
+	if err != nil || !summary.NexusCompleted || len(summary.Parts) != 7 {
+		t.Fatalf("expected completed NEXUS: %+v (%v)", summary, err)
+	}
+	for _, part := range summary.Parts {
+		if !part.ChipInstalled || part.CorrectCount != 0 {
+			t.Fatalf("unexpected chip or score: %+v", part)
+		}
+	}
+	if summary.Parts[0].Accuracy == nil || *summary.Parts[0].Accuracy != 0 || summary.Parts[1].Accuracy != nil {
+		t.Fatal("zero score and unassessed evidence must remain distinct")
+	}
+	other, err := Load(context.Background(), fixture, "other")
+	if err != nil || other.NexusCompleted || other.Parts[0].ChipInstalled {
+		t.Fatalf("completion crossed learner boundary: %+v (%v)", other, err)
 	}
 }
