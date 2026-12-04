@@ -4,10 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 
 	"littlebird/server/modules/lessons/attempts"
-	lessoncontent "littlebird/server/modules/lessons/content"
 )
 
 var ErrUnknownCoverage = errors.New("NEXUS source coverage is unknown")
@@ -21,123 +19,81 @@ type Inventory struct {
 	Complete     bool
 }
 
-type slot struct {
-	part, difficulty int
-	grouped          bool
-}
-
-var defaultSlots = [...]slot{
-	{1, 3, false}, {1, 5, false}, {2, 3, false}, {2, 5, false},
-	{3, 5, true}, {4, 5, true}, {5, 3, false}, {5, 5, false}, {6, 5, true}, {7, 5, true},
-}
-
 type candidate struct {
 	group  attempts.Group
 	inPool bool
 	key    string
 }
 
-func eligible(g attempts.Group) bool {
-	if g.Convention != attempts.ConventionStandard {
-		return false
-	}
-	seen := make(map[string]bool, len(g.Questions))
-	for _, q := range g.Questions {
-		if seen[q.ID] || q.DifficultyLevel == nil || *q.DifficultyLevel < 1 || *q.DifficultyLevel > 6 || q.DifficultyStatus == nil ||
-			(*q.DifficultyStatus != "reviewed" && *q.DifficultyStatus != "automatic_estimate") {
-			return false
+func rankPretestCandidates(in Inventory) [][]candidate {
+	ranked := make([][]candidate, len(pretestSlots))
+	for _, group := range in.Groups {
+		for _, question := range group.Questions {
+			subset, ok := pretestCandidate(group, question)
+			if !ok {
+				continue
+			}
+			c := candidate{group: subset, inPool: in.VerifiedPool[question.ID],
+				key: fmt.Sprintf("%s@%010d/%s@%010d", group.ID, group.Version, question.ID, question.Version)}
+			for i, slot := range pretestSlots {
+				if group.ToeicPart == slot.part && question.Level == slot.level {
+					ranked[i] = append(ranked[i], c)
+				}
+			}
 		}
-		seen[q.ID] = true
 	}
-	return lessoncontent.ValidateLesson(attempts.Lesson{VersionRef: attempts.VersionRef{ID: "nexus-source", Version: 1}, Title: "NEXUS candidate", Published: true, Groups: []attempts.Group{g}}) == nil
+	return ranked
 }
 
-// SelectDefault produces the ten display slots. Original question identities
-// remain unchanged. Candidate order is stable across inventory permutations.
+// SelectDefault picks the same ten single-item slots enforced at publication.
 func SelectDefault(in Inventory) ([]attempts.Group, error) {
-	ranked := make([][]candidate, len(defaultSlots))
-	for _, g := range in.Groups {
-		if !eligible(g) {
-			continue
-		}
-		maxLevel, pool := 0, true
-		members := make([]string, 0, len(g.Questions))
-		for _, q := range g.Questions {
-			maxLevel = max(maxLevel, *q.DifficultyLevel)
-			pool = pool && in.VerifiedPool[q.ID]
-			members = append(members, fmt.Sprintf("%s@%d", q.ID, q.Version))
-		}
-		c := candidate{group: g, inPool: pool, key: fmt.Sprintf("%s@%010d/%s", g.ID, g.Version, strings.Join(members, ","))}
-		for i, s := range defaultSlots {
-			if g.ToeicPart == s.part && maxLevel == s.difficulty && (s.grouped || len(g.Questions) == 1) {
-				ranked[i] = append(ranked[i], c)
-			}
-		}
+	groups, err := selectRankedPretest(rankPretestCandidates(in), in.Complete)
+	if err != nil {
+		return nil, err
 	}
-	for i := range ranked {
-		if len(ranked[i]) == 0 {
-			if in.Complete {
-				return nil, fmt.Errorf("%w: slot %d", ErrInsufficientCoverage, i+1)
-			}
-			return nil, fmt.Errorf("%w: slot %d", ErrUnknownCoverage, i+1)
-		}
-		sort.Slice(ranked[i], func(a, b int) bool {
-			x, y := ranked[i][a], ranked[i][b]
+	return groups, nil
+}
+
+func selectRankedPretest(ranked [][]candidate, complete bool) ([]attempts.Group, error) {
+	picked := make([]attempts.Group, len(ranked))
+	usedQuestions := map[string]bool{}
+	usedSources := map[attempts.VersionRef]bool{}
+	questionOwners := map[string]attempts.VersionRef{}
+	sourceParts := map[attempts.VersionRef]int{}
+	var firstMissing int
+	for i, choices := range ranked {
+		sort.Slice(choices, func(a, b int) bool {
+			x, y := choices[a], choices[b]
 			if x.inPool != y.inPool {
 				return x.inPool
 			}
 			return x.key < y.key
 		})
-		for j := 1; j < len(ranked[i]); j++ {
-			if ranked[i][j-1].key == ranked[i][j].key {
-				return nil, fmt.Errorf("%w: ambiguous source group %s", ErrUnknownCoverage, ranked[i][j].group.ID)
+		for j, c := range choices {
+			source, question := *c.group.SourceGroup, c.group.Questions[0].ID
+			owner, ownerKnown := questionOwners[question]
+			part, partKnown := sourceParts[source]
+			if (j > 0 && choices[j-1].key == c.key) ||
+				(ownerKnown && owner != source) || (partKnown && part != c.group.ToeicPart) {
+				return picked, fmt.Errorf("%w: ambiguous source %s", ErrUnknownCoverage, source.ID)
+			}
+			questionOwners[question], sourceParts[source] = source, c.group.ToeicPart
+			if picked[i].ID == "" && !usedQuestions[question] && !usedSources[source] {
+				c.group.Position = i + 1
+				picked[i] = c.group
+				usedQuestions[question], usedSources[source] = true, true
 			}
 		}
-	}
-	picked := make([]attempts.Group, len(defaultSlots))
-	used := map[string]bool{}
-	groups := map[attempts.VersionRef]bool{}
-	var choose func(int) bool
-	choose = func(i int) bool {
-		if i == len(ranked) {
-			return true
+		if picked[i].ID == "" && firstMissing == 0 {
+			firstMissing = i + 1
 		}
-		for _, c := range ranked[i] {
-			g := c.group
-			if groups[g.VersionRef] {
-				continue
-			}
-			conflict := false
-			for _, q := range g.Questions {
-				if used[q.ID] {
-					conflict = true
-					break
-				}
-			}
-			if conflict {
-				continue
-			}
-			groups[g.VersionRef] = true
-			for _, q := range g.Questions {
-				used[q.ID] = true
-			}
-			g.Position = i + 1
-			picked[i] = g
-			if choose(i + 1) {
-				return true
-			}
-			delete(groups, g.VersionRef)
-			for _, q := range g.Questions {
-				delete(used, q.ID)
-			}
+	}
+	if firstMissing > 0 {
+		err := ErrUnknownCoverage
+		if complete {
+			err = ErrInsufficientCoverage
 		}
-		return false
+		return picked, fmt.Errorf("%w: slot %d", err, firstMissing)
 	}
-	if choose(0) {
-		return picked, nil
-	}
-	if !in.Complete {
-		return nil, ErrUnknownCoverage
-	}
-	return nil, ErrInsufficientCoverage
+	return picked, nil
 }

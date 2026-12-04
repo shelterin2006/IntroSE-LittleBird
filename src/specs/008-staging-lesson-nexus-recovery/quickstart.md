@@ -11,16 +11,17 @@
 
 ## 2. Recheck the candidate bank before release
 
-In the staging Adminer SQL panel, verify the intended database. The inventory compares the distinct question count with the required count for each final Part and level. `reviewed` is necessary evidence for this plan's editorial selection and does not substitute for a media check.
+In the staging Adminer SQL panel, verify the intended database. This inventory counts distinct questions by Part and learning progression level in the published manifest. Review the selected content and verify its media separately.
 
 ```sql
 BEGIN READ ONLY;
 SELECT current_database(), current_setting('transaction_read_only');
 WITH wanted(part, level, required) AS (
-    VALUES (1,3,2),(2,3,1),(2,4,1),(3,3,1),(4,5,1),(5,2,2),(6,3,1),(7,5,1)
+    VALUES (1,2,2),(2,3,2),(3,6,1),(4,6,1),(5,4,2),(6,4,1),(7,5,1)
 ), members AS (
     SELECT l.id AS lesson_id, l.toeic_part,
-           item.question ->> 'id' AS question_id
+           item.question ->> 'id' AS question_id,
+           (item.question ->> 'level')::int AS level
     FROM lessons l
     JOIN fg04_lesson_manifests m ON m.lesson_id = l.id AND m.content_version = l.version
     CROSS JOIN LATERAL jsonb_array_elements(m.payload #> '{lesson,groups}') AS g(group_data)
@@ -29,18 +30,16 @@ WITH wanted(part, level, required) AS (
       AND current_database() = 'littlebird_staging'
       AND current_setting('transaction_read_only') = 'on'
 )
-SELECT w.part, w.level, w.required, count(DISTINCT q.id) AS matching,
-       count(DISTINCT q.id) FILTER (WHERE q.difficulty_status = 'reviewed') AS reviewed
+SELECT w.part, w.level, w.required, count(DISTINCT q.id) AS matching
 FROM wanted w
-LEFT JOIN members m ON m.toeic_part = w.part
+LEFT JOIN members m ON m.toeic_part = w.part AND m.level = w.level
 LEFT JOIN questions q ON q.lesson_id = m.lesson_id AND q.id::text = m.question_id
-                      AND q.difficulty_level = w.level
 GROUP BY w.part, w.level, w.required
 ORDER BY w.part, w.level;
 ROLLBACK;
 ```
 
-Before publish, confirm ten unique approved IDs, current source versions, answer key validity and playable context. Keep the ten-item candidate worksheet in the approved team location. After the new form policy is deployed, an authorized content admin can open the admin candidates endpoint with `?part=N`, copy each chosen group's metadata, and POST `{ "title": "NEXUS pretest", "expectedCurrent": null, "groups": [...] }` to `/api/v1/admin/assessments/nexus/forms`. Fill the ten `groups` in slot order using `questionVersion` and one question ID per group as specified in the [Admin contract](contracts/staging-and-nexus.md). Publish the returned revision in the admin UI or POST its `draftRevision` and `expectedCurrent: null` to `/api/v1/admin/assessments/nexus/forms/{id}/publish`. If a default already exists, use its reviewed ID and version as `expectedCurrent` instead.
+Before publish, confirm ten unique approved IDs, current source versions, answer key validity and playable context. Keep the ten-item candidate worksheet in the approved team location. In **NEXUS Forms**, choose **New NEXUS draft**, enter a title, and choose one question for each of the ten Part and progression-level slots. Save the draft, then publish it. For API authoring, use the versioned selections from `/api/v1/admin/assessments/nexus/forms/candidates?part=N` in slot order and follow the [Admin contract](contracts/staging-and-nexus.md). For the first default use `expectedCurrent: null`. If a default exists, use its reviewed ID and version.
 
 ## 3. Verify the implementation and staged release
 

@@ -18,7 +18,7 @@ import (
 )
 
 const DefaultFormSlug = "nexus-checkpoint"
-const pretestPolicyVersion = 2
+const pretestPolicyVersion = 3
 
 var ErrStaleForm = errors.New("NEXUS form revision changed")
 

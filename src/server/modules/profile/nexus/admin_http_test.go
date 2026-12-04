@@ -16,10 +16,7 @@ func TestSelectionProjectionExcludesPrivatePayload(t *testing.T) {
 }
 
 func TestFormRevisionRejectsLegacyFullGroupsForNewWrites(t *testing.T) {
-	groups, err := SelectDefault(Inventory{Groups: sourceGroups(), Complete: true})
-	if err != nil {
-		t.Fatal(err)
-	}
+	groups := sourceGroups()
 	if _, _, err := validateForm("Legacy matrix", groups); err == nil {
 		t.Fatal("write accepted a legacy full-group matrix")
 	}
