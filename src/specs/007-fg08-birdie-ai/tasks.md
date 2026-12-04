@@ -9,6 +9,8 @@ description: "Implementation and validation tasks for FG08 Birdie AI"
 
 Paths are relative to the repository root. Paths under the new Birdie packages and FG08 test evidence files are proposed creation targets. Existing files are named at the integration points. `[P]` identifies a task that can run beside other tasks once its listed prerequisites are complete. A task with companion tests includes both implementation and test completion.
 
+The [current spec](spec.md) applies the Birdie restriction on the answering screen. The account-wide assessment reader and attempt-start dispatch lock in T005/T006 describe the earlier design. For the active-attempt cases below, use the [page-level E2E fixture](quickstart.md#local-fixture-for-page-level-access) and continue to verify owned, submitted review and current fallback evidence access.
+
 ## Phase 1 — Setup and dependency survey
 
 - [ ] T001 Record FG08 Jira assignment and owner/reviewer in `src/specs/007-fg08-birdie-ai/plan.md`. CHK015 was approved by the requester on 2026-12-03. Link the [approved baseline](spec.md#chk015-acceptance-baseline--2026-12-03) to the assigned Jira work and B5 evidence for US01 learner-entered context, GroqCloud text-only fallback, and read-only full-stack evidence from submitted Lesson/Placement and permitted FG03/FG05 records. Explicitly trace the stricter suppression of fallback on unclassified upstream errors to BIR-T02 and source plan §9. Record the assigned Jira work and reviewer before its implementation. Record the Figma design owner and review status in `docs/analysis-and-design/ui-design/ui-design.md`. Record independent design review before release. T015 uses the existing prototype as its implementation reference.

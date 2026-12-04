@@ -77,9 +77,9 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 	}
 	attemptPath := "/api/v1/attempts/" + launched.Data.AttemptID
 	birdieAvailability := apiRequest(handler, http.MethodGet, "/api/birdie/availability", "", "", owner)
-	requireStatus(t, birdieAvailability, http.StatusForbidden)
-	if !strings.Contains(birdieAvailability.Body.String(), "ASSESSMENT_ACTIVE") {
-		t.Fatal("active quest attempt did not block Birdie")
+	requireStatus(t, birdieAvailability, http.StatusOK)
+	if !strings.Contains(birdieAvailability.Body.String(), `"available":true`) {
+		t.Fatal("Birdie should remain available outside the active quest page")
 	}
 	read := apiRequest(handler, http.MethodGet, attemptPath, "", "", owner)
 	requireStatus(t, read, http.StatusOK)

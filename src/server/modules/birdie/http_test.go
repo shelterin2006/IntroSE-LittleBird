@@ -1,7 +1,6 @@
 package birdie
 
 import (
-	"context"
 	"encoding/json"
 	"net/http/httptest"
 	"strings"
@@ -13,26 +12,19 @@ import (
 	"littlebird/server/shared/auth"
 )
 
-func TestBirdieRoutesEnforceLearnerAndAssessment(t *testing.T) {
-	active := true
-	policy := AssessmentPolicy{EnabledModes: []AssessmentMode{Lesson}, Readers: map[AssessmentMode]StateReader{
-		Lesson: func(context.Context, string) (bool, error) { return active, nil },
-	}}
+func TestBirdieRoutesEnforceLearnerAndContext(t *testing.T) {
 	router := chi.NewRouter()
-	Register(router, &Service{Policy: policy})
+	Register(router, &Service{})
 	for _, tc := range []struct {
 		method, path string
 		principal    bool
-		active       bool
 		want         int
 		code         string
 	}{
-		{"GET", "/api/birdie/availability", false, true, 401, "UNAUTHENTICATED"},
-		{"POST", "/api/birdie/chat", true, true, 403, "ASSESSMENT_ACTIVE"},
-		{"GET", "/api/birdie/availability", true, false, 200, "available"},
-		{"POST", "/api/birdie/chat", true, false, 422, "CONTEXT_NOT_ENABLED"},
+		{"GET", "/api/birdie/availability", false, 401, "UNAUTHENTICATED"},
+		{"GET", "/api/birdie/availability", true, 200, "available"},
+		{"POST", "/api/birdie/chat", true, 422, "CONTEXT_NOT_ENABLED"},
 	} {
-		active = tc.active
 		r := httptest.NewRequest(tc.method, tc.path, strings.NewReader(`{"action":"EXPLAIN_CONTENT","context":{"type":"NOTEBOOK_WORD","id":"fixture"},"message":"help"}`))
 		if tc.principal {
 			r = r.WithContext(auth.WithPrincipal(r.Context(), auth.Principal{UserID: "learner", Role: auth.RoleLearner}))
@@ -53,9 +45,8 @@ func TestAvailabilityShowsOnlyAuthenticatedLearnerQuota(t *testing.T) {
 	if _, err = quota.Reserve("other", PrimaryModel, 10); err != nil {
 		t.Fatal(err)
 	}
-	policy := AssessmentPolicy{EnabledModes: []AssessmentMode{Lesson}, Readers: map[AssessmentMode]StateReader{Lesson: func(context.Context, string) (bool, error) { return false, nil }}}
 	router := chi.NewRouter()
-	Register(router, &Service{Policy: policy, Quota: quota})
+	Register(router, &Service{Quota: quota})
 	req := httptest.NewRequest("GET", "/api/birdie/availability", nil)
 	req = req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: "learner", Role: auth.RoleLearner}))
 	w := httptest.NewRecorder()

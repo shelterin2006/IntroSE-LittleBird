@@ -1,7 +1,6 @@
 package birdie
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -31,9 +30,6 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 	}))
 	defer model.Close()
 	readers := &observedReaders{}
-	policy := AssessmentPolicy{EnabledModes: []AssessmentMode{Lesson}, Readers: map[AssessmentMode]StateReader{
-		Lesson: func(context.Context, string) (bool, error) { return false, nil },
-	}}
 	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 10, 100, testBudgets(20000))
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +37,7 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 	gateway := NewGroqClient("fixture-key", model.Client())
 	gateway.endpoint = model.URL
 	r := chi.NewRouter()
-	Register(r, &Service{Policy: policy, Resolver: ContextResolver{Review: readers, Practice: readers}, Generator: gateway, Quota: quota})
+	Register(r, &Service{Resolver: ContextResolver{Review: readers, Practice: readers}, Generator: gateway, Quota: quota})
 	for _, message := range []string{"What does promptly mean?", "Explain the pasted words: offer and order", "When do I use the present perfect?", "How should I manage Part 2?"} {
 		body, err := json.Marshal(map[string]any{
 			"action": ExplainContent, "context": map[string]string{"type": "FREE_CHAT"}, "message": message,

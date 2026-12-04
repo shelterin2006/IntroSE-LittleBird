@@ -32,7 +32,6 @@ Returns `200 {"data":{"available":true,"quota":{"limit":10,"remaining":8,"resets
 | --- | --- | --- |
 | 400 | INVALID_REQUEST / INVALID_CONTEXT | Malformed or oversized input, detected prohibited data in learner text/history, invalid action or incompatible context. |
 | 401 | UNAUTHENTICATED | Missing or expired learner authentication. |
-| 403 | ASSESSMENT_ACTIVE | Any restricted attempt is active. |
 | 404 | CONTEXT_NOT_FOUND | Attempt/item missing, foreign, unsubmitted, mismatched or otherwise not reviewable. |
 | 422 | CONTEXT_NOT_ENABLED / INSUFFICIENT_CONTEXT | Reserved FG09 context or essential pinned evidence missing or unsuitable for external transfer at intake. |
 | 429 | RATE_LIMITED | Application cap or applicable app cooldown, with Retry-After when known. |
@@ -44,11 +43,9 @@ Process learner message and every supplied history entry on the backend. Reject 
 
 Validate the assembled provider payload for each call, including fallback, against the field allowlist and the prohibited-data rules. If the payload contains prohibited material that cannot be excluded while keeping the required evidence, block the call. Test the exact mocked outbound bodies with synthetic private-data markers. Operational evidence stores only sanitized outcome metadata. Provider retention and authorized content usage remain account verification gates.
 
-## Fallback dispatch and assessment ordering
+## Fallback dispatch and stored evidence
 
-FG03/FG04 attempt starts and Birdie fallback dispatch use the same per-learner transaction-scoped PostgreSQL advisory lock. An enabled FG07/FG10 start path must participate in the same ordering before Birdie can operate alongside it. Hold the start-side lock through the active-state commit. After preparing and reserving a fallback, acquire the dispatch-side lock and recheck the committed assessment state and current review permission in that transaction. Recheck any practice candidates included in the prepared payload. If a candidate is revoked, release the lock and discard the unsent payload. A rebuilt payload must re-enter quota validation and the dispatch gate. An earlier successful check grants no dispatch permission.
-
-Keep the dispatch lock until the transport confirms completion of the outbound request write, or until cancellation has stopped the write and transport cannot send later. Bound this step by one second or the remaining provider budget, whichever is shorter. Release the lock before awaiting model output. Disable redirects and automatic retries for model calls. Count partial or uncertain writes against quota. Denial or an active-state commit ahead of the lock causes zero fallback sends. Return `POLICY_UNAVAILABLE` if the lock or state check cannot establish permission. Return `ASSESSMENT_ACTIVE` if the committed state denies access. If dispatch wins, the later final check can still withhold the answer.
+After preparing and reserving a fallback, recheck submitted review access and every included practice candidate before writing the request. A failed recheck discards the unsent payload. For submitted review, the authorization query takes shared locks on the attempt, pinned item and result rows. A conflicting update or deletion that commits first is visible to the recheck. If fallback acquires those locks first, the revocation waits until the bounded write completes or stops. The transport write remains bounded by one second or the remaining provider budget. Release the transaction before waiting for inference, then recheck current access before returning generated content.
 
 ## Provider decisions
 
@@ -93,7 +90,7 @@ Live validation on 2026-12-03 produced schema-valid Qwen replies (217/255 tokens
 
 ## Map and account quota update (2026-12-03)
 
-Lesson preparation and the map use FREE_CHAT without page IDs or automatic educational content attachment. B in the walkable map, or the Ask Birdie button, opens a modal shared widget and pauses movement; closing resumes movement. All existing authoritative assessment checks still apply.
+Lesson preparation and the map use FREE_CHAT without page IDs or automatic educational content attachment. B in the walkable map, or the Ask Birdie button, opens a modal shared widget and pauses movement; closing resumes movement. The in-progress assessment screen has no Birdie entry point. Saved unfinished attempts do not affect these tutoring pages, and question review still requires an eligible submitted attempt owned by the learner.
 
 Availability quota is computed for the authenticated actor only, from durable model-call reservations in the current UTC calendar day. Remaining is clamped at zero and refreshed during foreground polling and after a request settles. It is an advisory account application allowance, not a guarantee of provider, global or token capacity. Primary and fallback reservations each count one call; unknown upstream usage remains charged. A storage failure returns QUOTA_STORAGE_UNAVAILABLE rather than an invented allowance. The reset timestamp is next UTC midnight. Production always supplies quota when enabled; route unit fixtures may omit it.
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -47,7 +48,7 @@ func TestBirdieProductionRouterUsesNoStoreAndSessionAuthentication(t *testing.T)
 	}
 }
 
-func TestBirdieProductionRouterRejectsActiveAndForeignAttempts(t *testing.T) {
+func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 	providerCalls := configureBirdieTestProvider(t)
 	pool := apiDatabase(t)
 	audio, err := content.NewAudioPolicy("")
@@ -85,19 +86,23 @@ func TestBirdieProductionRouterRejectsActiveAndForeignAttempts(t *testing.T) {
 			t.Fatalf("%s %s: unexpected cache policy or response code", method, path)
 		}
 	}
-	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusForbidden, "ASSESSMENT_ACTIVE")
-	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusForbidden, "ASSESSMENT_ACTIVE")
+	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"available":true`)
+	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusNotFound, "CONTEXT_NOT_FOUND")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, nil, http.StatusUnauthorized, "UNAUTHENTICATED")
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+active.Data.ID+"/submit", "", origin, owner), http.StatusOK)
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, foreign, http.StatusNotFound, "CONTEXT_NOT_FOUND")
 	if got := providerCalls.Load(); got != 0 {
 		t.Fatalf("denied requests used %d provider calls", got)
 	}
+
+	// A new unfinished attempt must not block the previous result or free chat.
+	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+lesson.ID+"/attempts", "", origin, owner), http.StatusCreated)
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusOK, "Fixture answer")
-	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remaining":9`)
+	checkBirdie(http.MethodPost, "/api/birdie/chat", `{"action":"EXPLAIN_CONTENT","context":{"type":"FREE_CHAT"},"message":"Explain since and for."}`, owner, http.StatusOK, "Fixture answer")
+	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remaining":8`)
 	checkBirdie(http.MethodGet, "/api/birdie/availability", "", foreign, http.StatusOK, `"remaining":10`)
-	if got := providerCalls.Load(); got != 1 {
-		t.Fatalf("submitted review used %d provider calls, want one", got)
+	if got := providerCalls.Load(); got != 2 {
+		t.Fatalf("review and free chat used %d provider calls, want two", got)
 	}
 
 	// Create published maps after the lesson award so these unlocks have not been backfilled.
@@ -121,6 +126,15 @@ func TestBirdieProductionRouterRejectsActiveAndForeignAttempts(t *testing.T) {
 	var ownerID string
 	if err := pool.QueryRow(ctx, `SELECT id::text FROM users WHERE email='birdie-owner@example.test'`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
+	}
+	var fallbackSent bool
+	_, err = birdie.PostgresFallback(pool, birdie.SubmittedReviewReader{})(ctx, ownerID, birdie.ChatRequest{}, birdie.LearningContext{},
+		func(context.Context, func(error)) (birdie.ModelResult, error) {
+			fallbackSent = true
+			return birdie.ModelResult{}, nil
+		})
+	if err != nil || !fallbackSent {
+		t.Fatalf("unfinished work blocked free-chat fallback: sent=%v, error=%v", fallbackSent, err)
 	}
 	practice := birdie.StoredPracticeReader{Lessons: delivery.NewSQLContentReader(pool)}
 	projection, err := practice.ResolvePractice(ctx, ownerID, &birdie.ReviewEvidence{ToeicPart: 5})

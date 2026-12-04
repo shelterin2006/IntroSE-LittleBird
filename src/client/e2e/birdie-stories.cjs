@@ -86,11 +86,11 @@ async function main() {
 
     const attemptPage = await context.newPage();
     await submit(attemptPage, part5, async () => {
+      await attemptPage.getByRole("progressbar", { name: "Answers saved" }).waitFor();
+      assert.equal(await attemptPage.getByRole("button", { name: /Birdie/ }).count(), 0);
       await page.bringToFront();
-      await page.getByText("Birdie is unavailable during an active attempt.", { exact: true }).waitFor();
-      assert.equal(await page.locator('[aria-label="Birdie conversation"]').textContent(), "");
-      assert.ok(await page.getByRole("textbox", { name: "Question for Birdie" }).isDisabled());
-      console.log("Assessment guard: clears visible chat and blocks input in another tab");
+      assert.ok(await page.getByRole("textbox", { name: "Question for Birdie" }).isEnabled());
+      console.log("Page restriction: no Birdie on the attempt; preparation in another tab stays enabled");
       await attemptPage.bringToFront();
     });
     const review = await send(attemptPage, "Explain answer", "Explain my stored choice and the correct answer briefly.");

@@ -29,10 +29,6 @@ func Register(router chi.Router, service *Service) {
 				writeBirdieError(w, r, ErrAIUnavailable)
 				return
 			}
-			if err := service.Policy.Check(r.Context(), actor); err != nil {
-				writeBirdieError(w, r, err)
-				return
-			}
 			var quota *LearnerQuota
 			if service.Quota != nil {
 				value, err := service.Quota.learnerQuota(r.Context(), actor)
@@ -61,10 +57,6 @@ func Register(router chi.Router, service *Service) {
 			}
 			if service == nil {
 				writeBirdieError(w, r, ErrAIUnavailable)
-				return
-			}
-			if err := service.Policy.Check(r.Context(), actor); err != nil {
-				writeBirdieError(w, r, err)
 				return
 			}
 			req, err := DecodeChatRequest(r.Body)
@@ -106,8 +98,6 @@ func writeBirdieError(w http.ResponseWriter, r *http.Request, err error) {
 		status, code, message = http.StatusUnprocessableEntity, "CONTEXT_NOT_ENABLED", "Birdie does not support this context yet."
 	case errors.Is(err, ErrInsufficientContext):
 		status, code, message = http.StatusUnprocessableEntity, "INSUFFICIENT_CONTEXT", "There is not enough evidence to explain this question."
-	case errors.Is(err, ErrAssessmentActive):
-		status, code, message = http.StatusForbidden, "ASSESSMENT_ACTIVE", "Birdie is unavailable during an active attempt."
 	case errors.Is(err, ErrContextNotFound):
 		status, code, message = http.StatusNotFound, "CONTEXT_NOT_FOUND", "This answer review is unavailable."
 	case errors.Is(err, ProviderRateLimit), errors.Is(err, ProviderModelLimit):
