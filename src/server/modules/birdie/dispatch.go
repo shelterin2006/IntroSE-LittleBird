@@ -21,7 +21,7 @@ func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) Fallback
 		}
 		defer tx.Rollback(context.WithoutCancel(ctx))
 		if learning.Review != nil {
-			if err := review.recheck(ctx, tx, actor, request.Context); err != nil {
+			if err := review.recheck(ctx, tx, actor, request.Context, true); err != nil {
 				return ModelResult{}, err
 			}
 		}

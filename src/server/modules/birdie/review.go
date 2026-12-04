@@ -48,12 +48,17 @@ type reviewQuery interface {
 }
 
 func (r SubmittedReviewReader) RecheckReview(ctx context.Context, actor string, resource Context) error {
-	return r.recheck(ctx, r.Pool, actor, resource)
+	return r.recheck(ctx, r.Pool, actor, resource, false)
 }
 
-func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context) error {
+func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context, lockRows bool) error {
+	query := "SELECT i.question_version " + r.ownedReview()
+	if lockRows {
+		// Keep ownership, submission, and the pinned review rows stable until the write ends.
+		query += " FOR SHARE OF a, i, r"
+	}
 	var version int
-	err := db.QueryRow(ctx, "SELECT i.question_version "+r.ownedReview(), resource.AttemptID, actor, resource.ID).Scan(&version)
+	err := db.QueryRow(ctx, query, resource.AttemptID, actor, resource.ID).Scan(&version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrContextNotFound
 	}

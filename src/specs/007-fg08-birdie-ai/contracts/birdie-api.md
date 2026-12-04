@@ -45,7 +45,7 @@ Validate the assembled provider payload for each call, including fallback, again
 
 ## Fallback dispatch and stored evidence
 
-After preparing and reserving a fallback, recheck submitted review access and every included practice candidate before writing the request. A failed recheck discards the unsent payload. The transport write remains bounded by one second or the remaining provider budget. Release the access-check transaction on write completion or cancellation and wait for inference outside it. Keep the separate final access recheck before returning generated content.
+After preparing and reserving a fallback, recheck submitted review access and every included practice candidate before writing the request. A failed recheck discards the unsent payload. For submitted review, the authorization query takes shared locks on the attempt, pinned item and result rows. A conflicting update or deletion that commits first is visible to the recheck. If fallback acquires those locks first, the revocation waits until the bounded write completes or stops. The transport write remains bounded by one second or the remaining provider budget. Release the transaction before waiting for inference, then recheck current access before returning generated content.
 
 ## Provider decisions
 

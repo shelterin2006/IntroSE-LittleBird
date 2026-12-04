@@ -87,8 +87,8 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 	}))
 	defer server.Close()
 	if mode == "manual" {
-		fmt.Printf("Mock Birdie login: %s/login\nEmail: %s\nTemporary password: %s\nMap: %s/learn/map\nSubmitted review: %s/learn/attempts/%s\nUnfinished attempt: %s/learn/attempts/%s\n",
-			server.URL, email, password, server.URL, server.URL, submitted, server.URL, unfinished)
+		fmt.Printf("Mock Birdie login: %s/login\nEmail: %s\nTemporary password: %s\nMap: %s/learn/map\nLesson Prepare: %s/learn/lessons/%s\nSubmitted review: %s/learn/attempts/%s\nUnfinished attempt: %s/learn/attempts/%s\n",
+			server.URL, email, password, server.URL, server.URL, lesson.ID, server.URL, submitted, server.URL, unfinished)
 		// Leave the isolated fixture open for a manual browser session.
 		select {
 		case <-time.After(30 * time.Minute):
@@ -98,7 +98,8 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 	}
 	cmd := exec.CommandContext(t.Context(), "node", filepath.Join("..", "..", "..", "client", "e2e", "birdie-page-access.cjs"))
 	cmd.Env = append(os.Environ(), "BIRDIE_BASE_URL="+server.URL, "BIRDIE_TEST_EMAIL="+email,
-		"BIRDIE_TEST_PASSWORD="+password, "BIRDIE_SUBMITTED_ATTEMPT="+submitted, "BIRDIE_UNFINISHED_ATTEMPT="+unfinished)
+		"BIRDIE_TEST_PASSWORD="+password, "BIRDIE_PREPARE_LESSON="+lesson.ID,
+		"BIRDIE_SUBMITTED_ATTEMPT="+submitted, "BIRDIE_UNFINISHED_ATTEMPT="+unfinished)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("browser E2E failed: %v\n%s", err, output)

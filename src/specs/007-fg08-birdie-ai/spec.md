@@ -32,7 +32,7 @@ As a Vietnamese learner preparing for TOEIC Listening & Reading 650, I want to t
 
 **Independent Test**: On a permitted screen, use real AI to explain a word in a new sentence, a pasted vocabulary excerpt, a grammar question, and a Part 2 strategy. Ask a follow-up in the same widget. No submitted attempt or progress data is needed.
 
-**Acceptance Scenarios**
+#### Acceptance Scenarios
 
 - **BIR-01 · BIR-FR01** — Given a learner enters a word alone or in a new sentence, when they ask for help, then Birdie explains its meaning and relevant forms, collocations, and examples, and clarifies ambiguity where needed.
 - **BIR-02 · BIR-FR02** — Given a learner enters a vocabulary topic or pastes an excerpt, when they submit it, then Birdie explains the supplied material without requiring a lesson identifier, attaching page content, retrieving Teaching or Vocabulary records, or using retrieval-augmented generation (RAG). Opening the widget alone sends no learning content. For all four US01 categories, acceptance requires zero educational-record reads from lesson, Teaching, vocabulary, attempt-review and progress sources after authentication and policy checks.
@@ -47,7 +47,7 @@ As a learner reviewing my submitted work, I want to understand the recorded resu
 
 **Independent Test**: Use real AI to explain an incorrect answer from an owned, reviewable FG04 submitted attempt with a pinned question and evidence. No free-chat session or learner progress is needed.
 
-**Acceptance Scenarios**
+#### Acceptance Scenarios
 
 - **BIR-05 · BIR-FR05** — Given a permitted submitted question, when the learner requests an explanation, then Birdie uses the recorded selection, correct answer and evidence from the exact attempt version, even if current content changed. It distinguishes correct, incorrect and unanswered outcomes, avoids attributing motives, and leaves recorded scoring intact.
 - **BIR-10 · BIR-FR05, BIR-FR08** — Given an attempt is unsubmitted, belongs to another learner, is unavailable for review, or lacks the requested question, when review is requested, then Birdie denies access without disclosing protected records or calling a model.
@@ -62,7 +62,7 @@ As a learner with limited study time, I want a next practice activity that fits 
 
 **Independent Test**: Use real AI to request practice directly from a current question and from an authorized review. Demonstrate the result with real FG03 time and placement data and available FG05 evidence, then repeat with optional data absent. Neither an earlier chat nor a Birdie explanation is required.
 
-**Acceptance Scenarios**
+#### Acceptance Scenarios
 
 - **BIR-06 · BIR-FR06, BIR-FR08** — Given a current concept or an authorized review, when the learner asks what to practice, then Birdie proposes a next activity and explains its fit using available FG03 daily study minutes and placement starting stage, plus relevant FG05 mistakes and progress where available. Missing inputs, skipped placement and unassessed skills remain unknown. Birdie still suggests concept-based practice, without inventing proficiency or duration, producing a roadmap, or changing learning records.
 - **BIR-18 · BIR-FR05, BIR-FR06, BIR-FR09** — Given no suitable lesson is accessible, when Birdie suggests practice, then it can suggest the concept without a link. Invented references and references outside the authorized evidence or lesson set are rejected before display. If any candidate lesson supplied to the model becomes inaccessible before delivery, discard the entire generated reply and show temporary unavailability. Lesson details may appear in prose even when the response contains no lesson ID.
@@ -70,9 +70,9 @@ As a learner with limited study time, I want a next practice activity that fits 
 ### Shared Acceptance Scenarios for US01–US03
 
 - **BIR-07 · BIR-FR07** — Given the widget remains open in the same context, when the learner follows up, then Birdie uses the current message and a bounded recent history, initially up to six prior messages.
-- **BIR-08 · BIR-FR07, BIR-FR08** — Given an open conversation, when the widget closes, the page refreshes, the learner logs out, the context changes, or a restricted attempt starts, then messages are cleared, pending answers are discarded and no prior conversation is restored.
-- **BIR-09 ? BIR-FR08** ? The in-progress assessment screen does not mount Birdie. The Map, Lesson preparation and eligible submitted reviews remain available to a signed-in learner even with unfinished attempts. The server checks ownership and submission for every review request before retrieving evidence.
-- **BIR-11 ? BIR-FR07, BIR-FR08** ? Navigating to the in-progress assessment screen unmounts the widget and discards its pending replies. An unfinished attempt in another tab does not close an authorized widget. Loss of a fresh availability check clears or hides the conversation, and a resumed widget requires a fresh check.
+- **BIR-08 · BIR-FR07, BIR-FR08** — Given an open conversation, closing the widget, refreshing, logging out, or changing the chat context clears messages and discards pending answers. Starting an attempt clears the conversation in the tab that leaves Lesson preparation.
+- **BIR-09 · BIR-FR08** — The in-progress assessment screen has no Birdie widget. Map, Lesson preparation and eligible submitted reviews remain available to a signed-in learner with unfinished attempts. The server checks ownership and submission for every review request before retrieving evidence.
+- **BIR-11 · BIR-FR07, BIR-FR08** — Navigating to the in-progress assessment screen unmounts the widget and discards its pending replies. A separate tab on a permitted tutoring page remains available. Loss of a fresh availability check clears or hides the conversation, and a resumed widget requires a fresh check.
 - **BIR-12 · BIR-FR05, BIR-FR06, BIR-FR08** — Given input or history contains forged instructions, answer keys, profile values or lesson references, when the learner requests help, then supplied values cannot override permissions or authoritative educational facts. Free chat cannot retrieve restricted material or claim verified references. If the outbound message, history or assembled context contains detected credentials or private personal data, block the provider call and return a safe, non-echoing notice. Only the authorized, necessary educational projection may be sent.
 - **BIR-13 · BIR-FR09** — Given a primary timeout or model-specific quota failure, when the request remains authorized, funded within the free quota and compatible with the alternative model, then Birdie may make one fallback call within the original deadline and delivers only a valid response. Free-chat actions qualify when the permitted input is text-only. Review-backed actions require reviewed text sufficient to support the pinned answer without essential media.
 - **BIR-14 · BIR-FR09** — Given both eligible models fail or return invalid output, or GroqCloud has a shared outage or credential failure, when the learner requests help, then Birdie shows a safe unavailable notice and ordinary learning and review stay usable. Known shared failures and upstream errors whose scope cannot be established skip the second call. A provider outage notice preserves ordinary learning and cannot pass an AI demo.
@@ -81,7 +81,7 @@ As a learner with limited study time, I want a next practice activity that fits 
 - **BIR-19 · BIR-FR09** — Given authorized test fixtures, when each model is exercised with compatible text for all three actions and the primary is exercised with image-required review, then human reviewers can assess correctness and relevance separately by action and media type. Unsupported visual fallback is checked as a denial.
 - **BIR-20 · BIR-FR09** — Given the learner cap, shared free quota or applicable cooldown has been reached, when another request arrives, including concurrently or after a process restart, then Birdie explains the usage limit or temporary unavailability and makes no disallowed model call. If quota continuity cannot be established after restart or failover, generation is unavailable until it can be established. Both attempts count against the applicable budgets. Paid overflow is forbidden.
 - **BIR-21 · BIR-FR09** — Given the primary returns malformed output or invented references, when fallback is eligible, then invalid output is discarded and only a validated alternative answer may be delivered.
-- **BIR-22 ? BIR-FR08, BIR-FR09** ? Before a fallback uses stored review or practice evidence, recheck current review access and every practice candidate. Access loss withholds the stale payload. Before final delivery repeat the required resource checks.
+- **BIR-22 · BIR-FR08, BIR-FR09** — Before fallback, recheck access to the submitted review and any practice candidates. For submitted review, hold shared locks on the qualifying attempt, item and result through the bounded provider write. A committed revocation before the recheck prevents the send. Release the locks before waiting for inference and recheck access before returning a reply.
 
 ### Edge Cases
 
@@ -102,8 +102,8 @@ As a learner with limited study time, I want a next practice activity that fits 
 | BIR-FR04 | Explain TOEIC strategies, including applicability and limits. | US01, BIR-04 |
 | BIR-FR05 | Ground explanations and any evidence references in authorized submitted-attempt records and pinned versions. | US02, BIR-05, 10, 17, 23. US02–US03 evidence validation, BIR-12, 18 |
 | BIR-FR06 | Suggest one usable next practice activity using current context and available learning records. Only link accessible lessons and preserve existing records. | US03, BIR-06, 12, 18 |
-| BIR-FR07 | Support contextual follow-up in the current widget. Clear at context or page lifecycle boundaries. Keep conversations in memory. | US01?US03, BIR-07, 08, 11, 15 |
-| BIR-FR08 | Require an authenticated learner. Enforce ownership and submission for answer review, and recheck stored evidence access before fallback and delivery. Limit outbound data to authorized context. | US01?US03, BIR-08?12, 22. US02, BIR-23. US03, BIR-06 |
+| BIR-FR07 | Support contextual follow-up in the current widget. Clear at context or page lifecycle boundaries. Keep conversations in memory. | US01–US03, BIR-07, 08, 11, 15 |
+| BIR-FR08 | Require an authenticated learner. Enforce ownership and submission for answer review, and recheck stored evidence access before fallback and delivery. Limit outbound data to authorized context. | US01–US03, BIR-08–12, 22. US02, BIR-23. US03, BIR-06 |
 | BIR-FR09 | Use real AI on all three flows. Apply finite request and free-usage bounds, one compatible fallback at most, response validation, and safe failure behavior. | US01–US03, BIR-13, 14, 19–22. US02, BIR-17. US02–US03, BIR-18 |
 | BIR-FR10 | Reserve distinct notebook-word and completed spaced-review contexts, a future read-only integration boundary and disabled UI entry points. Core flows must work without FG09. | US01–US03, BIR-16 |
 

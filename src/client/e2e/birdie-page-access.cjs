@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
 const base = process.env.BIRDIE_BASE_URL;
+const lesson = process.env.BIRDIE_PREPARE_LESSON;
 const submitted = process.env.BIRDIE_SUBMITTED_ATTEMPT;
 const unfinished = process.env.BIRDIE_UNFINISHED_ATTEMPT;
 
@@ -58,6 +59,13 @@ async function main() {
     const free = await ask(map, dialog, "Send question", "EXPLAIN_CONTENT");
     assert.deepEqual(free.context, { type: "FREE_CHAT" });
 
+    await map.goto(`${base}/learn/lessons/${lesson}`);
+    await map.getByRole("button", { name: "Accept gig", exact: true }).waitFor();
+    await map.getByRole("button", { name: "Ask Birdie", exact: true }).click();
+    const prepare = map.getByRole("region", { name: "Birdie" });
+    const preparedChat = await ask(map, prepare, "Send question", "EXPLAIN_CONTENT");
+    assert.deepEqual(preparedChat.context, { type: "FREE_CHAT" });
+
     await map.goto(`${base}/learn/attempts/${submitted}`);
     await map.getByRole("heading", { name: "Answer review", exact: true }).waitFor();
     const item = map.locator("details.review-item").first();
@@ -75,7 +83,7 @@ async function main() {
     assert.equal((await denied.json()).error.code, "CONTEXT_NOT_FOUND");
     await checkAttempt(context, unfinished, "in_progress");
     assert.deepEqual(activeRequests, []);
-    console.log("Active page has no Birdie; Map and submitted review received HTTP 200 while the other attempt stayed in progress.");
+    console.log("Map, Lesson Prepare, and submitted review received HTTP 200; the in-progress page made no Birdie requests.");
   } finally {
     await browser.close();
   }
