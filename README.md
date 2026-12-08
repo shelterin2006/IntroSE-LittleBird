@@ -162,7 +162,8 @@ names. Keep secrets `R2_ENDPOINT`, `R2_STAGING_ACCESS_KEY_ID`,
 `R2_PROD_SECRET_ACCESS_KEY` in GitHub Actions. The staging credentials need read
 access; production credentials need read/write access to the existing bucket.
 
-The workflow installs Ubuntu's packaged rclone and runs
+The workflow installs the pinned upstream rclone release after verifying its
+SHA-256 digest, then runs
 [`rclone copy --immutable --checksum`](https://rclone.org/commands/rclone_copy/)
 with separate credentials for each bucket. New objects are copied and existing
 production objects are preserved. A detected content mismatch at an existing
