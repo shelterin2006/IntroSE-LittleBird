@@ -39,6 +39,9 @@ func TestHTTPGuardStatusAndSerializerDisclosure(t *testing.T) {
 			if res.Code != tc.status {
 				t.Fatalf("status=%d body=%s", res.Code, res.Body.String())
 			}
+			if got := res.Header().Get("Cache-Control"); got != "private, no-store" {
+				t.Fatalf("learner-specific lesson response cache policy=%q, want private, no-store", got)
+			}
 			if contentType := res.Header().Get("Content-Type"); !strings.Contains(contentType, "application/json") && tc.persona != "unknown" {
 				t.Fatalf("content-type=%q", contentType)
 			}

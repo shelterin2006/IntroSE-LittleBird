@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { LessonStudy } from "./LessonStudy";
+import { defaultMediaLimits } from "./media-readiness";
 import { QuestionGroup } from "./QuestionGroup";
 import type { AnswerState, QuestionFormat, QuestionGroup as Group } from "./types";
 
@@ -84,6 +87,29 @@ describe("Lesson format renderers", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("retries delivery when a photo URL fails to load", async () => {
+    const fixture = group("PHOTO_DESCRIPTION", 1);
+    fixture.resources = fixture.resources.filter((resource) => resource.kind === "photo");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({ data: { id: "photo", version: 1, kind: "photo", content: "/media/photo.png" } }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<QuestionGroup group={fixture} attemptId="attempt-1" disabled />);
+    const zoom = await screen.findByRole("button", { name: "Zoom Office photo" });
+    fireEvent.error(zoom.querySelector("img")!);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Zoom Office photo" })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("puts a Part 1 photograph before its playback control", () => {
+    const fixture = group("PHOTO_DESCRIPTION", 1);
+    const { container } = render(<QuestionGroup group={fixture} />);
+    const media = container.querySelector(".group-resources");
+    expect(media?.firstElementChild?.getAttribute("aria-label")).toBe("Office photo");
+    expect(media?.lastElementChild?.className).toBe("audio-resource");
+  });
+
   it("loads an audio URL from the protected resource API and supports keyboard playback", async () => {
     const fixture = group("CONVERSATION", 3);
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
@@ -129,4 +155,112 @@ describe("Lesson format renderers", () => {
     expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
     expect(screen.getByText(/Replay is unavailable/)).toBeTruthy();
   });
+});
+
+it("renders teaching-only content through LessonStudy without a Start control", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ data: {
+      id: "lesson", title: "Study notes", toeicPart: 5, skill: "reading", version: 1,
+      groups: [], teachings: [
+        { id: "t1", kind: "grammar", title: "First rule", body: "Learn this rule.", position: 1, displayPhase: "before" },
+        { id: "t2", kind: "examples", title: "Second rule", body: "Read this example.", position: 2, displayPhase: "after" },
+      ],
+    } }),
+  }));
+  render(<MemoryRouter initialEntries={["/learn/lessons/lesson"]}>
+    <Routes><Route path="/learn/lessons/:lessonId" element={<LessonStudy />} /></Routes>
+  </MemoryRouter>);
+  await screen.findByText("Read this example.");
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First rule", "Second rule"]);
+  expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Ask Birdie" })).toBeTruthy();
+});
+
+
+it("uses free chat during preparation and clears an in-flight chat when the attempt starts", async () => {
+  let chat: RequestInit | undefined;
+  const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
+    switch (url) {
+      case "/api/v1/lessons/lesson":
+        return Response.json({ data: {
+          id: "lesson", title: "Practice", toeicPart: 5, skill: "reading", version: 1,
+          groups: [group("SENTENCE_COMPLETION", 5)],
+        } });
+      case "/api/v1/lessons/lesson/preflight":
+        return Response.json({ data: {
+          target: { id: "lesson", version: 1, kind: "lesson" }, activityKind: "question",
+          resources: [], limits: defaultMediaLimits,
+        } });
+      case "/api/birdie/availability":
+        return Response.json({ data: { available: true } });
+      case "/api/birdie/chat":
+        chat = options;
+        return new Promise<Response>((_, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(options.signal?.reason), { once: true });
+        });
+      case "/api/v1/lessons/lesson/prepared-attempts":
+        return new Promise<Response>(() => {});
+      default:
+        throw new Error(`unexpected request: ${url}`);
+    }
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<MemoryRouter initialEntries={["/learn/lessons/lesson"]}>
+    <Routes><Route path="/learn/lessons/:lessonId" element={<LessonStudy />} /></Routes>
+  </MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: "Ask Birdie" }));
+  const textbox = screen.getByRole("textbox") as HTMLTextAreaElement;
+  await waitFor(() => expect(textbox.disabled).toBe(false));
+  fireEvent.change(textbox, { target: { value: "What does review mean?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  expect(JSON.parse(String(chat?.body))).toEqual({
+    action: "EXPLAIN_CONTENT", context: { type: "FREE_CHAT" }, message: "What does review mean?", history: [],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Accept gig" }));
+  expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();
+  expect(chat?.signal?.aborted).toBe(true);
+});
+
+it("waits for scoped preparation, retries an outage, and starts with the prepared lesson version", async () => {
+  const practice = "/api/v1/map-locations/zone-5/practice-sets/placement-5";
+  const calls: string[] = [];
+  const startBodies: string[] = [];
+  let attempts = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, opts: RequestInit) => {
+    calls.push(`${opts.method} ${url}`);
+    if (url === practice) return Response.json({ data: {
+      id: "grammar", title: "Scoped grammar", toeicPart: 5, skill: "reading", version: 4,
+      groups: [group("SENTENCE_COMPLETION", 5)],
+    } });
+    if (url === practice + "/preflight") {
+      if (++attempts === 1) return Response.json({ error: { code: "MEDIA_UNAVAILABLE", message: "Practice media is unavailable." } }, { status: 503 });
+      return Response.json({ data: {
+        target: { id: "grammar", version: 4, kind: "lesson" }, activityKind: "question", resources: [], limits: {},
+      } });
+    }
+    if (url === practice + "/prepared-attempts") {
+      startBodies.push(opts.body as string);
+      return Response.json({ data: { id: "practice-attempt" } }, { status: 201 });
+    }
+    throw new Error(`Unexpected request ${url}`);
+  }));
+  render(<MemoryRouter initialEntries={["/learn/practice-sets/zone-5/placement-5"]}>
+    <Routes>
+      <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<LessonStudy />} />
+      <Route path="/learn/attempts/:attemptId" element={<p>Practice attempt opened</p>} />
+    </Routes>
+  </MemoryRouter>);
+
+  const retry = await screen.findByRole("button", { name: "Retry preparation" });
+  const start = screen.getByRole("button", { name: "Accept gig" });
+  expect((start as HTMLButtonElement).disabled).toBe(true);
+  expect(calls.some((call) => call.startsWith("POST"))).toBe(false);
+
+  fireEvent.click(retry);
+  await waitFor(() => expect((start as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(start);
+  expect(await screen.findByText("Practice attempt opened")).toBeTruthy();
+  expect(startBodies.map((body) => JSON.parse(body))).toEqual([{ targetId: "grammar", version: 4 }]);
 });

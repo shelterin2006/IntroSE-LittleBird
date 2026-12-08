@@ -118,12 +118,77 @@ In strict compliance with the **Group Formation Contract (Section 5)** and Cours
 
 ### Deployment (Coolify Prebuilt Image)
 
-Pull Requests targeting `staging` or `main` run verification and a Docker dry-run build. Merges into `staging` or `main` trigger full deployment in `.github/workflows/deploy.yml`:
+The pipeline has three paths:
 
-1. **Verify**: Runs Go backend (`vet`, `test -race`, `build`) and `src/client` (`typecheck`, `test`, `build`) before packaging.
-2. **Build & Push**: Builds the multi-stage `docker/Dockerfile` (packaging the built `src/client` React + Vite + Phaser 4 SPA, `littlebird-api`, and `littlebird-migrate`; excluding root placeholder `index.html`, `scripts/`, `src/.specify/`, `src/.agents/`, `src/specs/`, and `.env`) and pushes `ghcr.io/<owner>/<repo>:staging` (or `:latest` on `main`) plus a commit-SHA tag.
-3. **Trigger Coolify & Smoke Test**: Calls the environment's `COOLIFY_WEBHOOK_URL` secret so Coolify pulls and deploys the prebuilt image on exposed port `80`, then verifies both `/health` and the live Little Bird HTML page (e.g., `https://staging-littlebird.shel.id.vn`).
-4. **Database in Coolify**: Attach a PostgreSQL 18 database and configure `DATABASE_URL` (plus `APP_ENV=staging` or `production`) in Coolify's environment variables so the container automatically runs migrations and proxies `/api/*` to the Go backend. Without `DATABASE_URL`, the container still serves the built client UI cleanly in static preview mode.
+- **Pull request:** Run branch and title checks, lint, security checks, tests, and an image build and scan. `CI Gate` reports the combined result.
+- **Merge to staging:** Publish the scanned image to GHCR, tag its digest as `:staging`, then send the staging Coolify webhook.
+- **Merge to main:** Publish the scanned image under a candidate tag. After the R2 copy succeeds, tag that digest as `:main` and `:latest`, then send the production webhook.
+
+```mermaid
+flowchart LR
+    Checks["Lint / security / tests"] --> Image["Build → scan image"]
+    Image --> Staging["Staging: publish → Coolify webhook"]
+    Image --> Production["Main: publish candidate → copy R2 → tag digest → Coolify webhook"]
+```
+
+| Workflow | Purpose |
+| --- | --- |
+| `deploy.yml` | Triggers the pipeline and selects staging or production. |
+| `reusable-verify.yml` | Go tests with PostgreSQL and client typecheck/tests/build. |
+| `lint.yml`, `security.yml` | Lint and source/secret checks before image publication. |
+| `reusable-image.yml` | Builds the image once, scans it with Grype, and publishes it on branch runs. |
+| `promote-r2.yml` | Copies staging R2 assets to production with rclone. |
+| `reusable-coolify.yml` | Sends the selected environment's deployment webhook with curl. |
+| `pr-checks.yml` | Checks branch naming, merge policy, and PR titles. |
+| `speckit-scripts.yml` | Runs Spec Kit tests when its tooling changes. |
+
+All workflow files are under `.github/workflows/`. R2 and Coolify commands live
+in their YAML files; no custom Python deployment scripts are needed.
+
+External actions are pinned to full commit SHAs with release-version comments.
+JavaScript actions use the Node.js 24 action runtime; the application's Node.js
+baseline remains `24.22.x`. Merge-policy checks run directly in Bash.
+
+Require `CI Gate` on `staging` and `main` in GitHub after the check has reported
+on an eligible PR. Release PRs must come from `staging` in this repository.
+Only `refs/heads/staging` and `refs/heads/main` can publish images. Safe Anything
+fails CI on high-severity findings and saves its SARIF report as a workflow artifact.
+
+#### R2 Configuration
+
+Set repository variables `R2_STAGING_BUCKET` and `R2_PROD_BUCKET` to the bucket
+names. Keep secrets `R2_ENDPOINT`, `R2_STAGING_ACCESS_KEY_ID`,
+`R2_STAGING_SECRET_ACCESS_KEY`, `R2_PROD_ACCESS_KEY_ID`, and
+`R2_PROD_SECRET_ACCESS_KEY` in GitHub Actions. The staging credentials need read
+access; production credentials need read/write access to the existing bucket.
+
+The workflow installs Ubuntu's packaged rclone and runs
+[`rclone copy --immutable --checksum`](https://rclone.org/commands/rclone_copy/)
+with separate credentials for each bucket. New objects are copied and existing
+production objects are preserved. A detected content mismatch at an existing
+key stops the release. Publish changed media under a new versioned key so
+existing attempts can still use the original object.
+
+#### Coolify Configuration
+
+Configure Coolify to pull the prebuilt GHCR image (`:staging` for staging,
+`:latest` for production), with container port `80`. Set the corresponding
+GitHub environment secrets:
+
+- **staging:** `COOLIFY_WEBHOOK_URL_STAGING`, `COOLIFY_API_TOKEN_STAGING`.
+- **production:** `COOLIFY_WEBHOOK_URL_PROD`, `COOLIFY_API_TOKEN_PROD`.
+
+The token needs deploy permission. GitHub Actions records `Deployment requested`
+only after an HTTP 2xx response. Before promoting to production, confirm that
+the matching Staging deployment succeeded in Coolify and compare the running
+image digest with the scanned image reference in the GitHub Actions job summary.
+Then smoke-test `/health` and the learner sign-in flow on that deployment and
+record the result in the release PR.
+
+Attach PostgreSQL 18 in Coolify and set `DATABASE_URL` plus `APP_ENV=staging` or
+`production`. The container applies migrations and proxies the Go API through
+Nginx. Its `/health` endpoint checks API process liveness. For a local frontend-only
+preview, use no `DATABASE_URL`.
 
 ### Spec Kit on macOS, Linux, and Windows
 

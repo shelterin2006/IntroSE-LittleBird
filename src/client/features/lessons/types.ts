@@ -16,6 +16,7 @@ export interface VersionRef {
 }
 
 export interface LessonSummary extends VersionRef {
+  teachingOnly?: boolean;
   title: string;
   description: string;
   toeicPart: number;
@@ -67,6 +68,7 @@ export interface QuestionGroup extends VersionRef {
 }
 
 export interface Lesson extends LessonSummary {
+  teachings?: { id: string; kind: string; title: string; body: string; position: number; displayPhase: "before" | "after" | "both" }[];
   groups: QuestionGroup[];
 }
 
@@ -142,6 +144,7 @@ export interface AttemptResult {
 }
 
 export interface AttemptPublic {
+  practicePlacement?: { locationId: string; placementId: string; title: string };
   id: string;
   kind: "lesson" | "diagnostic";
   targetId: string;
@@ -153,6 +156,7 @@ export interface AttemptPublic {
   startedAt: string;
   submittedAt: string | null;
   result?: AttemptResult;
+  questContext?: unknown;
 }
 
 export type SaveStatus = "idle" | "saving" | "confirmed" | "failed";

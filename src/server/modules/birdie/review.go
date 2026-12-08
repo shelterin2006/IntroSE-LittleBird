@@ -1,0 +1,182 @@
+package birdie
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/modules/lessons/persistence"
+)
+
+type ReviewApproval interface {
+	AllowQuestion(attempts.VersionRef) bool
+	AllowResource(attempts.VersionRef) bool
+}
+
+type SubmittedReviewReader struct {
+	Pool     *pgxpool.Pool
+	Approval ReviewApproval
+	Media    attempts.PinnedMediaReader
+	// QuestAttempts excludes FG07 development reviews from the approved FG08 flow.
+	QuestAttempts bool
+}
+
+const ownedReview = `
+	FROM lesson_attempts a
+	JOIN attempt_items i ON i.attempt_id=a.id
+	JOIN attempt_results r ON r.attempt_id=a.id
+	WHERE a.id::text=$1 AND a.owner_id::text=$2 AND i.question_id::text=$3
+		AND a.status='submitted' AND a.submitted_at IS NOT NULL
+		AND a.kind IN ('lesson','diagnostic')`
+
+func (r SubmittedReviewReader) ownedReview() string {
+	if r.QuestAttempts {
+		return ownedReview + ` AND NOT EXISTS (
+			SELECT 1 FROM fg07_dev.bindings b WHERE b.attempt_id=a.id)`
+	}
+	return ownedReview
+}
+
+type reviewQuery interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+func (r SubmittedReviewReader) RecheckReview(ctx context.Context, actor string, resource Context) error {
+	return r.recheck(ctx, r.Pool, actor, resource, false)
+}
+
+func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context, lockRows bool) error {
+	query := "SELECT i.question_version " + r.ownedReview()
+	if lockRows {
+		// Keep ownership, submission, and the pinned review rows stable until the write ends.
+		query += " FOR SHARE OF a, i, r"
+	}
+	var version int
+	err := db.QueryRow(ctx, query, resource.AttemptID, actor, resource.ID).Scan(&version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrContextNotFound
+	}
+	if err != nil {
+		return ErrPolicyUnavailable
+	}
+	if r.Approval == nil || !r.Approval.AllowQuestion(attempts.VersionRef{ID: resource.ID, Version: version}) {
+		return ErrInsufficientContext
+	}
+	return nil
+}
+
+func (r SubmittedReviewReader) ResolveReview(ctx context.Context, actor string, resource Context) (ReviewEvidence, error) {
+	if err := r.RecheckReview(ctx, actor, resource); err != nil {
+		return ReviewEvidence{}, err
+	}
+	var manifestBytes, resultBytes []byte
+	err := r.Pool.QueryRow(ctx, "SELECT a.manifest,r.payload "+r.ownedReview(), resource.AttemptID, actor, resource.ID).Scan(&manifestBytes, &resultBytes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ReviewEvidence{}, ErrContextNotFound
+	}
+	if err != nil {
+		return ReviewEvidence{}, ErrPolicyUnavailable
+	}
+	manifest, err := persistence.DecodeManifest(manifestBytes)
+	if err != nil {
+		return ReviewEvidence{}, ErrInsufficientContext
+	}
+	var result attempts.Result
+	if json.Unmarshal(resultBytes, &result) != nil {
+		return ReviewEvidence{}, ErrInsufficientContext
+	}
+	for _, group := range manifest.Groups {
+		for _, question := range group.Questions {
+			if question.ID != resource.ID {
+				continue
+			}
+			for _, feedback := range result.Feedback {
+				if feedback.QuestionID == question.ID && feedback.QuestionVersion == question.Version &&
+					feedback.GroupID == group.ID && feedback.GroupVersion == group.Version {
+					return r.project(ctx, group, question, feedback)
+				}
+			}
+		}
+	}
+	return ReviewEvidence{}, ErrInsufficientContext
+}
+
+func (r SubmittedReviewReader) project(ctx context.Context, group attempts.Group, question attempts.Question, feedback attempts.ItemFeedback) (ReviewEvidence, error) {
+	out := ReviewEvidence{ToeicPart: question.ToeicPart, Prompt: question.Prompt, Explanation: feedback.Explanation, Transcript: strings.TrimSpace(question.Transcript),
+		References: []string{fmt.Sprintf("question:%s@%d", question.ID, question.Version)}}
+	if out.Prompt == "" {
+		out.Prompt = question.SpokenPrompt
+	}
+	if question.ToeicPart >= 1 && question.ToeicPart <= 4 && out.Transcript == "" {
+
+		return ReviewEvidence{}, ErrInsufficientContext
+	}
+	if feedback.SelectedOptionID == nil {
+		out.Selected = "unanswered"
+	}
+	for _, option := range question.Options {
+		choice := option.Label + ". " + option.Text
+		out.Choices = append(out.Choices, choice)
+		if option.ID == feedback.CorrectOptionID {
+			out.Correct = choice
+		}
+		if feedback.SelectedOptionID != nil && option.ID == *feedback.SelectedOptionID {
+			out.Selected = choice
+		}
+	}
+	if out.Correct == "" || out.Selected == "" {
+		return ReviewEvidence{}, ErrInsufficientContext
+	}
+	for _, media := range group.Resources {
+		if !containsRef(feedback.ReviewResourceRefs, media.VersionRef) && !containsRef(question.ResourceRefs, media.VersionRef) {
+			continue
+		}
+		switch media.Kind {
+		case attempts.ResourcePassage, attempts.ResourceDocument:
+			if !media.Available || !r.Approval.AllowResource(media.VersionRef) || strings.TrimSpace(media.Body) == "" {
+				return ReviewEvidence{}, ErrInsufficientContext
+			}
+			out.Passage += media.Body + "\n"
+		case attempts.ResourcePhoto, attempts.ResourceGraphic:
+			if !media.Available || r.Media == nil || !r.Approval.AllowResource(media.VersionRef) || len(out.Images) >= 3 {
+				return ReviewEvidence{}, ErrInsufficientContext
+			}
+			data, _, err := r.Media.ReadPinnedMedia(ctx, media)
+			if err != nil || len(data) == 0 {
+				return ReviewEvidence{}, ErrInsufficientContext
+			}
+			out.Images = append(out.Images, data)
+			out.RequiresImage = true
+		default:
+			continue
+		}
+		out.References = append(out.References, fmt.Sprintf("resource:%s@%d", media.ID, media.Version))
+	}
+	if (question.ToeicPart == 1 && len(out.Images) == 0) ||
+		(question.ToeicPart >= 6 && out.Passage == "" && len(out.Images) == 0) {
+		return ReviewEvidence{}, ErrInsufficientContext
+	}
+	if out.RequiresImage && strings.TrimSpace(out.Explanation) != "" {
+		if approved, ok := r.Approval.(interface {
+			AllowTextAlternative(attempts.VersionRef) bool
+		}); ok {
+			out.RequiresImage = !approved.AllowTextAlternative(question.VersionRef)
+		}
+	}
+	return out, nil
+}
+
+func containsRef(refs []attempts.VersionRef, wanted attempts.VersionRef) bool {
+	for _, ref := range refs {
+		if ref == wanted {
+			return true
+		}
+	}
+	return false
+}

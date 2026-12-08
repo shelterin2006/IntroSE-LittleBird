@@ -3,15 +3,16 @@ import { Link } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { CharacterPicker } from "./CharacterPicker";
+import { StudyRecommendations } from "./StudyRecommendations";
 import { listCharacters, readProfile, updateProfile, type CharacterAsset, type ProfileOverview } from "./profile-api";
 import { formatAccuracy, validateEditableProfile } from "./profile-validation";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
-import { readProgress, type PartProgress } from "../world/progress-api";
+import { readProgress, type LearnerProgress, type PartProgress } from "../world/progress-api";
 import { SECTORS, sectorPath } from "../world/sectors";
 
 function ChipRow({ part }: { part: PartProgress }) {
   const sector = SECTORS.find((item) => item.part === part.toeicPart)!;
-  const installed = part.accuracy !== null;
+  const installed = part.chipInstalled ?? (part.accuracy !== null);
   return (
     <li className="chip-row">
       <span className={installed ? "" : "locked-badge"}><canvas data-art={sector.chipArt} aria-hidden="true" /></span>
@@ -19,7 +20,7 @@ function ChipRow({ part }: { part: PartProgress }) {
         <div className="hstack sm">
           <b>{sector.chip}</b><span className="mute">P{part.toeicPart}</span>
           <span className="spacer" />
-          <span className={installed ? "" : "mute"}>{installed ? `${part.accuracy}% · ${part.correctCount}/${part.totalCount}` : "no data yet"}</span>
+          <span className={installed ? "" : "mute"}>{part.accuracy !== null ? `${part.accuracy}% · ${part.correctCount}/${part.totalCount}` : "no data yet"}</span>
         </div>
         <div className={`meter ${part.skill === "listening" ? "cyan" : "purple"} mt-1`} role="meter" aria-label={`Part ${part.toeicPart} accuracy`}
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={part.accuracy ?? 0}><i style={{ width: `${part.accuracy ?? 0}%` }} /></div>
@@ -32,7 +33,7 @@ function ChipRow({ part }: { part: PartProgress }) {
 export function ProfilePage() {
   usePrototypeArt();
   const [profile, setProfile] = useState<ProfileOverview | null>(null);
-  const [parts, setParts] = useState<PartProgress[]>([]);
+  const [progress, setProgress] = useState<LearnerProgress | null>(null);
   const [characters, setCharacters] = useState<CharacterAsset[]>([]);
   const [displayName, setDisplayName] = useState("");
   const [occupation, setOccupation] = useState("");
@@ -47,10 +48,10 @@ export function ProfilePage() {
     setLoading(true);
     setFailure(null);
     try {
-      const [nextProfile, catalog, progress] = await Promise.all([readProfile(), listCharacters(), readProgress()]);
+      const [nextProfile, catalog, nextProgress] = await Promise.all([readProfile(), listCharacters(), readProgress()]);
       setProfile(nextProfile);
       setCharacters(catalog);
-      setParts(progress.parts);
+      setProgress(nextProgress);
       setDisplayName(nextProfile.displayName);
       setOccupation(nextProfile.occupation);
       setCharacterID(nextProfile.character?.id ?? null);
@@ -85,11 +86,14 @@ export function ProfilePage() {
   }
 
   if (loading) return <StatusBanner kind="info">Loading profile…</StatusBanner>;
-  if (!profile) return <StatusBanner kind="error"><p>{failure ?? "Profile is unavailable."}</p><button className="btn" onClick={() => void load()}>Retry</button></StatusBanner>;
-  const diagnostic = profile.diagnostic;
+  if (!profile || !progress) return <StatusBanner kind="error"><p>{failure ?? "Profile is unavailable."}</p><button className="btn" onClick={() => void load()}>Retry</button></StatusBanner>;
+  const diagnostic = profile.nexusDiagnostic;
+  const { parts, totalExp, level, levelName, levelMinExp, nextLevelExp, skills } = progress;
+  const levelProgress = totalExp - levelMinExp;
+  const levelSpan = nextLevelExp === null ? null : nextLevelExp - levelMinExp;
   const graded = parts.reduce((sum, part) => sum + part.totalCount, 0);
   const correct = parts.reduce((sum, part) => sum + part.correctCount, 0);
-  const installed = parts.filter((part) => part.accuracy !== null).length;
+  const installed = parts.filter((part) => part.chipInstalled ?? (part.accuracy !== null)).length;
 
   return (
     <section className="hero-sheet" aria-labelledby="hero-heading">
@@ -99,6 +103,15 @@ export function ProfilePage() {
         <article className="card hero-identity">
           <div className="hero-portrait"><canvas data-person="dung" data-scale="7" aria-hidden="true" /></div>
           <h1 className="d d-lg center" id="hero-heading">{profile.displayName || "New Arrival"}</h1>
+          <p className="center gold"><strong>Lv{level} · {levelName}</strong></p>
+          <p className="center">{totalExp} EXP</p>
+          {levelSpan === null ? <p className="sm mute center">Maximum level reached</p> : <>
+            <div className="meter green" role="progressbar" aria-label="EXP toward next level"
+              aria-valuemin={0} aria-valuemax={levelSpan} aria-valuenow={levelProgress}>
+              <i style={{ width: `${(levelProgress / levelSpan) * 100}%` }} />
+            </div>
+            <p className="sm mute center">{levelProgress} / {levelSpan} EXP toward Lv{level + 1}</p>
+          </>}
           <p className="center"><span className="pill gold">{profile.goals ? `Target ${profile.goals.targetScore}` : "Pact not signed"}</span></p>
           <dl className="hero-stats">
             <div><dt>Graded answers</dt><dd>{graded}</dd></div>
@@ -111,12 +124,20 @@ export function ProfilePage() {
         <article className="card hero-chips" aria-labelledby="chips-heading">
           <h2 className="hud-h" id="chips-heading">Cyberware chips · TOEIC parts</h2>
           <p className="sm mute">Each chip tracks every graded answer for its part across your gigs and scans.</p>
+          <dl className="profile-stats" aria-label="Cumulative skill accuracy">
+            {skills.map(({ skill, accuracy, correctCount, totalCount }) => (
+              <div key={skill}><dt>{skill === "listening" ? "Listening" : "Reading"}</dt>
+                <dd>{accuracy === null ? "Not assessed" : `${accuracy}% · ${correctCount}/${totalCount}`}</dd>
+              </div>
+            ))}
+          </dl>
           <ul className="chip-list">{parts.map((part) => <ChipRow key={part.toeicPart} part={part} />)}</ul>
         </article>
         <div className="vstack hero-side">
+          <StudyRecommendations goalsUpdatedAt={profile.goals?.updatedAt ?? null} />
           <section className="card" aria-labelledby="diagnostic-heading">
             <h2 className="hud-h" id="diagnostic-heading"><canvas data-art="tower" aria-hidden="true" />NEXUS rating</h2>
-            {diagnostic.status === "submitted"
+            {diagnostic?.status === "submitted"
               ? <><dl className="profile-stats"><div><dt>Accuracy</dt><dd>{formatAccuracy(diagnostic.accuracy)}</dd></div><div><dt>Correct</dt><dd>{diagnostic.correctCount}/{diagnostic.totalCount}</dd></div><div><dt>Starting stage</dt><dd>{diagnostic.startingStage}</dd></div></dl><ul>{diagnostic.skillResults.map((skill) => <li key={skill.skill}><strong>{skill.skill}</strong>: {skill.correctCount}/{skill.totalCount} ({formatAccuracy(skill.accuracy)})</li>)}</ul><p className="mono muted">Scoring: {diagnostic.scoringVersion}</p></>
               : <><p className="muted">No completed diagnostic test yet.</p><Link className="cb sm" to="/learn/diagnosis">Open NEXUS Scan</Link></>}
           </section>

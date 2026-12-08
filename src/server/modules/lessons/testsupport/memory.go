@@ -23,6 +23,7 @@ type memoryState struct {
 	lessons     map[string]attempts.Lesson
 	attempts    map[string]attempts.Attempt
 	results     map[string]attempts.Result
+	awards      map[[2]string]int
 	diagnostics map[string]attempts.DiagnosticResult
 }
 
@@ -38,6 +39,7 @@ func newMemoryState() memoryState {
 	return memoryState{
 		lessons: map[string]attempts.Lesson{}, attempts: map[string]attempts.Attempt{},
 		results: map[string]attempts.Result{}, diagnostics: map[string]attempts.DiagnosticResult{},
+		awards: map[[2]string]int{},
 	}
 }
 
@@ -70,7 +72,7 @@ func (m *Memory) WithinTransaction(ctx context.Context, fn func(attempts.Transac
 	return nil
 }
 
-func (m *Memory) ListPublished(ctx context.Context, filter delivery.ListFilter) (delivery.LessonPage, error) {
+func (m *Memory) ListPublished(ctx context.Context, ownerID string, filter delivery.ListFilter) (delivery.LessonPage, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -129,6 +131,24 @@ func (m *Memory) ReplaceLesson(lesson attempts.Lesson) {
 
 type memoryTx memoryState
 
+// Memory lessons have no map placement; map policy is exercised by the SQL
+// integration tests and by the dedicated world policy tests.
+func (tx *memoryTx) AuthorizeLessonStart(context.Context, string, string) error { return nil }
+
+func (tx *memoryTx) AuthorizedLessonForStart(ctx context.Context, _, lessonID string) (attempts.Lesson, error) {
+	return tx.LessonForStart(ctx, lessonID)
+}
+
+func (m *Memory) AuthorizeLesson(context.Context, string, string) error { return nil }
+
+func (m *Memory) PublishedLessonForOwner(ctx context.Context, _, lessonID string) (attempts.Lesson, error) {
+	return m.PublishedLesson(ctx, lessonID)
+}
+
+func (tx *memoryTx) PracticeLessonForStart(context.Context, string, string, string) (attempts.Lesson, error) {
+	return attempts.Lesson{}, attempts.ErrNotFound
+}
+
 func (tx *memoryTx) LessonForStart(ctx context.Context, lessonID string) (attempts.Lesson, error) {
 	if err := ctx.Err(); err != nil {
 		return attempts.Lesson{}, err
@@ -137,10 +157,20 @@ func (tx *memoryTx) LessonForStart(ctx context.Context, lessonID string) (attemp
 	if !ok || !lesson.Published {
 		return attempts.Lesson{}, attempts.ErrNotFound
 	}
+	if lesson.IsTeachingOnly() {
+		return cloneLesson(lesson), nil
+	}
 	if err := lessoncontent.ValidateLesson(lesson); err != nil {
 		return attempts.Lesson{}, err
 	}
 	return cloneLesson(lesson), nil
+}
+
+func (tx *memoryTx) AuthorizePreparedLesson(ctx context.Context, _ string, _ string, placementID string) error {
+	if placementID != "" {
+		return attempts.ErrNotFound
+	}
+	return ctx.Err()
 }
 
 func (tx *memoryTx) Attempt(ctx context.Context, attemptID string) (attempts.Attempt, error) {
@@ -206,6 +236,21 @@ func (tx *memoryTx) PutDiagnosticResult(ctx context.Context, result attempts.Dia
 	return nil
 }
 
+func (tx *memoryTx) AwardLessonCompletion(ctx context.Context, attemptID string, amount int) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	attempt := tx.attempts[attemptID]
+	if _, ok := tx.results[attemptID]; !ok || attempt.Status != attempts.StatusSubmitted || attempt.Manifest.Kind != attempts.AttemptLesson {
+		return attempts.ErrConflict
+	}
+	key := [2]string{attempt.OwnerID, attempt.Manifest.Target.ID}
+	if _, exists := tx.awards[key]; !exists {
+		tx.awards[key] = amount
+	}
+	return nil
+}
+
 func lessonHasPart(lesson attempts.Lesson, part int) bool {
 	for _, group := range lesson.Groups {
 		if group.ToeicPart == part {
@@ -225,6 +270,9 @@ func cloneState(source memoryState) memoryState {
 	}
 	for id, result := range source.results {
 		copy.results[id] = cloneResult(result)
+	}
+	for key, amount := range source.awards {
+		copy.awards[key] = amount
 	}
 	for id, diagnostic := range source.diagnostics {
 		d := diagnostic

@@ -7,15 +7,16 @@ interface Props {
   disabled?: boolean;
   onAnswer?: (questionId: string, optionId: string) => void;
   onRetry?: (questionId: string) => void;
+  displayNumber?: number;
 }
 
-export function Question({ question, answer, feedback, disabled = false, onAnswer, onRetry }: Props) {
+export function Question({ question, answer, feedback, disabled = false, onAnswer, onRetry, displayNumber = question.position }: Props) {
   const selected = answer?.selectedOptionId ?? feedback?.selectedOptionId ?? undefined;
   const labelId = `question-${question.id}`;
   return (
     <fieldset className={`learner-question ${feedback ? `feedback-${feedback.outcome}` : ""}`} disabled={disabled}>
       <legend id={labelId}>
-        <span className="question-number">{question.position}</span>
+        <span className="question-number">{displayNumber}</span>
         <span>
           {question.prompt || (question.toeicPart <= 2 ? "Listen, then choose the best answer." : "Choose the best answer.")}
           {question.blankRef && <span className="blank-marker" aria-label={`Blank ${question.blankRef}`}> ___ </span>}

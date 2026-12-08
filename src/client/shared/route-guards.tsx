@@ -32,7 +32,13 @@ export function RequireRole({ role }: { role: UserRole }) {
 
 export function PublicOnly() {
   const auth = useAuth();
+  const location = useLocation();
   if (auth.status === "loading" || auth.status === "error") return <AuthResolution />;
-  if (auth.status === "authenticated" && auth.user) return <Navigate to={defaultPathForRole(auth.user.role)} replace />;
+  if (auth.status === "authenticated" && auth.user) {
+    const state = location.state as { from?: unknown } | null;
+    const from = safeReturnPath(state?.from);
+    const destination = from?.startsWith(auth.user.role === "learner" ? "/learn/" : "/admin/") ? from : defaultPathForRole(auth.user.role);
+    return <Navigate to={destination} replace />;
+  }
   return <Outlet />;
 }

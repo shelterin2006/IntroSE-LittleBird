@@ -1,0 +1,3 @@
+# False positive on adjacent environment assignments in the Birdie browser fixture.
+# The fixture password comes from the runtime UUID generator.
+86ecf58e5cdbf3d43e59cc168249163ea7cc4611:src/server/cmd/api/birdie_browser_test.go:generic-api-key:101

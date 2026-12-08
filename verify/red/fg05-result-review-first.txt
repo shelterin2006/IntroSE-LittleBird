@@ -1,0 +1,41 @@
+# made by 100x verify mutate
+# command: npm --prefix src/client test -- features/lessons/AttemptFeedback.test.tsx -t "puts explanations first"
+# defect: src/client/features/lessons/AttemptFeedback.tsx:212 edit: opens the optional breakdown by default in lesson result
+# exit: 1
+# digest: 536fd8a14cf277fe
+FAIL  fg05-result-review-first. a planted defect made the check fail at src/client/features/lessons/AttemptFeedback.tsx:212: edit: opens the optional breakdown by default in lesson result (exit 1)
+> littlebird-client@0.1.0 test
+> vitest run features/lessons/AttemptFeedback.test.tsx -t puts explanations first
+
+
+ RUN  v5.1.1 <project>/src/client
+
+ ❯ features/lessons/AttemptFeedback.test.tsx (5 tests | 1 failed | 4 skipped) 79ms
+   × puts explanations first and keeps a lesson's score breakdown available on demand 78ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  features/lessons/AttemptFeedback.test.tsx > puts explanations first and keeps a lesson's score breakdown available on demand
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ features/lessons/AttemptFeedback.test.tsx:110:27
+    108|   expect(review.compareDocumentPosition(summary) & Node.DOCUMENT_POSIT…
+    109|   const breakdown = summary.closest("details");
+    110|   expect(breakdown?.open).toBe(false);
+       |                           ^
+    111|   expect(screen.getAllByText("Unavailable: estimation is not configure…
+    112|   expect(screen.getByText("By TOEIC part")).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  23:36:51
+   Duration  542ms (environment 60%, tests 17%, transform 9%, setup 8%, import 6%)
