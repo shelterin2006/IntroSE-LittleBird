@@ -162,11 +162,12 @@ names. Keep secrets `R2_ENDPOINT`, `R2_STAGING_ACCESS_KEY_ID`,
 `R2_PROD_SECRET_ACCESS_KEY` in GitHub Actions. The staging credentials need read
 access; production credentials need read/write access to the existing bucket.
 
-The workflow installs Ubuntu's packaged rclone rather than maintaining a custom
-S3 client. It runs [rclone copy](https://rclone.org/commands/rclone_copy/) using
-separate credentials for each bucket. New or changed files are copied; files
-that exist only in production are kept. Changed files may overwrite the same
-key in production. There is no custom immutable-key or SHA-256 verification layer.
+The workflow installs Ubuntu's packaged rclone and runs
+[`rclone copy --immutable --checksum`](https://rclone.org/commands/rclone_copy/)
+with separate credentials for each bucket. New objects are copied and existing
+production objects are preserved. A detected content mismatch at an existing
+key stops the release. Publish changed media under a new versioned key so
+existing attempts can still use the original object.
 
 #### Coolify Configuration
 

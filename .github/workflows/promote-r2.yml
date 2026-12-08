@@ -50,4 +50,4 @@ jobs:
           rclone copy \
             "staging:${R2_STAGING_BUCKET:?Missing R2_STAGING_BUCKET}" \
             "production:${R2_PROD_BUCKET:?Missing R2_PROD_BUCKET}" \
-            --s3-no-check-bucket
+            --immutable --checksum --s3-no-check-bucket
