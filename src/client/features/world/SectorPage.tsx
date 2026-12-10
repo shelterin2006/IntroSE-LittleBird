@@ -4,7 +4,7 @@ import { describeError, request } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { listPracticeSets, practiceStudyPath } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { CharacterPortrait, MapBackdrop, PixelIcon } from "./art/PixelCanvas";
 import { readProgress, type LearnerProgress, type LessonProgress } from "./progress-api";
 import { readWorldState, type WorldZone } from "./world-api";
 import { TILE, sectorForPart, sectorPath } from "./sectors";
@@ -61,7 +61,6 @@ function GigStep({ index, lesson, progress, locationId }: {
 }
 
 export function SectorPage() {
-  usePrototypeArt();
   const part = Number(useParams().part);
   const sector = sectorForPart(part);
   const [params] = useSearchParams();
@@ -169,13 +168,13 @@ export function SectorPage() {
   return (
     <section className="sector-page" aria-labelledby="sector-heading">
       <div className="crop sector-banner">
-        <canvas data-world="map" aria-hidden="true" style={{ left: -Math.max(0, (sector.x + sector.w / 2) * TILE - 820), top: -(sector.y * TILE - 60) }} />
+        <MapBackdrop mapId="night-city" mode="map" aria-hidden="true" style={{ left: -Math.max(0, (sector.x + sector.w / 2) * TILE - 820), top: -(sector.y * TILE - 60) }} />
         <div className="banner-shade" />
         <div className="sector-banner-copy">
           <div className="hstack"><Link className="pill sector-map-link" to="/learn/map">← Map</Link><span className="pill">Part {sector.part}</span><span className={`pill ${skillClass}`}>{sector.skill}</span></div>
           <h1 className="d d-lg" id="sector-heading">{zoneName}</h1>
           <div className="hstack sector-host">
-            <canvas data-person={sector.host} className="pbg" aria-hidden="true" />
+            <CharacterPortrait who={sector.host} className="pbg" aria-hidden="true" />
             <p><b>Part {sector.part} · {sector.focus}.</b> {lessons.length ? <>Clear every gig here to install the <b className="gold">{sector.chip}</b> chip.</> : "Explore this open sector."}</p>
           </div>
         </div>
@@ -234,7 +233,7 @@ export function SectorPage() {
           <div className="card">
             <h2 className="hud-h">Cyberware chip</h2>
             <div className="hstack">
-              <span className={partProgress?.accuracy == null ? "locked-badge" : ""}><canvas data-art={sector.chipArt} aria-hidden="true" /></span>
+              <span className={partProgress?.accuracy == null ? "locked-badge" : ""}><PixelIcon name={sector.chipArt} aria-hidden="true" /></span>
               <div><b>{sector.chip}</b><p className="sm mute">{partProgress?.accuracy == null ? empty ? "Not installed · no gigs available yet" : "Not installed · finish a gig here" : "Installed · tuned by your graded answers"}</p></div>
             </div>
           </div>

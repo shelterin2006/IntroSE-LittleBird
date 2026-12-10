@@ -4,7 +4,7 @@ import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { readProfile, type ProfileOverview } from "../profile/profile-api";
 import { formatAccuracy } from "../profile/profile-validation";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { CharacterPortrait } from "../world/art/PixelCanvas";
 import { listLessons, prepareNexus, startPreparedNexus, startSampleDiagnostic } from "../lessons/lesson-api";
 
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "../lessons/media-readiness";
@@ -13,7 +13,6 @@ import { handOffMedia } from "../lessons/prepared-attempt-media";
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; profile: ProfileOverview };
 
 export function DiagnosisPage() {
-  usePrototypeArt();
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
   const [startState, setStartState] = useState<{ pending: boolean; error: string | null }>({ pending: false, error: null });
@@ -109,7 +108,7 @@ export function DiagnosisPage() {
         </div>
       </div>}
       <div className="diagnosis-officer card">
-        <div className="panel-ornate diagnosis-portrait"><canvas data-person="ben" data-scale="7" /></div>
+        <div className="panel-ornate diagnosis-portrait"><CharacterPortrait who="ben" scale={7} aria-hidden="true" /></div>
         <p className="xs gold">City Gate · NEXUS intake</p><h1 className="d d-lg">Diagnosis Scan</h1>
         <p>Take the Listening and Reading assessment to find your starting stage. Each listening group can be played once.</p>
       </div>

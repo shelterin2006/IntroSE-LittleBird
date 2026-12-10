@@ -6,10 +6,11 @@ import { useAuth } from "../auth/auth-context";
 import { BirdieWidget } from "../birdie/BirdieWidget";
 import { listLessons, listPracticeSets } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { CharacterPortrait, MapBackdrop, PixelIcon } from "./art/PixelCanvas";
+import type { Talk, WorldEngineApi, WorldEngineInstance, WorldNpc } from "./engine/WorldGameEngine";
+import { getMapDefinition } from "./maps/registry";
 import { readProgress, type LearnerProgress } from "./progress-api";
 import { readWorldState, type WorldState } from "./world-api";
-import { loadNightCity, speak, type NightCityApi, type NightCityWorld, type Talk, type WorldNpc } from "./night-city";
 import { MAP_HEIGHT, MAP_WIDTH, NEXUS_TOWER, SECTORS, TILE, sectorForPart, sectorPath, type Sector } from "./sectors";
 
 type ScopedLesson = LessonSummary & { locationId: string };
@@ -59,7 +60,7 @@ function SectorTag({ sector, status, current, unknown }: { sector: Sector; statu
   const label = `${sector.name}, Part ${sector.part} ${sector.focus}: ${unknown ? "gig status unavailable" : status.total === 0 ? "no gigs yet" : `${status.completed} of ${status.total} gigs completed`}`;
   return (
     <>
-      {current && <canvas className="marker" data-art="marker" aria-hidden="true" style={{ left: (sector.x + sector.w / 2) * TILE, top: sector.y * TILE - 40 }} />}
+      {current && <PixelIcon className="marker" name="marker" aria-hidden="true" style={{ left: (sector.x + sector.w / 2) * TILE, top: sector.y * TILE - 40 }} />}
       <Link className={`zone-tag sector-link${status.total === 0 && !unknown ? " is-empty" : ""}`} to={sectorPath(sector.part)} aria-label={label} style={tagStyle(sector.x, sector.y, sector.w, sector.neon)}>
         <span className="sector-tag">
           {sector.name}
@@ -80,8 +81,13 @@ interface MapFacts {
 }
 
 /** People in the walkable city. They only talk about real gigs and progress. */
-function cityPeople(talk: Talk, facts: () => MapFacts, go: (path: string) => void,
-  toast: NightCityApi["toast"]): WorldNpc[] {
+function cityPeople(
+  talk: Talk,
+  facts: () => MapFacts,
+  go: (path: string) => void,
+  toast: WorldEngineApi["toast"],
+  speakLines: WorldEngineApi["say"],
+): WorldNpc[] {
   const answered = new Set<string>();
   return [
     { key: "grace", name: "Grace Lee", at: [236, 111], async act() {
@@ -106,7 +112,7 @@ function cityPeople(talk: Talk, facts: () => MapFacts, go: (path: string) => voi
     } },
     { key: "p2", name: "Kira", at: [118, 111], async act() {
       if (answered.has("kira")) { await talk("Kira", "p2", ["Platform three, right? Thanks again!"]); return; }
-      speak([["Where can I catch the night train?", 1.1]]);
+      speakLines([["Where can I catch the night train?", 1.1]]);
       const k = await talk("Kira", "p2", ["Hey, quick question before my shift…", "<b>\"Where can I catch the night train?\"</b> <span class=\"mute\">(Part 2 · choose the best reply)</span>"],
         ["On platform three, across the avenue.", "Yes, I trained all night.", "At eleven forty-five."]);
       answered.add("kira");
@@ -141,14 +147,13 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
   sessionGeneration: number;
   isCurrentSession: (generation: number) => boolean;
 }) {
-  usePrototypeArt();
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
   const [birdieOpen, setBirdieOpen] = useState(false);
   const birdieDialog = useRef<HTMLDialogElement>(null);
   const birdieOpener = useRef<HTMLButtonElement>(null);
   const birdieVisible = useRef(false);
-  const worldRef = useRef<NightCityWorld | null>(null);
+  const worldRef = useRef<WorldEngineInstance | null>(null);
   const openBirdie = useCallback(() => {
     if (birdieVisible.current) return;
     birdieVisible.current = true;
@@ -245,11 +250,11 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
   const completedGigs = statuses ? [...statuses.values()].reduce((sum, item) => sum + item.completed, 0) : 0;
   factsRef.current = { gig, weakestPart: weakest?.toeicPart ?? null };
 
-  // The walkable world (prototype game.js) owns the stage element; React owns the tags inside it.
+  // The walkable world (Phaser 4 WorldGameEngine) owns the stage element; React owns the tags inside it.
   useEffect(() => {
     const stage = stageRef.current, tagLayer = tagLayerRef.current;
     if (!stage || !tagLayer) return;
-    let world: NightCityWorld | null = null;
+    let world: WorldEngineInstance | null = null;
     let cancelled = false;
     let toastId = 0;
     const toast = (text: string, kind?: string) => {
@@ -257,37 +262,47 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
       setToasts((current) => [...current, { id, text, kind }]);
       window.setTimeout(() => setToasts((current) => current.filter((item) => item.id !== id)), 3200);
     };
-    loadNightCity().then(() => {
-      if (cancelled || !window.startNightCity) return;
-      world = window.startNightCity(stage, {
-        tagLayer, width: stage.clientWidth, height: stage.clientHeight, extras: false,
-        npcs: ({ talk }) => cityPeople(talk, () => factsRef.current, (path) => {
-          const part = Number(path.match(/^\/learn\/sectors\/(\d+)(?:\?|$)/)?.[1]);
-          if (part && !publishedPartsRef.current.has(part)) toast("This sector is not available.", "lock");
-          else navigate(path);
-        }, toast),
-        async birdie() { openBirdie(); },
-        sectorAction(name) {
-          const sector = SECTORS.find((item) => item.name === name);
-          if (sector && publishedPartsRef.current.has(sector.part)) navigate(sectorPath(sector.part));
-          else if (sector) toast(`${name} is not available.`, "lock");
-          else if (name === NEXUS_TOWER.name) navigate("/learn/diagnosis");
-          else toast(`${name} is not open yet.`, "lock");
-        },
-        isSectorAvailable(name) {
-          const sector = SECTORS.find((item) => item.name === name);
-          return !sector || publishedPartsRef.current.has(sector.part);
-        },
-        show: () => undefined,
-        toast,
-        say: speak,
+    const nightCityMap = getMapDefinition("night-city");
+    if (!nightCityMap) {
+      setMode("static");
+      return;
+    }
+    import("./engine/WorldGameEngine")
+      .then(({ startWorldGame, speak }) => {
+        if (cancelled) return;
+        world = startWorldGame(stage, nightCityMap, {
+          tagLayer,
+          width: stage.clientWidth,
+          height: stage.clientHeight,
+          npcs: ({ talk }) => cityPeople(talk, () => factsRef.current, (path) => {
+            const part = Number(path.match(/^\/learn\/sectors\/(\d+)(?:\?|$)/)?.[1]);
+            if (part && !publishedPartsRef.current.has(part)) toast("This sector is not available.", "lock");
+            else navigate(path);
+          }, toast, speak),
+          async birdie() { openBirdie(); },
+          zoneAction(zoneSlug) {
+            const zone = nightCityMap.zones.find((item) => item.slug === zoneSlug);
+            if (zone && publishedPartsRef.current.has(zone.part)) navigate(sectorPath(zone.part));
+            else if (zone) toast(`${zone.title} is not available.`, "lock");
+            else toast("This sector is not open yet.", "lock");
+          },
+          nexusAction() {
+            navigate("/learn/diagnosis");
+          },
+          isZoneAvailable(zoneSlug) {
+            const zone = nightCityMap.zones.find((item) => item.slug === zoneSlug);
+            return !zone || publishedPartsRef.current.has(zone.part);
+          },
+          toast,
+          say: speak,
+        });
+        worldRef.current = world;
+        if (birdieVisible.current) world.pause();
+        setMode("walk");
+      })
+      .catch(() => {
+        if (!cancelled) setMode("static");
       });
-      worldRef.current = world;
-      if (birdieVisible.current) world.pause();
-      setMode("walk");
-    }, () => {
-      if (!cancelled) setMode("static");
-    });
     return () => {
       cancelled = true;
       worldRef.current = null;
@@ -323,7 +338,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
       {mode === "static" ? (
         <div className="world-map-viewport">
           <div className="world-map-world" style={{ width: MAP_WIDTH, height: MAP_HEIGHT }}>
-            <canvas data-world="map" aria-hidden="true" />
+            <MapBackdrop mapId="night-city" mode="map" aria-hidden="true" />
             {tags}
           </div>
         </div>
@@ -389,7 +404,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
               </div>
             )}
             <div className="card">
-              <h2 className="hud-h"><canvas data-person="rook" className="pbg" aria-hidden="true" />Rook's report</h2>
+              <h2 className="hud-h"><CharacterPortrait who="rook" className="pbg" aria-hidden="true" />Rook's report</h2>
               <div className="hstack sm"><span>Gigs cleared</span><span className="spacer" /><b>{completedGigs}</b><span className="mute">/ {totalGigs}</span></div>
               <div className="meter green mt-1 mb-2"><i style={{ width: totalGigs ? `${(completedGigs / totalGigs) * 100}%` : "0%" }} /></div>
               <p className="sm">
@@ -399,7 +414,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
               </p>
             </div>
             <div className="card">
-              <div className="hstack"><canvas data-art="tower" data-scale="3" aria-hidden="true" /><div><h2 className="d d-sm">NEXUS Tower</h2><p className="sm mute">Diagnostic scan and placement</p></div></div>
+              <div className="hstack"><PixelIcon name="tower" scale={3} aria-hidden="true" /><div><h2 className="d d-sm">NEXUS Tower</h2><p className="sm mute">Diagnostic scan and placement</p></div></div>
               <Link className="cb wide mt-2" to="/learn/diagnosis">Open NEXUS Scan</Link>
             </div>
           </>

@@ -4,8 +4,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { SectorPage } from "./SectorPage";
 import type { LessonProgress } from "./progress-api";
 
-vi.mock("../prototype/use-prototype-art", () => ({ usePrototypeArt: () => {} }));
-
 afterEach(() => vi.unstubAllGlobals());
 
 function renderSector(placements: unknown[], {

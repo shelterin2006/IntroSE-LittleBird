@@ -1,6 +1,15 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { render } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { AuthLayout } from "../../auth/AuthLayout";
+import { LandingPage } from "../../auth/LandingPage";
 import { CharacterPortrait, MapBackdrop, PixelIcon } from "./PixelCanvas";
+
+const THIS_DIR = dirname(fileURLToPath(import.meta.url));
+const CLIENT_INDEX_HTML = resolve(THIS_DIR, "../../../index.html");
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -102,5 +111,42 @@ describe("PixelCanvas components", () => {
     rerender(<MapBackdrop mapId="unknown-district" mode="scene" />);
     expect(fallbackColors.has("#17152c")).toBe(true);
     expect(fallbackColors.has("#00f0ff")).toBe(true);
+  });
+
+  test("client index.html contains neither /prototype/city.js nor /prototype/story.css", () => {
+    const html = readFileSync(CLIENT_INDEX_HTML, "utf8");
+    expect(html).not.toContain("/prototype/city.js");
+    expect(html).not.toContain("/prototype/story.css");
+  });
+
+  test("LandingPage and AuthLayout render production canvases without prototype attributes or links", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const { container: landingContainer } = render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    );
+    const landingCanvases = [...landingContainer.querySelectorAll("canvas")];
+    expect(landingCanvases).toHaveLength(2);
+    for (const canvas of landingCanvases) {
+      expect(canvas.hasAttribute("data-art")).toBe(false);
+      expect(canvas.hasAttribute("data-world")).toBe(false);
+    }
+    expect(landingContainer.querySelector('a[href*="/prototype/"]')).toBeNull();
+
+    const { container: authContainer } = render(
+      <MemoryRouter>
+        <AuthLayout>
+          <div>Form</div>
+        </AuthLayout>
+      </MemoryRouter>,
+    );
+    const authCanvases = [...authContainer.querySelectorAll("canvas")];
+    expect(authCanvases).toHaveLength(3);
+    for (const canvas of authCanvases) {
+      expect(canvas.hasAttribute("data-art")).toBe(false);
+      expect(canvas.hasAttribute("data-person")).toBe(false);
+      expect(canvas.hasAttribute("data-world")).toBe(false);
+    }
   });
 });

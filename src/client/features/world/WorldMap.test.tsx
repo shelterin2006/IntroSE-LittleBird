@@ -2,15 +2,16 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { WorldMap } from "./WorldMap";
-import { loadNightCity, type NightCityApi } from "./night-city";
+import { startWorldGame, type WorldEngineApi } from "./engine/WorldGameEngine";
 
 vi.mock("../auth/auth-context", () => {
   const isCurrentSession = (generation: number) => generation === 1;
   return { useAuth: () => ({ sessionGeneration: 1, isCurrentSession }) };
 });
-vi.mock("../prototype/use-prototype-art", () => ({ usePrototypeArt: () => {} }));
-vi.mock("./night-city", () => ({
-  loadNightCity: vi.fn(() => Promise.reject(new Error("No game canvas in jsdom"))),
+vi.mock("./engine/WorldGameEngine", () => ({
+  startWorldGame: vi.fn(() => {
+    throw new Error("No game canvas in jsdom");
+  }),
   speak: () => {},
 }));
 
@@ -123,13 +124,11 @@ it("opens the exact training zone for a recommended gig when the Part has severa
 
 it("pauses the walkable map for Birdie and resumes it after either close control", async () => {
   const world = { pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };
-  let city: NightCityApi | undefined;
-  let resolveCity!: () => void;
-  vi.mocked(loadNightCity).mockReturnValueOnce(new Promise<void>((resolve) => { resolveCity = resolve; }));
-  vi.stubGlobal("startNightCity", vi.fn((_container: HTMLElement, api: NightCityApi) => {
+  let city: WorldEngineApi | undefined;
+  vi.mocked(startWorldGame).mockImplementationOnce((_container, _map, api) => {
     city = api;
     return world;
-  }));
+  });
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url === "/api/birdie/availability") return Response.json({ data: { available: true } });
     throw new Error(`unexpected request ${url}`);
@@ -146,8 +145,7 @@ it("pauses the walkable map for Birdie and resumes it after either close control
     const { unmount } = render(<MemoryRouter><WorldMap /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "Ask Birdie" }));
     let dialog = screen.getByRole("dialog", { name: "Chat with Birdie" });
-    await act(async () => resolveCity());
-    expect(world.pause).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(world.pause).toHaveBeenCalledTimes(1));
     const textbox = within(dialog).getByRole("textbox") as HTMLTextAreaElement;
     await waitFor(() => expect(textbox.disabled).toBe(false));
     fireEvent.change(textbox, { target: { value: "A private draft" } });
@@ -155,7 +153,7 @@ it("pauses the walkable map for Birdie and resumes it after either close control
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(world.resume).toHaveBeenCalledTimes(1);
 
-    await act(async () => city?.birdie({ talk: vi.fn() }));
+    await act(async () => city?.birdie?.({ talk: vi.fn() }));
     dialog = screen.getByRole("dialog", { name: "Chat with Birdie" });
     expect(world.pause).toHaveBeenCalledTimes(2);
     expect((within(dialog).getByRole("textbox") as HTMLTextAreaElement).value).toBe("");

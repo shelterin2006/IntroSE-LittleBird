@@ -2,7 +2,7 @@ import { useEffect, useState, type MouseEventHandler, type ReactNode } from "rea
 import { Link } from "react-router";
 import type { RequestScope } from "../../shared/api";
 import { BirdieWidget } from "../birdie/BirdieWidget";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { MapBackdrop, PixelIcon } from "../world/art/PixelCanvas";
 import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
 import { readAttemptReward } from "./lesson-api";
@@ -141,7 +141,6 @@ function RewardReceipt({ attemptId, createScope }: { attemptId: string; createSc
 }
 
 export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
-  usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
   const [selected, setSelected] = useState<{ attemptId: string; questionId: string; opener: HTMLButtonElement } | null>(null);
   const canAsk = attempt.status === "submitted" && attempt.questContext === undefined &&
@@ -157,13 +156,13 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
   const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "attempt_review" : "placement_test");
   return (
     <section className="gig-result" aria-labelledby="feedback-heading">
-      <div className="gig-result-backdrop" aria-hidden="true"><canvas data-world="scene" /></div>
+      <div className="gig-result-backdrop" aria-hidden="true"><MapBackdrop mapId="night-city" mode="scene" aria-hidden="true" /></div>
       <div className="gig-result-grid">
         <article className="card gig-result-summary">
           <p className="xs gold center">{place ?? "Night City"}{title ? ` · ${title}` : ""}</p>
           <h1 className="d d-lg center" id="feedback-heading">{diagnostic ? "Scan complete!" : "Gig complete!"}</h1>
           <div className="hstack result-stars" role="img" aria-label={`${stars} of 3 stars`}>
-            {[0, 1, 2].map((slot) => <canvas key={slot} data-art={slot < stars ? "star" : "starEmpty"} data-scale="6" />)}
+            {[0, 1, 2].map((slot) => <PixelIcon key={slot} name={slot < stars ? "star" : "starEmpty"} scale={6} aria-hidden="true" />)}
           </div>
           <p className="d d-sm center feedback-score"><strong>{result.correctCount}</strong> / {result.totalCount} correct · {result.accuracy}%</p>
           <p className="sm mute center">{result.incorrectAnsweredCount} incorrect · {result.unansweredCount} unanswered</p>

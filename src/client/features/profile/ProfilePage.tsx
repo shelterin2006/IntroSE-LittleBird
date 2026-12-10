@@ -6,7 +6,7 @@ import { CharacterPicker } from "./CharacterPicker";
 import { StudyRecommendations } from "./StudyRecommendations";
 import { listCharacters, readProfile, updateProfile, type CharacterAsset, type ProfileOverview } from "./profile-api";
 import { formatAccuracy, validateEditableProfile } from "./profile-validation";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { CharacterPortrait, PixelIcon } from "../world/art/PixelCanvas";
 import { readProgress, type LearnerProgress, type PartProgress } from "../world/progress-api";
 import { SECTORS, sectorPath } from "../world/sectors";
 
@@ -15,7 +15,7 @@ function ChipRow({ part }: { part: PartProgress }) {
   const installed = part.accuracy !== null;
   return (
     <li className="chip-row">
-      <span className={installed ? "" : "locked-badge"}><canvas data-art={sector.chipArt} aria-hidden="true" /></span>
+      <span className={installed ? "" : "locked-badge"}><PixelIcon name={sector.chipArt} aria-hidden="true" /></span>
       <div className="chip-row-body">
         <div className="hstack sm">
           <b>{sector.chip}</b><span className="mute">P{part.toeicPart}</span>
@@ -31,7 +31,6 @@ function ChipRow({ part }: { part: PartProgress }) {
 }
 
 export function ProfilePage() {
-  usePrototypeArt();
   const [profile, setProfile] = useState<ProfileOverview | null>(null);
   const [progress, setProgress] = useState<LearnerProgress | null>(null);
   const [characters, setCharacters] = useState<CharacterAsset[]>([]);
@@ -101,7 +100,7 @@ export function ProfilePage() {
       {saved && <StatusBanner kind="success">Profile saved.</StatusBanner>}
       <div className="hero-grid">
         <article className="card hero-identity">
-          <div className="hero-portrait"><canvas data-person="dung" data-scale="7" aria-hidden="true" /></div>
+          <div className="hero-portrait"><CharacterPortrait who="dung" scale={7} aria-hidden="true" /></div>
           <h1 className="d d-lg center" id="hero-heading">{profile.displayName || "New Arrival"}</h1>
           <p className="center gold"><strong>Lv{level} · {levelName}</strong></p>
           <p className="center">{totalExp} EXP</p>
@@ -136,7 +135,7 @@ export function ProfilePage() {
         <div className="vstack hero-side">
           <StudyRecommendations goalsUpdatedAt={profile.goals?.updatedAt ?? null} />
           <section className="card" aria-labelledby="diagnostic-heading">
-            <h2 className="hud-h" id="diagnostic-heading"><canvas data-art="tower" aria-hidden="true" />NEXUS rating</h2>
+            <h2 className="hud-h" id="diagnostic-heading"><PixelIcon name="tower" aria-hidden="true" />NEXUS rating</h2>
             {diagnostic.status === "submitted"
               ? <><dl className="profile-stats"><div><dt>Accuracy</dt><dd>{formatAccuracy(diagnostic.accuracy)}</dd></div><div><dt>Correct</dt><dd>{diagnostic.correctCount}/{diagnostic.totalCount}</dd></div><div><dt>Starting stage</dt><dd>{diagnostic.startingStage}</dd></div></dl><ul>{diagnostic.skillResults.map((skill) => <li key={skill.skill}><strong>{skill.skill}</strong>: {skill.correctCount}/{skill.totalCount} ({formatAccuracy(skill.accuracy)})</li>)}</ul><p className="mono muted">Scoring: {diagnostic.scoringVersion}</p></>
               : <><p className="muted">No completed diagnostic test yet.</p><Link className="cb sm" to="/learn/diagnosis">Open NEXUS Scan</Link></>}

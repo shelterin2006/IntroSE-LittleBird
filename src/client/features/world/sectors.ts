@@ -1,19 +1,19 @@
 import type { QuestionFormat, Skill } from "../lessons/types";
+import type { ChipKey, PersonKey } from "./art/sprites";
 
 /**
- * Night City training sectors, one per TOEIC part. Positions mirror the buildings that
- * public/prototype/city.js draws (tile units, 1 tile = 48 screen pixels), so the React tags sit on
- * the matching storefronts. Names and chips come from the Operation 650 prototype.
+ * Night City training sectors, one per TOEIC part. Positions align with the lv01-night-city map
+ * definition (tile units, 1 tile = 48 screen pixels), so the React tags sit on the matching storefronts.
  */
 export interface Sector {
   part: number;
   skill: Skill;
   name: string;
   neon: string;
-  /** Host portrait key understood by city.js (`<canvas data-person>`). */
-  host: string;
+  /** Host portrait key for CharacterPortrait (`PersonKey`). */
+  host: PersonKey;
   chip: string;
-  chipArt: string;
+  chipArt: ChipKey;
   focus: string;
   x: number;
   y: number;

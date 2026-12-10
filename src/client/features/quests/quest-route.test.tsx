@@ -10,9 +10,11 @@ import { questReturnPath } from "./quest-activity-reference";
 import { questAttemptPath } from "./quest-attempt-route";
 import { devAttempt, devBinding, devOtherAttemptId, devReplayAttemptId, devResult, devSnapshot } from "./test/dev-fixtures";
 
-vi.mock("../world/night-city", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../world/night-city")>(),
-  loadNightCity: vi.fn().mockRejectedValue(new Error("Static map test")),
+vi.mock("../world/engine/WorldGameEngine", () => ({
+  startWorldGame: vi.fn(() => {
+    throw new Error("Static map test");
+  }),
+  speak: () => {},
 }));
 
 const learnerA: AuthUser = { id: "a", role: "learner", email: "a@example.test" };
