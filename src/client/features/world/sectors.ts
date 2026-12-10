@@ -1,9 +1,12 @@
 import type { QuestionFormat, Skill } from "../lessons/types";
+import { ART_H, ART_W, SCALE, TILE as PALETTE_TILE } from "./art/palette";
 import type { ChipKey, PersonKey } from "./art/sprites";
+import { CANONICAL_PARTS, getMapDefinition, type CanonicalPartMeta } from "./maps/registry";
+
+export { CANONICAL_PARTS, type CanonicalPartMeta };
 
 /**
- * Night City training sectors, one per TOEIC part. Positions align with the lv01-night-city map
- * definition (tile units, 1 tile = 48 screen pixels), so the React tags sit on the matching storefronts.
+ * Night City training sectors derived from canonical TOEIC Part metadata and lv01-night-city.
  */
 export interface Sector {
   part: number;
@@ -20,30 +23,74 @@ export interface Sector {
   w: number;
 }
 
-export const TILE = 48;
-export const MAP_WIDTH = 27 * TILE;
-export const MAP_HEIGHT = 17 * TILE;
+export const TILE = PALETTE_TILE;
+export const MAP_WIDTH = ART_W * SCALE;
+export const MAP_HEIGHT = ART_H * SCALE;
 
-export const SECTORS: Sector[] = [
-  { part: 1, skill: "listening", name: "Night Market", neon: "#ff8a1f", host: "p5", chip: "Optic Scan", chipArt: "chip1", focus: "Photographs", x: 2, y: 3, w: 3 },
-  { part: 2, skill: "listening", name: "Pixel Alley", neon: "#ff2a6d", host: "p2", chip: "Reflex Reply", chipArt: "chip2", focus: "Question and response", x: 6, y: 3, w: 3 },
-  { part: 3, skill: "listening", name: "Dispatch Hub", neon: "#39ff9f", host: "p3", chip: "Crosstalk Decoder", chipArt: "chip3", focus: "Conversations", x: 5, y: 9, w: 4 },
-  { part: 4, skill: "listening", name: "Data Archive", neon: "#fcee0a", host: "p4", chip: "Signal Filter", chipArt: "chip4", focus: "Short talks", x: 13, y: 9, w: 3 },
-  { part: 5, skill: "reading", name: "Net Café", neon: "#4d7cff", host: "p6", chip: "Syntax Patch", chipArt: "chip5", focus: "Incomplete sentences", x: 17, y: 9, w: 3 },
-  { part: 6, skill: "reading", name: "Corpo Plaza", neon: "#00f0ff", host: "grace", chip: "Gap Filler", chipArt: "chip6", focus: "Text completion", x: 12, y: 3, w: 4 },
-  { part: 7, skill: "reading", name: "Media Tower", neon: "#c04dff", host: "rook", chip: "Deep Read", chipArt: "chip7", focus: "Reading comprehension", x: 17, y: 3, w: 3 },
-];
+const nightCity = getMapDefinition("night-city")!;
+
+export const SECTORS: Sector[] = CANONICAL_PARTS.map((meta) => {
+  const zone = nightCity.zones.find((item) => item.part === meta.part)!;
+  return {
+    part: meta.part,
+    skill: meta.skill,
+    name: zone.title,
+    neon: zone.neon,
+    host: meta.host,
+    chip: meta.chip,
+    chipArt: meta.chipArt,
+    focus: meta.focus,
+    x: zone.x,
+    y: zone.y,
+    w: zone.w,
+  };
+});
 
 /** The NEXUS Tower hosts the diagnostic scan rather than a TOEIC part. */
-export const NEXUS_TOWER = { name: "NEXUS Tower", neon: "#ff3b5c", x: 1, y: 9, w: 3 };
+export const NEXUS_TOWER = {
+  name: nightCity.nexusLandmark.name,
+  neon: nightCity.nexusLandmark.neon,
+  x: nightCity.nexusLandmark.x,
+  y: nightCity.nexusLandmark.y,
+  w: nightCity.nexusLandmark.w,
+};
 
 export function sectorForPart(part: number): Sector | undefined {
   return SECTORS.find((sector) => sector.part === part);
 }
 
-export function sectorPath(part: number, locationId?: string): string {
+export function canonicalPartMeta(part: number): CanonicalPartMeta | undefined {
+  return CANONICAL_PARTS.find((meta) => meta.part === part);
+}
+
+export function sectorPath(part: number, locationId?: string, mapId?: string): string {
   const path = `/learn/sectors/${part}`;
-  return locationId ? `${path}?${new URLSearchParams({ locationId })}` : path;
+  const params = new URLSearchParams();
+  if (mapId) params.set("mapId", mapId);
+  if (locationId) params.set("locationId", locationId);
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+export function findServerZone<T extends { id: string; toeicPart: number }>(
+  serverZones: readonly T[],
+  zoneSlug: string,
+  part: number,
+): T | undefined {
+  return serverZones.find((sz) => sz.id === zoneSlug) ?? serverZones.find((sz) => sz.toeicPart === part);
+}
+
+export function formatNexusLockMessage(
+  mapName: string,
+  requiredLevel: number,
+  requiredExp: number | null | undefined,
+  learnerLevel: number,
+  totalExp: number,
+): string {
+  if (learnerLevel >= 10 || requiredExp === null || requiredExp === undefined || requiredExp <= 0) {
+    return `NEXUS LOCK · ${mapName} opens at Lv ${requiredLevel}. You are Lv ${learnerLevel}.`;
+  }
+  return `NEXUS LOCK · ${mapName} opens at Lv ${requiredLevel}. You are Lv ${learnerLevel} (${totalExp} / ${requiredExp} EXP).`;
 }
 
 /** Standard TOEIC directions, used when a question group has no authored instructions. */

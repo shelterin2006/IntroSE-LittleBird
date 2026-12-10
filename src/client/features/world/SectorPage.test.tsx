@@ -208,3 +208,163 @@ it("keeps ordinary published lessons reachable when the practice list fails, the
   expect(activities).toHaveBeenCalledTimes(1);
   expect(calls.filter((call) => call === "GET /api/v1/progress/me")).toHaveLength(1);
 });
+
+it("resolves Lv 2 Neon Docks zone with Pier Watch heading, canonical Part 1 host leo, Optic Scan chip, and ← Map back to /learn/map/neon-docks", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 2,
+          maps: [
+            {
+              id: "night-city",
+              name: "Night City",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "night-market", locationId: "nc-loc-1", name: "Night Market", toeicPart: 1, available: true }],
+            },
+            {
+              id: "neon-docks",
+              name: "Neon Docks",
+              requiredLevel: 2,
+              unlocked: true,
+              zones: [{ id: "pier-watch", locationId: "nd-loc-1", name: "Pier Watch", toeicPart: 1, available: true }],
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    if (url === "/api/v1/world/sectors/1/activities?locationId=nd-loc-1") {
+      return Response.json({
+        data: [{ lessonId: "nd-p1-lesson", placementId: "nd-p1-place", title: "Dock Photo Check", kind: "question" }],
+      });
+    }
+    if (url === "/api/v1/map-locations/nd-loc-1/practice-sets") {
+      return Response.json({ data: [] });
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  const { container } = render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?mapId=neon-docks&locationId=nd-loc-1"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByRole("heading", { name: "Pier Watch" })).toBeTruthy();
+  expect(await screen.findByText("Dock Photo Check")).toBeTruthy();
+  expect(screen.getAllByText("Optic Scan").length).toBeGreaterThanOrEqual(1);
+  expect(screen.getByRole("link", { name: "← Map" }).getAttribute("href")).toBe("/learn/map/neon-docks");
+  expect(container.querySelector('.sector-host canvas[data-host="leo"]')).toBeTruthy();
+  expect(container.querySelector('.sector-banner canvas[data-map-id="neon-docks"]')).toBeTruthy();
+});
+
+it("renders a locked-map banner with link back to /learn/map when opening a locked map or receiving 403 MAP_LOCKED", async () => {
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    calls.push(url);
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 1,
+          maps: [
+            {
+              id: "night-city",
+              name: "Night City",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "night-market", locationId: "nc-loc-1", name: "Night Market", toeicPart: 1, available: true }],
+            },
+            {
+              id: "iron-foundry",
+              name: "Iron Foundry",
+              requiredLevel: 3,
+              unlocked: false,
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  const first = render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?mapId=iron-foundry&locationId=locked-if-loc"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const lockedAlert = await screen.findByRole("alert");
+  expect(lockedAlert.textContent).toMatch(/NEXUS LOCK|Iron Foundry|locked/i);
+  expect(lockedAlert.querySelector('a[href="/learn/map"]')).toBeTruthy();
+  expect(calls.some((u) => u.includes("/activities") || u.includes("/practice-sets"))).toBe(false);
+  first.unmount();
+
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 1,
+          maps: [
+            {
+              id: "night-city",
+              name: "Night City",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "night-market", locationId: "nc-loc-1", name: "Night Market", toeicPart: 1, available: true }],
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    if (url === "/api/v1/world/sectors/1/activities?locationId=nc-loc-1") {
+      return Response.json(
+        { error: { code: "MAP_LOCKED", message: "This map requires a higher level." } },
+        { status: 403 },
+      );
+    }
+    if (url === "/api/v1/map-locations/nc-loc-1/practice-sets") {
+      return Response.json(
+        { error: { code: "MAP_LOCKED", message: "This map requires a higher level." } },
+        { status: 403 },
+      );
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?locationId=nc-loc-1"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const apiLockedAlert = await screen.findByRole("alert");
+  expect(apiLockedAlert.textContent).toMatch(/This map requires a higher level|NEXUS LOCK|locked/i);
+  expect(apiLockedAlert.textContent).not.toContain("manage learning content");
+  expect(apiLockedAlert.querySelector('a[href="/learn/map"]')).toBeTruthy();
+});
+
+it("defaults /learn/sectors/5 without mapId cleanly to Night City with canonical host rosa", async () => {
+  const calls = renderSector([placedLesson], { part: 5 });
+  expect(await screen.findByText("Scoped grammar")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Net Café" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "← Map" }).getAttribute("href")).toBe("/learn/map");
+  expect(document.querySelector('.sector-host canvas[data-host="rosa"]')).toBeTruthy();
+  expect(document.querySelector('.sector-banner canvas[data-map-id="night-city"]')).toBeTruthy();
+  expect(calls).toContain("GET /api/v1/world/sectors/5/activities?locationId=zone-5");
+});

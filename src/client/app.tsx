@@ -62,6 +62,7 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
       <Route element={<RequireRole role="learner" />}>
         <Route element={<AppShell />}>
           <Route path="/learn/map" element={<WorldMap enableDevQuests={enableDevQuests} />} />
+          <Route path="/learn/map/:mapId" element={<WorldMap enableDevQuests={enableDevQuests} />} />
           {enableDevQuests && <Route path="/learn/quests" element={<QuestDevRoute />} />}
           <Route path="/learn/sectors/:part" element={<SectorPage />} />
           <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />

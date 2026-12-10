@@ -784,8 +784,8 @@ describe("T055 Map read scopes", () => {
     expect(mapCalls(calls)).toHaveLength(mapPaths.length * 2);
   });
 
-  it("ignores a late 401 from a zone practice list after switching learners on Map", async () => {
-    const practicePath = "/api/v1/map-locations/map-zone/practice-sets";
+  it("ignores a late 401 from a map gig list after switching learners on Map", async () => {
+    const gigsPath = "/api/v1/world/maps/night-city/gigs";
     const previous = waitForReply();
     const calls = transport(({ url: { pathname } }, session) => {
       if (pathname === lessonsPath) return ok([]);
@@ -794,17 +794,21 @@ describe("T055 Map read scopes", () => {
         id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true,
         zones: [{ id: "net-cafe", locationId: "map-zone", name: "Net Café", toeicPart: 5, available: true }],
       }] });
-      if (pathname === practicePath) return session === 1 ? previous.promise : lessons("Learner B practice");
+      if (pathname === gigsPath) {
+        return session === 1
+          ? previous.promise
+          : ok([{ locationId: "map-zone", lessonId, placementId: "placement-b", title: "Learner B practice", toeicPart: 5, kind: "practice" }]);
+      }
     });
     renderRoute("/learn/map", true, true);
-    await waitFor(() => expect(calls.some(({ url }) => url.pathname === practicePath)).toBe(true));
+    await waitFor(() => expect(calls.some(({ url }) => url.pathname === gigsPath)).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: "Switch learner on this page" }));
     await screen.findByRole("heading", { name: "Learner B practice" });
 
     await act(async () => previous.reply(failure(401)));
     expect(screen.getByText(learnerB.email)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Learner B practice" })).toBeTruthy();
-    expect(calls.find(({ url }) => url.pathname === practicePath)?.signal?.aborted).toBe(true);
+    expect(calls.find(({ url }) => url.pathname === gigsPath)?.signal?.aborted).toBe(true);
   });
 
   it.each(mapPaths)("still signs in again after a current 401 from %s", async (path) => {

@@ -1,6 +1,7 @@
 import { request, type RequestScope } from "../../shared/api";
 
 export interface WorldZone {
+  mapId?: string;
   id: string;
   locationId: string;
   name: string;
@@ -21,6 +22,19 @@ export interface WorldState {
   maps: WorldMapState[];
 }
 
+export interface MapGig {
+  locationId: string;
+  lessonId: string;
+  placementId: string;
+  title: string;
+  toeicPart: number;
+  kind: "practice" | "question" | "teaching";
+}
+
 export async function readWorldState(scope?: RequestScope): Promise<WorldState> {
   return (await request<WorldState>("GET", "/world/maps", undefined, scope)).data;
+}
+
+export async function readMapGigs(mapId: string, scope?: RequestScope): Promise<MapGig[]> {
+  return (await request<MapGig[]>("GET", `/world/maps/${encodeURIComponent(mapId)}/gigs`, undefined, scope)).data;
 }
