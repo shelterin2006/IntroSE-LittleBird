@@ -1,6 +1,10 @@
 import { render } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { CharacterPortrait, MapBackdrop, PixelIcon } from "./PixelCanvas";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("PixelCanvas components", () => {
   test("PixelIcon renders bird @ x3 as 36x33 without prototype window script", () => {
@@ -57,5 +61,46 @@ describe("PixelCanvas components", () => {
     expect(clearRect).toHaveBeenCalled();
     expect(fillRect).toHaveBeenCalled();
     expect(mockCtx.imageSmoothingEnabled).toBe(false);
+  });
+
+  test("MapBackdrop renders distinct district palettes via drawMapCanvas and falls back to night-city", () => {
+    const createMockCtx = (colors: Set<string>) => {
+      let currentFillStyle = "";
+      return {
+        globalAlpha: 1,
+        globalCompositeOperation: "source-over",
+        imageSmoothingEnabled: true,
+        set fillStyle(val: string) {
+          currentFillStyle = val;
+          if (typeof val === "string") colors.add(val.toLowerCase());
+        },
+        get fillStyle() {
+          return currentFillStyle;
+        },
+        fillRect: vi.fn(),
+        clearRect: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+        translate: vi.fn(),
+        scale: vi.fn(),
+        beginPath: vi.fn(),
+        ellipse: vi.fn(),
+        fill: vi.fn(),
+        createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+        createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      } as unknown as CanvasRenderingContext2D;
+    };
+
+    const docksColors = new Set<string>();
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(createMockCtx(docksColors));
+    const { rerender } = render(<MapBackdrop mapId="neon-docks" mode="map" />);
+    expect(docksColors.has("#00e5cc")).toBe(true);
+    expect(docksColors.has("#132a42")).toBe(true);
+
+    const fallbackColors = new Set<string>();
+    spy.mockReturnValue(createMockCtx(fallbackColors));
+    rerender(<MapBackdrop mapId="unknown-district" mode="scene" />);
+    expect(fallbackColors.has("#17152c")).toBe(true);
+    expect(fallbackColors.has("#00f0ff")).toBe(true);
   });
 });

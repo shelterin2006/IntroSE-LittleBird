@@ -1,4 +1,6 @@
 import { useEffect, useRef, type CanvasHTMLAttributes } from "react";
+import { drawMapCanvas } from "../maps/map-renderer";
+import { getMapDefinition, MAP_DEFINITIONS } from "../maps/registry";
 import { ART_H, ART_W, SCALE } from "./palette";
 import { ART, ART_PAL, CHIP_PAL, drawGrid, drawPerson, type ArtKey, type PersonKey } from "./sprites";
 
@@ -65,14 +67,11 @@ export interface MapBackdropProps extends Omit<CanvasHTMLAttributes<HTMLCanvasEl
   renderer?: MapBackdropRenderer;
 }
 
-function defaultMapRenderer(canvas: HTMLCanvasElement, _mapId: string, _mode: "map" | "scene") {
-  canvas.width = ART_W * SCALE;
-  canvas.height = ART_H * SCALE;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = "#07060f";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+function defaultMapRenderer(canvas: HTMLCanvasElement, mapId: string, mode: "map" | "scene") {
+  const mapDef = getMapDefinition(mapId) ?? MAP_DEFINITIONS[0];
+  if (mapDef) {
+    drawMapCanvas(canvas, mapDef, mode);
+  }
 }
 
 export function MapBackdrop({ mapId, mode, renderer, ...rest }: MapBackdropProps) {
