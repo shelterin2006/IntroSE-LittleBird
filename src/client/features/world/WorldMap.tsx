@@ -214,6 +214,7 @@ function WorldMapSession({
   const { mapId: routeMapId } = useParams<{ mapId?: string }>();
   const [state, setState] = useState<State>({ status: "loading" });
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const atlasOpenRef = useRef(false);
   const [birdieOpen, setBirdieOpen] = useState(false);
   const birdieDialog = useRef<HTMLDialogElement>(null);
   const birdieOpener = useRef<HTMLButtonElement>(null);
@@ -230,14 +231,34 @@ function WorldMapSession({
     birdieVisible.current = false;
     if (birdieDialog.current?.open) birdieDialog.current.close();
     setBirdieOpen(false);
-    if (worldRef.current) worldRef.current.resume();
-    else birdieOpener.current?.focus();
+    if (worldRef.current) {
+      if (!atlasOpenRef.current) worldRef.current.resume();
+    } else {
+      birdieOpener.current?.focus();
+    }
   };
+  const openAtlas = useCallback(() => {
+    if (atlasOpenRef.current) return;
+    atlasOpenRef.current = true;
+    worldRef.current?.pause();
+    setAtlasOpen(true);
+  }, []);
+  const closeAtlas = useCallback((resume = true) => {
+    if (!atlasOpenRef.current) return;
+    atlasOpenRef.current = false;
+    setAtlasOpen(false);
+    if (resume && !birdieVisible.current) {
+      worldRef.current?.resume();
+    }
+  }, []);
   useLayoutEffect(() => {
     if (birdieOpen && !birdieDialog.current?.open) birdieDialog.current?.showModal();
   }, [birdieOpen]);
 
-  const [mode, setMode] = useState<CityMode>("loading");
+  const [engineState, setEngineState] = useState<{ mapId: string | null; mode: CityMode }>({
+    mapId: null,
+    mode: "loading",
+  });
   const [toasts, setToasts] = useState<{ id: number; text: string; kind?: string }[]>([]);
   const toastCounter = useRef(0);
   const toastTimers = useRef<number[]>([]);
@@ -457,6 +478,8 @@ function WorldMapSession({
   );
 
   useEffect(() => {
+    atlasOpenRef.current = false;
+    setAtlasOpen(false);
     void load(routeMapId);
   }, [load, routeMapId]);
 
@@ -491,11 +514,15 @@ function WorldMapSession({
   factsRef.current = { gig, weakestPart: weakest?.toeicPart ?? null };
 
   const activeUnlockedMapId = ready?.activeMap.id ?? null;
+  const mode: CityMode =
+    activeUnlockedMapId && engineState.mapId === activeUnlockedMapId ? engineState.mode : "loading";
 
   // Mount Phaser 4 WorldGameEngine ONLY when the requested map is verified unlocked.
   useEffect(() => {
     if (!activeUnlockedMapId) {
-      setMode("loading");
+      setEngineState((current) =>
+        current.mapId === null && current.mode === "loading" ? current : { mapId: null, mode: "loading" },
+      );
       return;
     }
     const stage = stageRef.current;
@@ -504,13 +531,17 @@ function WorldMapSession({
 
     const mapDef = getMapDefinition(activeUnlockedMapId);
     if (!mapDef) {
-      setMode("static");
+      setEngineState({ mapId: activeUnlockedMapId, mode: "static" });
       return;
     }
 
     let world: WorldEngineInstance | null = null;
     let cancelled = false;
-    setMode("loading");
+    setEngineState((current) =>
+      current.mapId === activeUnlockedMapId && current.mode === "loading"
+        ? current
+        : { mapId: activeUnlockedMapId, mode: "loading" },
+    );
 
     const mapQueryId = mapDef.id === "night-city" ? undefined : mapDef.id;
     import("./engine/WorldGameEngine")
@@ -567,11 +598,11 @@ function WorldMapSession({
           say: speak,
         });
         worldRef.current = world;
-        if (birdieVisible.current) world.pause();
-        setMode("walk");
+        if (birdieVisible.current || atlasOpenRef.current) world.pause();
+        setEngineState({ mapId: activeUnlockedMapId, mode: "walk" });
       })
       .catch(() => {
-        if (!cancelled) setMode("static");
+        if (!cancelled) setEngineState({ mapId: activeUnlockedMapId, mode: "static" });
       });
 
     return () => {
@@ -583,10 +614,13 @@ function WorldMapSession({
 
   const selectMap = useCallback(
     (targetMapId: string) => {
-      setAtlasOpen(false);
-      navigate(`/learn/map/${encodeURIComponent(targetMapId)}`);
+      const sameMap = targetMapId === activeUnlockedMapId;
+      closeAtlas(sameMap);
+      if (!sameMap) {
+        navigate(`/learn/map/${encodeURIComponent(targetMapId)}`);
+      }
     },
-    [navigate],
+    [activeUnlockedMapId, closeAtlas, navigate],
   );
 
   const showLockedToast = useCallback(
@@ -645,7 +679,7 @@ function WorldMapSession({
           activeMap={state.mapDef}
           totalExp={totalExp}
           onSelectMap={selectMap}
-          onOpenAtlas={() => setAtlasOpen(true)}
+          onOpenAtlas={openAtlas}
         />
         <div className="world-lock-card hud-glass" role="region" aria-label="Locked district">
           <div className="lock-ribbon">
@@ -677,7 +711,7 @@ function WorldMapSession({
             <Link className="cb gold" to={`/learn/map/${encodeURIComponent(fallbackId)}`}>
               Return to {fallbackName}
             </Link>
-            <button type="button" className="cb" onClick={() => setAtlasOpen(true)}>
+            <button type="button" className="cb" onClick={openAtlas}>
               World Atlas (10 Maps)
             </button>
           </div>
@@ -702,7 +736,7 @@ function WorldMapSession({
           onLockedAttempt={(map) =>
             showLockedToast(map.name, map.requiredLevel, map.minExp, state.progress.level, totalExp)
           }
-          onClose={() => setAtlasOpen(false)}
+          onClose={() => closeAtlas(true)}
         />
       </section>
     );
@@ -740,7 +774,7 @@ function WorldMapSession({
           activeMap={ready.activeMap}
           totalExp={ready.progress.totalExp ?? 0}
           onSelectMap={selectMap}
-          onOpenAtlas={() => setAtlasOpen(true)}
+          onOpenAtlas={openAtlas}
         />
       )}
 
@@ -902,7 +936,7 @@ function WorldMapSession({
               <div className="hstack">
                 <h2 className="hud-h">World maps</h2>
                 <span className="spacer" />
-                <button type="button" className="cb sm" onClick={() => setAtlasOpen(true)}>
+                <button type="button" className="cb sm" onClick={openAtlas}>
                   Atlas
                 </button>
               </div>
@@ -1042,7 +1076,7 @@ function WorldMapSession({
               ready.progress.totalExp ?? 0,
             )
           }
-          onClose={() => setAtlasOpen(false)}
+          onClose={() => closeAtlas(true)}
         />
       )}
     </section>

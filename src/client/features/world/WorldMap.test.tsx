@@ -599,3 +599,133 @@ it("mounts Phaser WorldGameEngine with active Lv 2 Neon Docks map definition, dy
   view.unmount();
   expect(worldInstance.destroy).toHaveBeenCalledOnce();
 });
+
+it("pauses Phaser while WorldAtlasModal is open, resumes on close, and does not resume while Birdie is open", async () => {
+  const world = { pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };
+  let engineApi: WorldEngineApi | undefined;
+  vi.mocked(startWorldGame).mockImplementationOnce((_container, _map, api) => {
+    engineApi = api;
+    return world;
+  });
+
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/birdie/availability") return Response.json({ data: { available: true } });
+    if (url.startsWith("/api/v1/lessons?")) return Response.json({ data: [], meta: { page: 1, pageSize: 100, total: 0 } });
+    if (url === "/api/v1/progress/me") {
+      return Response.json({
+        data: {
+          lessons: [],
+          parts: [],
+          totalExp: 320,
+          level: 2,
+          levelName: "Street Kid",
+          levelMinExp: 200,
+          nextLevelExp: 500,
+          skills: [],
+        },
+      });
+    }
+    if (url === "/api/v1/world/maps") {
+      return Response.json({ data: { level: 2, maps: buildServerMaps(2) } });
+    }
+    if (url === "/api/v1/world/maps/night-city/gigs") return Response.json({ data: [] });
+    throw new Error(`unexpected request ${url}`);
+  }));
+
+  const dialogPrototype = HTMLDialogElement.prototype;
+  const showModal = Object.getOwnPropertyDescriptor(dialogPrototype, "showModal");
+  const close = Object.getOwnPropertyDescriptor(dialogPrototype, "close");
+  Object.defineProperties(dialogPrototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
+
+  try {
+    const view = renderWorldRoute("/learn/map/night-city");
+    await waitFor(() => expect(engineApi).toBeDefined());
+
+    fireEvent.click(await screen.findByRole("button", { name: /World Atlas \(10 Maps\)/i }));
+    const dialog = screen.getByRole("dialog", { name: /World Atlas/i });
+    expect(world.pause).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /Close \[ESC\]/i }));
+    expect(screen.queryByRole("dialog", { name: /World Atlas/i })).toBeNull();
+    expect(world.resume).toHaveBeenCalledTimes(1);
+
+    // If Birdie is also open when Atlas opens and closes, closing Atlas must NOT resume Phaser.
+    await act(async () => engineApi?.birdie?.({ talk: vi.fn() }));
+    expect(world.pause).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: /World Atlas \(10 Maps\)/i }));
+    expect(screen.getByRole("dialog", { name: /World Atlas/i })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /World Atlas/i })).toBeNull();
+    expect(world.resume).toHaveBeenCalledTimes(1);
+
+    const birdieDialog = screen.getByRole("dialog", { name: "Chat with Birdie" });
+    fireEvent.click(within(birdieDialog).getByRole("button", { name: "Close" }));
+    expect(world.resume).toHaveBeenCalledTimes(2);
+
+    view.unmount();
+  } finally {
+    if (showModal) Object.defineProperty(dialogPrototype, "showModal", showModal);
+    else Reflect.deleteProperty(dialogPrototype, "showModal");
+    if (close) Object.defineProperty(dialogPrototype, "close", close);
+    else Reflect.deleteProperty(dialogPrototype, "close");
+  }
+});
+
+it("retries Phaser on subsequent unlocked map switch after an earlier map falls back to static mode", async () => {
+  const docksWorld = { pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };
+  const startedMapIds: string[] = [];
+  vi.mocked(startWorldGame).mockImplementation((_container, mapDef) => {
+    startedMapIds.push(mapDef.id);
+    if (mapDef.id === "night-city") {
+      throw new Error("Simulated Phaser failure on Night City");
+    }
+    return docksWorld;
+  });
+
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.startsWith("/api/v1/lessons?")) return Response.json({ data: [], meta: { page: 1, pageSize: 100, total: 0 } });
+    if (url === "/api/v1/progress/me") {
+      return Response.json({
+        data: {
+          lessons: [],
+          parts: [],
+          totalExp: 320,
+          level: 2,
+          levelName: "Street Kid",
+          levelMinExp: 200,
+          nextLevelExp: 500,
+          skills: [],
+        },
+      });
+    }
+    if (url === "/api/v1/world/maps") {
+      return Response.json({ data: { level: 2, maps: buildServerMaps(2) } });
+    }
+    if (url === "/api/v1/world/maps/night-city/gigs") return Response.json({ data: [] });
+    if (url === "/api/v1/world/maps/neon-docks/gigs") return Response.json({ data: [] });
+    throw new Error(`unexpected request ${url}`);
+  }));
+
+  const view = renderWorldRoute("/learn/map/night-city");
+  // Wait for Night City to drop into static MapBackdrop fallback
+  await waitFor(() => {
+    expect(document.querySelector('.world-map-viewport canvas[data-map-id="night-city"]')).toBeTruthy();
+  });
+  expect(startedMapIds).toEqual(["night-city"]);
+
+  // Switch to unlocked Neon Docks -> must remount .world-map-stage and retry startWorldGame for neon-docks
+  fireEvent.click(screen.getByRole("button", { name: "Next unlocked map" }));
+
+  await waitFor(() => {
+    expect(startedMapIds).toEqual(["night-city", "neon-docks"]);
+  });
+  await waitFor(() => {
+    expect(document.querySelector(".world-map-stage")).toBeTruthy();
+  });
+
+  view.unmount();
+  expect(docksWorld.destroy).toHaveBeenCalledOnce();
+});
