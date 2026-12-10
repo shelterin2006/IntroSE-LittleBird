@@ -43,16 +43,23 @@ function GigStep({
   lesson,
   progress,
   locationId,
+  mapId,
+  multiZone = false,
 }: {
   index: number;
   lesson: SectorLesson;
   progress?: LessonProgress;
   locationId: string;
+  mapId?: string;
+  multiZone?: boolean;
 }) {
+  const lessonParams = new URLSearchParams({ placementId: lesson.placementId });
+  if (mapId) lessonParams.set("mapId", mapId);
+  if (mapId || multiZone) lessonParams.set("locationId", locationId);
   const lessonURL =
     lesson.kind === "practice"
       ? practiceStudyPath(locationId, lesson.placementId)
-      : `/learn/lessons/${encodeURIComponent(lesson.id)}?${new URLSearchParams({ placementId: lesson.placementId })}`;
+      : `/learn/lessons/${encodeURIComponent(lesson.id)}?${lessonParams}`;
   const done = (progress?.submittedCount ?? 0) > 0;
   const active = progress?.activeAttemptId ?? null;
   const best = done && progress?.bestTotalCount ? `Best ${progress.bestCorrectCount}/${progress.bestTotalCount}` : null;
@@ -466,6 +473,8 @@ export function SectorPage() {
                   lesson={lesson}
                   progress={byLesson.get(lesson.id)}
                   locationId={ready.locationId}
+                  mapId={activeQueryMapId}
+                  multiZone={ready.zones.length > 1}
                 />
               ))}
             </ol>

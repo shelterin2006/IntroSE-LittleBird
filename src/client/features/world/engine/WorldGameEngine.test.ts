@@ -53,6 +53,7 @@ interface FakeGameRecord {
 }
 
 const phaserRecords: FakeGameRecord[] = [];
+let nextBootError: Error | null = null;
 
 vi.mock("phaser", () => {
   class MockScene {
@@ -162,6 +163,11 @@ vi.mock("phaser", () => {
     scale = { resize: vi.fn() };
 
     constructor(config: Record<string, unknown>) {
+      if (nextBootError) {
+        const error = nextBootError;
+        nextBootError = null;
+        throw error;
+      }
       const scene = config.scene as MockScene;
       const record = scene._record!;
       record.config = config;
@@ -226,6 +232,7 @@ describe("startWorldGame", () => {
   beforeEach(() => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     phaserRecords.length = 0;
+    nextBootError = null;
     container = document.createElement("div");
     tagLayer = document.createElement("div");
     Object.defineProperty(container, "offsetWidth", { configurable: true, value: 1280 });
@@ -238,6 +245,7 @@ describe("startWorldGame", () => {
   });
 
   afterEach(() => {
+    nextBootError = null;
     container.remove();
     vi.restoreAllMocks();
   });
@@ -465,5 +473,56 @@ describe("startWorldGame", () => {
     expect(meiSprite.x).not.toBe(meiStartX);
 
     instance.destroy();
+  });
+
+  it("cleans up window/container listeners and dialogue overlay DOM when Phaser.Game throws synchronously", () => {
+    const winAdd = vi.spyOn(window, "addEventListener");
+    const winRemove = vi.spyOn(window, "removeEventListener");
+    const boxAdd = vi.spyOn(container, "addEventListener");
+    const boxRemove = vi.spyOn(container, "removeEventListener");
+
+    nextBootError = new Error("WebGL context creation failed");
+    const nightCity = getMapDefinition("night-city")!;
+
+    expect(() => startWorldGame(container, nightCity, makeApi())).toThrow(
+      "WebGL context creation failed",
+    );
+
+    expect(container.querySelector(".game-dialog")).toBeNull();
+    expect(container.querySelector(".game-help")).toBeNull();
+    expect(container.querySelector(".game-prompt")).toBeNull();
+    expect(container.classList.contains("game")).toBe(false);
+
+    for (const eventType of ["keydown", "keyup", "blur", "resize"]) {
+      const added = winAdd.mock.calls.filter(([t]) => t === eventType).map(([, fn]) => fn);
+      const removed = winRemove.mock.calls.filter(([t]) => t === eventType).map(([, fn]) => fn);
+      for (const fn of added) {
+        expect(removed).toContain(fn);
+      }
+    }
+
+    const addedPointer = boxAdd.mock.calls.filter(([t]) => t === "pointerdown").map(([, fn]) => fn);
+    const removedPointer = boxRemove.mock.calls.filter(([t]) => t === "pointerdown").map(([, fn]) => fn);
+    for (const fn of addedPointer) {
+      expect(removedPointer).toContain(fn);
+    }
+
+    const arrowEvent = new KeyboardEvent("keydown", {
+      code: "ArrowDown",
+      key: "ArrowDown",
+      cancelable: true,
+      bubbles: true,
+    });
+    window.dispatchEvent(arrowEvent);
+    expect(arrowEvent.defaultPrevented).toBe(false);
+
+    const spaceEvent = new KeyboardEvent("keydown", {
+      code: "Space",
+      key: " ",
+      cancelable: true,
+      bubbles: true,
+    });
+    window.dispatchEvent(spaceEvent);
+    expect(spaceEvent.defaultPrevented).toBe(false);
   });
 });

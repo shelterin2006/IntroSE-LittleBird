@@ -222,7 +222,7 @@ canvas, img { image-rendering: pixelated; display: block; }
 .game-prompt { position: absolute; z-index: 3; transform: translateX(-50%); padding: 6px 12px; white-space: nowrap; pointer-events: none;
   background: rgba(5, 4, 11, .9); border: 1px solid var(--sh-gold); color: var(--sh-gold); font: 22px var(--font); box-shadow: 0 0 12px rgba(252, 238, 10, .35); }
 .game-prompt b { color: #0b0a00; background: var(--sh-gold); padding: 0 6px; margin-right: 4px; font-weight: normal; }
-.game-dialog { position: absolute; z-index: 4; left: 24px; right: 340px; bottom: 100px; min-height: 140px; display: flex; gap: 16px; padding: 10px 14px;
+.game-dialog { position: absolute; z-index: 8; left: 24px; right: 340px; bottom: 100px; min-height: 140px; display: flex; gap: 16px; padding: 10px 14px;
   font-family: var(--font); }
 .game-dialog .game-portrait { width: 102px; height: 102px; flex-shrink: 0; display: grid; place-items: center; margin-top: 6px; }
 .game-text { flex: 1; font-size: 24px; line-height: 1.1; margin-top: 14px; padding-right: 16px; }
@@ -230,7 +230,7 @@ canvas, img { image-rendering: pixelated; display: block; }
 .game-choices { width: 380px; flex-shrink: 0; margin: 8px 0; font-family: var(--body); }
 .game-choices:empty { display: none; }
 .game-choices .opt { margin-bottom: 6px; min-height: 38px; font-size: 14px; background: rgba(15, 14, 29, .95); }
-.game-help { position: absolute; z-index: 3; left: 16px; top: 12px; padding: 6px 10px; background: rgba(5, 4, 11, .8); border: 1px solid var(--sh-line); font-size: 13px; color: var(--sh-muted); }
+.game-help { position: absolute; z-index: 6; left: 16px; bottom: 12px; top: auto; max-width: calc(100% - 32px); padding: 6px 10px; background: rgba(5, 4, 11, .8); border: 1px solid var(--sh-line); font-size: 13px; color: var(--sh-muted); }
 .game-help b { color: var(--sh-text); }
 
 /* Sim Room flip cards */

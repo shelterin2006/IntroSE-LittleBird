@@ -368,3 +368,69 @@ it("defaults /learn/sectors/5 without mapId cleanly to Night City with canonical
   expect(document.querySelector('.sector-banner canvas[data-map-id="night-city"]')).toBeTruthy();
   expect(calls).toContain("GET /api/v1/world/sectors/5/activities?locationId=zone-5");
 });
+
+it("preserves mapId and locationId query params on regular placed lessons opened from a Lv 2+ sector", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 2,
+          maps: [
+            {
+              id: "night-city",
+              name: "Night City",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "night-market", locationId: "nc-loc-1", name: "Night Market", toeicPart: 1, available: true }],
+            },
+            {
+              id: "neon-docks",
+              name: "Neon Docks",
+              requiredLevel: 2,
+              unlocked: true,
+              zones: [{ id: "pier-watch", locationId: "neon-docks-loc-1", name: "Pier Watch", toeicPart: 1, available: true }],
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    if (url === "/api/v1/world/sectors/1/activities?locationId=neon-docks-loc-1") {
+      return Response.json({
+        data: [
+          { lessonId: "nd-p1-teach", placementId: "nd-p1-teach-place", title: "Dock Audio Intro", kind: "teaching" },
+          { lessonId: "nd-p1-lesson", placementId: "nd-p1-place", title: "Dock Photo Check", kind: "question" },
+        ],
+      });
+    }
+    if (url === "/api/v1/map-locations/neon-docks-loc-1/practice-sets") {
+      return Response.json({ data: [] });
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?mapId=neon-docks&locationId=neon-docks-loc-1"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const readHref = (await screen.findByRole("link", { name: "Read" })).getAttribute("href") ?? "";
+  const prepareHref = screen.getByRole("link", { name: "Prepare" }).getAttribute("href") ?? "";
+
+  const readUrl = new URL(readHref, "http://localhost");
+  expect(readUrl.pathname).toBe("/learn/lessons/nd-p1-teach");
+  expect(readUrl.searchParams.get("placementId")).toBe("nd-p1-teach-place");
+  expect(readUrl.searchParams.get("mapId")).toBe("neon-docks");
+  expect(readUrl.searchParams.get("locationId")).toBe("neon-docks-loc-1");
+
+  const prepareUrl = new URL(prepareHref, "http://localhost");
+  expect(prepareUrl.pathname).toBe("/learn/lessons/nd-p1-lesson");
+  expect(prepareUrl.searchParams.get("placementId")).toBe("nd-p1-place");
+  expect(prepareUrl.searchParams.get("mapId")).toBe("neon-docks");
+  expect(prepareUrl.searchParams.get("locationId")).toBe("neon-docks-loc-1");
+});

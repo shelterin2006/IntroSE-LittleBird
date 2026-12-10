@@ -729,3 +729,216 @@ it("retries Phaser on subsequent unlocked map switch after an earlier map falls 
   view.unmount();
   expect(docksWorld.destroy).toHaveBeenCalledOnce();
 });
+
+it("drops stale Night City response on full Night City -> Neon Docks -> Night City round-trip (abort race)", async () => {
+  let nightCityCallCount = 0;
+  let resolveFirstNightCityGigs!: (res: Response) => void;
+  let firstNightCitySignal: AbortSignal | null | undefined;
+  const firstNightCityPromise = new Promise<Response>((resolve) => {
+    resolveFirstNightCityGigs = resolve;
+  });
+
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith("/api/v1/lessons?")) {
+      return Response.json({ data: [], meta: { page: 1, pageSize: 100, total: 0 } });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({
+        data: {
+          lessons: [],
+          parts: [],
+          totalExp: 320,
+          level: 2,
+          levelName: "Street Kid",
+          levelMinExp: 200,
+          nextLevelExp: 500,
+          skills: [],
+        },
+      });
+    }
+    if (url === "/api/v1/world/maps") {
+      return Response.json({ data: { level: 2, maps: buildServerMaps(2) } });
+    }
+    if (url === "/api/v1/world/maps/night-city/gigs") {
+      nightCityCallCount += 1;
+      if (nightCityCallCount === 1) {
+        firstNightCitySignal = init?.signal;
+        return firstNightCityPromise;
+      }
+      return Response.json({
+        data: [
+          {
+            locationId: "night-city-loc-1",
+            lessonId: "nc-fresh-gig",
+            placementId: "nc-fresh-place",
+            title: "Authoritative Return Gig",
+            toeicPart: 1,
+            kind: "question",
+          },
+        ],
+      });
+    }
+    if (url === "/api/v1/world/maps/neon-docks/gigs") {
+      return Response.json({
+        data: [
+          {
+            locationId: "neon-docks-loc-1",
+            lessonId: "nd-fast-gig",
+            placementId: "nd-fast-place",
+            title: "Harbor Fast Gig",
+            toeicPart: 1,
+            kind: "practice",
+          },
+        ],
+      });
+    }
+    throw new Error(`unexpected request ${url}`);
+  }));
+
+  renderWorldRoute("/learn/map/night-city");
+  await waitFor(() => expect(firstNightCitySignal).toBeDefined());
+
+  // Switch Night City -> Neon Docks
+  fireEvent.click(await screen.findByRole("button", { name: "Next unlocked map" }));
+  expect(await screen.findByRole("heading", { name: "Harbor Fast Gig" })).toBeTruthy();
+  expect(screen.getByText("Scoped to Neon Docks")).toBeTruthy();
+  expect(firstNightCitySignal?.aborted).toBe(true);
+
+  // Switch back Neon Docks -> Night City (3rd gigs request settles first)
+  fireEvent.click(screen.getByRole("button", { name: "Previous unlocked map" }));
+  expect(await screen.findByRole("heading", { name: "Authoritative Return Gig" })).toBeTruthy();
+  expect(screen.getByText("Scoped to Night City")).toBeTruthy();
+  expect(nightCityCallCount).toBe(2);
+
+  // Late response from the 1st Night City request arrives after returning to Night City: must be ignored
+  await act(async () => {
+    resolveFirstNightCityGigs(
+      Response.json({
+        data: [
+          {
+            locationId: "night-city-loc-2",
+            lessonId: "stale-first-nc-gig",
+            placementId: "stale-first-nc-place",
+            title: "Stale First Night City Gig",
+            toeicPart: 2,
+            kind: "question",
+          },
+        ],
+      }),
+    );
+  });
+
+  expect(screen.getByRole("heading", { name: "Authoritative Return Gig" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Stale First Night City Gig" })).toBeNull();
+});
+
+it("supports ArrowLeft/ArrowRight and Tab/Shift+Tab focus trap with open/close focus restoration in WorldAtlasModal", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.startsWith("/api/v1/lessons?")) return Response.json({ data: [], meta: { page: 1, pageSize: 100, total: 0 } });
+    if (url === "/api/v1/progress/me") {
+      return Response.json({
+        data: {
+          lessons: [],
+          parts: [],
+          totalExp: 320,
+          level: 2,
+          levelName: "Street Kid",
+          levelMinExp: 200,
+          nextLevelExp: 500,
+          skills: [],
+        },
+      });
+    }
+    if (url === "/api/v1/world/maps") {
+      return Response.json({ data: { level: 2, maps: buildServerMaps(2) } });
+    }
+    if (url === "/api/v1/world/maps/night-city/gigs") return Response.json({ data: [] });
+    throw new Error(`unexpected request ${url}`);
+  }));
+
+  renderWorldRoute("/learn/map/night-city");
+  const atlasBtn = await screen.findByRole("button", { name: /World Atlas \(10 Maps\)/i });
+  atlasBtn.focus();
+  expect(document.activeElement).toBe(atlasBtn);
+
+  fireEvent.click(atlasBtn);
+  const dialog = screen.getByRole("dialog", { name: /World Atlas/i });
+
+  // Focus moves inside the dialog on open
+  expect(dialog.contains(document.activeElement)).toBe(true);
+
+  const closeBtn = within(dialog).getByRole("button", { name: /Close \[ESC\]/i });
+  const lastChip = within(dialog).getByRole("button", { name: /LV 10.*Nexus Citadel/i });
+
+  // Shift+Tab from first focusable wraps to last focusable inside dialog
+  closeBtn.focus();
+  fireEvent.keyDown(closeBtn, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(lastChip);
+
+  // Tab from last focusable wraps to first focusable inside dialog
+  fireEvent.keyDown(lastChip, { key: "Tab" });
+  expect(document.activeElement).toBe(closeBtn);
+
+  // ArrowRight / ArrowLeft keyboard carousel spinning (including wrap-around)
+  expect(within(dialog).getByText(/CARD 01 \/ 10 · NIGHT CITY/)).toBeTruthy();
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  expect(within(dialog).getByText(/CARD 02 \/ 10 · NEON DOCKS/)).toBeTruthy();
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  expect(within(dialog).getByText(/CARD 01 \/ 10 · NIGHT CITY/)).toBeTruthy();
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  expect(within(dialog).getByText(/CARD 10 \/ 10 · NEXUS CITADEL/)).toBeTruthy();
+
+  // Closing dialog restores focus to opener button
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("dialog", { name: /World Atlas/i })).toBeNull();
+  expect(document.activeElement).toBe(atlasBtn);
+});
+
+it("clears in-progress drag state on pointerCancel and pointerLeave in WorldAtlasModal", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.startsWith("/api/v1/lessons?")) return Response.json({ data: [], meta: { page: 1, pageSize: 100, total: 0 } });
+    if (url === "/api/v1/progress/me") {
+      return Response.json({
+        data: {
+          lessons: [],
+          parts: [],
+          totalExp: 320,
+          level: 2,
+          levelName: "Street Kid",
+          levelMinExp: 200,
+          nextLevelExp: 500,
+          skills: [],
+        },
+      });
+    }
+    if (url === "/api/v1/world/maps") {
+      return Response.json({ data: { level: 2, maps: buildServerMaps(2) } });
+    }
+    if (url === "/api/v1/world/maps/night-city/gigs") return Response.json({ data: [] });
+    throw new Error(`unexpected request ${url}`);
+  }));
+
+  renderWorldRoute("/learn/map/night-city");
+  fireEvent.click(await screen.findByRole("button", { name: /World Atlas \(10 Maps\)/i }));
+  const dialog = screen.getByRole("dialog", { name: /World Atlas/i });
+  const stage = dialog.querySelector(".carousel-stage") as HTMLElement;
+
+  expect(within(dialog).getByText(/CARD 01 \/ 10 · NIGHT CITY/)).toBeTruthy();
+
+  // Valid drag spins forward
+  fireEvent.pointerDown(stage, { clientX: 300, pointerId: 1 });
+  fireEvent.pointerUp(stage, { clientX: 100, pointerId: 1 });
+  expect(within(dialog).getByText(/CARD 02 \/ 10 · NEON DOCKS/)).toBeTruthy();
+
+  // Cancelled drag clears dragStartX so a subsequent pointerUp does not falsely spin
+  fireEvent.pointerDown(stage, { clientX: 300, pointerId: 1 });
+  fireEvent.pointerCancel(stage, { pointerId: 1 });
+  fireEvent.pointerUp(stage, { clientX: 100, pointerId: 1 });
+  expect(within(dialog).getByText(/CARD 02 \/ 10 · NEON DOCKS/)).toBeTruthy();
+
+  // Pointer leaving stage without pointer capture also clears dragStartX
+  fireEvent.pointerDown(stage, { clientX: 300, pointerId: 1 });
+  fireEvent.pointerLeave(stage, { pointerId: 1 });
+  fireEvent.pointerUp(stage, { clientX: 100, pointerId: 1 });
+  expect(within(dialog).getByText(/CARD 02 \/ 10 · NEON DOCKS/)).toBeTruthy();
+});

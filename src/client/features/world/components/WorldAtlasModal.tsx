@@ -146,6 +146,23 @@ function DistrictSchematic({ mapDef }: { mapDef: MapDefinition }) {
   );
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function releaseDragCapture(target: HTMLElement, pointerId: number) {
+  if (
+    typeof target.releasePointerCapture === "function" &&
+    typeof target.hasPointerCapture === "function" &&
+    target.hasPointerCapture(pointerId)
+  ) {
+    try {
+      target.releasePointerCapture(pointerId);
+    } catch {
+      // Ignore synthetic events without an active browser pointer.
+    }
+  }
+}
+
 export function WorldAtlasModal({
   open,
   world,
@@ -164,6 +181,9 @@ export function WorldAtlasModal({
     MAP_DEFINITIONS.findIndex((m) => m.id === activeMapId),
   );
   const [focusedIndex, setFocusedIndex] = useState(initialIndex);
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragStartX = useRef<number | null>(null);
   const wheelLock = useRef(0);
@@ -174,6 +194,21 @@ export function WorldAtlasModal({
       setFocusedIndex(idx >= 0 ? idx : 0);
     }
   }, [open, activeMapId]);
+
+  useEffect(() => {
+    if (!open) return;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus();
+    return () => {
+      dragStartX.current = null;
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (target && target.isConnected) {
+        target.focus();
+      }
+    };
+  }, [open]);
 
   const setActive = useCallback((nextIdx: number) => {
     const total = MAP_DEFINITIONS.length;
@@ -186,6 +221,32 @@ export function WorldAtlasModal({
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
+      } else if (event.key === "Tab") {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusables = Array.from(
+          dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => !el.hasAttribute("disabled") && !el.closest("[hidden]"));
+        if (focusables.length === 0) {
+          event.preventDefault();
+          dialog.focus();
+          return;
+        }
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if (!active || !dialog.contains(active)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
+        if (event.shiftKey && (active === first || active === dialog)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first.focus();
+        }
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         setActive(focusedIndex - 1);
@@ -213,6 +274,8 @@ export function WorldAtlasModal({
       }}
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         className="world-atlas-modal hud-glass"
         role="dialog"
         aria-modal="true"
@@ -234,7 +297,7 @@ export function WorldAtlasModal({
               CARD {String(focusedMap.requiredLevel).padStart(2, "0")} / 10 ·{" "}
               {focusedMap.name.toUpperCase()}
             </span>
-            <button type="button" className="cb sm" onClick={onClose}>
+            <button ref={closeButtonRef} type="button" className="cb sm" onClick={onClose}>
               Close [ESC]
             </button>
           </div>
@@ -257,14 +320,35 @@ export function WorldAtlasModal({
           onPointerDown={(event) => {
             if (event.target instanceof Element && event.target.closest("button, a")) return;
             dragStartX.current = event.clientX;
+            if (typeof event.currentTarget.setPointerCapture === "function") {
+              try {
+                event.currentTarget.setPointerCapture(event.pointerId);
+              } catch {
+                // Ignore synthetic events without an active browser pointer.
+              }
+            }
           }}
           onPointerUp={(event) => {
+            releaseDragCapture(event.currentTarget, event.pointerId);
             if (dragStartX.current === null) return;
             const dx = event.clientX - dragStartX.current;
             dragStartX.current = null;
             if (Math.abs(dx) > 36) {
               setActive(dx < 0 ? focusedIndex + 1 : focusedIndex - 1);
             }
+          }}
+          onPointerCancel={(event) => {
+            dragStartX.current = null;
+            releaseDragCapture(event.currentTarget, event.pointerId);
+          }}
+          onPointerLeave={(event) => {
+            if (
+              typeof event.currentTarget.hasPointerCapture === "function" &&
+              event.currentTarget.hasPointerCapture(event.pointerId)
+            ) {
+              return;
+            }
+            dragStartX.current = null;
           }}
         >
           <button

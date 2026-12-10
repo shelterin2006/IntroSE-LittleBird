@@ -260,6 +260,7 @@ export function startWorldGame(
   let goal: WalkGoal | null = null;
   let activeScene: WorldScene | null = null;
   let ambientController: AmbientEffectsController | null = null;
+  let game: Phaser.Game | null = null;
 
   const held = new Set<string>();
   const tapped = new Set<string>();
@@ -268,49 +269,6 @@ export function startWorldGame(
 
   const down = (...codes: string[]) => codes.some((c) => held.has(c));
   const pressed = (...codes: string[]) => codes.some((c) => tapped.has(c));
-
-  const npcs: WorldNpc[] = api.npcs
-    ? api.npcs({ talk: overlay.talk })
-    : buildDefaultNpcs(map, api, overlay.talk, completedQuizIds);
-
-  const isWalkBlocked = (x: number, y: number, curX: number, curY: number): boolean => {
-    if (isBlocked(geometry, x, y)) return true;
-    return npcs.some((npc) => {
-      const alreadyInside = Math.abs(curX - npc.at[0]) < 8 && Math.abs(curY - npc.at[1]) < 3;
-      return !alreadyInside && Math.abs(x - npc.at[0]) < 8 && Math.abs(y - npc.at[1]) < 3;
-    });
-  };
-
-  const doors: InteractionTarget[] = geometry.doors.map((door) => {
-    const label =
-      door.kind === "nexus"
-        ? door.name
-        : () =>
-            api.isZoneAvailable && !api.isZoneAvailable(door.id)
-              ? `${door.name} is unavailable`
-              : `Enter ${door.name}`;
-    return {
-      label,
-      at: [door.at[0], door.at[1]],
-      walkTo: [door.approachPoint[0], door.approachPoint[1]],
-      r: door.radius,
-      act: () => (door.kind === "nexus" ? api.nexusAction() : api.zoneAction(door.id)),
-    };
-  });
-
-  const handleBirdie = async (fx: number, fy: number) => {
-    if (api.birdie) {
-      await api.birdie({ talk: overlay.talk });
-      return;
-    }
-    const leadZone = map.zones[0];
-    const farZone = map.zones.find((z) => z.part === 6) ?? leadZone;
-    const tip =
-      Math.hypot(fx - map.nexusLandmark.x * 16, fy - map.nexusLandmark.y * 16) > 45
-        ? `Explore <b>${map.name}</b>: visit <b>${farZone.title}</b> or walk up to <b>${map.nexusLandmark.name}</b>.`
-        : `You are near <b>${map.nexusLandmark.name}</b> — press <b>E</b> to open the diagnostic scan.`;
-    await overlay.talk("Birdie", null, [tip]);
-  };
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (
@@ -372,17 +330,82 @@ export function startWorldGame(
   };
 
   const onResize = () => {
-    if (destroyed || !active) return;
+    if (destroyed || !active || !game) return;
     if (container.clientWidth > 0 && container.clientHeight > 0) {
       game.scale.resize(container.clientWidth, container.clientHeight);
     }
   };
 
-  window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("keyup", onKeyUp);
-  window.addEventListener("blur", onBlur);
-  window.addEventListener("resize", onResize);
-  container.addEventListener("pointerdown", onPointerDown);
+  const cleanup = () => {
+    if (destroyed) return;
+    destroyed = true;
+    active = false;
+
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("blur", onBlur);
+    window.removeEventListener("resize", onResize);
+    container.removeEventListener("pointerdown", onPointerDown);
+
+    ambientController?.destroy();
+    ambientController = null;
+
+    if (activeScene?.textures) {
+      for (const key of createdTextures) {
+        if (activeScene.textures.exists(key)) {
+          activeScene.textures.remove(key);
+        }
+      }
+    }
+    createdTextures.clear();
+
+    overlay.destroy();
+    api.tagLayer.style.transform = "";
+    activeScene = null;
+    game?.destroy(true);
+    game = null;
+  };
+
+  let npcs: WorldNpc[] = [];
+
+  const isWalkBlocked = (x: number, y: number, curX: number, curY: number): boolean => {
+    if (isBlocked(geometry, x, y)) return true;
+    return npcs.some((npc) => {
+      const alreadyInside = Math.abs(curX - npc.at[0]) < 8 && Math.abs(curY - npc.at[1]) < 3;
+      return !alreadyInside && Math.abs(x - npc.at[0]) < 8 && Math.abs(y - npc.at[1]) < 3;
+    });
+  };
+
+  const doors: InteractionTarget[] = geometry.doors.map((door) => {
+    const label =
+      door.kind === "nexus"
+        ? door.name
+        : () =>
+            api.isZoneAvailable && !api.isZoneAvailable(door.id)
+              ? `${door.name} is unavailable`
+              : `Enter ${door.name}`;
+    return {
+      label,
+      at: [door.at[0], door.at[1]],
+      walkTo: [door.approachPoint[0], door.approachPoint[1]],
+      r: door.radius,
+      act: () => (door.kind === "nexus" ? api.nexusAction() : api.zoneAction(door.id)),
+    };
+  });
+
+  const handleBirdie = async (fx: number, fy: number) => {
+    if (api.birdie) {
+      await api.birdie({ talk: overlay.talk });
+      return;
+    }
+    const leadZone = map.zones[0];
+    const farZone = map.zones.find((z) => z.part === 6) ?? leadZone;
+    const tip =
+      Math.hypot(fx - map.nexusLandmark.x * 16, fy - map.nexusLandmark.y * 16) > 45
+        ? `Explore <b>${map.name}</b>: visit <b>${farZone.title}</b> or walk up to <b>${map.nexusLandmark.name}</b>.`
+        : `You are near <b>${map.nexusLandmark.name}</b> — press <b>E</b> to open the diagnostic scan.`;
+    await overlay.talk("Birdie", null, [tip]);
+  };
 
   class WorldScene extends Phaser.Scene {
     player!: Phaser.GameObjects.Sprite;
@@ -732,18 +755,33 @@ export function startWorldGame(
     }
   }
 
-  const worldScene = new WorldScene();
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: container,
-    width: api.width || 1280,
-    height: api.height || 744,
-    backgroundColor: map.palette.bg || "#07060f",
-    pixelArt: true,
-    roundPixels: true,
-    input: { keyboard: false },
-    scene: worldScene,
-  });
+  try {
+    npcs = api.npcs
+      ? api.npcs({ talk: overlay.talk })
+      : buildDefaultNpcs(map, api, overlay.talk, completedQuizIds);
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("resize", onResize);
+    container.addEventListener("pointerdown", onPointerDown);
+
+    const worldScene = new WorldScene();
+    game = new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: container,
+      width: api.width || 1280,
+      height: api.height || 744,
+      backgroundColor: map.palette.bg || "#07060f",
+      pixelArt: true,
+      roundPixels: true,
+      input: { keyboard: false },
+      scene: worldScene,
+    });
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 
   return {
     pause() {
@@ -761,32 +799,7 @@ export function startWorldGame(
       container.focus({ preventScroll: true });
     },
     destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      active = false;
-
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", onBlur);
-      window.removeEventListener("resize", onResize);
-      container.removeEventListener("pointerdown", onPointerDown);
-
-      ambientController?.destroy();
-      ambientController = null;
-
-      if (activeScene?.textures) {
-        for (const key of createdTextures) {
-          if (activeScene.textures.exists(key)) {
-            activeScene.textures.remove(key);
-          }
-        }
-      }
-      createdTextures.clear();
-
-      overlay.destroy();
-      api.tagLayer.style.transform = "";
-      activeScene = null;
-      game.destroy(true);
+      cleanup();
     },
   };
 }

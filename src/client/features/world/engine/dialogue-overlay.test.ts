@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDialogueOverlay, renderFormattedText } from "./dialogue-overlay";
 
@@ -225,5 +227,51 @@ describe("createDialogueOverlay", () => {
     // Calling destroy twice is a safe no-op and subsequent key events do nothing.
     expect(() => overlay.destroy()).not.toThrow();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", code: "Digit1", bubbles: true }));
+  });
+});
+
+function extractCssBlocks(css: string, selector: string): string[] {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(^|\\}|\\s)${escaped}\\s*\\{([^}]*)\\}`, "gm");
+  const matches: string[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(css)) !== null) {
+    matches.push(match[2] ?? "");
+  }
+  return matches;
+}
+
+describe("world HUD and help bar CSS layout", () => {
+  it("anchors .game-help at bottom-left below .game-dialog instead of behind .map-switcher-bar, and wraps .map-switcher-bar", () => {
+    const themeCss = readFileSync(resolve(import.meta.dirname, "../../../styles/theme.css"), "utf8");
+    const stylesCss = readFileSync(resolve(import.meta.dirname, "../../../styles.css"), "utf8");
+    const combined = `${themeCss}\n${stylesCss}`;
+
+    const helpBlocks = [
+      ...extractCssBlocks(combined, ".game-help"),
+      ...extractCssBlocks(combined, ".world-map .game-help"),
+    ];
+    expect(helpBlocks.length).toBeGreaterThanOrEqual(1);
+    const mergedHelp = helpBlocks.join(";");
+
+    expect(mergedHelp).not.toMatch(/top\s*:\s*12px/);
+    expect(mergedHelp).toMatch(/bottom\s*:\s*12px/);
+    expect(mergedHelp).toMatch(/left\s*:\s*16px/);
+    expect(mergedHelp).toMatch(/top\s*:\s*auto/);
+
+    const helpZMatch = [...mergedHelp.matchAll(/z-index\s*:\s*(\d+)/g)].pop();
+    const dialogBlocks = [
+      ...extractCssBlocks(combined, ".game-dialog"),
+      ...extractCssBlocks(combined, ".world-map .game-dialog"),
+    ].join(";");
+    const dialogZMatch = [...dialogBlocks.matchAll(/z-index\s*:\s*(\d+)/g)].pop();
+    expect(Number(helpZMatch?.[1])).toBeGreaterThanOrEqual(3);
+    expect(Number(dialogZMatch?.[1])).toBeGreaterThan(Number(helpZMatch?.[1]));
+
+    // Desktop .map-switcher-bar (outside @media blocks) must wrap so 961px-1100px never clips.
+    const desktopStyles = stylesCss.replace(/@media[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, "");
+    const switcherBlocks = extractCssBlocks(desktopStyles, ".map-switcher-bar");
+    expect(switcherBlocks.length).toBeGreaterThanOrEqual(1);
+    expect(switcherBlocks.join(";")).toMatch(/flex-wrap\s*:\s*wrap/);
   });
 });

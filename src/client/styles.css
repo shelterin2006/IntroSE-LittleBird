@@ -734,6 +734,7 @@ a.cb { text-decoration: none; }
 .world-map .game-dialog .ribbon { height: 34px; padding: 0 16px; background: var(--sh-gold); color: #0b0a00; font: 24px var(--font);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .world-map .game-dialog .opt { color: var(--sh-text); cursor: pointer; }
+.world-map .game-help { max-width: calc(100% - 348px); }
 .world-map .toasts { z-index: 20; }
 .world-map-world > canvas { position: absolute; left: 0; top: 0; }
 .sector-link { text-decoration: none; }
@@ -742,7 +743,7 @@ a.cb { text-decoration: none; }
 .sector-link.is-empty .sector-tag { opacity: .7; }
 .world-map-hud { position: absolute; top: 12px; right: 16px; z-index: 3; width: 300px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 24px); overflow-y: auto; }
 .world-map-hud a:not(.cb) { color: var(--sh-cyan); }
-.world-sector-index { position: absolute; top: 76px; left: 16px; z-index: 4; width: 256px; max-height: calc(100% - 92px); overflow-y: auto; }
+.world-sector-index { position: absolute; top: 76px; left: 16px; z-index: 4; width: 256px; max-height: calc(100% - 136px); overflow-y: auto; }
 .world-sector-index .hud-h { font-size: 22px; }
 .world-sector-index ul { list-style: none; padding: 0; margin: 0; }
 .world-sector-index li + li { border-top: 1px solid var(--sh-line); }
@@ -911,6 +912,9 @@ a.cb { text-decoration: none; }
 @media (max-width: 1100px) {
   .hero-grid { grid-template-columns: 1fr 1fr; }
   .hero-side { grid-column: 1 / -1; }
+  .map-switcher-bar { gap: 8px 10px; }
+  .map-switcher-xp { min-width: 140px; padding: 0 10px; }
+  .world-sector-index { top: 122px; max-height: calc(100% - 178px); }
 }
 @media (max-width: 960px) {
   .world-map { height: auto; overflow: visible; }
@@ -918,6 +922,8 @@ a.cb { text-decoration: none; }
   .world-sector-index { position: relative; top: auto; left: auto; width: auto; max-height: none; margin: 12px 16px; }
   .world-sector-index ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   .world-map-viewport, .world-map-stage { position: relative; height: 520px; }
+  .world-map .game-help { max-width: calc(100% - 32px); }
+  .world-map .game-dialog { left: 16px; right: 16px; }
   .world-map-hud { position: static; width: auto; max-height: none; padding: 16px; }
   .atlas-rail { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .sector-layout { grid-template-columns: 1fr; padding: 16px; }
@@ -1064,22 +1070,24 @@ a.cb { text-decoration: none; }
   z-index: 10;
   min-height: 52px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 6px 12px;
   border-radius: 0;
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
 }
-.map-switcher-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.map-switcher-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0; max-width: 100%; }
 .map-switcher-badge {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   padding: 3px 10px;
   background: var(--sh-card-2);
   border: 1px solid var(--sh-gold);
 }
-.map-switcher-title { font: 20px var(--display); color: #fff; white-space: nowrap; }
+.map-switcher-title { font: 20px var(--display); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-switcher-xp {
   flex: 1;
   min-width: 160px;
