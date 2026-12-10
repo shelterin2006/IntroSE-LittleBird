@@ -108,12 +108,39 @@ function buildSlotsAndDoors(
   return { buildingSlots, doors };
 }
 
+function toRect(r: Rect): Rect {
+  return { x: r.x, y: r.y, w: r.w, h: r.h };
+}
+
 function slotFootprint(slot: BuildingSlot): Rect {
   return { x: slot.x, y: slot.top, w: slot.w, h: slot.bot - slot.top };
 }
 
-function slotFootprints(slots: readonly BuildingSlot[], filter?: (slot: BuildingSlot) => boolean): Rect[] {
-  return (filter ? slots.filter(filter) : slots).map(slotFootprint);
+/**
+ * Derives walkableRects and blockedRects directly from SurfaceSpec entries and
+ * BuildingSlot footprints so rendering and collision share one exact source of truth.
+ */
+function finalizeGeometry(
+  map: MapDefinition,
+  surfaces: SurfaceSpec[],
+  buildingSlots: BuildingSlot[],
+  doors: DoorPoint[],
+  trafficLanes: TrafficLane[],
+): LayoutGeometry {
+  const walkableRects = surfaces.filter((s) => s.walkable).map(toRect);
+  const blockedRects = [
+    ...surfaces.filter((s) => !s.walkable).map(toRect),
+    ...buildingSlots.map(slotFootprint),
+  ];
+  return {
+    archetype: map.archetype,
+    walkableRects,
+    blockedRects,
+    surfaces,
+    buildingSlots,
+    doors,
+    trafficLanes,
+  };
 }
 
 function buildAvenueGrid(map: MapDefinition): LayoutGeometry {
@@ -139,24 +166,12 @@ function buildAvenueGrid(map: MapDefinition): LayoutGeometry {
     { kind: "road", x: 0, y: 206, w: ART_W, h: 20, walkable: true, direction: "h", label: "road-2" },
     { kind: "sidewalk", x: 0, y: 226, w: ART_W, h: 8, walkable: true, label: "rooftop-curb" },
     { kind: "road", x: 162, y: 0, w: 28, h: ART_H, walkable: true, direction: "v", label: "central-avenue" },
+    { kind: "rooftop", x: 0, y: 0, w: 162, h: 96, walkable: false, label: "north-block-west" },
+    { kind: "rooftop", x: 190, y: 0, w: 242, h: 96, walkable: false, label: "north-block-east" },
+    { kind: "rooftop", x: 0, y: 140, w: 160, h: 52, walkable: false, label: "mid-block-west" },
+    { kind: "rooftop", x: 192, y: 140, w: 240, h: 52, walkable: false, label: "mid-block-east" },
     { kind: "rooftop", x: 0, y: 234, w: 160, h: 38, walkable: false, label: "south-rooftops-west" },
     { kind: "rooftop", x: 192, y: 234, w: 240, h: 38, walkable: false, label: "south-rooftops-east" },
-  ];
-
-  const walkableRects: Rect[] = [
-    { x: 0, y: 96, w: ART_W, h: 44 },
-    { x: 0, y: 192, w: ART_W, h: 42 },
-    { x: 162, y: 16, w: 28, h: 244 },
-  ];
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: 162, h: 96 },
-    { x: 190, y: 0, w: 242, h: 96 },
-    { x: 0, y: 140, w: 160, h: 52 },
-    { x: 192, y: 140, w: 240, h: 52 },
-    { x: 16, y: 84, w: 48, h: 108 },
-    { x: 0, y: 234, w: 160, h: 38 },
-    { x: 192, y: 234, w: 240, h: 38 },
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -168,15 +183,7 @@ function buildAvenueGrid(map: MapDefinition): LayoutGeometry {
     { y: 207, xMin: -36, xMax: ART_W + 20, dir: -1, speed: 46, color: "#39ff9f", kind: "hover-car" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildWaterfrontPiers(map: MapDefinition): LayoutGeometry {
@@ -186,28 +193,20 @@ function buildWaterfrontPiers(map: MapDefinition): LayoutGeometry {
   );
 
   const surfaces: SurfaceSpec[] = [
-    { kind: "water", x: 360, y: 0, w: 72, h: ART_H, walkable: false, label: "east-harbor-canal" },
-    { kind: "water", x: 0, y: 136, w: ART_W, h: 136, walkable: false, label: "south-harbor-canal" },
+    { kind: "rooftop", x: 0, y: 0, w: 364, h: 96, walkable: false, label: "north-warehouse-block" },
+    { kind: "water", x: 364, y: 0, w: 68, h: 110, walkable: false, label: "east-harbor-canal-north" },
+    { kind: "water", x: 412, y: 110, w: 20, h: 112, walkable: false, label: "east-harbor-canal-edge" },
+    { kind: "water", x: 0, y: 138, w: 50, h: 84, walkable: false, label: "west-harbor-slip" },
+    { kind: "water", x: 126, y: 138, w: 36, h: 84, walkable: false, label: "pier-canal-1" },
+    { kind: "water", x: 238, y: 138, w: 36, h: 84, walkable: false, label: "pier-canal-2" },
+    { kind: "water", x: 350, y: 138, w: 8, h: 84, walkable: false, label: "pier-canal-3" },
+    { kind: "water", x: 0, y: 222, w: ART_W, h: 50, walkable: false, label: "south-harbor-canal" },
     { kind: "sidewalk", x: 8, y: 96, w: 356, h: 42, walkable: true, label: "harbor-boardwalk" },
-    { kind: "pier", x: 50, y: 136, w: 76, h: 86, walkable: true, label: "west-pier" },
-    { kind: "pier", x: 162, y: 136, w: 76, h: 86, walkable: true, label: "center-pier" },
-    { kind: "pier", x: 274, y: 136, w: 76, h: 86, walkable: true, label: "east-pier" },
-    { kind: "bridge", x: 350, y: 110, w: 44, h: 28, walkable: true, direction: "h", label: "beacon-gangway" },
-    { kind: "pier", x: 358, y: 136, w: 54, h: 86, walkable: true, label: "beacon-pier" },
-  ];
-
-  const walkableRects: Rect[] = [
-    { x: 8, y: 96, w: 356, h: 42 },
-    { x: 50, y: 134, w: 76, h: 88 },
-    { x: 162, y: 134, w: 76, h: 88 },
-    { x: 274, y: 134, w: 76, h: 88 },
-    { x: 350, y: 110, w: 62, h: 28 },
-    { x: 358, y: 134, w: 54, h: 88 },
-  ];
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: 360, h: 96 },
-    ...slotFootprints(buildingSlots, (s) => s.top >= 140),
+    { kind: "pier", x: 50, y: 134, w: 76, h: 88, walkable: true, label: "west-pier" },
+    { kind: "pier", x: 162, y: 134, w: 76, h: 88, walkable: true, label: "center-pier" },
+    { kind: "pier", x: 274, y: 134, w: 76, h: 88, walkable: true, label: "east-pier" },
+    { kind: "bridge", x: 350, y: 110, w: 62, h: 28, walkable: true, direction: "h", label: "beacon-gangway" },
+    { kind: "pier", x: 358, y: 134, w: 54, h: 88, walkable: true, label: "beacon-pier" },
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -215,15 +214,7 @@ function buildWaterfrontPiers(map: MapDefinition): LayoutGeometry {
     { y: 250, xMin: -40, xMax: ART_W + 24, dir: -1, speed: 14, color: pal.accent1, kind: "barge" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildIndustrialYard(map: MapDefinition): LayoutGeometry {
@@ -233,25 +224,16 @@ function buildIndustrialYard(map: MapDefinition): LayoutGeometry {
   );
 
   const surfaces: SurfaceSpec[] = [
+    { kind: "rooftop", x: 0, y: 0, w: ART_W, h: 80, walkable: false, label: "north-foundry-wall" },
     { kind: "sidewalk", x: 8, y: 80, w: 416, h: 42, walkable: true, label: "north-foundry-floor" },
-    { kind: "rail", x: 0, y: 122, w: ART_W, h: 36, walkable: false, direction: "h", label: "cargo-rail-corridor" },
+    { kind: "rail", x: 0, y: 122, w: 96, h: 36, walkable: false, direction: "h", label: "cargo-rail-west" },
+    { kind: "rail", x: 136, y: 122, w: 128, h: 36, walkable: false, direction: "h", label: "cargo-rail-center" },
+    { kind: "rail", x: 304, y: 122, w: 128, h: 36, walkable: false, direction: "h", label: "cargo-rail-east" },
     { kind: "catwalk", x: 96, y: 118, w: 40, h: 44, walkable: true, direction: "v", label: "west-catwalk" },
     { kind: "catwalk", x: 264, y: 118, w: 40, h: 44, walkable: true, direction: "v", label: "east-catwalk" },
     { kind: "sidewalk", x: 8, y: 158, w: 416, h: 98, walkable: true, label: "south-foundry-yard" },
-  ];
-
-  const walkableRects: Rect[] = [
-    { x: 8, y: 80, w: 416, h: 42 },
-    { x: 96, y: 118, w: 40, h: 44 },
-    { x: 264, y: 118, w: 40, h: 44 },
-    { x: 8, y: 158, w: 416, h: 98 },
-  ];
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: ART_W, h: 80 },
-    { x: 16, y: 166, w: 24, h: 36 },
-    { x: 120, y: 166, w: 36, h: 32 },
-    ...slotFootprints(buildingSlots, (s) => s.top >= 150),
+    { kind: "obstacle", x: 16, y: 166, w: 24, h: 36, walkable: false, label: "west-slag-grate" },
+    { kind: "obstacle", x: 120, y: 166, w: 36, h: 32, walkable: false, label: "center-slag-grate" },
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -259,15 +241,7 @@ function buildIndustrialYard(map: MapDefinition): LayoutGeometry {
     { y: 143, xMin: -32, xMax: ART_W + 24, dir: -1, speed: 34, color: pal.accent3, kind: "rail-cart" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildMetroConcourse(map: MapDefinition): LayoutGeometry {
@@ -277,24 +251,15 @@ function buildMetroConcourse(map: MapDefinition): LayoutGeometry {
   );
 
   const surfaces: SurfaceSpec[] = [
+    { kind: "rooftop", x: 0, y: 0, w: ART_W, h: 78, walkable: false, label: "north-tunnel-wall" },
+    { kind: "rooftop", x: 0, y: 250, w: ART_W, h: 22, walkable: false, label: "south-tunnel-wall" },
     { kind: "sidewalk", x: 8, y: 78, w: 416, h: 42, walkable: true, label: "north-platform" },
-    { kind: "track", x: 0, y: 120, w: ART_W, h: 42, walkable: false, direction: "h", label: "sunken-metro-tracks" },
+    { kind: "track", x: 0, y: 120, w: 132, h: 42, walkable: false, direction: "h", label: "sunken-track-west" },
+    { kind: "track", x: 168, y: 120, w: 88, h: 42, walkable: false, direction: "h", label: "sunken-track-center" },
+    { kind: "track", x: 292, y: 120, w: 140, h: 42, walkable: false, direction: "h", label: "sunken-track-east" },
     { kind: "bridge", x: 132, y: 116, w: 36, h: 50, walkable: true, direction: "v", label: "west-overpass" },
     { kind: "bridge", x: 256, y: 116, w: 36, h: 50, walkable: true, direction: "v", label: "east-overpass" },
     { kind: "sidewalk", x: 8, y: 162, w: 416, h: 88, walkable: true, label: "south-platform" },
-  ];
-
-  const walkableRects: Rect[] = [
-    { x: 8, y: 78, w: 416, h: 42 },
-    { x: 132, y: 116, w: 36, h: 50 },
-    { x: 256, y: 116, w: 36, h: 50 },
-    { x: 8, y: 162, w: 416, h: 88 },
-  ];
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: ART_W, h: 78 },
-    { x: 0, y: 250, w: ART_W, h: 22 },
-    ...slotFootprints(buildingSlots, (s) => s.top >= 150),
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -302,15 +267,7 @@ function buildMetroConcourse(map: MapDefinition): LayoutGeometry {
     { y: 145, xMin: -64, xMax: ART_W + 48, dir: -1, speed: 88, color: pal.accent2, kind: "metro-train" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildPlazaCourtyard(map: MapDefinition): LayoutGeometry {
@@ -322,6 +279,7 @@ function buildPlazaCourtyard(map: MapDefinition): LayoutGeometry {
   });
 
   const surfaces: SurfaceSpec[] = [
+    { kind: "rooftop", x: 0, y: 0, w: ART_W, h: 74, walkable: false, label: "north-bazaar-wall" },
     { kind: "sidewalk", x: 16, y: 74, w: 400, h: 28, walkable: true, label: "north-bazaar-alley" },
     { kind: "plaza", x: 100, y: 92, w: 208, h: 74, walkable: true, label: "octagonal-holo-square" },
     { kind: "plaza", x: 152, y: 74, w: 104, h: 28, walkable: true, label: "north-radial-alley" },
@@ -333,16 +291,9 @@ function buildPlazaCourtyard(map: MapDefinition): LayoutGeometry {
     { kind: "sidewalk", x: 228, y: 160, w: 40, h: 96, walkable: true, label: "south-east-radial-alley" },
     { kind: "sidewalk", x: 372, y: 74, w: 44, h: 182, walkable: true, label: "outer-east-alley" },
     { kind: "sidewalk", x: 16, y: 224, w: 400, h: 32, walkable: true, label: "south-bazaar-promenade" },
-  ];
-
-  const walkableRects: Rect[] = surfaces.filter((s) => s.walkable).map(({ x, y, w, h }) => ({ x, y, w, h }));
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: ART_W, h: 74 },
-    { x: 192, y: 122, w: 24, h: 18 }, // Central holo-fountain pedestal
-    { x: 16, y: 176, w: 60, h: 48 },
-    { x: 324, y: 176, w: 48, h: 48 },
-    ...slotFootprints(buildingSlots, (s) => s.top >= 100),
+    { kind: "obstacle", x: 192, y: 122, w: 24, h: 18, walkable: false, label: "holo-fountain" },
+    { kind: "obstacle", x: 16, y: 176, w: 60, h: 48, walkable: false, label: "south-west-bazaar-tents" },
+    { kind: "obstacle", x: 324, y: 176, w: 48, h: 48, walkable: false, label: "south-east-bazaar-tents" },
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -351,15 +302,7 @@ function buildPlazaCourtyard(map: MapDefinition): LayoutGeometry {
     { y: 238, xMin: -24, xMax: ART_W + 24, dir: 1, speed: 48, color: pal.accent3, kind: "delivery-drone" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildServerCanyon(map: MapDefinition): LayoutGeometry {
@@ -371,6 +314,7 @@ function buildServerCanyon(map: MapDefinition): LayoutGeometry {
   });
 
   const surfaces: SurfaceSpec[] = [
+    { kind: "rooftop", x: 0, y: 0, w: ART_W, h: 74, walkable: false, label: "north-server-wall" },
     { kind: "conduit", x: 16, y: 74, w: 400, h: 30, walkable: true, direction: "h", label: "north-fiber-conduit" },
     { kind: "conduit", x: 16, y: 146, w: 400, h: 30, walkable: true, direction: "h", label: "mid-fiber-conduit" },
     { kind: "conduit", x: 16, y: 224, w: 400, h: 32, walkable: true, direction: "h", label: "south-fiber-conduit" },
@@ -382,16 +326,9 @@ function buildServerCanyon(map: MapDefinition): LayoutGeometry {
     { kind: "conduit", x: 112, y: 170, w: 64, h: 60, walkable: true, direction: "v", label: "lower-aisle-2" },
     { kind: "conduit", x: 224, y: 170, w: 80, h: 60, walkable: true, direction: "v", label: "lower-aisle-3" },
     { kind: "conduit", x: 352, y: 170, w: 60, h: 60, walkable: true, direction: "v", label: "lower-aisle-4" },
-  ];
-
-  const walkableRects: Rect[] = surfaces.map(({ x, y, w, h }) => ({ x, y, w, h }));
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: ART_W, h: 74 },
-    { x: 0, y: 104, w: 68, h: 42 },
-    { x: 176, y: 104, w: 48, h: 42 }, // Central server-rack monolith
-    { x: 336, y: 104, w: 96, h: 42 },
-    ...slotFootprints(buildingSlots, (s) => s.top >= 100),
+    { kind: "monolith", x: 0, y: 104, w: 68, h: 42, walkable: false, label: "west-rack-monolith" },
+    { kind: "monolith", x: 176, y: 104, w: 48, h: 42, walkable: false, label: "center-rack-monolith" },
+    { kind: "monolith", x: 336, y: 104, w: 96, h: 42, walkable: false, label: "east-rack-monolith" },
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -400,15 +337,7 @@ function buildServerCanyon(map: MapDefinition): LayoutGeometry {
     { y: 238, xMin: -20, xMax: ART_W + 20, dir: 1, speed: 64, color: pal.accent1, kind: "data-pulse" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildElevatedSkyway(map: MapDefinition): LayoutGeometry {
@@ -418,7 +347,15 @@ function buildElevatedSkyway(map: MapDefinition): LayoutGeometry {
   );
 
   const surfaces: SurfaceSpec[] = [
-    { kind: "cloud-void", x: 0, y: 0, w: ART_W, h: ART_H, walkable: false, label: "cloud-abyss" },
+    { kind: "cloud-void", x: 0, y: 0, w: 20, h: ART_H, walkable: false, label: "west-cloud-abyss" },
+    { kind: "cloud-void", x: 400, y: 0, w: 32, h: ART_H, walkable: false, label: "east-cloud-abyss" },
+    { kind: "rooftop", x: 20, y: 0, w: 380, h: 96, walkable: false, label: "north-sky-wall" },
+    { kind: "cloud-void", x: 20, y: 124, w: 80, h: 28, walkable: false, label: "central-cloud-abyss-west" },
+    { kind: "cloud-void", x: 138, y: 124, w: 156, h: 28, walkable: false, label: "central-cloud-abyss-center" },
+    { kind: "cloud-void", x: 332, y: 124, w: 68, h: 28, walkable: false, label: "central-cloud-abyss-east" },
+    { kind: "cloud-void", x: 20, y: 152, w: 8, h: 120, walkable: false, label: "south-west-cloud-void" },
+    { kind: "cloud-void", x: 376, y: 152, w: 24, h: 120, walkable: false, label: "south-east-cloud-void" },
+    { kind: "cloud-void", x: 28, y: 248, w: 348, h: 24, walkable: false, label: "south-cloud-abyss" },
     { kind: "glass-deck", x: 20, y: 96, w: 380, h: 28, walkable: true, label: "north-glass-skydeck" },
     { kind: "bridge", x: 100, y: 120, w: 38, h: 36, walkable: true, direction: "v", label: "west-skybridge" },
     { kind: "bridge", x: 294, y: 120, w: 38, h: 36, walkable: true, direction: "v", label: "east-skybridge" },
@@ -428,15 +365,8 @@ function buildElevatedSkyway(map: MapDefinition): LayoutGeometry {
     { kind: "glass-deck", x: 224, y: 166, w: 80, h: 52, walkable: true, label: "south-mid-east-deck" },
     { kind: "glass-deck", x: 352, y: 166, w: 24, h: 52, walkable: true, label: "south-east-glass-walk" },
     { kind: "glass-deck", x: 28, y: 212, w: 348, h: 36, walkable: true, label: "lower-south-promenade" },
-  ];
-
-  const walkableRects: Rect[] = surfaces.filter((s) => s.walkable).map(({ x, y, w, h }) => ({ x, y, w, h }));
-
-  const blockedRects: Rect[] = [
-    { x: 20, y: 18, w: 380, h: 78 },
-    { x: 126, y: 178, w: 20, h: 26 }, // West glass-floor skylight chasm
-    { x: 254, y: 178, w: 20, h: 26 }, // East glass-floor skylight chasm
-    ...slotFootprints(buildingSlots, (s) => s.top >= 150),
+    { kind: "cloud-void", x: 126, y: 178, w: 20, h: 26, walkable: false, label: "west-skylight-chasm" },
+    { kind: "cloud-void", x: 254, y: 178, w: 20, h: 26, walkable: false, label: "east-skylight-chasm" },
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -444,15 +374,7 @@ function buildElevatedSkyway(map: MapDefinition): LayoutGeometry {
     { y: 144, xMin: -64, xMax: ART_W + 48, dir: -1, speed: 72, color: pal.accent2, kind: "monorail" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildTerracedCourtyard(map: MapDefinition): LayoutGeometry {
@@ -464,6 +386,7 @@ function buildTerracedCourtyard(map: MapDefinition): LayoutGeometry {
   });
 
   const surfaces: SurfaceSpec[] = [
+    { kind: "rooftop", x: 0, y: 0, w: ART_W, h: 74, walkable: false, label: "north-executive-wall" },
     { kind: "terrace", x: 16, y: 74, w: 400, h: 36, walkable: true, label: "upper-executive-terrace" },
     { kind: "terrace", x: 84, y: 104, w: 44, h: 72, walkable: true, label: "west-ceremonial-steps" },
     { kind: "terrace", x: 272, y: 104, w: 44, h: 72, walkable: true, label: "east-ceremonial-steps" },
@@ -476,29 +399,13 @@ function buildTerracedCourtyard(map: MapDefinition): LayoutGeometry {
     { kind: "terrace", x: 16, y: 224, w: 400, h: 32, walkable: true, label: "lower-ceremonial-plaza" },
   ];
 
-  const walkableRects: Rect[] = surfaces.filter((s) => s.walkable).map(({ x, y, w, h }) => ({ x, y, w, h }));
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: ART_W, h: 74 },
-    { x: 128, y: 110, w: 144, h: 46 }, // Symmetrical reflection pool
-    ...slotFootprints(buildingSlots, (s) => s.top >= 100),
-  ];
-
   const trafficLanes: TrafficLane[] = [
     { y: 92, xMin: -20, xMax: ART_W + 20, dir: 1, speed: 46, color: pal.accent1, kind: "patrol-drone" },
     { y: 162, xMin: -20, xMax: ART_W + 20, dir: -1, speed: 40, color: pal.accent3, kind: "patrol-drone" },
     { y: 240, xMin: -20, xMax: ART_W + 20, dir: 1, speed: 50, color: pal.accent1, kind: "patrol-drone" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildLaunchDeck(map: MapDefinition): LayoutGeometry {
@@ -510,7 +417,10 @@ function buildLaunchDeck(map: MapDefinition): LayoutGeometry {
   });
 
   const surfaces: SurfaceSpec[] = [
-    { kind: "star-void", x: 0, y: 0, w: ART_W, h: ART_H, walkable: false, label: "orbital-starfield-edge" },
+    { kind: "rooftop", x: 0, y: 0, w: ART_W, h: 74, walkable: false, label: "north-gantry-wall" },
+    { kind: "star-void", x: 0, y: 74, w: 28, h: ART_H - 74, walkable: false, label: "west-star-void" },
+    { kind: "star-void", x: 404, y: 74, w: 28, h: ART_H - 74, walkable: false, label: "east-star-void" },
+    { kind: "star-void", x: 28, y: 250, w: 376, h: 22, walkable: false, label: "south-star-void" },
     { kind: "launch-ring", x: 28, y: 74, w: 376, h: 30, walkable: true, label: "upper-launch-apron" },
     { kind: "launch-ring", x: 124, y: 98, w: 184, h: 76, walkable: true, label: "central-tether-ring" },
     { kind: "bridge", x: 28, y: 148, w: 108, h: 26, walkable: true, direction: "h", label: "west-radial-gangway" },
@@ -523,14 +433,7 @@ function buildLaunchDeck(map: MapDefinition): LayoutGeometry {
     { kind: "launch-ring", x: 224, y: 170, w: 64, h: 58, walkable: true, label: "lower-bay-3" },
     { kind: "launch-ring", x: 336, y: 170, w: 68, h: 58, walkable: true, label: "lower-bay-4" },
     { kind: "launch-ring", x: 28, y: 224, w: 376, h: 26, walkable: true, label: "south-launch-apron" },
-  ];
-
-  const walkableRects: Rect[] = surfaces.filter((s) => s.walkable).map(({ x, y, w, h }) => ({ x, y, w, h }));
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: ART_W, h: 74 },
-    { x: 184, y: 118, w: 64, h: 36 }, // Central orbital tether shaft pit
-    ...slotFootprints(buildingSlots, (s) => s.top >= 100),
+    { kind: "pit", x: 184, y: 118, w: 64, h: 36, walkable: false, label: "central-tether-shaft-pit" },
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -539,15 +442,7 @@ function buildLaunchDeck(map: MapDefinition): LayoutGeometry {
     { y: 256, xMin: -32, xMax: ART_W + 32, dir: 1, speed: 58, color: pal.accent3, kind: "shuttle-pod" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 function buildCitadelSanctum(map: MapDefinition): LayoutGeometry {
@@ -560,6 +455,7 @@ function buildCitadelSanctum(map: MapDefinition): LayoutGeometry {
   });
 
   const surfaces: SurfaceSpec[] = [
+    { kind: "rooftop", x: 0, y: 0, w: ART_W, h: 74, walkable: false, label: "north-citadel-wall" },
     { kind: "sanctum", x: 176, y: 74, w: 80, h: 182, walkable: true, direction: "v", label: "grand-axial-causeway" },
     { kind: "plaza", x: 116, y: 88, w: 200, h: 86, walkable: true, label: "nexus-core-plaza" },
     { kind: "sanctum", x: 16, y: 74, w: 400, h: 28, walkable: true, direction: "h", label: "north-sanctum-gallery" },
@@ -569,15 +465,8 @@ function buildCitadelSanctum(map: MapDefinition): LayoutGeometry {
     { kind: "sanctum", x: 294, y: 98, w: 26, h: 56, walkable: true, label: "east-sanctum-steps" },
     { kind: "sanctum", x: 20, y: 172, w: 44, h: 56, walkable: true, label: "south-west-steps" },
     { kind: "sanctum", x: 336, y: 172, w: 80, h: 56, walkable: true, label: "south-east-steps" },
-  ];
-
-  const walkableRects: Rect[] = surfaces.map(({ x, y, w, h }) => ({ x, y, w, h }));
-
-  const blockedRects: Rect[] = [
-    { x: 0, y: 0, w: ART_W, h: 74 },
-    { x: 112, y: 176, w: 64, h: 48 }, // West obsidian void chasm
-    { x: 256, y: 176, w: 32, h: 48 }, // East obsidian void chasm
-    ...slotFootprints(buildingSlots, (s) => s.top >= 100),
+    { kind: "pit", x: 112, y: 176, w: 64, h: 48, walkable: false, label: "west-obsidian-chasm" },
+    { kind: "pit", x: 256, y: 176, w: 32, h: 48, walkable: false, label: "east-obsidian-chasm" },
   ];
 
   const trafficLanes: TrafficLane[] = [
@@ -586,15 +475,7 @@ function buildCitadelSanctum(map: MapDefinition): LayoutGeometry {
     { y: 240, xMin: -20, xMax: ART_W + 20, dir: 1, speed: 44, color: pal.accent1, kind: "nexus-ring" },
   ];
 
-  return {
-    archetype: map.archetype,
-    walkableRects,
-    blockedRects,
-    surfaces,
-    buildingSlots,
-    doors,
-    trafficLanes,
-  };
+  return finalizeGeometry(map, surfaces, buildingSlots, doors, trafficLanes);
 }
 
 const ARCHETYPE_BUILDERS: Record<ArchetypeId, (map: MapDefinition) => LayoutGeometry> = {

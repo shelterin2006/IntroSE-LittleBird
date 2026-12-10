@@ -89,6 +89,10 @@ const EXPECTED_SURFACES: Record<string, SurfaceKind> = {
   "nexus-citadel": "sanctum",
 };
 
+function rectKey(r: { x: number; y: number; w: number; h: number }): string {
+  return `${r.x},${r.y},${r.w},${r.h}`;
+}
+
 const NON_WALKABLE_PROBES: Record<string, [number, number]> = {
   "night-city": [40, 140], // Inside NEXUS Tower
   "neon-docks": [144, 180], // Harbor water canal between piers
@@ -243,6 +247,32 @@ describe("LayoutGeometry single-source collision and BFS reachability (Review Fo
       expect(geom.doors).toHaveLength(8);
       expect(geom.trafficLanes.length).toBeGreaterThan(0);
 
+      // Single-source invariant: walkableRects derive 1:1 from walkable surfaces,
+      // and blockedRects derive 1:1 from non-walkable surfaces + buildingSlot footprints.
+      const walkableSurfaceKeys = geom.surfaces.filter((s) => s.walkable).map(rectKey);
+      const walkableRectKeys = geom.walkableRects.map(rectKey);
+      expect(walkableRectKeys).toEqual(walkableSurfaceKeys);
+
+      const nonWalkableSurfaceKeys = new Set(
+        geom.surfaces.filter((s) => !s.walkable).map(rectKey),
+      );
+      const slotKeys = new Set(
+        geom.buildingSlots.map((slot) =>
+          rectKey({ x: slot.x, y: slot.top, w: slot.w, h: slot.bot - slot.top }),
+        ),
+      );
+      for (const rect of geom.blockedRects) {
+        const key = rectKey(rect);
+        expect(nonWalkableSurfaceKeys.has(key) || slotKeys.has(key)).toBe(true);
+      }
+      const blockedRectKeySet = new Set(geom.blockedRects.map(rectKey));
+      for (const key of nonWalkableSurfaceKeys) {
+        expect(blockedRectKeySet.has(key)).toBe(true);
+      }
+      for (const key of slotKeys) {
+        expect(blockedRectKeySet.has(key)).toBe(true);
+      }
+
       // Spawn is unblocked
       expect(isBlocked(geom, map.spawn[0], map.spawn[1])).toBe(false);
 
@@ -287,6 +317,21 @@ describe("LayoutGeometry single-source collision and BFS reachability (Review Fo
       expect(isBlocked(geom, probe[0], probe[1])).toBe(true);
       expect(isReachable(geom, map.spawn, probe, 2)).toBe(false);
       expect(isReachable(geom, probe, map.spawn, 10)).toBe(false);
+
+      if (mapId === "neon-docks") {
+        const gangway = geom.surfaces.find((s) => s.label === "beacon-gangway")!;
+        expect(gangway).toBeDefined();
+        expect(gangway.walkable).toBe(true);
+        const waterSurfaces = geom.surfaces.filter((s) => s.kind === "water");
+        for (const w of waterSurfaces) {
+          const overlaps =
+            gangway.x < w.x + w.w &&
+            gangway.x + gangway.w > w.x &&
+            gangway.y < w.y + w.h &&
+            gangway.y + gangway.h > w.y;
+          expect(overlaps).toBe(false);
+        }
+      }
     },
   );
 });

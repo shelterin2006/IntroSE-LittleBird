@@ -34,7 +34,10 @@ export type SurfaceKind =
   | "launch-ring"
   | "star-void"
   | "sanctum"
-  | "rooftop";
+  | "rooftop"
+  | "obstacle"
+  | "monolith"
+  | "pit";
 
 export type AmbientKind =
   | "rain"
