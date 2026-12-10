@@ -14,7 +14,7 @@
         "src/client/features/shell/AppShell.tsx",
         "src/client/features/world/WorldMap.tsx:298:410",
         "src/client/features/world/sectors.ts",
-        "docs/superpowers/specs/2026-12-10-production-10-world-maps-design.md:105:132"
+        "src/specs/008-production-10-world-maps/spec.md"
       ],
       "fingerprints": {
         ".superdesign/design-system.md": "d344bb6466b8c3b62571dd3b2e29d3068ae19a2d673296765eeefada14eca249",
@@ -24,7 +24,7 @@
         "src/client/features/shell/AppShell.tsx": "b1628979232c32edd8cdd0e9b12202b784b6976bf38fce4c97e118b0e7eda714",
         "src/client/features/world/WorldMap.tsx": "27abc61f83e04967e00128b990345f1a463df8f043d2a41a5e4bb0dc1897bdb2",
         "src/client/features/world/sectors.ts": "f19cef784903fb5c8146bc9b75214930a17196ff638d069b612d0f3da67aa1f4",
-        "docs/superpowers/specs/2026-12-10-production-10-world-maps-design.md": "665edbc54b0fbb17a5c75d03d8887b9afa313eabd85b707899c78821323f632a"
+        "src/specs/008-production-10-world-maps/spec.md": "80103498315acc8f4351558962907212124260087f28c111b4087f3426f3adda"
       },
       "drafts": {
         "bf210534-caf2-43ce-8644-67d572ee5062": {
@@ -43,12 +43,12 @@
       "contextFiles": [
         ".superdesign/design-system.md",
         ".superdesign/init/theme.md:1:34",
-        "docs/superpowers/specs/2026-12-10-production-10-world-maps-design.md:105:132"
+        "src/specs/008-production-10-world-maps/spec.md"
       ],
       "fingerprints": {
         ".superdesign/design-system.md": "d344bb6466b8c3b62571dd3b2e29d3068ae19a2d673296765eeefada14eca249",
         ".superdesign/init/theme.md": "49068b5240d117f8c21c89cbda149af08b03a8782ad02bbb78d710581079bad0",
-        "docs/superpowers/specs/2026-12-10-production-10-world-maps-design.md": "665edbc54b0fbb17a5c75d03d8887b9afa313eabd85b707899c78821323f632a"
+        "src/specs/008-production-10-world-maps/spec.md": "80103498315acc8f4351558962907212124260087f28c111b4087f3426f3adda"
       },
       "drafts": {
         "c7351538-b371-4f07-97c0-7633c90b051a": {
