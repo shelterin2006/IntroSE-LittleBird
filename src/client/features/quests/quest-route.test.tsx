@@ -687,11 +687,11 @@ describe("proposed FG07 development routes", () => {
 });
 
 describe("T055 Map read scopes", () => {
-  const lessonsPath = "/api/v1/lessons";
   const progressPath = "/api/v1/progress/me";
   const worldPath = "/api/v1/world/maps";
-  const mapPaths = [lessonsPath, progressPath, worldPath];
-  const world = () => ok({ level: 1, maps: [{ id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true, zones: [] }] });
+  const mapPaths = [progressPath, worldPath];
+  // The shown map's name is the Map page's ready marker (its button in the map switcher).
+  const world = (name = "Night City") => ok({ level: 1, maps: [{ id: "night-city", name, requiredLevel: 1, unlocked: true, zones: [] }] });
   const mapCalls = (calls: Call[]) => calls.filter(({ url }) => mapPaths.includes(url.pathname));
   const progress = () => ok({ lessons: [], parts: [] });
   const lessons = (title: string) => ok([{ id: lessonId, version: 1, title, description: "", toeicPart: 5, skill: "reading" }]);
@@ -702,7 +702,6 @@ describe("T055 Map read scopes", () => {
     const previous = waitForReply();
     const calls = transport(({ url }, session) => {
       if (session === 1 && url.pathname === path) return previous.promise;
-      if (url.pathname === lessonsPath) return lessons("Map lesson");
       if (url.pathname === progressPath) return progress();
       if (url.pathname === worldPath) return world();
       if (url.pathname === questsApi) {
@@ -713,7 +712,7 @@ describe("T055 Map read scopes", () => {
       }
     });
     renderRoute("/learn/map", true, true);
-    await screen.findByText("Scanning Night City…");
+    await screen.findByText("Scanning the city…");
     await waitFor(() => expect(mapCalls(calls)).toHaveLength(mapPaths.length));
     fireEvent.click(screen.getByRole("link", { name: "Open quests" }));
     expect(await screen.findByRole("heading", { name: "Learner A Quest" })).toBeTruthy();
@@ -735,8 +734,7 @@ describe("T055 Map read scopes", () => {
       const count = (counts.get(pathname) ?? 0) + 1;
       counts.set(pathname, count);
       if (count === 1) return pathname === path ? previous.promise : failure(503);
-      if (pathname === lessonsPath) return lessons("Retried Map lesson");
-      if (pathname === worldPath) return world();
+      if (pathname === worldPath) return world("Retried map");
       return progress();
     });
     renderRoute("/learn/map");
@@ -745,11 +743,11 @@ describe("T055 Map read scopes", () => {
     const initial = mapCalls(calls);
     expect(initial).toHaveLength(mapPaths.length);
     fireEvent.click(retry);
-    expect(await screen.findByRole("link", { name: "Retried Map lesson" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Retried map" })).toBeTruthy();
 
     await act(async () => previous.reply(failure(401)));
     expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Retried Map lesson" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retried map" })).toBeTruthy();
     expect(initial.every(({ signal }) => signal?.aborted)).toBe(true);
     expect(mapCalls(calls).slice(mapPaths.length).every(({ signal }) => signal?.aborted === false)).toBe(true);
   });
@@ -758,26 +756,25 @@ describe("T055 Map read scopes", () => {
     const previous = waitForReply();
     const next = waitForReply();
     const calls = transport(({ url }, session) => {
-      if (url.pathname === lessonsPath) return lessons(session === 1 ? "A's Map lesson" : "B's Map lesson");
-      if (url.pathname === worldPath) return world();
+      if (url.pathname === worldPath) return world(session === 1 ? "A's map" : "B's map");
       if (url.pathname === progressPath) {
         if (session !== 1) return next.promise;
         return initialState === "ready" ? progress() : previous.promise;
       }
     });
     renderRoute("/learn/map", true, true);
-    if (initialState === "ready") await screen.findByRole("link", { name: "A's Map lesson" });
+    if (initialState === "ready") await screen.findByRole("button", { name: "A's map" });
     await waitFor(() => expect(mapCalls(calls)).toHaveLength(mapPaths.length));
     fireEvent.click(screen.getByRole("button", { name: "Switch learner on this page" }));
     expect(await screen.findByText(learnerB.email)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "A's Map lesson" })).toBeNull();
-    expect(screen.getByText("Scanning Night City…")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "A's map" })).toBeNull();
+    expect(screen.getByText("Scanning the city…")).toBeTruthy();
 
     await act(async () => previous.reply(progress()));
-    expect(screen.queryByRole("link", { name: "A's Map lesson" })).toBeNull();
-    expect(screen.getByText("Scanning Night City…")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "A's map" })).toBeNull();
+    expect(screen.getByText("Scanning the city…")).toBeTruthy();
     await act(async () => next.reply(progress()));
-    expect(await screen.findByRole("link", { name: "B's Map lesson" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "B's map" })).toBeTruthy();
     expect(mapCalls(calls).slice(0, mapPaths.length).every(({ signal }) => signal?.aborted)).toBe(true);
     expect(mapCalls(calls)).toHaveLength(mapPaths.length * 2);
   });
@@ -786,12 +783,12 @@ describe("T055 Map read scopes", () => {
     const practicePath = "/api/v1/map-locations/map-zone/practice-sets";
     const previous = waitForReply();
     const calls = transport(({ url: { pathname } }, session) => {
-      if (pathname === lessonsPath) return ok([]);
       if (pathname === progressPath) return progress();
       if (pathname === worldPath) return ok({ level: 1, maps: [{
         id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true,
         zones: [{ id: "net-cafe", locationId: "map-zone", name: "Net Café", toeicPart: 5, available: true }],
       }] });
+      if (pathname === "/api/v1/world/sectors/5/activities") return ok([]);
       if (pathname === practicePath) return session === 1 ? previous.promise : lessons("Learner B practice");
     });
     renderRoute("/learn/map", true, true);
@@ -808,13 +805,12 @@ describe("T055 Map read scopes", () => {
   it.each(mapPaths)("still signs in again after a current 401 from %s", async (path) => {
     const calls = transport(({ url }, session) => {
       if (session === 1 && url.pathname === path) return failure(401);
-      if (url.pathname === lessonsPath) return lessons("Current Map lesson");
       if (url.pathname === progressPath) return progress();
-      if (url.pathname === worldPath) return world();
+      if (url.pathname === worldPath) return world("Current map");
     });
     renderRoute("/learn/map");
     await loginFromProtectedPage();
-    expect(await screen.findByRole("link", { name: "Current Map lesson" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Current map" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open quests" })).toBeTruthy();
     expect(mapCalls(calls)).toHaveLength(mapPaths.length * 2);
   });

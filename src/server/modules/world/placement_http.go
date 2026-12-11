@@ -28,7 +28,7 @@ func RegisterLearner(r chi.Router, db Queryer) {
 				return httpx.NewError(422, "VALIDATION_ERROR", "Choose a valid training zone.", nil)
 			}
 		}
-		activities, err := SectorActivities(r.Context(), db, part, locationID)
+		activities, err := SectorActivities(r.Context(), db, principal.UserID, part, locationID)
 		if err != nil {
 			return httpx.NewError(503, "PLACEMENT_UNAVAILABLE", "Training activities are temporarily unavailable.", nil)
 		}

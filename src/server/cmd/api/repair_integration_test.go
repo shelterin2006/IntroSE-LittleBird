@@ -175,15 +175,34 @@ func TestPlacedPublicationAndSectorAccess(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("maps: %+v %v", maps, err)
 	}
-	activities, err := world.SectorActivities(ctx, pool, 5, "")
+	activities, err := world.SectorActivities(ctx, pool, "", 5, "")
 	if err != nil || len(activities) != 1 || activities[0].Kind != "teaching" {
 		t.Fatalf("activities: %+v %v", activities, err)
 	}
-	if scoped, err := world.SectorActivities(ctx, pool, 5, location); err != nil || len(scoped) != 1 || scoped[0] != activities[0] {
+	if scoped, err := world.SectorActivities(ctx, pool, "", 5, location); err != nil || len(scoped) != 1 || scoped[0] != activities[0] {
 		t.Fatalf("placed activity missing from its zone: %+v %v", scoped, err)
 	}
-	if scoped, err := world.SectorActivities(ctx, pool, 5, wrongLocation); err != nil || len(scoped) != 0 {
+	if scoped, err := world.SectorActivities(ctx, pool, "", 5, wrongLocation); err != nil || len(scoped) != 0 {
 		t.Fatalf("activity shown in a different zone: %+v %v", scoped, err)
+	}
+	// A placement on a higher-level map is listed only for a learner who has unlocked that map.
+	if _, err := pool.Exec(ctx, "UPDATE game_maps SET required_level=4 WHERE id=$1", mapID); err != nil {
+		t.Fatal(err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, admin, 5, location); err != nil || len(scoped) != 0 {
+		t.Fatalf("locked map placement listed: %+v %v", scoped, err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO learner_map_unlocks(owner_id,map_id) VALUES ($1,$2)", admin, mapID); err != nil {
+		t.Fatal(err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, admin, 5, location); err != nil || len(scoped) != 1 || scoped[0] != activities[0] {
+		t.Fatalf("unlocked map placement missing: %+v %v", scoped, err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, "", 5, location); err != nil || len(scoped) != 0 {
+		t.Fatalf("placement on a Lv4 map listed without a learner: %+v %v", scoped, err)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE game_maps SET required_level=1 WHERE id=$1", mapID); err != nil {
+		t.Fatal(err)
 	}
 	legacy, err := compiler.CreateLesson(ctx, admin, content.LessonCreate{Slug: "unplaced-teaching", Title: "Published study notes", ToeicPart: 5, Skill: "reading"})
 	if err != nil {
@@ -195,11 +214,11 @@ func TestPlacedPublicationAndSectorAccess(t *testing.T) {
 	if _, err := compiler.Publish(ctx, legacy.ID); err != nil {
 		t.Fatal(err)
 	}
-	if scoped, err := world.SectorActivities(ctx, pool, 5, location); err != nil || len(scoped) != 2 ||
+	if scoped, err := world.SectorActivities(ctx, pool, "", 5, location); err != nil || len(scoped) != 2 ||
 		scoped[0] != activities[0] || scoped[1].LessonID != legacy.ID || scoped[1].PlacementID != "" {
 		t.Fatalf("expected a placed activity and a separately identified unplaced lesson: %+v %v", scoped, err)
 	}
-	if scoped, err := world.SectorActivities(ctx, pool, 5, wrongLocation); err != nil || len(scoped) != 0 {
+	if scoped, err := world.SectorActivities(ctx, pool, "", 5, wrongLocation); err != nil || len(scoped) != 0 {
 		t.Fatalf("unplaced Part 5 lesson leaked into a Part 2 zone: %+v %v", scoped, err)
 	}
 	if err := world.AuthorizeLesson(ctx, pool, lesson.ID, activities[0].PlacementID, false); err != nil {

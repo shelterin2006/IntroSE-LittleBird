@@ -73,11 +73,14 @@ func PlacePublishedLesson(ctx context.Context, tx pgx.Tx, lessonID, mapID, locat
 	return err
 }
 
-const eligiblePlacement = `
+// placementBase is a published placement in a training building of its own Part and skill.
+const placementBase = `
  lp.status='published' AND l.status='published' AND ml.status='published' AND gm.status='published'
  AND ml.kind='training' AND ml.toeic_part=l.toeic_part AND
  ((l.toeic_part<=4 AND l.skill='listening') OR (l.toeic_part>=5 AND l.skill='reading'))
- AND gm.required_level=1 AND ml.required_level=1 AND lp.required_level=1`
+ AND ml.required_level=1 AND lp.required_level=1`
+
+const eligiblePlacement = placementBase + ` AND gm.required_level=1`
 
 const placementJoin = `lesson_placements lp JOIN lessons l ON l.id=lp.lesson_id
  JOIN map_locations ml ON ml.id=lp.location_id JOIN game_maps gm ON gm.id=ml.map_id`
@@ -136,14 +139,19 @@ type Activity struct {
 	Composition string `json:"composition"`
 }
 
-func SectorActivities(ctx context.Context, db Queryer, part int, locationID string) ([]Activity, error) {
+// SectorActivities lists one Part's activities. Placements on a higher-level map count once the
+// learner has unlocked that map (learner_map_unlocks, persisted on award and on every world read);
+// an empty ownerID sees only level-1 maps.
+func SectorActivities(ctx context.Context, db Queryer, ownerID string, part int, locationID string) ([]Activity, error) {
 	rows, err := db.Query(ctx, `WITH eligible AS (
-  SELECT l.id AS lesson_id,lp.id AS placement_id,gm.slug AS map_slug,ml.position AS zone_position,lp.position
+  SELECT l.id AS lesson_id,lp.id AS placement_id,gm.required_level AS map_level,gm.slug AS map_slug,ml.position AS zone_position,lp.position
   FROM `+placementJoin+`
-  WHERE l.toeic_part=$1 AND `+eligiblePlacement+`
+  WHERE l.toeic_part=$1 AND `+placementBase+`
+    AND (gm.required_level=1 OR EXISTS (SELECT 1 FROM learner_map_unlocks u
+      WHERE u.owner_id=nullif($3,'')::uuid AND u.map_id=gm.id))
     AND (nullif($2,'')::uuid IS NULL OR ml.id=nullif($2,'')::uuid)
   UNION ALL
-  SELECT l.id,NULL,NULL,NULL,NULL FROM lessons l
+  SELECT l.id,NULL,NULL,NULL,NULL,NULL FROM lessons l
   WHERE l.status='published' AND l.toeic_part=$1
     AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)
     AND EXISTS (
@@ -158,7 +166,7 @@ func SectorActivities(ctx context.Context, db Queryer, part int, locationID stri
  FROM eligible e JOIN lessons l ON l.id=e.lesson_id
  JOIN fg04_lesson_manifests f ON f.lesson_id=l.id
  WHERE NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
- ORDER BY e.map_slug,e.zone_position,e.position,e.placement_id,l.title,l.id`, part, locationID)
+ ORDER BY e.map_level,e.map_slug,e.zone_position,e.position,e.placement_id,l.title,l.id`, part, locationID, ownerID)
 	if err != nil {
 		return nil, err
 	}

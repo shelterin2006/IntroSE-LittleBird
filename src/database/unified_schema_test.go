@@ -640,3 +640,83 @@ func TestBirdieQuotaMigrationPreservesLegacyReservationsAndCooldown(t *testing.T
 		t.Fatalf("legacy cooldown changed: count=%d", n)
 	}
 }
+
+func TestLevelMapsCoverEveryPartAndPlaceETSLessonsByDifficulty(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0024"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	// Three unplaced ETS Part 5 lessons of different difficulty, one ETS lesson an admin already
+	// placed in Night City, and a team lesson that is not ETS content.
+	mustExec(t, pool,
+		`INSERT INTO users (id, email, password_hash, role) VALUES ('`+adminID+`', 'admin@db.test', '!x', 'admin')`,
+		`INSERT INTO lessons (slug, title, toeic_part, skill, status, created_by) VALUES
+			('ets2024-t01-part-5', 'T1', 5, 'reading', 'published', '`+adminID+`'),
+			('ets2024-t02-part-5', 'T2', 5, 'reading', 'published', '`+adminID+`'),
+			('ets2024-t03-part-5', 'T3', 5, 'reading', 'published', '`+adminID+`'),
+			('ets2024-t04-part-5', 'T4', 5, 'reading', 'published', '`+adminID+`'),
+			('team-part-5', 'Team', 5, 'reading', 'published', '`+adminID+`')`,
+		`INSERT INTO questions (lesson_id, prompt, position, explanation, difficulty_status, difficulty_level)
+			SELECT id, 'Q', 1, 'E', 'automatic_estimate', CASE slug WHEN 'ets2024-t01-part-5' THEN 6 WHEN 'ets2024-t02-part-5' THEN 1
+				WHEN 'ets2024-t03-part-5' THEN 3 ELSE 2 END FROM lessons`,
+		`INSERT INTO lesson_placements (location_id, lesson_id, position, status)
+			SELECT '72000000-0000-4000-8000-000000000015', id, 1, 'published' FROM lessons WHERE slug = 'ets2024-t04-part-5'`,
+	)
+	up, err := fs.ReadFile(database.Migrations, "migrations/0024_world_level_maps.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	placements := func() string {
+		t.Helper()
+		rows, err := pool.Query(ctx, `SELECT l.slug || '@' || m.slug || '#' || p.position
+			FROM lesson_placements p JOIN lessons l ON l.id = p.lesson_id
+			JOIN map_locations loc ON loc.id = p.location_id JOIN game_maps m ON m.id = loc.map_id ORDER BY l.slug`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var out []string
+		for rows.Next() {
+			var row string
+			if err := rows.Scan(&row); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, row)
+		}
+		return strings.Join(out, " ")
+	}
+	const want = "ets2024-t01-part-5@data-vaults#1 ets2024-t02-part-5@night-city#2 " +
+		"ets2024-t03-part-5@subway-undercity#1 ets2024-t04-part-5@night-city#1"
+	// Running the seed twice (e.g. after PR #38's catalogue) keeps one placement per lesson.
+	for run := 0; run < 2; run++ {
+		if _, err := pool.Exec(ctx, string(up)); err != nil {
+			t.Fatalf("run %d: %v", run, err)
+		}
+		if got := placements(); got != want {
+			t.Fatalf("run %d placements:\n got %s\nwant %s", run, got, want)
+		}
+	}
+	if n := count(t, pool, `SELECT count(*) FROM game_maps m JOIN map_locations loc ON loc.map_id = m.id
+		WHERE m.status = 'published' AND loc.kind = 'training' AND loc.status = 'published'
+		AND ((m.slug = 'subway-undercity' AND m.required_level = 4) OR (m.slug = 'data-vaults' AND m.required_level = 6))`); n != 14 {
+		t.Fatalf("Lv4 and Lv6 maps should hold seven training Parts each, got %d zones", n)
+	}
+
+	down, err := fs.ReadFile(database.Migrations, "migrations/0024_world_level_maps.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(down)); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM game_maps WHERE slug IN ('subway-undercity', 'data-vaults')`); n != 0 {
+		t.Fatalf("rollback kept %d level maps", n)
+	}
+	if got := placements(); got != "" {
+		t.Fatalf("rollback kept ETS placements: %s", got)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM lessons`); n != 5 {
+		t.Fatalf("rollback changed lessons: %d", n)
+	}
+}

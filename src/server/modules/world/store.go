@@ -51,7 +51,7 @@ func (s *Store) Maps(ctx context.Context, ownerID string) (State, error) {
 	state := State{Level: level, Maps: []Map{}}
 	rows, err := tx.Query(ctx, `SELECT m.slug,m.title,m.required_level,(u.map_id IS NOT NULL)
 		FROM game_maps m LEFT JOIN learner_map_unlocks u ON u.map_id=m.id AND u.owner_id=$1
-		WHERE m.status='published' ORDER BY m.slug,m.id`, ownerID)
+		WHERE m.status='published' ORDER BY m.required_level,m.slug,m.id`, ownerID)
 	if err != nil {
 		return State{}, err
 	}

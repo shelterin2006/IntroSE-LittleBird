@@ -19,6 +19,16 @@ import (
 	"littlebird/server/modules/world"
 )
 
+// mapByID finds one map in a learner's world state; the seeded catalogue also holds higher-level maps.
+func mapByID(state world.State, id string) (world.Map, bool) {
+	for _, item := range state.Maps {
+		if item.ID == id {
+			return item, true
+		}
+	}
+	return world.Map{}, false
+}
+
 func TestWorldMapsOpenEveryZoneAtLevelOneAndIsolateFutureMaps(t *testing.T) {
 	pool := newSchema(t)
 	ctx := context.Background()
@@ -54,8 +64,16 @@ func TestWorldMapsOpenEveryZoneAtLevelOneAndIsolateFutureMaps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.Level != 1 || len(state.Maps) != 2 || !state.Maps[0].Unlocked || state.Maps[1].Unlocked {
+	if state.Level != 1 || !state.Maps[0].Unlocked || state.Maps[0].ID != "night-city" {
 		t.Fatalf("world state=%+v", state)
+	}
+	for _, item := range state.Maps[1:] {
+		if item.Unlocked || item.Zones != nil {
+			t.Fatalf("a map above Lv1 is open at Lv1: %+v", item)
+		}
+	}
+	if _, ok := mapByID(state, "draft-map"); ok {
+		t.Fatalf("draft map listed: %+v", state)
 	}
 	if len(state.Maps[0].Zones) != 7 || state.Maps[0].Zones[6].ToeicPart != 7 {
 		t.Fatalf("all seven zones should be open at Lv1: %+v", state.Maps[0])
@@ -96,14 +114,14 @@ func TestWorldMapsOpenEveryZoneAtLevelOneAndIsolateFutureMaps(t *testing.T) {
 	}
 	reloaded := world.NewStore(pool)
 	advanced, err := reloaded.Maps(ctx, "60000000-0000-4000-8000-0000000000a1")
-	if err != nil || advanced.Level != 2 || !advanced.Maps[1].Unlocked {
+	if testMap, ok := mapByID(advanced, "test-map"); err != nil || advanced.Level != 2 || !ok || !testMap.Unlocked {
 		t.Fatalf("legacy EXP did not unlock map: %+v err=%v", advanced, err)
 	}
 	if zone, err := reloaded.Zone(ctx, "60000000-0000-4000-8000-0000000000a1", "test-map", "media-tower"); err != nil || zone.ToeicPart != 7 {
 		t.Fatalf("all zones in the unlocked second map should be reachable: %+v err=%v", zone, err)
 	}
 	other, err := reloaded.Maps(ctx, "60000000-0000-4000-8000-0000000000b2")
-	if err != nil || other.Maps[1].Unlocked {
+	if testMap, _ := mapByID(other, "test-map"); err != nil || testMap.Unlocked {
 		t.Fatalf("another learner inherited unlock: %+v err=%v", other, err)
 	}
 	if _, err := reloaded.Zone(ctx, "60000000-0000-4000-8000-0000000000b2", "test-map", "media-tower"); !errors.Is(err, world.ErrMapLocked) {
@@ -486,7 +504,7 @@ func TestDirectReadsPersistEarnedUnlockBeforeEXPChanges(t *testing.T) {
 				t.Fatal(err)
 			}
 			state, err := world.NewStore(pool).Maps(ctx, storeLearnerA)
-			if err != nil || len(state.Maps) != 2 || !state.Maps[1].Unlocked {
+			if testMap, ok := mapByID(state, "test-map"); err != nil || !ok || !testMap.Unlocked {
 				t.Fatalf("earned map lost after first direct %s and EXP correction: %+v err=%v", tc.name, state, err)
 			}
 		})

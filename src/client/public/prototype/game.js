@@ -217,9 +217,10 @@ function startNightCity(container, api) {
     [0, STREET.roofs, L - 2, H], [R + 2, STREET.roofs, W, H],
     [146, 104, 153, 108], [64, 200, 71, 204], [258, 104, 265, 108],
   ];
+  // People never block the street: Grace and Rook stand on the only sidewalk next to the spawn
+  // point, and a body-sized wall there stopped the player from walking east at all.
   const cityBlocked = (x, y) => x < 2 || y < 4 || x > W - 2 || y > H - 1 ||
-    SOLID.some(([x0, y0, x1, y1]) => x > x0 - 3 && x < x1 + 3 && y > y0 - 1 && y < y1 + 1) ||
-    NPCS.some(n => Math.abs(x - n.at[0]) < 9 && Math.abs(y - n.at[1]) < 3);
+    SOLID.some(([x0, y0, x1, y1]) => x > x0 - 3 && x < x1 + 3 && y > y0 - 1 && y < y1 + 1);
 
   const done = new Set();
   const levelName = () => api.LEVELS[api.levelIndex(api.state.xp)][1];
@@ -269,12 +270,16 @@ function startNightCity(container, api) {
     { key: "visitor", name: "Commuter", path: [[16, 205], [150, 205]], lines: ["Excuse me – is Corpo Plaza this way? I have an <b>appointment</b> at nine.", "<span class=\"mute\">appointment = a fixed time to meet someone (cuộc hẹn)</span>"] },
     { key: "ben", name: "Officer Ben Carter", path: [[176, 14], [176, 100]], lines: ["Routine NEXUS patrol. Keep your ID ready, citizen."] },
   ];
+  // A door is a building slot: `part` (1-7) for a training building, `kind` for the tower and the Sim
+  // Room. A host with doorLabel() names each slot after the current map's zone, so actions follow the
+  // TOEIC Part rather than a fixed building name.
   const doors = SECTORS.map(z => {
     const p = { x: z.x * 16 + z.w * 8, y: (z.y === 3 ? STREET.topBot : STREET.blockBot) + 2 };
-    const label = () => api.isSectorAvailable && !api.isSectorAvailable(z.name)
+    const fallback = () => api.isSectorAvailable && !api.isSectorAvailable(z.name)
       ? `${z.name} is unavailable`
       : z.kind === "tower" ? "NEXUS Tower" : z.kind === "simroom" ? "Enter the Sim Room (Practice)" : `Enter ${z.name}`;
-    return { label, at: [p.x, p.y], r: 12, act: () => api.sectorAction(z.name) };
+    const label = () => (api.doorLabel && api.doorLabel(z)) || fallback();
+    return { label, at: [p.x, p.y], r: 12, act: () => api.sectorAction(z.name, z) };
   });
   const extras = api.extras !== false;
   const vending = (extras ? [[149, 109], [67, 205], [261, 109]] : []).map(at => ({ label: "Use the vending machine", at, r: 9, async act() {

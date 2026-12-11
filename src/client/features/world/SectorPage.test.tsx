@@ -61,7 +61,7 @@ it("opens the scoped briefing instead of creating an attempt from the sector", a
 it("keeps an empty practice zone empty", async () => {
   const calls = renderSector([]);
   expect(await screen.findByText("Net Café is open. No practice sets are available here right now.")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Back to sectors" }).getAttribute("href")).toBe("/learn/map");
+  expect(screen.getByRole("link", { name: "Back to sectors" }).getAttribute("href")).toBe("/learn/map?map=night-city");
   expect(screen.queryByText(/Clear every gig here/)).toBeNull();
   expect(screen.queryByText(/finish a gig here/)).toBeNull();
   expect(calls.some((call) => call.startsWith("GET /api/v1/lessons"))).toBe(false);
@@ -148,7 +148,7 @@ it("opens a Part with two published zones and scopes both requests when switchin
 
   expect(await screen.findByText("Main zone question")).toBeTruthy();
   expect(screen.getByText("Scoped grammar")).toBeTruthy();
-  fireEvent.click(screen.getByRole("link", { name: "Net Café Annex" }));
+  fireEvent.click(screen.getByRole("link", { name: "Night City · Net Café Annex" }));
 
   expect(await screen.findByText("Annex question")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Net Café Annex" })).toBeTruthy();

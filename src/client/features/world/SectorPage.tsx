@@ -6,7 +6,7 @@ import { listPracticeSets, practiceStudyPath } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { readProgress, type LearnerProgress, type LessonProgress } from "./progress-api";
-import { readWorldState, type WorldZone } from "./world-api";
+import { readWorldState, zonesForPart, type PlacedZone } from "./world-api";
 import { TILE, sectorForPart, sectorPath } from "./sectors";
 
 type SectorLesson = Pick<LessonSummary, "id" | "title"> & Partial<Pick<LessonSummary, "description">> & {
@@ -24,7 +24,7 @@ type State =
   | { status: "loading" }
   | { status: "unavailable" }
   | { status: "error"; message: string }
-  | { status: "ready"; key: string; locationId: string; zones: WorldZone[]; practice: Catalog<SectorLesson>; progress: LearnerProgress; activities: Catalog<Activity> };
+  | { status: "ready"; key: string; locationId: string; zones: PlacedZone[]; practice: Catalog<SectorLesson>; progress: LearnerProgress; activities: Catalog<Activity> };
 
 function GigStep({ index, lesson, progress, locationId }: {
   index: number;
@@ -78,9 +78,8 @@ export function SectorPage() {
     setState({ status: "loading" });
     async function load() {
       try {
-        const world = await readWorldState();
-        const nightCity = world.maps.find((map) => map.id === "night-city");
-        const zones = nightCity?.unlocked ? (nightCity.zones ?? []).filter((zone) => zone.toeicPart === part) : [];
+        // A Part has one training building on every unlocked map; the lowest-level map comes first.
+        const zones = zonesForPart(await readWorldState(), part);
         const selected = linkedLocation === null ? zones[0] : zones.find((zone) => zone.locationId === linkedLocation);
         const locationId = selected?.locationId;
         if (!locationId) {
@@ -146,9 +145,9 @@ export function SectorPage() {
   if (state.status === "unavailable") {
     return <StatusBanner kind="error">This sector is not available. <Link to="/learn/map">Back to the map</Link></StatusBanner>;
   }
-  const zoneName = ready && ready.zones.length > 1
-    ? ready.zones.find((zone) => zone.locationId === ready.locationId)?.name ?? sector.name
-    : sector.name;
+  const zone = ready?.zones.find((item) => item.locationId === ready.locationId);
+  const zoneName = zone && ready && ready.zones.length > 1 ? zone.name : sector.name;
+  const mapPath = zone ? `/learn/map?${new URLSearchParams({ map: zone.mapId })}` : "/learn/map";
   const activities = ready?.activities;
   const practiceCatalog = ready?.practice;
   const practice = practiceCatalog?.status === "ready" ? practiceCatalog.items : [];
@@ -173,7 +172,7 @@ export function SectorPage() {
         <canvas data-world="map" aria-hidden="true" style={{ left: -Math.max(0, (sector.x + sector.w / 2) * TILE - 820), top: -(sector.y * TILE - 60) }} />
         <div className="banner-shade" />
         <div className="sector-banner-copy">
-          <div className="hstack"><Link className="pill sector-map-link" to="/learn/map">← Map</Link><span className="pill">Part {sector.part}</span><span className={`pill ${skillClass}`}>{sector.skill}</span></div>
+          <div className="hstack"><Link className="pill sector-map-link" to={mapPath}>← Map</Link><span className="pill">Part {sector.part}</span><span className={`pill ${skillClass}`}>{sector.skill}</span></div>
           <h1 className="d d-lg" id="sector-heading">{zoneName}</h1>
           <div className="hstack sector-host">
             <canvas data-person={sector.host} className="pbg" aria-hidden="true" />
@@ -187,7 +186,7 @@ export function SectorPage() {
             <nav className="sector-zone-links" aria-label="Training zones">
               {ready.zones.map((zone) => (
                 <Link key={zone.locationId} className="cb sm" aria-current={zone.locationId === ready.locationId ? "page" : undefined}
-                  to={sectorPath(part, zone.locationId)}>{zone.name}</Link>
+                  to={sectorPath(part, zone.locationId)}>{zone.mapName} · {zone.name}</Link>
               ))}
             </nav>
           )}
@@ -216,7 +215,7 @@ export function SectorPage() {
           )}
           {empty && <div className="sector-empty">
             <p className="mute">{zoneName} is open. No practice sets are available here right now.</p>
-            {unplaced.length === 0 && <Link className="cb" to="/learn/map" aria-label="Back to sectors">Back to sectors</Link>}
+            {unplaced.length === 0 && <Link className="cb" to={mapPath} aria-label="Back to sectors">Back to sectors</Link>}
           </div>}
         </div>
         <aside className="vstack sector-side">

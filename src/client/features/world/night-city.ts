@@ -14,6 +14,13 @@ export interface WorldNpc {
   act: () => Promise<void>;
 }
 
+/** A building slot from city.js: training buildings carry a TOEIC Part; the tower and Sim Room a kind. */
+export interface CityDoor {
+  name: string;
+  kind: string;
+  part?: number;
+}
+
 export interface NightCityApi {
   tagLayer: HTMLElement;
   width: number;
@@ -21,8 +28,9 @@ export interface NightCityApi {
   extras: false;
   npcs: (tools: { talk: Talk }) => WorldNpc[];
   birdie: (tools: { talk: Talk }) => Promise<void>;
-  sectorAction: (name: string) => void;
-  isSectorAvailable: (name: string) => boolean;
+  sectorAction: (name: string, door: CityDoor) => void;
+  /** Prompt text for a door on the current map. */
+  doorLabel: (door: CityDoor) => string;
   show: (screen: string) => void;
   toast: (text: string, kind?: string) => void;
   say: (lines: [string, number?][]) => void;
