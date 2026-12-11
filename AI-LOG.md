@@ -9,6 +9,25 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-11: Execute and document FG02 and FG06 test cases (TASK-85)
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to complete Jira TASK-85: at least 10 test cases each for
+  UC-ADM-02 (FG02) and UC-MAP-02 (FG06), refined from the PA3/PA4 Spec Kit cases with missing
+  positive, alternative and error flows. The cases are run on the build and recorded with ID,
+  date, Pass/Fail, actual result and evidence. Failed cases link to bug reports, followed by
+  regression and retest.
+- **Tool:** Claude Code, Claude Opus 5.5, driving the user's Chrome through the omp browser relay.
+- **Changes:** `docs/test/fg02-fg06-test-report-task85.md` (+ PDF) with 16 FG02 and 18 FG06 cases,
+  8 bug reports and 32 screenshots in `docs/test/evidence/task85/`. The cases ran on staging
+  `3663b8c` on 2026-12-11. A QA learner was promoted to admin through Adminer for the FG02 run
+  and returned to learner afterwards. The QA lesson was archived because published content cannot
+  be deleted.
+- **Validation:** 26 Pass, 8 Fail. BUG-MAP-01–04 were retested on the PR #39 build and pass;
+  BUG-MAP-05 is covered by the 0024 migration test. Staging retest waits for the PR #39 deploy.
+  BUG-MAP-06, BUG-ADM-01 and BUG-ADM-02 (Low) are open.
+
 ## 2026-12-11: Restore the map layout, connect Enter Sim and add level maps (TASK-78, TASK-81)
 
 Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
