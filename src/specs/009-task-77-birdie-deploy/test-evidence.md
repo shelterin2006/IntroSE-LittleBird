@@ -25,8 +25,8 @@
 
 | Môi trường | Trạng thái | Điều kiện để chạy |
 | --- | --- | --- |
-| Staging | Đã tái hiện lỗi Groq với phiên learner được cấp quyền | Xác minh log, credential và hạn mức Groq trong Coolify. Chạy lại ma trận sau khi khắc phục |
-| Production | Chưa có evidence live | Xác nhận bản đang chạy. Release đã qua bước publish/deploy, staging đạt và có fixture theo từng môi trường |
+| Staging | Đã tái hiện lỗi Groq với phiên learner được cấp quyền. Log Coolify ghi upstream 403 | Xác minh quyền của credential và hạn mức Groq. Chạy lại ma trận sau khi khắc phục |
+| Production | Coolify xác nhận domain `https://littlebird.shel.id.vn`. Chưa có evidence Birdie live | Xác nhận bản đang chạy. Phát hành qua publish/deploy sau khi staging đạt và có fixture theo từng môi trường |
 
 `GROQ_API_KEY` chưa có trong shell và `.env` của workspace. Các bài kiểm thử local không tiêu thụ quota Groq.
 
@@ -41,4 +41,4 @@ Source `src/luongcode.zip` mô tả hai tầng truy cập. Cloudflare Access c�
 | Gửi một yêu cầu `EXPLAIN_CONTENT / FREE_CHAT` với câu TOEIC mẫu | HTTP 503, `INVALID_CREDENTIALS`, `no-store` | 327 ms |
 | Đọc lại availability | HTTP 200, `available=true`, còn 9 lượt | 245 ms |
 
-`groq.go` ánh xạ HTTP 401 và 403 từ Groq vào `INVALID_CREDENTIALS`. Staging đã qua Cloudflare, session và khởi tạo Birdie. Cần xem status upstream trong log `birdie upstream rejected request` để phân biệt khóa hết hiệu lực với quyền của khóa hoặc tài khoản. Lượt smoke dừng sau một request thất bại. Digest đang chạy, cấu hình và log Coolify vẫn cần xác minh.
+`groq.go` ánh xạ HTTP 401 và 403 từ Groq vào `INVALID_CREDENTIALS`. Staging đã qua Cloudflare, session và khởi tạo Birdie. Runtime Logs của app staging ghi `birdie upstream rejected request` lúc `2026-12-13T08:55:24Z` với `status=403` và `reason=invalid_credentials`. Đây là mã upstream quan sát được. Log ghi loại lỗi chung nên chưa xác định được chính sách Groq nào từ chối yêu cầu. Coolify hiển thị app staging đang Running và có mục `GROQ_API_KEY` trong cấu hình. Lượt smoke dừng sau một request thất bại. Digest đang chạy và hạn mức tài khoản vẫn cần xác minh.
