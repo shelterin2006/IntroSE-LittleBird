@@ -1,0 +1,31 @@
+# TASK-77 · Bằng chứng triển khai
+
+## Hiện trạng ngày 13/12/2026
+
+- Staging `3663b8c` có trạng thái deploy success trên GitHub. Cả `/api/v1/health` và `/api/birdie/availability` trên staging trả 302 sang Cloudflare Access với request công khai. Vì chưa có phiên được cấp quyền, request chưa xác nhận tình trạng Go, PostgreSQL hay Groq.
+- Production `cbca339` chứa Birdie trong mã nguồn và đã build image. Release gần nhất dừng khi rclone đọc biến `RCLONE_VERSION=v1.76.0` dành cho bước cài như giá trị boolean của cờ `--version`. SHA-256 của archive đã đạt, bước deploy và publish tag bị skip. Trạng thái container thực tế vẫn cần đối chiếu Coolify. [GitHub Actions](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/48237149643/job/148077674467)
+- Danh mục công khai xác nhận cả hai model hiện có hỗ trợ structured output, Qwen tính 2048 token mỗi ảnh. Vẫn cần xác minh quyền và hạn mức của tài khoản ứng dụng trước khi bật Birdie. [Structured Outputs](https://console.groq.com/docs/structured-outputs) · [Images and Vision](https://console.groq.com/docs/vision)
+
+## Kiểm thử local
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Go 1.27.3, baseline module Birdie và API | Pass, trước khi nạp DB thử nghiệm. Probe Groq opt-in bị skip |
+| TestLoadConfig và TestNewRuntimeIdentifiesInvalidSettings | Fail trước sửa do toàn bộ lý do chung, pass sau sửa. Test kiểm tra chuỗi định danh và loại bỏ dữ liệu giả nhạy cảm |
+| `go test -count=1 ./server/modules/birdie ./server/cmd/api` | Pass với PostgreSQL local, gồm persistence qua restart và router có session |
+| `TestBirdiePageAccessBrowser` | Pass với Chrome, PostgreSQL, model double. Map, Lesson Prepare và review đã nộp trả 200. Màn làm bài không gửi request Birdie |
+| `go vet ./...` và `go build ./...` | Pass |
+| Bước cài rclone từ workflow trên Linux | Tái hiện lỗi trong bước cũ. Bước mới xác minh SHA-256, in `rclone v1.76.0` và ghi `GITHUB_PATH` thành công. Không chạy copy R2 |
+| Actionlint cho promote-r2.yml và Markdown lint cho đặc tả 009 | Pass |
+| `npm test` và `npm run build` | Pass, 260 test trong 39 file. Node local 24.11.0, CI dùng baseline dự án |
+| `go test -count=1 ./...` trên Windows | Tất cả package trừ `fg07devconfig` pass. Ca có Unix socket không nhận đường dẫn tuyệt đối kiểu Unix trên Windows |
+| `go test -count=1 ./...` trên Linux | Toàn bộ package pass với Go 1.27.3 và PostgreSQL local, bao gồm `fg07devconfig` |
+
+## Chờ kiểm thử môi trường
+
+| Môi trường | Trạng thái | Điều kiện để chạy |
+| --- | --- | --- |
+| Staging | Chưa có evidence live | Phiên Cloudflare Access và learner thử nghiệm, quyền kiểm tra cấu hình và log Coolify, xác nhận hạn mức Groq |
+| Production | Chưa có evidence live | Xác nhận bản đang chạy. Release đã qua bước publish/deploy, staging đạt và có fixture theo từng môi trường |
+
+`GROQ_API_KEY` chưa có trong shell và `.env` của workspace. Các bài kiểm thử ở trên dùng môi trường local, không tiêu thụ quota Groq. Chưa gửi chat thật hay thay đổi cấu hình môi trường.
