@@ -6,7 +6,7 @@ Go 1.27 và React/Vite theo `requirements.txt`. Dùng HTTP contract và quota Po
 
 ## Constitution Check
 
-- Phạm vi và validation ở [đặc tả](spec.md). Yêu cầu qua người dùng, chưa có mã Jira riêng. PR vào staging cần review độc lập.
+- Phạm vi và kiểm thử ở [đặc tả](spec.md). TASK-92 do Nguyễn Diệp Thân phụ trách. PR vào staging cần review độc lập.
 - Tài liệu Spec Kit ở `src/specs/`. React DOM hiển thị nguồn dưới dạng văn bản, không render HTML từ model.
 - Backend vẫn kiểm tra session và role. Chỉ đoạn do dự án duyệt mới đi vào prompt, có kiểm tra dữ liệu nhạy cảm. Câu hỏi hiện tại dùng để tìm kiếm. Không lưu chat, không gửi toàn bộ corpus, không gọi Groq khi không có nguồn.
 - Dùng quota, deadline và quy tắc fallback hiện hành. Nguồn được đối chiếu từ bản tài liệu bất biến trong cùng tiến trình. Việc mở RAG ở môi trường dùng chung, đo token thật và duyệt nội dung ngoài fixture cần review.
