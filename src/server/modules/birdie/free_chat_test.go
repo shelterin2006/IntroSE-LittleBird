@@ -37,7 +37,7 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 	gateway := NewGroqClient("fixture-key", model.Client())
 	gateway.endpoint = model.URL
 	r := chi.NewRouter()
-	Register(r, &Service{Resolver: ContextResolver{Review: readers, Practice: readers}, Generator: gateway, Quota: quota})
+	Register(r, &Service{Resolver: ContextResolver{Review: readers}, Generator: gateway, Quota: quota})
 	for _, message := range []string{"What does promptly mean?", "Explain the pasted words: offer and order", "When do I use the present perfect?", "How should I manage Part 2?"} {
 		body, err := json.Marshal(map[string]any{
 			"action": ExplainContent, "context": map[string]string{"type": "FREE_CHAT"}, "message": message,
@@ -54,7 +54,7 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 			t.Fatalf("free chat: %d %s", w.Code, w.Body.String())
 		}
 	}
-	if calls.Load() != 4 || readers.reviewCalls != 0 || readers.practiceCalls != 0 {
-		t.Fatalf("provider calls=%d review reads=%d practice reads=%d", calls.Load(), readers.reviewCalls, readers.practiceCalls)
+	if calls.Load() != 4 || readers.reviewCalls != 0 {
+		t.Fatalf("provider calls=%d review reads=%d", calls.Load(), readers.reviewCalls)
 	}
 }

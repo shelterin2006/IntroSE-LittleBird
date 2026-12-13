@@ -14,7 +14,6 @@ import (
 	"littlebird/server/modules/birdie"
 	"littlebird/server/modules/content"
 	"littlebird/server/modules/lessons/attempts"
-	"littlebird/server/modules/lessons/delivery"
 )
 
 func TestBirdieProductionRouterUsesNoStoreAndSessionAuthentication(t *testing.T) {
@@ -87,9 +86,11 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 		}
 	}
 	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"available":true`)
+	checkBirdie(http.MethodPost, "/api/birdie/chat", `{"action":"SUGGEST_PRACTICE","context":{"type":"FREE_CHAT"},"message":"Please recommend a lesson."}`, owner, http.StatusBadRequest, "INVALID_CONTEXT")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusNotFound, "CONTEXT_NOT_FOUND")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, nil, http.StatusUnauthorized, "UNAUTHENTICATED")
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+active.Data.ID+"/submit", "", origin, owner), http.StatusOK)
+	checkBirdie(http.MethodPost, "/api/birdie/chat", strings.Replace(reviewBody, "EXPLAIN_MISTAKE", "SUGGEST_PRACTICE", 1), owner, http.StatusBadRequest, "INVALID_CONTEXT")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, foreign, http.StatusNotFound, "CONTEXT_NOT_FOUND")
 	if got := providerCalls.Load(); got != 0 {
 		t.Fatalf("denied requests used %d provider calls", got)
@@ -105,24 +106,7 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 		t.Fatalf("review and free chat used %d provider calls, want two", got)
 	}
 
-	// Create published maps after the lesson award so these unlocks have not been backfilled.
 	ctx := t.Context()
-	const lockedLesson = "50000000-0000-4000-8000-000000000002"
-	for _, placement := range []struct {
-		slug, lessonID string
-		level          int
-	}{{"birdie-open", lesson.ID, 1}, {"birdie-locked", lockedLesson, 10}} {
-		if _, err := pool.Exec(ctx, `WITH map AS (
-			INSERT INTO game_maps (slug,title,asset_key,status,required_level) VALUES ($1,$1,'fixture','published',$2) RETURNING id
-		), location AS (
-			INSERT INTO map_locations (map_id,slug,title,kind,toeic_part,x,y,position,status)
-			SELECT id,'grammar','Grammar','training',5,1,1,1,'published' FROM map RETURNING id
-		)
-		INSERT INTO lesson_placements (location_id,lesson_id,position,status) SELECT id,$3,1,'published' FROM location`,
-			placement.slug, placement.level, placement.lessonID); err != nil {
-			t.Fatal(err)
-		}
-	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `SELECT id::text FROM users WHERE email='birdie-owner@example.test'`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
@@ -135,19 +119,6 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 		})
 	if err != nil || !fallbackSent {
 		t.Fatalf("unfinished work blocked free-chat fallback: sent=%v, error=%v", fallbackSent, err)
-	}
-	practice := birdie.StoredPracticeReader{Lessons: delivery.NewSQLContentReader(pool)}
-	projection, err := practice.ResolvePractice(ctx, ownerID, &birdie.ReviewEvidence{ToeicPart: 5})
-	if err != nil || len(projection.Candidates) != 1 || projection.Candidates[0].ID != lesson.ID {
-		t.Fatalf("practice candidates ignored map permissions: %+v (%v)", projection.Candidates, err)
-	}
-	if err := practice.RecheckCandidates(ctx, ownerID, projection.Candidates); err != nil {
-		t.Fatal(err)
-	}
-	var unlocks int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM learner_map_unlocks u JOIN game_maps m ON m.id=u.map_id
-		WHERE u.owner_id=$1 AND m.slug IN ('birdie-open','birdie-locked')`, ownerID).Scan(&unlocks); err != nil || unlocks != 0 {
-		t.Fatalf("Birdie practice changed world progress: %d unlocks (%v)", unlocks, err)
 	}
 }
 

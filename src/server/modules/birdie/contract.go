@@ -23,7 +23,6 @@ const (
 	ExplainContent     Action = "EXPLAIN_CONTENT"
 	ExplainWithSources Action = "EXPLAIN_WITH_SOURCES"
 	ExplainMistake     Action = "EXPLAIN_MISTAKE"
-	SuggestPractice    Action = "SUGGEST_PRACTICE"
 
 	FreeChat           ContextType = "FREE_CHAT"
 	QuestionReview     ContextType = "QUESTION_REVIEW"
@@ -61,10 +60,11 @@ type Example struct {
 }
 
 type ChatResponse struct {
-	Answer               string            `json:"answer"`
-	Examples             []Example         `json:"examples"`
-	KeyTakeaway          string            `json:"keyTakeaway"`
-	RelatedConcepts      []string          `json:"relatedConcepts"`
+	Answer          string    `json:"answer"`
+	Examples        []Example `json:"examples"`
+	KeyTakeaway     string    `json:"keyTakeaway"`
+	RelatedConcepts []string  `json:"relatedConcepts"`
+	// Kept empty for older clients that still read this field.
 	RecommendedLessonIDs []string          `json:"recommendedLessonIds"`
 	EvidenceRefs         []string          `json:"evidenceRefs"`
 	FollowUpQuestions    []string          `json:"followUpQuestions"`
@@ -119,7 +119,7 @@ func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
 // ValidateActionContext runs after authentication and assessment policy.
 func (r ChatRequest) ValidateActionContext() error {
 	switch r.Action {
-	case ExplainContent, ExplainWithSources, ExplainMistake, SuggestPractice:
+	case ExplainContent, ExplainWithSources, ExplainMistake:
 	default:
 		return ErrInvalidContext
 	}
@@ -127,11 +127,11 @@ func (r ChatRequest) ValidateActionContext() error {
 	case NotebookWord, SpacedReviewResult:
 		return ErrContextDisabled
 	case FreeChat:
-		if r.Action == ExplainContent || r.Action == ExplainWithSources || r.Action == SuggestPractice {
+		if r.Action == ExplainContent || r.Action == ExplainWithSources {
 			return nil
 		}
 	case QuestionReview:
-		if r.Action == ExplainMistake || r.Action == SuggestPractice {
+		if r.Action == ExplainMistake {
 			return nil
 		}
 	}

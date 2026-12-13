@@ -145,11 +145,6 @@ func (s Service) recheck(ctx context.Context, actor string, request ChatRequest,
 			return err
 		}
 	}
-	if learning.Practice != nil {
-		if err := s.Resolver.Practice.RecheckCandidates(ctx, actor, learning.Practice.Candidates); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 
@@ -159,18 +154,13 @@ func eligibleFallback(err error) bool {
 }
 
 func referenceAllowlist(learning LearningContext) AllowedReferences {
-	allowed := AllowedReferences{Lessons: map[string]struct{}{}, Evidence: map[string]struct{}{}}
+	allowed := AllowedReferences{Evidence: map[string]struct{}{}}
 	for _, passage := range learning.Knowledge {
 		allowed.Evidence[passage.ID] = struct{}{}
 	}
 	if learning.Review != nil {
 		for _, ref := range learning.Review.References {
 			allowed.Evidence[ref] = struct{}{}
-		}
-	}
-	if learning.Practice != nil {
-		for _, lesson := range learning.Practice.Candidates {
-			allowed.Lessons[lesson.ID] = struct{}{}
 		}
 	}
 	return allowed

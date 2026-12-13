@@ -16,21 +16,8 @@ type ReviewEvidence struct {
 	References    []string
 }
 
-type PracticeContext struct {
-	DailyStudyMinutes *int
-	StartingStage     string
-	Observations      []string
-	Candidates        []LessonCandidate
-}
-
-type LessonCandidate struct {
-	ID    string
-	Title string
-}
-
 type LearningContext struct {
 	Review    *ReviewEvidence
-	Practice  *PracticeContext
 	Knowledge []knowledgePassage `json:",omitempty"`
 }
 
@@ -39,14 +26,8 @@ type ReviewReader interface {
 	RecheckReview(ctx context.Context, actor string, resource Context) error
 }
 
-type PracticeReader interface {
-	ResolvePractice(ctx context.Context, actor string, review *ReviewEvidence) (PracticeContext, error)
-	RecheckCandidates(ctx context.Context, actor string, candidates []LessonCandidate) error
-}
-
 type ContextResolver struct {
 	Review    ReviewReader
-	Practice  PracticeReader
 	knowledge *knowledgeBase
 }
 
@@ -67,26 +48,12 @@ func (r ContextResolver) Resolve(ctx context.Context, actor string, request Chat
 		}
 		return LearningContext{Knowledge: passages}, nil
 	}
-	var result LearningContext
-	if request.Context.Type == QuestionReview {
-		if r.Review == nil {
-			return LearningContext{}, ErrPolicyUnavailable
-		}
-		review, err := r.Review.ResolveReview(ctx, actor, request.Context)
-		if err != nil {
-			return LearningContext{}, err
-		}
-		result.Review = &review
+	if r.Review == nil {
+		return LearningContext{}, ErrPolicyUnavailable
 	}
-	if request.Action == SuggestPractice {
-		if r.Practice == nil {
-			return LearningContext{}, ErrPolicyUnavailable
-		}
-		practice, err := r.Practice.ResolvePractice(ctx, actor, result.Review)
-		if err != nil {
-			return LearningContext{}, err
-		}
-		result.Practice = &practice
+	review, err := r.Review.ResolveReview(ctx, actor, request.Context)
+	if err != nil {
+		return LearningContext{}, err
 	}
-	return result, nil
+	return LearningContext{Review: &review}, nil
 }

@@ -12,7 +12,6 @@ export type BirdieRequest = {
 } & (
   | { action: "EXPLAIN_CONTENT" | "EXPLAIN_WITH_SOURCES"; context: Extract<BirdieContext, { type: "FREE_CHAT" }> }
   | { action: "EXPLAIN_MISTAKE"; context: Extract<BirdieContext, { type: "QUESTION_REVIEW" }> }
-  | { action: "SUGGEST_PRACTICE"; context: BirdieContext }
 );
 
 export interface BirdieResponse {
@@ -20,7 +19,6 @@ export interface BirdieResponse {
   examples: { english: string; vietnamese: string }[];
   keyTakeaway: string;
   relatedConcepts: string[];
-  recommendedLessonIds: string[];
   evidenceRefs: string[];
   sources?: { id: string; title: string }[];
   followUpQuestions: string[];

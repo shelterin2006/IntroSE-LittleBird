@@ -12,9 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"littlebird/server/modules/lessons/attempts"
-	"littlebird/server/modules/lessons/delivery"
-	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
-	"littlebird/server/modules/profile"
 )
 
 type approvedVersions struct {
@@ -92,15 +89,13 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		return nil, err
 	}
 
-	store := lessonpostgres.NewStore(pool)
 	review := SubmittedReviewReader{Pool: pool, Media: media, QuestAttempts: questAttempts, Approval: approvedVersions{
 		questions:        versionList(os.Getenv("BIRDIE_APPROVED_QUESTIONS")),
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
 	}}
-	practice := StoredPracticeReader{Profiles: profile.NewService(pool), Progress: store, Lessons: delivery.NewSQLContentReader(pool)}
 	return &Service{
-		Resolver:  ContextResolver{Review: review, Practice: practice, knowledge: knowledge},
+		Resolver:  ContextResolver{Review: review, knowledge: knowledge},
 		Generator: NewGroqClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil

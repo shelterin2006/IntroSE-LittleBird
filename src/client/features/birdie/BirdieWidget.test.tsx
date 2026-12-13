@@ -9,7 +9,7 @@ vi.mock("./birdie-api", () => ({ askBirdie: vi.fn(), readBirdieStatus: vi.fn() }
 const answer: BirdieResponse = {
   answer: "Dùng hiện tại hoàn thành.",
   examples: [], keyTakeaway: "", relatedConcepts: [],
-  recommendedLessonIds: [], evidenceRefs: [], followUpQuestions: [],
+  evidenceRefs: [], followUpQuestions: [],
 };
 
 beforeEach(() => {
@@ -55,9 +55,10 @@ describe("Birdie widget", () => {
     expect(askBirdie).toHaveBeenLastCalledWith({
       action:"EXPLAIN_CONTENT", context:{type:"FREE_CHAT"}, message:"Present perfect?", history:[],
     }, expect.any(AbortSignal));
-    send("Extra practice?", "Suggest practice");
+    expect(screen.queryByRole("button", {name:"Suggest practice"})).toBeNull();
+    send("Can you give another example?", "Send question");
     await waitFor(() => expect(askBirdie).toHaveBeenLastCalledWith({
-      action:"SUGGEST_PRACTICE", context:{type:"FREE_CHAT"}, message:"Extra practice?",
+      action:"EXPLAIN_CONTENT", context:{type:"FREE_CHAT"}, message:"Can you give another example?",
       history:[{role:"user",content:"Present perfect?"},{role:"assistant",content:answer.answer}],
     }, expect.any(AbortSignal)));
     fireEvent.click(screen.getByRole("button",{name:"Close"}));
@@ -83,16 +84,6 @@ describe("Birdie widget", () => {
     expect(screen.queryByText(answer.answer)).toBeNull();
   });
 
-
-  it("requests practice from an authorized review context and renders a verified lesson link", async () => {
-    const context = {type:"QUESTION_REVIEW", id:"q1", attemptId:"a1"} as const;
-    vi.mocked(askBirdie).mockResolvedValue({...answer,recommendedLessonIds:["lesson-650"]});
-    render(<BirdieWidget context={context} initiallyOpen />);
-    await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    send("What should I practice next?", "Suggest practice");
-    expect(askBirdie).toHaveBeenCalledWith(expect.objectContaining({action:"SUGGEST_PRACTICE", context}), expect.any(AbortSignal));
-    expect((await screen.findByRole("link", {name:"Practice lesson 1"})).getAttribute("href")).toBe("/learn/lessons/lesson-650");
-  });
 
   it("clears visible chat when a foreground poll observes a cross-tab assessment", async () => {
     vi.useFakeTimers();

@@ -100,7 +100,7 @@ it.each(["lesson", "diagnostic"] as const)("opens Birdie for an owned submitted 
     const panel = screen.getByRole("region", {name:"Birdie"});
     await waitFor(() => expect((within(panel).getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
     expect(within(panel).getByRole("button", {name:"Explain answer"})).toBeTruthy();
-    expect(within(panel).getByRole("button", {name:"Suggest practice"})).toBeTruthy();
+    expect(within(panel).queryByRole("button", {name:"Suggest practice"})).toBeNull();
     expect(screen.getByText("A singular subject uses is.")).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button",{name:"Close"}));
     expect(screen.queryByRole("region",{name:"Birdie"})).toBeNull();

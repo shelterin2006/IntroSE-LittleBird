@@ -69,16 +69,6 @@ func TestBirdieReadAccessOnPersistedReview(t *testing.T) {
 	if err != nil || out.Selected != "unanswered" || out.Correct != "A. is" || out.Passage == "" {
 		t.Fatalf("unexpected stored review: %+v %v", out, err)
 	}
-
-	practice := birdie.StoredPracticeReader{Progress: store}
-	observed, err := practice.ResolvePractice(t.Context(), storeLearnerA, &out)
-	if err != nil || len(observed.Observations) != 1 || observed.DailyStudyMinutes != nil {
-		t.Fatalf("stored progress without profile should be usable: %+v %v", observed, err)
-	}
-	empty, err := practice.ResolvePractice(t.Context(), storeLearnerB, nil)
-	if err != nil || len(empty.Observations) != 0 {
-		t.Fatalf("practice must not read another learner's progress: %+v %v", empty, err)
-	}
 }
 
 func TestBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T) {

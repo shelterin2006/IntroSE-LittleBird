@@ -28,13 +28,6 @@ func checkLearningText(request ChatRequest, learning LearningContext, secret str
 		texts = append(texts, review.Prompt, review.Selected, review.Correct, review.Explanation, review.Transcript, review.Passage)
 		texts = append(texts, review.Choices...)
 	}
-	if practice := learning.Practice; practice != nil {
-		texts = append(texts, practice.StartingStage)
-		texts = append(texts, practice.Observations...)
-		for _, lesson := range practice.Candidates {
-			texts = append(texts, lesson.Title)
-		}
-	}
 	for _, passage := range learning.Knowledge {
 		texts = append(texts, passage.Title, passage.Text)
 	}

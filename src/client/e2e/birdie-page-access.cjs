@@ -44,6 +44,7 @@ async function main() {
     await map.getByRole("button", { name: /^Ask Birdie/ }).click();
     const dialog = map.getByRole("dialog", { name: "Chat with Birdie" });
     await dialog.getByRole("textbox", { name: "Question for Birdie" }).waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Suggest practice" }).count(), 0);
     await checkAttempt(context, unfinished, "in_progress");
 
     const active = await context.newPage();
@@ -82,6 +83,7 @@ async function main() {
     if (!(await item.evaluate(details => details.open))) await item.locator("summary").click();
     await item.getByRole("button", { name: "Ask Birdie about question 1", exact: true }).click();
     const review = map.getByRole("region", { name: "Birdie" });
+    assert.equal(await review.getByRole("button", { name: "Suggest practice" }).count(), 0);
     const explained = await ask(map, review, "Explain answer", "EXPLAIN_MISTAKE");
     assert.equal(explained.context.attemptId, submitted);
 

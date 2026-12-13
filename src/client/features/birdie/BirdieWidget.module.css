@@ -19,7 +19,6 @@
 .answer { background: #1a263c; }
 .answer p { margin: 0; }
 .answer p + p { margin-top: .65rem; }
-.answer a { color: #96deff; }
 .panel label { display: block; margin-bottom: .35rem; }
 .panel textarea {
   width: 100%;

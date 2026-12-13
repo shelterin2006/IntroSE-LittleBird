@@ -78,11 +78,11 @@ async function main() {
 
     await page.goto(base + "/learn/lessons/" + part5);
     await page.getByRole("button", { name: "Ask Birdie", exact: true }).click();
-    const sparse = await send(page, "Suggest practice", "Suggest one short exercise on since and for.");
-    assert.equal(sparse.request.action, "SUGGEST_PRACTICE");
-    assert.equal(sparse.request.context.type, "FREE_CHAT");
-    assert.deepEqual(sparse.data.recommendedLessonIds, []);
-    console.log("US03 fresh learner: concept suggestion without lesson links");
+    const freeChat = await send(page, "Send question", "Explain when to use since and for.");
+    assert.equal(freeChat.request.action, "EXPLAIN_CONTENT");
+    assert.equal(freeChat.request.context.type, "FREE_CHAT");
+    assert.deepEqual(freeChat.data.recommendedLessonIds, []);
+    console.log("US01 fresh learner: free chat HTTP 200");
 
     const attemptPage = await context.newPage();
     await submit(attemptPage, part5, async () => {
@@ -105,16 +105,6 @@ async function main() {
     assert.equal((await rejected.json()).error.code, "CONTEXT_NOT_FOUND");
     await stranger.close();
     console.log("US02 foreign owner: HTTP 404");
-
-    const practice = await send(attemptPage, "Suggest practice", "Suggest one brief activity for this question and one supplied lesson link if suitable.");
-    assert.equal(practice.request.action, "SUGGEST_PRACTICE");
-    assert.deepEqual(practice.request.context, review.request.context);
-    assert.ok(practice.data.recommendedLessonIds.length > 0, "eligible seeded lesson link");
-    for (const id of practice.data.recommendedLessonIds) {
-      await attemptPage.getByRole("log", { name: "Birdie conversation" }).locator(`a[href="/learn/lessons/${id}"]`).last().waitFor();
-      assert.equal((await context.request.get(base + "/api/v1/lessons/" + id)).status(), 200);
-    }
-    console.log("US03 submitted review: suggested lesson opens for the current learner");
 
     await submit(attemptPage, part7);
     await send(attemptPage, "Explain answer", "Explain the stored answer using the reading evidence, in two sentences.");

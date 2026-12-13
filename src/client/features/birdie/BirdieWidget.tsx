@@ -162,11 +162,9 @@ function Conversation({ context, initiallyOpen, onClose }: {
     ] : []).slice(-6);
     const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
     if (action === "sources" && (!knowledgeAvailable || context.type !== "FREE_CHAT")) return;
-    const req: BirdieRequest = action === "practice"
-      ? { action: "SUGGEST_PRACTICE", context, message, history }
-      : context.type === "QUESTION_REVIEW"
-        ? { action: "EXPLAIN_MISTAKE", context, message, history }
-        : { action: action === "sources" ? "EXPLAIN_WITH_SOURCES" : "EXPLAIN_CONTENT", context, message, history };
+    const req: BirdieRequest = context.type === "QUESTION_REVIEW"
+      ? { action: "EXPLAIN_MISTAKE", context, message, history }
+      : { action: action === "sources" ? "EXPLAIN_WITH_SOURCES" : "EXPLAIN_CONTENT", context, message, history };
     const controller = new AbortController();
     active.current = controller;
     setTurns((previous) => [...previous.slice(-3), { message }]);
@@ -231,9 +229,6 @@ function Conversation({ context, initiallyOpen, onClose }: {
                   {response.sources.map(({id, title}) => <li key={id}>{title}</li>)}
                 </ul>
               </>}
-              {response.recommendedLessonIds.length > 0 && <ul>
-                {response.recommendedLessonIds.map((id, i) => <li key={id}><a href={`/learn/lessons/${encodeURIComponent(id)}`}>Practice lesson {i + 1}</a></li>)}
-              </ul>}
             </div>}
           </div>)}
         </div>
@@ -246,7 +241,6 @@ function Conversation({ context, initiallyOpen, onClose }: {
           <div className={styles.actions}>
             <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
             {knowledgeAvailable && !review && <button className="cb sm" type="submit" value="sources" disabled={!ready || pending || !draft.trim()}>Ask with sources</button>}
-            <button className="cb sm" type="submit" value="practice" disabled={!ready || pending || !draft.trim()}>Suggest practice</button>
           </div>
         </form>
       </section>}
