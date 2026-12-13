@@ -25,7 +25,20 @@
 
 | Môi trường | Trạng thái | Điều kiện để chạy |
 | --- | --- | --- |
-| Staging | Chưa có evidence live | Phiên Cloudflare Access và learner thử nghiệm, quyền kiểm tra cấu hình và log Coolify, xác nhận hạn mức Groq |
+| Staging | Đã tái hiện lỗi Groq với phiên learner được cấp quyền | Xác minh log, credential và hạn mức Groq trong Coolify. Chạy lại ma trận sau khi khắc phục |
 | Production | Chưa có evidence live | Xác nhận bản đang chạy. Release đã qua bước publish/deploy, staging đạt và có fixture theo từng môi trường |
 
-`GROQ_API_KEY` chưa có trong shell và `.env` của workspace. Các bài kiểm thử ở trên dùng môi trường local, không tiêu thụ quota Groq. Chưa gửi chat thật hay thay đổi cấu hình môi trường.
+`GROQ_API_KEY` chưa có trong shell và `.env` của workspace. Các bài kiểm thử local không tiêu thụ quota Groq.
+
+## Tái hiện trên staging ngày 13/12/2026
+
+Source `src/luongcode.zip` mô tả hai tầng truy cập. Cloudflare Access cấp phiên ở trước ứng dụng. Coolify cấp cấu hình runtime riêng cho staging và production. Adminer phục vụ truy cập DB staging. Lần kiểm tra này đi qua trang ứng dụng staging với phiên được cấp quyền.
+
+| Bước | Kết quả | Độ trễ quan sát |
+| --- | --- | --- |
+| Đăng nhập ứng dụng sau Cloudflare Access | HTTP 200 | 1.341 ms |
+| Đọc availability trước chat | HTTP 200, `available=true`, còn 10 lượt, `no-store` | 256 ms |
+| Gửi một yêu cầu `EXPLAIN_CONTENT / FREE_CHAT` với câu TOEIC mẫu | HTTP 503, `INVALID_CREDENTIALS`, `no-store` | 327 ms |
+| Đọc lại availability | HTTP 200, `available=true`, còn 9 lượt | 245 ms |
+
+`groq.go` ánh xạ HTTP 401 và 403 từ Groq vào `INVALID_CREDENTIALS`. Staging đã qua Cloudflare, session và khởi tạo Birdie. Cần xem status upstream trong log `birdie upstream rejected request` để phân biệt khóa hết hiệu lực với quyền của khóa hoặc tài khoản. Lượt smoke dừng sau một request thất bại. Digest đang chạy, cấu hình và log Coolify vẫn cần xác minh.

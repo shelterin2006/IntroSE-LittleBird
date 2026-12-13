@@ -19,7 +19,7 @@ Nguồn là [đặc tả](spec.md), [kế hoạch](plan.md), [quota](data-model.
 
 Kiểm thử độc lập bằng ca A–B. Domain đích trả lời trực tiếp và quota giảm đúng.
 
-- [ ] T008 [US1] Tái hiện lỗi bằng learner trên staging và khoanh tầng lỗi theo bảng trong src/specs/009-task-77-birdie-deploy/plan.md.
+- [X] T008 [US1] Tái hiện lỗi bằng learner trên staging và khoanh tầng lỗi theo bảng trong src/specs/009-task-77-birdie-deploy/plan.md.
 - [ ] T009 [US1] Sửa nguyên nhân đã xác nhận và chạy ca A–B trên staging theo src/specs/009-task-77-birdie-deploy/quickstart.md. Áp dụng cấu hình tối thiểu hoặc regression tầng lỗi tương ứng.
 
 ## Phase 4 · US2 · Review và gợi ý (AC1–AC3)
