@@ -158,6 +158,7 @@ func (f birdieFixtureTransport) RoundTrip(r *http.Request) (*http.Response, erro
 func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 	t.Helper()
 	t.Setenv("BIRDIE_ENABLED", "true")
+	t.Setenv("BIRDIE_RAG_ENABLED", "false")
 	t.Setenv("BIRDIE_FREE_TIER_VERIFIED", "true")
 	t.Setenv("GROQ_API_KEY", "fixture-key")
 	t.Setenv("BIRDIE_IMAGE_TOKEN_COST", "512")
@@ -170,9 +171,42 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 		{"model":%q,"seconds":60,"requests":10,"tokens":20000}]`, birdie.PrimaryModel, birdie.FallbackModel))
 	calls := new(atomic.Int32)
 	original := http.DefaultClient
-	http.DefaultClient = &http.Client{Transport: birdieFixtureTransport(func(*http.Request) (*http.Response, error) {
+	http.DefaultClient = &http.Client{Transport: birdieFixtureTransport(func(req *http.Request) (*http.Response, error) {
 		calls.Add(1)
-		const fixture = `{"answer":"Fixture answer","examples":[],"keyTakeaway":"","relatedConcepts":[],"recommendedLessonIds":[],"evidenceRefs":[],"followUpQuestions":[]}`
+		var completion struct {
+			Messages []struct{ Content json.RawMessage }
+		}
+		if err := json.NewDecoder(req.Body).Decode(&completion); err != nil || len(completion.Messages) != 2 {
+			return nil, fmt.Errorf("invalid Birdie fixture completion")
+		}
+		answer := "Fixture answer"
+		references := []string{}
+		var message string
+		if json.Unmarshal(completion.Messages[1].Content, &message) == nil {
+			var input struct {
+				Action  string
+				Context struct {
+					Knowledge []struct{ ID, Text string }
+				}
+			}
+			if err := json.Unmarshal([]byte(message), &input); err != nil {
+				return nil, err
+			}
+			if input.Action == string(birdie.ExplainWithSources) {
+				if len(input.Context.Knowledge) == 0 {
+					return nil, fmt.Errorf("RAG fixture received no retrieved passage")
+				}
+				passage := input.Context.Knowledge[0]
+				answer, references = passage.Text, []string{passage.ID}
+			}
+		}
+		fixture, err := json.Marshal(birdie.ChatResponse{
+			Answer: answer, Examples: []birdie.Example{}, RelatedConcepts: []string{},
+			RecommendedLessonIDs: []string{}, EvidenceRefs: references, FollowUpQuestions: []string{},
+		})
+		if err != nil {
+			return nil, err
+		}
 		body := fmt.Sprintf(`{"choices":[{"message":{"content":%q}}],"usage":{"total_tokens":50}}`, fixture)
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}

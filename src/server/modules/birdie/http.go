@@ -39,9 +39,10 @@ func Register(router chi.Router, service *Service) {
 				quota = &value
 			}
 			httpx.WriteData(w, http.StatusOK, struct {
-				Available bool          `json:"available"`
-				Quota     *LearnerQuota `json:"quota,omitempty"`
-			}{true, quota})
+				Available          bool          `json:"available"`
+				Quota              *LearnerQuota `json:"quota,omitempty"`
+				KnowledgeAvailable bool          `json:"knowledgeAvailable,omitempty"`
+			}{true, quota, service.Resolver.knowledge != nil})
 		})
 		r.Post("/chat", func(w http.ResponseWriter, r *http.Request) {
 			deadline := time.Now().Add(TotalTimeout)

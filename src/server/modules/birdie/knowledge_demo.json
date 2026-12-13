@@ -1,0 +1,32 @@
+[
+  {
+    "id": "since-and-for",
+    "title": "Since và for chỉ thời gian",
+    "text": "Dùng since trước mốc bắt đầu và for trước khoảng thời gian. Với tình trạng bắt đầu trong quá khứ và vẫn tiếp tục, dùng hiện tại hoàn thành. Ví dụ: The shop has been open since Monday. The shop has been open for three days.",
+    "topics": ["since", "for", "since and for", "for and since", "since for", "since va for", "for va since", "dung since", "dung for", "use since", "for a duration", "for a period of time"]
+  },
+  {
+    "id": "present-perfect",
+    "title": "Thì hiện tại hoàn thành",
+    "text": "Cấu trúc have hoặc has + quá khứ phân từ. Dùng để nói về trải nghiệm, sự việc còn liên hệ với hiện tại hoặc tình trạng còn tiếp diễn. Có thời điểm quá khứ đã kết thúc như yesterday thì thường dùng quá khứ đơn. Ví dụ: We have finished the report. We finished it yesterday.",
+    "topics": ["present perfect", "hien tai hoan thanh", "have has"]
+  },
+  {
+    "id": "passive-voice",
+    "title": "Câu bị động",
+    "text": "Cấu trúc be chia theo thì + quá khứ phân từ. Chủ ngữ là đối tượng nhận hành động. Thêm by nếu cần nêu tác nhân. Ví dụ: The package was delivered this morning.",
+    "topics": ["passive", "passive voice", "cau bi dong", "the bi dong"]
+  },
+  {
+    "id": "word-forms",
+    "title": "Từ loại trong TOEIC Part 5",
+    "text": "Xác định từ loại cần điền trước khi dịch. Tính từ thường bổ nghĩa danh từ. Trạng từ có thể bổ nghĩa động từ, tính từ hoặc trạng từ khác. Ví dụ: a careful driver / drives carefully.",
+    "topics": ["word forms", "word form", "parts of speech", "part of speech", "tu loai", "danh tu tinh tu"]
+  },
+  {
+    "id": "part-seven-evidence",
+    "title": "Tìm dẫn chứng trong TOEIC Part 7",
+    "text": "Đọc yêu cầu để xác định cần tìm tên, ngày, lý do hay mục đích. Định vị thông tin bằng từ khóa rồi đọc câu xung quanh để kiểm tra cách diễn đạt lại. Với nhiều tài liệu, đối chiếu người, việc và thời điểm trước khi chọn đáp án.",
+    "topics": ["part 7", "part seven", "doc hieu", "reading comprehension", "tim dan chung"]
+  }
+]

@@ -124,7 +124,19 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 	if ctx.Err() != nil {
 		return ChatResponse{}, ProviderDeadline
 	}
-	return ValidateCandidate(result.Content, request.Action, referenceAllowlist(learning))
+	answer, err := ValidateCandidate(result.Content, request.Action, referenceAllowlist(learning))
+	if err != nil {
+		return ChatResponse{}, err
+	}
+	for _, ref := range answer.EvidenceRefs {
+		for _, passage := range learning.Knowledge {
+			if passage.ID == ref {
+				answer.Sources = append(answer.Sources, passage.KnowledgeSource)
+				break
+			}
+		}
+	}
+	return answer, nil
 }
 
 func (s Service) recheck(ctx context.Context, actor string, request ChatRequest, learning LearningContext) error {
@@ -148,6 +160,9 @@ func eligibleFallback(err error) bool {
 
 func referenceAllowlist(learning LearningContext) AllowedReferences {
 	allowed := AllowedReferences{Lessons: map[string]struct{}{}, Evidence: map[string]struct{}{}}
+	for _, passage := range learning.Knowledge {
+		allowed.Evidence[passage.ID] = struct{}{}
+	}
 	if learning.Review != nil {
 		for _, ref := range learning.Review.References {
 			allowed.Evidence[ref] = struct{}{}

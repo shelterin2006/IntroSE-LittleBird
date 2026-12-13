@@ -37,6 +37,7 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	configureBirdieTestProvider(t)
+	t.Setenv("BIRDIE_RAG_ENABLED", "true")
 	config := app.Config{Auth: authConfigForTest()}
 	passThrough := func(next http.Handler) http.Handler { return next }
 	api := newAPIHandler(pool, config, passThrough, nil, audio, nil, nil, nil)

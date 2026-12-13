@@ -52,6 +52,17 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	if pool == nil {
 		return nil, ErrInvalidConfiguration
 	}
+	ragEnabled, err := settingBool(os.Getenv("BIRDIE_RAG_ENABLED"))
+	if err != nil {
+		return nil, err
+	}
+	var knowledge *knowledgeBase
+	if ragEnabled {
+		knowledge, err = loadKnowledge(demoKnowledge)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var limits []struct {
 		Model    string `json:"model"`
 		Seconds  int    `json:"seconds"`
@@ -89,7 +100,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	}}
 	practice := StoredPracticeReader{Profiles: profile.NewService(pool), Progress: store, Lessons: delivery.NewSQLContentReader(pool)}
 	return &Service{
-		Resolver:  ContextResolver{Review: review, Practice: practice},
+		Resolver:  ContextResolver{Review: review, Practice: practice, knowledge: knowledge},
 		Generator: NewGroqClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil

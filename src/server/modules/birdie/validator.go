@@ -45,6 +45,13 @@ func ValidateCandidate(raw []byte, action Action, allowed AllowedReferences) (Ch
 		if len(lessons) > 0 {
 			return ChatResponse{}, ErrInvalidCandidate
 		}
+	case ExplainWithSources:
+		if len(lessons) > 0 || len(evidence) == 0 || len(evidence) > maxKnowledgeResults {
+			return ChatResponse{}, ErrInvalidCandidate
+		}
+		if len(evidence) == 2 && evidence[0] == evidence[1] {
+			return ChatResponse{}, ErrInvalidCandidate
+		}
 	case SuggestPractice:
 	default:
 		return ChatResponse{}, ErrInvalidCandidate

@@ -10,7 +10,7 @@ export type BirdieRequest = {
   message: string;
   history?: BirdieMessage[];
 } & (
-  | { action: "EXPLAIN_CONTENT"; context: Extract<BirdieContext, { type: "FREE_CHAT" }> }
+  | { action: "EXPLAIN_CONTENT" | "EXPLAIN_WITH_SOURCES"; context: Extract<BirdieContext, { type: "FREE_CHAT" }> }
   | { action: "EXPLAIN_MISTAKE"; context: Extract<BirdieContext, { type: "QUESTION_REVIEW" }> }
   | { action: "SUGGEST_PRACTICE"; context: BirdieContext }
 );
@@ -22,11 +22,12 @@ export interface BirdieResponse {
   relatedConcepts: string[];
   recommendedLessonIds: string[];
   evidenceRefs: string[];
+  sources?: { id: string; title: string }[];
   followUpQuestions: string[];
 }
 
 export interface BirdieQuota { limit: number; remaining: number; resetsAt: string }
-export interface BirdieAvailability { available: boolean; quota?: BirdieQuota }
+export interface BirdieAvailability { available: boolean; quota?: BirdieQuota; knowledgeAvailable?: boolean }
 
 export async function readBirdieStatus(signal?: AbortSignal): Promise<BirdieAvailability> {
   const { data } = await request<BirdieAvailability>("GET", "/availability", undefined, { api: "birdie", signal });

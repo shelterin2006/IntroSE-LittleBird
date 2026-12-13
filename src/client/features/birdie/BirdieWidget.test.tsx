@@ -25,10 +25,30 @@ function send(message: string, action: string) {
 }
 
 describe("Birdie widget", () => {
+  it("offers grounded explanations when enabled and renders source titles", async () => {
+    vi.mocked(readBirdieStatus).mockResolvedValue({ available: true, knowledgeAvailable: true });
+    vi.mocked(askBirdie).mockResolvedValue({
+      ...answer,
+      evidenceRefs: ["since-and-for"],
+      sources: [{ id: "since-and-for", title: "Since and for" }],
+    });
+    render(<BirdieWidget context={{ type: "FREE_CHAT" }} initiallyOpen />);
+    await screen.findByRole("button", { name: "Ask with sources" });
+    send("When do I use since and for?", "Ask with sources");
+    expect(askBirdie).toHaveBeenCalledWith({
+      action: "EXPLAIN_WITH_SOURCES",
+      context: { type: "FREE_CHAT" },
+      message: "When do I use since and for?",
+      history: [],
+    }, expect.any(AbortSignal));
+    expect((await screen.findByRole("list", { name: "Sources" })).textContent).toContain("Since and for");
+  });
+
   it("sends free chat without page identifiers and resets history on reopen", async () => {
     render(<BirdieWidget context={{type:"FREE_CHAT"}} />);
     fireEvent.click(screen.getByRole("button", {name:"Ask Birdie"}));
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
+    expect(screen.queryByRole("button", { name: "Ask with sources" })).toBeNull();
     send("Present perfect?", "Send question");
     await screen.findByText(answer.answer);
     expect(screen.getByText("9 / 10")).toBeTruthy();

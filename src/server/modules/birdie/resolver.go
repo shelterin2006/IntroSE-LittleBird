@@ -29,8 +29,9 @@ type LessonCandidate struct {
 }
 
 type LearningContext struct {
-	Review   *ReviewEvidence
-	Practice *PracticeContext
+	Review    *ReviewEvidence
+	Practice  *PracticeContext
+	Knowledge []knowledgePassage `json:",omitempty"`
 }
 
 type ReviewReader interface {
@@ -44,8 +45,9 @@ type PracticeReader interface {
 }
 
 type ContextResolver struct {
-	Review   ReviewReader
-	Practice PracticeReader
+	Review    ReviewReader
+	Practice  PracticeReader
+	knowledge *knowledgeBase
 }
 
 func (r ContextResolver) Resolve(ctx context.Context, actor string, request ChatRequest) (LearningContext, error) {
@@ -54,6 +56,16 @@ func (r ContextResolver) Resolve(ctx context.Context, actor string, request Chat
 	}
 	if request.Action == ExplainContent {
 		return LearningContext{}, nil
+	}
+	if request.Action == ExplainWithSources {
+		if r.knowledge == nil {
+			return LearningContext{}, ErrContextDisabled
+		}
+		passages := r.knowledge.retrieve(request.Message)
+		if len(passages) == 0 {
+			return LearningContext{}, ErrInsufficientContext
+		}
+		return LearningContext{Knowledge: passages}, nil
 	}
 	var result LearningContext
 	if request.Context.Type == QuestionReview {

@@ -9,12 +9,14 @@ const FRESH_MS = 3000;
 const FALLBACK_NOTICE = "Birdie is unavailable right now. You can still study or review your answers.";
 type Turn = { message: string; response?: BirdieResponse };
 
-function notice(error: unknown) {
+function notice(error: unknown, withSources = false) {
   if (error instanceof ApiError) {
     if (error.code === "ASSESSMENT_ACTIVE") return "Birdie is unavailable during an active attempt.";
     if (error.status === 401) return "Sign in again to use Birdie.";
     if (error.status === 429) return "Birdie has reached its usage limit. Try again later.";
-    if (error.code === "INSUFFICIENT_CONTEXT") return "Birdie needs more evidence to explain this question.";
+    if (error.code === "INSUFFICIENT_CONTEXT") return withSources
+      ? "Birdie found no matching source. Try a more specific TOEIC topic or send a regular question."
+      : "Birdie needs more evidence to explain this question.";
     if (error.code === "INVALID_REQUEST") return "Check your question and remove any private information.";
   }
   return FALLBACK_NOTICE;
@@ -36,6 +38,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [quota, setQuota] = useState<BirdieQuota>();
+  const [knowledgeAvailable, setKnowledgeAvailable] = useState(false);
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -64,6 +67,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
       setPending(false);
       setTurns([]);
       setQuota(undefined);
+      setKnowledgeAvailable(false);
       setDraft("");
       setStatus(nextStatus);
     };
@@ -90,6 +94,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
         const recovered = freshAt.current === null;
         freshAt.current = started;
         setQuota(availability.quota);
+        setKnowledgeAvailable(availability.knowledgeAvailable === true);
         setReady(true);
         if (recovered) setStatus("");
         clearTimeout(expiry);
@@ -140,6 +145,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
     setStatus("");
     setPending(false);
     setReady(false);
+    setKnowledgeAvailable(false);
     setOpen(false);
     opener.current?.focus();
     onClose?.();
@@ -155,11 +161,12 @@ function Conversation({ context, initiallyOpen, onClose }: {
       { role: "assistant", content: response.answer },
     ] : []).slice(-6);
     const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+    if (action === "sources" && (!knowledgeAvailable || context.type !== "FREE_CHAT")) return;
     const req: BirdieRequest = action === "practice"
       ? { action: "SUGGEST_PRACTICE", context, message, history }
       : context.type === "QUESTION_REVIEW"
         ? { action: "EXPLAIN_MISTAKE", context, message, history }
-        : { action: "EXPLAIN_CONTENT", context, message, history };
+        : { action: action === "sources" ? "EXPLAIN_WITH_SOURCES" : "EXPLAIN_CONTENT", context, message, history };
     const controller = new AbortController();
     active.current = controller;
     setTurns((previous) => [...previous.slice(-3), { message }]);
@@ -179,7 +186,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
           setTurns([]);
           setDraft("");
         }
-        setStatus(notice(error));
+        setStatus(notice(error, req.action === "EXPLAIN_WITH_SOURCES"));
       }
     } finally {
       if (active.current === controller) {
@@ -218,6 +225,12 @@ function Conversation({ context, initiallyOpen, onClose }: {
             {response && <div className={styles.answer}>
               <p>{response.answer}</p>
               {response.examples.map(({ english, vietnamese }, i) => <p key={i}><span lang="en">{english}</span><br />{vietnamese}</p>)}
+              {response.sources && response.sources.length > 0 && <>
+                <p>Sources</p>
+                <ul aria-label="Sources">
+                  {response.sources.map(({id, title}) => <li key={id}>{title}</li>)}
+                </ul>
+              </>}
               {response.recommendedLessonIds.length > 0 && <ul>
                 {response.recommendedLessonIds.map((id, i) => <li key={id}><a href={`/learn/lessons/${encodeURIComponent(id)}`}>Practice lesson {i + 1}</a></li>)}
               </ul>}
@@ -232,6 +245,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
             onChange={(event) => setDraft(Array.from(event.target.value).slice(0, 2000).join(""))} />
           <div className={styles.actions}>
             <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
+            {knowledgeAvailable && !review && <button className="cb sm" type="submit" value="sources" disabled={!ready || pending || !draft.trim()}>Ask with sources</button>}
             <button className="cb sm" type="submit" value="practice" disabled={!ready || pending || !draft.trim()}>Suggest practice</button>
           </div>
         </form>

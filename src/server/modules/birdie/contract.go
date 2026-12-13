@@ -20,9 +20,10 @@ type Action string
 type ContextType string
 
 const (
-	ExplainContent  Action = "EXPLAIN_CONTENT"
-	ExplainMistake  Action = "EXPLAIN_MISTAKE"
-	SuggestPractice Action = "SUGGEST_PRACTICE"
+	ExplainContent     Action = "EXPLAIN_CONTENT"
+	ExplainWithSources Action = "EXPLAIN_WITH_SOURCES"
+	ExplainMistake     Action = "EXPLAIN_MISTAKE"
+	SuggestPractice    Action = "SUGGEST_PRACTICE"
 
 	FreeChat           ContextType = "FREE_CHAT"
 	QuestionReview     ContextType = "QUESTION_REVIEW"
@@ -60,13 +61,14 @@ type Example struct {
 }
 
 type ChatResponse struct {
-	Answer               string    `json:"answer"`
-	Examples             []Example `json:"examples"`
-	KeyTakeaway          string    `json:"keyTakeaway"`
-	RelatedConcepts      []string  `json:"relatedConcepts"`
-	RecommendedLessonIDs []string  `json:"recommendedLessonIds"`
-	EvidenceRefs         []string  `json:"evidenceRefs"`
-	FollowUpQuestions    []string  `json:"followUpQuestions"`
+	Answer               string            `json:"answer"`
+	Examples             []Example         `json:"examples"`
+	KeyTakeaway          string            `json:"keyTakeaway"`
+	RelatedConcepts      []string          `json:"relatedConcepts"`
+	RecommendedLessonIDs []string          `json:"recommendedLessonIds"`
+	EvidenceRefs         []string          `json:"evidenceRefs"`
+	FollowUpQuestions    []string          `json:"followUpQuestions"`
+	Sources              []KnowledgeSource `json:"sources,omitempty"`
 }
 
 func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
@@ -117,7 +119,7 @@ func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
 // ValidateActionContext runs after authentication and assessment policy.
 func (r ChatRequest) ValidateActionContext() error {
 	switch r.Action {
-	case ExplainContent, ExplainMistake, SuggestPractice:
+	case ExplainContent, ExplainWithSources, ExplainMistake, SuggestPractice:
 	default:
 		return ErrInvalidContext
 	}
@@ -125,7 +127,7 @@ func (r ChatRequest) ValidateActionContext() error {
 	case NotebookWord, SpacedReviewResult:
 		return ErrContextDisabled
 	case FreeChat:
-		if r.Action == ExplainContent || r.Action == SuggestPractice {
+		if r.Action == ExplainContent || r.Action == ExplainWithSources || r.Action == SuggestPractice {
 			return nil
 		}
 	case QuestionReview:

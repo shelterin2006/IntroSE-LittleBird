@@ -35,6 +35,9 @@ func checkLearningText(request ChatRequest, learning LearningContext, secret str
 			texts = append(texts, lesson.Title)
 		}
 	}
+	for _, passage := range learning.Knowledge {
+		texts = append(texts, passage.Title, passage.Text)
+	}
 	for _, text := range texts {
 		if err := checkOutboundText(text, secret); err != nil {
 			return err
