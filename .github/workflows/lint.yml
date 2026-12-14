@@ -30,6 +30,26 @@ jobs:
             "docs/**/*.md" "README.md" "CONTRIBUTING.md" \
             "!src/.agents/skills/**" "!src/.specify/templates/**"
       - name: ShellCheck project shell scripts
-        run: shellcheck -S warning -e SC2155 src/.specify/scripts/bash/*.sh docker/entrypoint.sh
+        run: shellcheck -S warning -e SC2155 src/.specify/scripts/bash/*.sh docker/entrypoint.sh scripts/install-rclone.sh
       - name: Check every GitHub Actions workflow
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/*.yml
+
+      - name: Install pinned rclone
+        run: bash scripts/install-rclone.sh
+
+      - name: Smoke-test rclone copy
+        run: |
+          fixture="$(mktemp -d "${RUNNER_TEMP}/rclone-smoke.XXXXXX")"
+          trap 'rm -rf "$fixture"' EXIT
+          mkdir "$fixture/source" "$fixture/destination"
+          printf 'original asset\n' > "$fixture/source/media.txt"
+          rclone copy "$fixture/source" "$fixture/destination" --immutable --checksum --s3-no-check-bucket
+          cmp "$fixture/source/media.txt" "$fixture/destination/media.txt"
+
+          printf 'modified asset\n' > "$fixture/source/media.txt"
+          if rclone copy "$fixture/source" "$fixture/destination" --immutable --checksum --s3-no-check-bucket --retries 1 > "$fixture/copy.log" 2>&1; then
+            echo '::error::rclone accepted an overwrite of an immutable asset.'
+            exit 1
+          fi
+          grep -qi 'immutable file modified' "$fixture/copy.log"
+          printf 'original asset\n' | cmp - "$fixture/destination/media.txt"
