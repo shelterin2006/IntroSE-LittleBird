@@ -96,6 +96,7 @@ func run() error {
 		slog.Info("serving fixture media", "dir", dir)
 	}
 
+	go expireMockAttempts(ctx, newLessonService(pool))
 	server := &http.Server{
 		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia, nil), MaxHeaderBytes: 16 * 1024,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
@@ -149,16 +150,16 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		sessionauth.RegisterAdminAccounts(r, pool, profile.Initialize, adminGuard)
 
 		lessonStore := lessonpostgres.NewStore(pool)
-		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
-			lessonattempts.WithGrader(grading.Grade),
-			lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()))
+		lessonService := newLessonService(pool)
 		r.Route("/api/v1", func(api chi.Router) {
 			if fixture == nil {
 				api.Use(func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, next) })
 			}
 			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithMediaOrigin(os.Getenv("R2_PUBLIC_URL"))).Register(api)
-			lessonattempts.NewHandler(lessonService).WithPinnedMedia(
-				lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient)).Register(api)
+			attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(
+				lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient))
+			attemptHandler.Register(api)
+			attemptHandler.RegisterMocks(api)
 			lessonprogress.NewHandler(lessonStore).Register(api)
 			profile.NewHandler(pool).Register(api)
 			world.RegisterLearner(api, pool)
@@ -191,4 +192,28 @@ func checkFixtureUser(ctx context.Context, pool *pgxpool.Pool, p auth.Principal)
 		return fmt.Errorf("DEV_PRINCIPAL user %s has role %q, expected %q", p.UserID, role, p.Role)
 	}
 	return nil
+}
+
+func newLessonService(pool *pgxpool.Pool) *lessonattempts.Service {
+	return lessonattempts.NewService(lessonpostgres.NewStore(pool), lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
+		lessonattempts.WithGrader(grading.Grade), lessonattempts.WithMockEstimator(grading.EstimateMock),
+		lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()))
+}
+
+func expireMockAttempts(ctx context.Context, service *lessonattempts.Service) {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		batch, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err := service.ExpireMocks(batch)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			slog.Error("mock expiry batch failed", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

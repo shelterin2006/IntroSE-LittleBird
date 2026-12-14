@@ -11,6 +11,7 @@ type Service struct {
 	grade        GradeFunc
 	estimate     EstimateFunc
 	diagnostic   DiagnosticExtension
+	mockEstimate MockEstimateFunc
 }
 
 type ServiceOption func(*Service)
@@ -111,7 +112,7 @@ func (s *Service) Read(ctx context.Context, ownerID, attemptID string) (Attempt,
 		if err != nil {
 			return err
 		}
-		if found.OwnerID != ownerID {
+		if found.OwnerID != ownerID || found.Manifest.Kind == AttemptTest {
 			return ErrNotFound
 		}
 		if found.Status == StatusSubmitted {

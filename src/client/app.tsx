@@ -1,3 +1,4 @@
+import { MockExam, MockLobby, MockResultPage } from "./features/mockexam/pages";
 import { AdminUsersPage } from "./features/auth/AdminUsersPage";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
 import { AuthProvider, useAuth } from "./features/auth/auth-context";
@@ -58,6 +59,8 @@ function AppRoutes() {
       </Route>
       <Route element={<RequireRole role="learner" />}>
         <Route element={<AppShell />}>
+          <Route path="/learn/mock-exams" element={<MockLobby />} />
+          <Route path="/learn/mock-exams/attempts/:attemptId/result" element={<MockResultPage />} />
           <Route path="/learn/map" element={<WorldMap />} />
           <Route path="/learn/sectors/:part" element={<SectorPage />} />
           <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
@@ -66,6 +69,7 @@ function AppRoutes() {
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
         </Route>
         {/* The gig scene is immersive: it brings its own top bar instead of the app shell. */}
+        <Route path="/learn/mock-exams/attempts/:attemptId" element={<MockExam />} />
         <Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} />
       </Route>
       <Route element={<RequireRole role="admin" />}>

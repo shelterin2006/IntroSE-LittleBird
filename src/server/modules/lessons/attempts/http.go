@@ -16,8 +16,9 @@ import (
 )
 
 type Handler struct {
-	service *Service
-	media   PinnedMediaReader
+	service    *Service
+	media      PinnedMediaReader
+	mockBirdie MockBirdieExplainer
 }
 
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
