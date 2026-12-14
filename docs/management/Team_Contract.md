@@ -7,7 +7,7 @@ This document is the result of discussion and consensus among group members duri
 
 ## Members
 
-*Performed by: Nguyen Diep Than | Reviewed by: Le Tran Nguyen Ngoc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Nguyen Diep Than | Reviewed by: Le Tran Nguyen Ngoc | Edited by: Le Tran Nguyen Ngoc
 
 | No. | Student ID | Full Name | Email | Phone |
 | :---: | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ This document is the result of discussion and consensus among group members duri
 
 ## 1. Group Information
 
-*Performed by: Nguyen Diep Than | Reviewed by: Le Tran Nguyen Ngoc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Nguyen Diep Than | Reviewed by: Le Tran Nguyen Ngoc | Edited by: Le Tran Nguyen Ngoc
 
 **Group name:** Little Bird
 
@@ -57,7 +57,7 @@ A lead role only means that the person drives and coordinates that area. Every m
 
 ## 2. Group Working Principles
 
-*Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 ### Must Follow (Mandatory)
 
@@ -83,7 +83,7 @@ A lead role only means that the person drives and coordinates that area. Every m
 
 ## 3. Group Communication Plan
 
-*Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 | Item | Agreement |
 | --- | --- |
@@ -100,7 +100,7 @@ A lead role only means that the person drives and coordinates that area. Every m
 
 ## 4. Work Schedule and Deadlines
 
-*Performed by: Nguyen Diep Than | Reviewed by: Su Truong Giang | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Nguyen Diep Than | Reviewed by: Su Truong Giang | Edited by: Le Tran Nguyen Ngoc
 
 ### 4.1. Sprint Cadence
 
@@ -157,7 +157,7 @@ During Sprint Planning, each member announces known unavailable periods (exams, 
 
 ## 5. Code and Documentation Standards
 
-*Performed by: Su Truong Giang | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Su Truong Giang | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc
 
 ### 5.1. Repository and Folder Structure
 
@@ -212,7 +212,7 @@ The group follows a two-tier branching and deployment workflow:
 
 ## 6. Code Review and Testing Procedures
 
-*Performed by: Su Truong Giang | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Su Truong Giang | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc
 
 ### 6.1. Code and Document Review
 
@@ -236,7 +236,7 @@ The group follows a two-tier branching and deployment workflow:
 
 ## 7. Accountability, Performance and Consequences
 
-*Performed by: Ta Duc Dung | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Ta Duc Dung | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 This section defines the obligations of each member, the evidence used to measure contribution, and the procedure for handling violations during the project.
 
@@ -319,7 +319,7 @@ Violations are handled in **escalating levels**, counted over the whole duration
 
 ## 8. Decision-Making Process
 
-*Performed by: Nguyen Diep Than | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Nguyen Diep Than | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc
 
 ### 8.1. Decision Levels
 
@@ -344,7 +344,7 @@ Violations are handled in **escalating levels**, counted over the whole duration
 
 ## 9. Conflict Resolution
 
-*Performed by: Su Truong Giang | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Su Truong Giang | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 ### 9.1. Principles
 
@@ -366,7 +366,7 @@ If a review discussion is not settled after two rounds of comments, the people i
 
 ## 10. Review and Update Process
 
-*Performed by: Nguyen Diep Than | Reviewed by: Le Tran Nguyen Ngoc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Nguyen Diep Than | Reviewed by: Le Tran Nguyen Ngoc | Edited by: Le Tran Nguyen Ngoc
 
 - **When:** the contract is reviewed in every Sprint Review, together with the retrospective, and at any time when a member requests it in writing. The review asks which rules are not followed and which rules are no longer suitable.
 - **How:** changes are proposed as a pull request to the contract file in the repository (under `/docs/management/`). A change takes effect when at least 4 of 5 members approve it.
@@ -377,7 +377,7 @@ If a review discussion is not settled after two rounds of comments, the people i
 
 ## 11. Reward and Penalty Rules
 
-*Performed by: Ta Duc Dung | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Ta Duc Dung | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 ### 11.1. Reward Rules
 
@@ -403,7 +403,7 @@ Penalties follow the escalation ladder in Section 7.5 and are applied as follows
 
 ## 12. End-of-Semester Member Evaluation
 
-*Performed by: Nguyen Diep Than | Reviewed by: Ta Duc Dung | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Nguyen Diep Than | Reviewed by: Ta Duc Dung | Edited by: Le Tran Nguyen Ngoc
 
 ### 12.1. Method
 
@@ -440,7 +440,7 @@ Final Score = Individual Evaluation Score × 10 − penalty points   (0–100 sc
 
 ## Change Log
 
-*Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 | Version | Date | Change | Approved by |
 | --- | --- | --- | --- |
@@ -450,7 +450,7 @@ Final Score = Individual Evaluation Score × 10 − penalty points   (0–100 sc
 
 ## Signatures
 
-*Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 By signing, each member confirms they have read, understood, and agree to follow this contract.
 

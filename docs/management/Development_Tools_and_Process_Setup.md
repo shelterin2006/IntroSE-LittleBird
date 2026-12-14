@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-*Performed by: Su Truong Giang | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Su Truong Giang | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 **Project:** Virtual World English Learning Platform – Little Bird  
 **Course:** Introduction to Software Engineering (Intro SE)
@@ -27,7 +27,7 @@ All team members must follow the agreed project workflow and documentation:
 
 ## 1. Communication Tools
 
-*Performed by: Nguyen Diep Than | Reviewed by: Le Tran Nguyen Ngoc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Nguyen Diep Than | Reviewed by: Le Tran Nguyen Ngoc | Edited by: Le Tran Nguyen Ngoc
 
 ### Messenger (Facebook)
 
@@ -42,7 +42,7 @@ All team members must follow the agreed project workflow and documentation:
 
 ## 2. Task Management Tools and Setup
 
-*Performed by: Nguyen Diep Than | Reviewed by: Su Truong Giang | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Nguyen Diep Than | Reviewed by: Su Truong Giang | Edited by: Le Tran Nguyen Ngoc
 
 **Main tool for task management:** Jira
 
@@ -62,7 +62,7 @@ All team members must follow the agreed project workflow and documentation:
 
 ## 3. Source Code & CI/CD Workflow
 
-*Performed by: Su Truong Giang | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Su Truong Giang | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc
 
 **Main tool:** GitHub
 
@@ -177,7 +177,7 @@ README.md                    # Project overview and documentation
 
 ## 4. Server & Deployment Environment
 
-*Performed by: Su Truong Giang | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc*
+Performed by: Su Truong Giang | Reviewed by: Huynh Thanh Phuc | Edited by: Le Tran Nguyen Ngoc
 
 ### 4.1. Infrastructure Setup
 
