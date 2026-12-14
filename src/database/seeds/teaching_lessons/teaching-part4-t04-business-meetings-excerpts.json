@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p4-t04-business-meetings-excerpts",
+    "title": "TOEIC Part 4 (Test 04): Business Meetings & Excerpts",
+    "description": "Chủ đề trích đoạn cuộc họp nội bộ, báo cáo doanh số và kế hoạch quý ở Part 4 (Test 04).",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Business Meetings & Excerpts",
+      "body": "• Từ vựng & cụm hay gặp: quarterly revenue (doanh thu quý), launch a campaign (khởi động chiến dịch), cut overhead costs (cắt giảm chi phí vận hành), assign tasks (phân công nhiệm vụ), circulate a handout (phát tài liệu).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 4 (Test 04)",
+      "body": "• Mẹo 1: Câu đầu cuộc họp thường nêu mục đích ('Thanks for coming to discuss...').\n• Mẹo 2: Câu cuối cuộc họp hay mời người tiếp theo phát biểu hoặc phát tài liệu cho người nghe.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

@@ -163,12 +163,25 @@ function LessonBriefing() {
         </div>}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
       {!starting && <BirdieWidget key={state.lesson.id} context={{ type: "FREE_CHAT" }} />}
-      {state.lesson.teachings?.map((section) => (
-        <article key={section.id}>
-          <h2>{section.title}</h2>
-          <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
-        </article>
-      ))}
+      {state.lesson.teachings && state.lesson.teachings.length > 0 && (
+        <div className="teaching-stack">
+          {state.lesson.teachings.map((section) => {
+            const label = section.kind === "tips_tricks" ? "TOEIC Tips & Tricks"
+              : section.kind === "grammar" ? "Grammar Guide"
+              : section.kind === "vocabulary" ? "Vocabulary & Collocations"
+              : section.kind === "strategy" ? "Test Strategy"
+              : section.kind === "examples" ? "Worked Examples"
+              : "Teaching Note";
+            return (
+              <article key={section.id} className={`card teaching-card${section.kind === "tips_tricks" ? " is-tips" : ""}`}>
+                <span className={`pill ${section.kind === "tips_tricks" ? "gold" : "listen"}`}>{label}</span>
+                <h2>{section.title}</h2>
+                <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
+              </article>
+            );
+          })}
+        </div>
+      )}
       {state.lesson.groups.length > 0 && <div className="preview-notice" role="note">Preview only. Start the attempt to load protected resources and save answers.</div>}
       {state.lesson.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} disabled />)}
       {allowSaveVocab && (

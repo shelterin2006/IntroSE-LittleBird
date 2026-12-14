@@ -47,10 +47,18 @@ it("shows server-authorized maps and does not advertise an unplaced generic less
   const sectorList = screen.getByRole("navigation", { name: "Night City sectors" });
   expect(sectorList.querySelectorAll("a")).toHaveLength(7);
   expect(sectorList.querySelector('a[href="/learn/sectors/7"]')).toBeTruthy();
+  const toggle = screen.getByRole("button", { name: /Open Sectors/i });
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(sectorList.querySelectorAll("a")).toHaveLength(0);
+  fireEvent.click(toggle);
+  expect(sectorList.querySelectorAll("a")).toHaveLength(7);
   expect(screen.getByText("Your level: 1")).toBeTruthy();
   expect(screen.getByText("Locked · Requires Lv2")).toBeTruthy();
   expect(screen.getByText("Later Map")).toBeTruthy();
-  expect(screen.getByText("Generic reading").closest("a")?.getAttribute("href")).toBe("/learn/lessons/generic-part-7");
+  expect(screen.queryByText("Other lessons")).toBeNull();
+  expect(screen.queryByText("Generic reading")).toBeNull();
   expect(calls).toContain("/api/v1/world/maps");
 });
 

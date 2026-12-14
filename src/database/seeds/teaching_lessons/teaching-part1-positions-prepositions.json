@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-teaching-part1-positions-prepositions",
+    "title": "TOEIC Part 1 Teaching: Spatial Prepositions & Objects",
+    "description": "Cụm giới từ chỉ vị trí và trạng thái sắp xếp đồ vật trong TOEIC Part 1 (stacked on, lined up along, hanging from, facing each other).",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Giới từ vị trí & động từ trạng thái hay gặp ở Part 1",
+      "body": "1. Cụm vị trí vật thể:\n   • stacked / piled on top of each other — xếp chồng lên nhau\n   • lined up along the walkway — xếp hàng dọc lối đi\n   • hanging from the ceiling / mounted on the wall — treo trên trần / gắn trên tường\n   • scattered across the desk — rải rác khắp mặt bàn\n\n2. Động từ trạng thái vs. hành động:\n   • 'is wearing a jacket' (đang mặc trên người) ≠ 'is putting on a jacket' (đang xỏ tay mặc vào).\n   • 'is seated / sitting' (đang ngồi sẵn) ≠ 'is taking a seat' (đang ngồi xuống).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo chốt nhanh câu tranh không có người",
+      "body": "• Mẹo 1 — Nghe thấy 'being' trong tranh không có người → loại ngay 99%.\n• Mẹo 2 — Chú ý hậu cảnh (background): đèn treo, ghế trống, bảng hiệu, cây cối đôi khi mới là chủ thể của đáp án đúng.\n• Mẹo 3 — Phân biệt 'next to / beside' (kế bên) với 'across from / opposite' (đối diện).",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

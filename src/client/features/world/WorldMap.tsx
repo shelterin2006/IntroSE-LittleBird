@@ -145,6 +145,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
   const [birdieOpen, setBirdieOpen] = useState(false);
+  const [sectorsOpen, setSectorsOpen] = useState(true);
   const birdieDialog = useRef<HTMLDialogElement>(null);
   const birdieOpener = useRef<HTMLButtonElement>(null);
   const birdieVisible = useRef(false);
@@ -310,15 +311,41 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
   return (
     <section className="world-map" aria-labelledby="world-map-heading">
       <h1 className="visually-hidden" id="world-map-heading">Night City training map</h1>
-      {ready && <nav className="world-sector-index card" aria-label="Night City sectors">
-        <h2 className="hud-h">Night City · Open sectors</h2>
-        <ul>
-          {SECTORS.filter((sector) => publishedParts.has(sector.part)).map((sector) => (
-            <li key={sector.part}><Link to={sectorPath(sector.part)}>
-              <b>Part {sector.part} · {sector.name}</b><span>Open</span>
-            </Link></li>
-          ))}
-        </ul>
+      {ready && <nav className={`world-sector-index card${sectorsOpen ? "" : " is-collapsed"}`} aria-label="Night City sectors">
+        <button
+          type="button"
+          className="sector-index-toggle"
+          aria-expanded={sectorsOpen}
+          aria-controls="open-sectors-list"
+          onClick={() => setSectorsOpen((open) => !open)}
+        >
+          <span className="hud-h">Open Sectors</span>
+          <span className="sector-index-right">
+            <span className="pill listen">{publishedParts.size} Active</span>
+            <span className="sector-chevron" aria-hidden="true">{sectorsOpen ? "▾" : "▸"}</span>
+          </span>
+        </button>
+        {sectorsOpen && (
+          <ul id="open-sectors-list">
+            {SECTORS.filter((sector) => publishedParts.has(sector.part)).map((sector) => {
+              const cleared = (ready.progress.parts.find((item) => item.toeicPart === sector.part)?.accuracy ?? null) !== null;
+              return (
+                <li key={sector.part}>
+                  <Link className={`sector-quest-row${cleared ? " is-cleared" : ""}`} to={sectorPath(sector.part)}>
+                    <div className="sector-quest-info">
+                      <div className="sector-quest-top">
+                        <span className={`pill ${sector.skill === "listening" ? "listen" : "read"}`}>P{sector.part}</span>
+                        <b>{sector.name}</b>
+                      </div>
+                      <span className="xs mute">{sector.focus}</span>
+                    </div>
+                    <span className={`sector-quest-badge${cleared ? " is-done" : ""}`}>{cleared ? "Cleared" : "Available"}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </nav>}
       {mode === "static" ? (
         <div className="world-map-viewport">
@@ -378,16 +405,6 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
                 ))}
               </ul>
             </div>
-            {ready.standalone.length > 0 && (
-              <div className="card">
-                <h2 className="hud-h">Other lessons</h2>
-                <ul className="vstack">
-                  {ready.standalone.map((lesson) => (
-                    <li key={lesson.id}><Link to={`/learn/lessons/${encodeURIComponent(lesson.id)}`}>{lesson.title}</Link></li>
-                  ))}
-                </ul>
-              </div>
-            )}
             <div className="card">
               <h2 className="hud-h"><canvas data-person="rook" className="pbg" aria-hidden="true" />Rook's report</h2>
               <div className="hstack sm"><span>Gigs cleared</span><span className="spacer" /><b>{completedGigs}</b><span className="mute">/ {totalGigs}</span></div>

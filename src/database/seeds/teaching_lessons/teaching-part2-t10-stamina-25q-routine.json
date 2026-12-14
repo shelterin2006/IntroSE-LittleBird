@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p2-t10-stamina-25q-routine",
+    "title": "TOEIC Part 2 (Test 10): Full Part 2 25-Question Stamina Strategy",
+    "description": "Chiến lược giữ tập trung trọn vẹn 25 câu Part 2 (Q7–Q31) không bị mất nhịp (Test 10).",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Full Part 2 25-Question Stamina Strategy",
+      "body": "• 10 câu đầu (Q7–Q16): tập trung bắt 2 từ đầu câu hỏi, tốc độ chốt nhanh.\n• 15 câu sau (Q17–Q31): tăng cảnh giác với câu trần thuật và câu trả lời gián tiếp; luôn nghe đủ A-B-C trước khi tô phiếu.\n• Nhịp thở: tô đáp án trong 2 giây rồi thả lỏng mắt chuẩn bị nghe từ đầu của câu kế tiếp.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 2 (Test 10)",
+      "body": "• Mẹo 1: Nếu lỡ mất câu hỏi, đừng đoán mò theo từ lặp — hãy dựa vào sự liên kết logic giữa 3 phương án.\n• Mẹo 2: Giữ đầu bút ngay tại chữ cái A để phản xạ loại trừ tức thì.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

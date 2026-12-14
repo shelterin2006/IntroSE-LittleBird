@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-teaching-part3-conversations",
+    "title": "TOEIC Part 3 Teaching: Short Conversations",
+    "description": "Chiến lược đọc trước 3 câu hỏi, theo dõi vai trò 2 người nói và xử lý câu hỏi biểu đồ cho TOEIC Listening Part 3.",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Quy trình 3 bước làm chủ hội thoại Part 3",
+      "body": "Bước 1 — Đọc trước 3 câu hỏi trước khi băng chạy:\n   • Xác định ngay câu hỏi hỏi ai (the man / the woman / both speakers) và hỏi thông tin gì.\n\nBước 2 — Nghe theo trình tự 3 phần của đoạn hội thoại:\n   • Câu 1 thường nằm ở 2 lượt nói đầu (bối cảnh, địa điểm, mục đích).\n   • Câu 2 nằm ở giữa (vấn đề phát sinh, yêu cầu chi tiết).\n   • Câu 3 nằm ở 2 lượt cuối (hành động tiếp theo: 'What will the woman probably do next?').\n\nBước 3 — Với câu hỏi có bảng/biểu đồ (Graphic):\n   • Nhìn tiêu đề cột trước; băng thường đọc 1 cột để bạn tự đối chiếu sang cột còn lại trong đáp án.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo nghe không bị trôi bài ở Part 3",
+      "body": "• Mẹo 1 — Nhận diện Paraphrase: Băng nói 'broken printer' → đáp án viết 'malfunctioning equipment'.\n• Mẹo 2 — Chú ý từ chuyển hướng ('Actually', 'However', 'Wait a second'): thông tin đúng thường đứng SAU từ chuyển hướng.\n• Mẹo 3 — Nếu lỡ 1 câu, chọn nhanh rồi chuyển mắt ngay sang 3 câu hỏi của đoạn tiếp theo để không mất chuỗi.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

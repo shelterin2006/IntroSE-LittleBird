@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p6-t05-press-releases-announcements",
+    "title": "TOEIC Part 6 (Test 05): Press Releases & Product Announcements",
+    "description": "Từ vựng thông cáo báo chí, ra mắt sản phẩm và mở rộng kinh doanh ở Part 6 (Test 05).",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Press Releases & Product Announcements",
+      "body": "• Từ vựng hay gặp: unveil / launch (ra mắt), headquarters (trụ sở chính), expand operations (mở rộng hoạt động), flagship store (cửa hàng chủ lực), cutting-edge / innovative (tiên tiến), anticipated (được mong đợi).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 6 (Test 05)",
+      "body": "• Mẹo 1: Thông cáo báo chí hay dùng thì tương lai ('will open next month') kết hợp hiện tại hoàn thành ('has grown steadily').\n• Mẹo 2: Để ý câu trích dẫn của CEO/Giám đốc ở đoạn cuối.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

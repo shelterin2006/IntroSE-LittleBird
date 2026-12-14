@@ -1,0 +1,162 @@
+{
+  "lesson": {
+    "slug": "s5-reading-part7-workplace-notices",
+    "title": "TOEIC Part 7 Reading: Workplace Notices & Memos",
+    "description": "Kỹ năng đọc hiểu thông báo nội bộ (TOEIC Part 7) cho mục tiêu 650: chiến lược skimming/scanning, mẹo nhận diện paraphrase và 5 câu đọc hiểu kèm lời giải chi tiết.",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Chiến lược 3 bước đọc Memo / Thông báo Part 7",
+      "body": "Bước 1 — Quét phần đầu (Header) trong 5 giây:\n   • Đọc nhanh To / From / Date / Subject để biết ngay mục đích chính và đối tượng nhận thông báo.\n\nBước 2 — Đọc câu hỏi trước khi đọc chi tiết:\n   • Khoanh vùng từ khóa (tên phòng, ngày giờ, điều kiện, chi phí) để tìm đúng đoạn chứa thông tin.\n\nBước 3 — Đối chiếu ý đồng nghĩa (Paraphrase):\n   • Đáp án đúng trong TOEIC Part 7 thường diễn đạt lại ý trong bài bằng từ khác:\n     ví dụ 'at no cost' = 'free of charge'; 'five business days' = 'one workweek'.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo tránh bẫy TOEIC Part 7",
+      "body": "• Mẹo 1 — Cảnh giác đáp án lặp y nguyên từ trong bài: Nhiều phương án sai ghép đúng từ khóa (ví dụ 'Floor 2') nhưng sai ngữ cảnh (Floor 2 đang đóng cửa, không phải nơi nhận hàng tạm).\n• Mẹo 2 — Chú ý câu điều kiện & ngoại lệ ở cuối đoạn: Các câu 'Staff who miss this deadline...' rất hay được hỏi thành câu chi tiết hoặc câu suy luận.\n• Mẹo 3 — Thứ tự câu hỏi thường đi theo thứ tự đoạn văn từ trên xuống dưới.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "What is the main purpose of the memo?",
+      "passage": "INTERNAL MEMO — HARBORVIEW LOGISTICS\nTo: All Operations and Customer Support Staff\nFrom: Linh Nguyen, Facilities Coordinator\nDate: October 14\nSubject: Temporary Relocation of Mailroom and Badge Renewal\n\nStarting Monday, October 20, the main mailroom on Floor 2 will close for five business days to install upgraded parcel-sorting shelves. During this renovation, all incoming deliveries and outgoing courier packages will be handled at Conference Room B on Floor 1 between 8:30 A.M. and 4:30 P.M.\n\nIn addition, employees whose security badges expire before November 1 must visit the Reception Desk no later than Thursday, October 23, to have a new photo taken. Please bring your current badge; replacement cards will be issued at no cost and activated the following morning. Staff who miss this deadline will need written approval from their department supervisor before entering the warehouse wing.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "To announce a permanent closure of the warehouse wing"
+        },
+        {
+          "label": "B",
+          "text": "To inform staff about temporary mailroom changes and badge renewals"
+        },
+        {
+          "label": "C",
+          "text": "To introduce a new courier company for outgoing packages"
+        },
+        {
+          "label": "D",
+          "text": "To invite employees to a training session in Conference Room B"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Dòng Subject nêu rõ: 'Temporary Relocation of Mailroom and Badge Renewal'. Đoạn 1 thông báo dời tạm phòng thư tín và đoạn 2 hướng dẫn gia hạn thẻ nhân viên."
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "Where should employees pick up incoming deliveries during the renovation?",
+      "passage": "INTERNAL MEMO — HARBORVIEW LOGISTICS\nTo: All Operations and Customer Support Staff\nFrom: Linh Nguyen, Facilities Coordinator\nDate: October 14\nSubject: Temporary Relocation of Mailroom and Badge Renewal\n\nStarting Monday, October 20, the main mailroom on Floor 2 will close for five business days to install upgraded parcel-sorting shelves. During this renovation, all incoming deliveries and outgoing courier packages will be handled at Conference Room B on Floor 1 between 8:30 A.M. and 4:30 P.M.\n\nIn addition, employees whose security badges expire before November 1 must visit the Reception Desk no later than Thursday, October 23, to have a new photo taken. Please bring your current badge; replacement cards will be issued at no cost and activated the following morning. Staff who miss this deadline will need written approval from their department supervisor before entering the warehouse wing.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "In the main mailroom on Floor 2"
+        },
+        {
+          "label": "B",
+          "text": "At the Reception Desk"
+        },
+        {
+          "label": "C",
+          "text": "In Conference Room B on Floor 1"
+        },
+        {
+          "label": "D",
+          "text": "At the warehouse wing entrance"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Đoạn 1 ghi rõ: 'During this renovation, all incoming deliveries and outgoing courier packages will be handled at Conference Room B on Floor 1'. Floor 2 là nơi đang đóng cửa sửa chữa."
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "Why is the main mailroom closing on October 20?",
+      "passage": "INTERNAL MEMO — HARBORVIEW LOGISTICS\nTo: All Operations and Customer Support Staff\nFrom: Linh Nguyen, Facilities Coordinator\nDate: October 14\nSubject: Temporary Relocation of Mailroom and Badge Renewal\n\nStarting Monday, October 20, the main mailroom on Floor 2 will close for five business days to install upgraded parcel-sorting shelves. During this renovation, all incoming deliveries and outgoing courier packages will be handled at Conference Room B on Floor 1 between 8:30 A.M. and 4:30 P.M.\n\nIn addition, employees whose security badges expire before November 1 must visit the Reception Desk no later than Thursday, October 23, to have a new photo taken. Please bring your current badge; replacement cards will be issued at no cost and activated the following morning. Staff who miss this deadline will need written approval from their department supervisor before entering the warehouse wing.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "To relocate the Reception Desk to Floor 2"
+        },
+        {
+          "label": "B",
+          "text": "To install upgraded parcel-sorting shelves"
+        },
+        {
+          "label": "C",
+          "text": "To conduct a security audit of employee badges"
+        },
+        {
+          "label": "D",
+          "text": "To prepare for a quarterly operations meeting"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Câu đầu tiên của đoạn 1 nêu trực tiếp lý do: 'the main mailroom on Floor 2 will close for five business days to install upgraded parcel-sorting shelves'."
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "What is indicated about the replacement security badges?",
+      "passage": "INTERNAL MEMO — HARBORVIEW LOGISTICS\nTo: All Operations and Customer Support Staff\nFrom: Linh Nguyen, Facilities Coordinator\nDate: October 14\nSubject: Temporary Relocation of Mailroom and Badge Renewal\n\nStarting Monday, October 20, the main mailroom on Floor 2 will close for five business days to install upgraded parcel-sorting shelves. During this renovation, all incoming deliveries and outgoing courier packages will be handled at Conference Room B on Floor 1 between 8:30 A.M. and 4:30 P.M.\n\nIn addition, employees whose security badges expire before November 1 must visit the Reception Desk no later than Thursday, October 23, to have a new photo taken. Please bring your current badge; replacement cards will be issued at no cost and activated the following morning. Staff who miss this deadline will need written approval from their department supervisor before entering the warehouse wing.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "They are provided free of charge."
+        },
+        {
+          "label": "B",
+          "text": "They are activated immediately after the photo is taken."
+        },
+        {
+          "label": "C",
+          "text": "They are only required for new hires."
+        },
+        {
+          "label": "D",
+          "text": "They must be picked up in Conference Room B."
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Đoạn 2 viết: 'replacement cards will be issued at no cost' — 'at no cost' đồng nghĩa với 'free of charge' (miễn phí). B sai vì thẻ được kích hoạt vào sáng hôm sau ('the following morning')."
+    },
+    {
+      "position": 5,
+      "type": "single_choice",
+      "prompt": "What must employees do if they miss the October 23 badge renewal deadline?",
+      "passage": "INTERNAL MEMO — HARBORVIEW LOGISTICS\nTo: All Operations and Customer Support Staff\nFrom: Linh Nguyen, Facilities Coordinator\nDate: October 14\nSubject: Temporary Relocation of Mailroom and Badge Renewal\n\nStarting Monday, October 20, the main mailroom on Floor 2 will close for five business days to install upgraded parcel-sorting shelves. During this renovation, all incoming deliveries and outgoing courier packages will be handled at Conference Room B on Floor 1 between 8:30 A.M. and 4:30 P.M.\n\nIn addition, employees whose security badges expire before November 1 must visit the Reception Desk no later than Thursday, October 23, to have a new photo taken. Please bring your current badge; replacement cards will be issued at no cost and activated the following morning. Staff who miss this deadline will need written approval from their department supervisor before entering the warehouse wing.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Pay a replacement fee at the Reception Desk"
+        },
+        {
+          "label": "B",
+          "text": "Work remotely until November 1"
+        },
+        {
+          "label": "C",
+          "text": "Obtain written approval from their department supervisor"
+        },
+        {
+          "label": "D",
+          "text": "Submit a request to Facilities Coordinator Linh Nguyen"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Câu cuối đoạn 2 nêu rõ: 'Staff who miss this deadline will need written approval from their department supervisor before entering the warehouse wing.'"
+    }
+  ]
+}
