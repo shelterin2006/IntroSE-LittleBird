@@ -39,11 +39,11 @@ Nếu dùng Chrome đã cài, có thể đặt `BIRDIE_CHROME_PATH` tới `chrom
 
 ## Dùng backend bình thường
 
-Đặt `BIRDIE_RAG_ENABLED=true` cùng bộ biến Birdie hiện có trong runtime. Bộ dữ liệu nằm trong `src/server/modules/birdie/knowledge_demo.json` và được nhúng khi build. Backend bình thường dùng Groq theo cấu hình hiện hành. Mock chỉ được nạp bởi test. Mọi môi trường mặc định tắt RAG. Duyệt nội dung và kiểm tra quota tài khoản trước khi bật ở môi trường dùng chung.
+Đặt `BIRDIE_RAG_ENABLED=true` cùng [cấu hình Gemini cho Birdie](../009-task-77-birdie-deploy/contracts/birdie.md). Bộ dữ liệu nằm trong `src/server/modules/birdie/knowledge_demo.json` và được nhúng khi build. Mock chỉ được nạp bởi test. Mọi môi trường mặc định tắt RAG. Duyệt nội dung và kiểm tra quota tài khoản trước khi bật ở môi trường dùng chung.
 
 ## Kết quả kiểm thử local
 
 - Go 1.27.3 với PostgreSQL thử nghiệm trên Linux chạy qua toàn bộ suite. Client build và 261 test qua với Node 24.22.0.
 - Router trả nguồn `since-and-for` và giảm quota từ 10 xuống 9. RAG tắt, session thiếu và câu ngoài corpus đều không gọi mock model. Unit test từ chối trích dẫn rỗng, lặp và ID ngoài tập đã truy xuất.
 - Chrome trên Map hiển thị tựa nguồn được truy xuất. Chat thường và review ở các màn hỗ trợ trả HTTP 200. Màn đang làm bài không gửi request Birdie.
-- Kết quả mô tả luồng mock local. Kiểm thử Groq live và duyệt tài liệu ngoài demo thuộc đợt phát hành.
+- Smoke test dùng Gemini thật cho câu mẫu về *since* và *for* đã qua xác thực schema và trả đúng nguồn `since-and-for`. Kiểm thử staging và duyệt tài liệu ngoài demo còn chờ.

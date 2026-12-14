@@ -34,7 +34,7 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gateway := NewGroqClient("fixture-key", model.Client())
+	gateway := NewGeminiClient("fixture-key", model.Client())
 	gateway.endpoint = model.URL
 	r := chi.NewRouter()
 	Register(r, &Service{Resolver: ContextResolver{Review: readers}, Generator: gateway, Quota: quota})

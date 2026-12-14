@@ -47,13 +47,19 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 		return ChatResponse{}, err
 	}
 	deadline, _ := ctx.Deadline()
-	provider, cancelProvider := context.WithDeadline(ctx, deadline.Add(-ResponseBudget))
+	providerDeadline := deadline.Add(-ResponseBudget)
+	provider, cancelProvider := context.WithDeadline(ctx, providerDeadline)
 	defer cancelProvider()
-	primary, cancelPrimary := context.WithTimeout(provider, PrimaryTimeout)
+	requiresImage := learning.Review != nil && learning.Review.RequiresImage
+	primaryDeadline := time.Now().Add(PrimaryTimeout)
+	if requiresImage {
+		// Image-essential reviews cannot fall back to text, so use the remaining provider budget.
+		primaryDeadline = providerDeadline
+	}
+	primary, cancelPrimary := context.WithDeadline(provider, primaryDeadline)
 	result, err := s.generate(primary, actor, PrimaryModel, request, learning, false)
 	cancelPrimary()
-	if eligibleFallback(err) && provider.Err() == nil && s.DispatchFallback != nil &&
-		(learning.Review == nil || !learning.Review.RequiresImage) {
+	if eligibleFallback(err) && provider.Err() == nil && s.DispatchFallback != nil && !requiresImage {
 		if err := s.recheck(provider, actor, request, learning); err != nil {
 			return ChatResponse{}, err
 		}

@@ -3,6 +3,8 @@ package birdie
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"strconv"
@@ -47,7 +49,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		return nil, err
 	}
 	if pool == nil {
-		return nil, ErrInvalidConfiguration
+		return nil, fmt.Errorf("%w: Birdie requires a PostgreSQL pool", ErrInvalidConfiguration)
 	}
 	ragEnabled, err := settingBool(os.Getenv("BIRDIE_RAG_ENABLED"))
 	if err != nil {
@@ -67,26 +69,29 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		Tokens   int    `json:"tokens"`
 	}
 	if json.Unmarshal([]byte(os.Getenv("BIRDIE_PROVIDER_WINDOWS")), &limits) != nil {
-		return nil, ErrInvalidConfiguration
+		return nil, fmt.Errorf("%w: BIRDIE_PROVIDER_WINDOWS must be a JSON array of provider limits", ErrInvalidConfiguration)
 	}
 
 	budgets := make([]ProviderBudget, 0, len(limits))
 	for _, l := range limits {
 		if l.Seconds <= 0 || l.Seconds > 7*24*60*60 {
-			return nil, ErrInvalidConfiguration
+			return nil, fmt.Errorf("%w: BIRDIE_PROVIDER_WINDOWS seconds must be between 1 and 604800", ErrInvalidConfiguration)
 		}
 		window := time.Duration(l.Seconds) * time.Second
 		budgets = append(budgets, ProviderBudget{Model: l.Model, Window: window, Requests: l.Requests, Tokens: l.Tokens})
 	}
 	cost, err := strconv.Atoi(os.Getenv("BIRDIE_IMAGE_TOKEN_COST"))
 	if err != nil || cost <= 0 {
-		return nil, ErrInvalidConfiguration
+		return nil, fmt.Errorf("%w: BIRDIE_IMAGE_TOKEN_COST must be a positive integer", ErrInvalidConfiguration)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	quota, err := newPostgresQuota(ctx, pool, time.Now, cfg.UserDailyLimit, cfg.GlobalDailyLimit, budgets, os.Getenv("BIRDIE_QUOTA_BOOTSTRAP") == "confirmed-clear")
+	if errors.Is(err, ErrInvalidConfiguration) {
+		return nil, fmt.Errorf("%w: BIRDIE_PROVIDER_WINDOWS requires shared and per-model limits with positive requests and tokens", ErrInvalidConfiguration)
+	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("initialize Birdie quota (check database access and migration 0022): %w", ErrQuotaStorage)
 	}
 
 	review := SubmittedReviewReader{Pool: pool, Media: media, QuestAttempts: questAttempts, Approval: approvedVersions{
@@ -96,7 +101,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	}}
 	return &Service{
 		Resolver:  ContextResolver{Review: review, knowledge: knowledge},
-		Generator: NewGroqClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
+		Generator: NewGeminiClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil
 }

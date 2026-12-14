@@ -66,7 +66,7 @@ func TestRAGPromptUsesOnlyRetrievedPassages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	prompt, err := NewGroqClient("fixture-key", nil).Prepare(PrimaryModel, req, learning, 2048)
+	prompt, err := NewGeminiClient("fixture-key", nil).Prepare(PrimaryModel, req, learning, 2048)
 	if err != nil {
 		t.Fatal(err)
 	}
