@@ -1,6 +1,7 @@
 # TASK-79 — Teaching Lessons Manual Review Checklist
 
 ## 1. Scope & Review Metadata
+
 Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer review | Edited by: Huỳnh Thanh Phúc
 
 - **Jira Task**: [TASK-79](https://nguyendiepthan.atlassian.net/browse/TASK-79) (`S5 | P0 | Content | Generate and manually review teaching lessons`)
@@ -19,6 +20,7 @@ Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer revi
 - **Review Date**: 2026-12-14
 
 ## 2. Package-Level Review Summary (10 Packages)
+
 Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer review | Edited by: Huỳnh Thanh Phúc
 
 | # | Package File (`src/database/seeds/teaching_lessons/`) | Lesson Slug | Part & Skill | Night City Building | Teachings + Tips | Questions | Validator | Status |
@@ -35,6 +37,7 @@ Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer revi
 | 10 | `reading-part7-schedule-announcements.json` | `s5-reading-part7-schedule-announcements` | Part 7 (`reading`) | Media Tower | 2 (`strategy`, `tips_tricks`) | 5 | `0` (Pass) | Approved |
 
 ## 3. Manual Review Findings & Fixes
+
 Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer review | Edited by: Huỳnh Thanh Phúc
 
 | Finding ID | Scope | Issue Identified | Action Taken | Re-Validated |
@@ -44,6 +47,7 @@ Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer revi
 | MR-03 | All packages | Initial 3-package draft focused heavily on Part 5 (2/3 packages) and omitted Parts 1–4 and Part 6. | Expanded to 10 packages covering all 7 TOEIC Parts (4 Listening teaching-only + 6 Reading mixed evenly across Parts 5, 6, 7). | Yes (`--validate` exit `0`) |
 
 ## 4. Per-Package Content, Answer Key, Explanation & Tips Checklist
+
 Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer review | Edited by: Huỳnh Thanh Phúc
 
 ### 4.1 Listening Teaching-Only Lessons (Parts 1–4)
@@ -69,6 +73,7 @@ Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer revi
 - [x] **`s5-reading-part7-schedule-announcements`** (2 teachings + 5 questions): Original Green Tech Symposium announcement; Q1=`B`, Q2=`C`, Q3=`A`, Q4=`D`, Q5=`B`. Times, rooms, capacity limits, and complimentary vs. paid items internally consistent.
 
 ## 5. Automated Test, Import, Display & Security Verification Evidence
+
 Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer review | Edited by: Huỳnh Thanh Phúc
 
 | Check | Command / Environment | Result | Notes |
@@ -81,6 +86,7 @@ Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer revi
 | Non-admin rejection & pre-submission redaction | `cmd/ingest -admin-id $LEARNER_ID` + `delivery/projection.go` | PASS | Learner UUID rejected (exit 1); pre-submission `correctOptionId`/`explanation` redacted by FG04 projection |
 
 ## 6. Expansion Addendum — 21 Packages Across All 7 Parts (3 per Part)
+
 Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer review | Edited by: Huỳnh Thanh Phúc
 
 Following review of all FG04 TOEIC formats (`src/server/modules/lessons/testsupport/fixtures.go`), 11 additional original packages were generated, manually reviewed, validated, embedded into `littlebird-migrate`, and uploaded to R2 `littlebird-staging/teaching-lessons/` (**total: 21 packages — 3 per Part across Parts 1–7, 42 teaching/tips blocks, 42 Reading practice questions**; zero copyrighted ETS text):
@@ -95,6 +101,7 @@ Following review of all FG04 TOEIC formats (`src/server/modules/lessons/testsupp
 - **Verification**: Python `unittest` (`8/8 PASS`), `--validate` (`21/21 PASS`), `go test ./server/cmd/migrate/... ./server/modules/content/... ./server/cmd/ingest/...` (`PASS`), live DB `cmd/migrate` (`11 newly published`), R2 `littlebird-staging/teaching-lessons/` (`21` objects).
 
 ## 7. Full 10-Test Curriculum Expansion — 70 Packages (10 per Part, Test 01–10)
+
 Performed by: Huỳnh Thanh Phúc (AI-assisted) | Reviewed by: Pending peer review | Edited by: Huỳnh Thanh Phúc
 
 Expanded `scripts/generate_teaching_lessons.py` with a 49-lesson progressive Test 04–10 curriculum table (`CURRICULUM_TEST_04_TO_10`) alongside the 21 base lessons (Tests 01–03), delivering **70 validated packages (10 per Part across Parts 1–7, 140 teaching/tips blocks, 42 Reading practice questions)** covering the full 10-test TOEIC track (Test 01–10):
