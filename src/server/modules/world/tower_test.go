@@ -87,6 +87,12 @@ func TestBuildTowerStateProgressAndBestScoreRetention(t *testing.T) {
 	if state.Floors[2].Status != FloorStatusLocked {
 		t.Fatalf("floor 3 should stay locked at Lv 3: %+v", state.Floors[2])
 	}
+
+	// Fallback-bound locked floors must not leak attempt scores from an earlier unlocked floor.
+	fallback := BuildTowerState(1, 0, true, lessons[:1], map[string]TowerAttemptSummary{"l1": s1})
+	if fallback.Floors[1].BestCorrectCount != nil || fallback.Floors[1].LastSubmittedAttemptID != "" {
+		t.Fatalf("locked floor 2 must not expose attempt summary: %+v", fallback.Floors[1])
+	}
 }
 
 func TestBindTowerLessonsDeterministicFallback(t *testing.T) {

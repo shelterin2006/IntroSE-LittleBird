@@ -153,11 +153,13 @@ func BuildTowerState(level, exp int, scanComplete bool, lessons []TowerLessonRef
 		if ref, ok := bound[spec.Floor]; ok {
 			floor.LessonID = ref.ID
 			floor.LessonTitle = ref.Title
-			if summary, has := attemptsByLesson[ref.ID]; has {
-				floor.ActiveAttemptID = summary.ActiveAttemptID
-				floor.LastSubmittedAttemptID = summary.LastSubmittedAttemptID
-				floor.BestCorrectCount = summary.BestCorrectCount
-				floor.BestTotalCount = summary.BestTotalCount
+			if unlocked {
+				if summary, has := attemptsByLesson[ref.ID]; has {
+					floor.ActiveAttemptID = summary.ActiveAttemptID
+					floor.LastSubmittedAttemptID = summary.LastSubmittedAttemptID
+					floor.BestCorrectCount = summary.BestCorrectCount
+					floor.BestTotalCount = summary.BestTotalCount
+				}
 			}
 		}
 		if unlocked {
