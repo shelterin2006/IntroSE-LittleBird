@@ -7,7 +7,7 @@ import * as api from "./api";
 import { MockExam, MockLobby, MockResultPage } from "./pages";
 
 vi.mock("./api", async (importOriginal) => ({ ...await importOriginal<typeof api>(), lobby: vi.fn(), start: vi.fn(), read: vi.fn(), save: vi.fn(), submit: vi.fn(), result: vi.fn(), birdie: vi.fn() }));
-afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
+afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); sessionStorage.clear(); });
 const form: api.MockForm = { id: "p", title: "Training set", scope: "mock_partial", parts: [5], questionCount: 2, limitSeconds: 180 };
 const groups: QuestionGroup[] = [{
   id: "group", version: 1, toeicPart: 5, format: "SENTENCE_COMPLETION", convention: "standard", position: 1, resources: [],
@@ -74,6 +74,79 @@ describe("FG10 screens", () => {
     fireEvent.click(unanswered);
     await waitFor(() => expect(api.save).toHaveBeenCalledWith("a", { position: 2 }));
     expect(unanswered.getAttribute("aria-current")).toBe("step");
+  });
+
+  it("keeps one single-play stream mounted while answering and navigating within a listening group", async () => {
+    const base = groups[0];
+    const source = base?.questions[0];
+    if (!base || !source) throw new Error("Missing listening test fixture");
+    const listening: QuestionGroup = { ...base, id: "listening", toeicPart: 3, format: "CONVERSATION",
+      resources: [{ id: "track", version: 1, kind: "audio", role: "conversation", order: 1, accessRef: "/track", description: "Shared recording" }],
+      questions: [1, 2, 3].map((n) => ({ ...source, id: `listen-${n}`, groupId: "listening", toeicPart: 3, skill: "listening", position: n, prompt: `Listening prompt ${n}` })),
+    };
+    let attempt: api.ActiveSession = { ...session, groups: [listening, base], position: 0, answers: [],
+      deadlineAt: "2026-01-01T00:03:00Z", form: { ...form, parts: [3, 5], questionCount: 5 } };
+    vi.mocked(api.read).mockImplementation(async () => ({ data: structuredClone(attempt) }));
+    vi.mocked(api.save).mockImplementation(async (_, { answer, position }) => {
+      attempt = { ...attempt, position: position ?? attempt.position,
+        answers: answer ? [...attempt.answers.filter((old) => old.questionId !== answer.questionId), answer] : attempt.answers };
+      return { data: structuredClone(attempt) };
+    });
+    const fetchTrack = vi.fn(async () => ({ ok: true, json: async () => ({ data: { content: "/conversation.mp3" } }) }));
+    vi.stubGlobal("fetch", fetchTrack);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    const { container, unmount } = renderRoute(api.attemptPath("a"));
+    const playButton = await screen.findByRole("button", { name: "Play audio" });
+    const audio = container.querySelector("audio");
+    if (!audio) throw new Error("Missing shared audio element");
+    expect(container.querySelectorAll("audio")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "Part 3 · Questions 1–3" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Shared stimulus: questions 1, 2, 3" })).toBeTruthy();
+    expect(audio.controls).toBe(false);
+    fireEvent.click(playButton);
+    await screen.findByText("Playback used");
+    audio.currentTime = 12;
+    fireEvent.timeUpdate(audio);
+    audio.currentTime = 2;
+    fireEvent.seeking(audio);
+    expect(audio.currentTime).toBe(12);
+    const assertPlayingUninterrupted = () => {
+      expect(container.querySelector("audio")).toBe(audio);
+      expect(audio.currentTime).toBe(12);
+      expect(pause).not.toHaveBeenCalled();
+      expect(fetchTrack).toHaveBeenCalledTimes(1);
+    };
+    for (const n of [1, 2, 3]) {
+      const question = screen.getByRole("radiogroup", { name: new RegExp(`Listening prompt ${n}`) });
+      fireEvent.click(within(question).getByRole("radio", { name: /As*One/ }));
+      await screen.findByText(`${n} / 5 answers saved`);
+      assertPlayingUninterrupted();
+    }
+    const second = screen.getByRole("radiogroup", { name: /Listening prompt 2/ });
+    const changedChoice = within(second).getByRole<HTMLInputElement>("radio", { name: /Bs*Two/ });
+    fireEvent.click(changedChoice);
+    await waitFor(() => expect(changedChoice.checked && !changedChoice.disabled && !changedChoice.closest("fieldset")?.disabled).toBe(true));
+    fireEvent.click(screen.getByRole("heading", { name: "Part 3 · Questions 1–3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Question 2, answered" }));
+    await waitFor(() => expect(second.closest(".mock-exam-question")).toBe(document.activeElement));
+    assertPlayingUninterrupted();
+    fireEvent.ended(audio);
+    expect(screen.getByText("Playback finished. Replay is unavailable.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Play audio|Replay/ })).toBeNull();
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Next" }).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Part 5 · Questions 4–5" });
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Previous" }).disabled).toBe(false));
+    expect(container.querySelector("audio")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    await screen.findByText("Playback used");
+    expect(screen.queryByRole("button", { name: "Play audio" })).toBeNull();
+    expect(play).toHaveBeenCalledTimes(1);
+    unmount();
+    renderRoute(api.attemptPath("a"));
+    await screen.findByText("Playback used");
+    expect(screen.queryByRole("button", { name: "Play audio" })).toBeNull();
   });
 
   it("restores saved answers, warns about unanswered numbers, and submits at expiry", async () => {

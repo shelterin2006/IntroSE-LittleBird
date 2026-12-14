@@ -131,8 +131,13 @@ function ExamSession({ id }: { id: string }) {
     else if ((warning === null || seconds === 0) && modal?.open) modal.close();
   }, [seconds, warning]);
   const items = useMemo(() => session?.status === "in_progress" ? itemsFor(session.groups) : [], [session]);
-  const questionHeading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { questionHeading.current?.focus(); }, [index]);
+  const questionNodes = useRef(new Map<number, HTMLDivElement>());
+  const requestedFocus = useRef<number | null>(null);
+  useEffect(() => {
+    if (requestedFocus.current !== index) return;
+    requestedFocus.current = null;
+    questionNodes.current.get(index)?.focus();
+  }, [index]);
   async function saveChange(input: api.SaveInput) {
     if (running.current || seconds === 0) return;
     setPending(input);
@@ -147,8 +152,14 @@ function ExamSession({ id }: { id: string }) {
   const missing = numbersUnanswered(items.map(({ question }) => question.id), saved);
   const expired = seconds === 0;
   const step = items[index];
-  const option = step && (pending?.answer?.questionId === step.question.id ? pending.answer.selectedOptionId : saved.get(step.question.id));
-  function jump(position: number) { setIndex(position); void saveChange({ ...pending, position }); }
+  const first = items.findIndex(({ group }) => group.id === step?.group.id);
+  const last = first < 0 ? -1 : first + (step?.group.questions.length ?? 0) - 1;
+  function jump(position: number) {
+    if (position === index) { questionNodes.current.get(position)?.focus(); return; }
+    requestedFocus.current = position;
+    setIndex(position);
+    void saveChange({ ...pending, position });
+  }
   return <main id="main" className="mock-page mock-exam">
     <header className="mock-panel mock-exam-header"><div><h1>{session.form.title}</h1><p>{scope(session.form)}</p></div>
       <strong className="mock-clock" role="timer" aria-label="Time remaining">{countdown(seconds ?? 0)}</strong>
@@ -162,11 +173,28 @@ function ExamSession({ id }: { id: string }) {
       <progress aria-labelledby="mock-progress" max={items.length} value={saved.size} />
       <MockNavigator items={items} saved={saved} current={index} disabled={expired || busy} onJump={jump} />
     </aside>
-    {step && <section className="mock-panel"><h2 ref={questionHeading} tabIndex={-1}>Part {step.question.toeicPart} · Question {index + 1}</h2>
+    {step && <section className="mock-panel" key={step.group.id}>
+      <h2>Part {step.group.toeicPart} · {first === last ? `Question ${first + 1}` : `Questions ${first + 1}–${last + 1}`}</h2>
       {step.group.instructions && <p>{step.group.instructions}</p>}
-      {orderedGroupResources(step.group).map((resource) => !expired && <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={id} groupId={step.group.id} playbackPolicy={session.playbackPolicy} />)}
-      <Question question={step.question} displayNumber={index + 1} answer={option ? { selectedOptionId: option, status: pending?.answer?.questionId === step.question.id ? "idle" : "confirmed" } : undefined} disabled={busy || expired || (!!pending?.answer && pending.answer.questionId !== step.question.id)} onAnswer={(questionId, selectedOptionId) => void saveChange({ answer: { questionId, selectedOptionId }, position: index })} />
-      <div className="mock-actions"><button className="cb" disabled={index === 0 || busy || expired} onClick={() => jump(index - 1)}>Previous</button><button className="cb" disabled={index === items.length - 1 || busy || expired} onClick={() => jump(index + 1)}>Next</button><button className="cb gold" disabled={busy || expired} onClick={() => setWarning(missing)}>Submit Mock Test</button></div>
+      {!expired && orderedGroupResources(step.group).map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={id} groupId={step.group.id} playbackPolicy="restricted" />)}
+      {step.group.questions.map((question, offset) => {
+        const position = first + offset;
+        const unsaved = pending?.answer?.questionId === question.id ? pending.answer : undefined;
+        const option = unsaved?.selectedOptionId ?? saved.get(question.id);
+        return <div className="mock-exam-question" key={question.id} tabIndex={-1} ref={(node) => {
+          if (node) questionNodes.current.set(position, node);
+          else questionNodes.current.delete(position);
+        }}>
+          <Question question={question} displayNumber={position + 1}
+            answer={option ? { selectedOptionId: option, status: unsaved ? "idle" : "confirmed" } : undefined}
+            disabled={busy || expired || (!!pending?.answer && !unsaved)}
+            onAnswer={(questionId, selectedOptionId) => void saveChange({ answer: { questionId, selectedOptionId }, position: index })} />
+        </div>;
+      })}
+      <div className="mock-actions"><button className="cb" disabled={first <= 0 || busy || expired} onClick={() => {
+        const previous = items[first - 1];
+        if (previous) jump(items.findIndex(({ group }) => group.id === previous.group.id));
+      }}>Previous</button><button className="cb" disabled={last >= items.length - 1 || busy || expired} onClick={() => jump(last + 1)}>Next</button><button className="cb gold" disabled={busy || expired} onClick={() => setWarning(missing)}>Submit Mock Test</button></div>
     </section>}</div>
     <dialog ref={dialog} className="mock-panel mock-dialog" aria-labelledby="mock-submit-title" onCancel={() => setWarning(null)}>
       <h2 id="mock-submit-title">Submit Mock Test?</h2>
@@ -185,12 +213,13 @@ function MockNavigator({ items, saved, current, disabled, onJump }: {
   disabled: boolean;
   onJump: (index: number) => void;
 }) {
-  const parts = new Map<number, { index: number; answered: boolean }[]>();
-  items.forEach(({ question }, index) => {
-    const part = question.toeicPart;
-    const entries = parts.get(part) ?? [];
+  const parts = new Map<number, Map<string, { index: number; answered: boolean }[]>>();
+  items.forEach(({ question, group }, index) => {
+    const groups = parts.get(question.toeicPart) ?? new Map<string, { index: number; answered: boolean }[]>();
+    const entries = groups.get(group.id) ?? [];
     entries.push({ index, answered: saved.has(question.id) });
-    parts.set(part, entries);
+    groups.set(group.id, entries);
+    parts.set(question.toeicPart, groups);
   });
   return <nav aria-label="Questions">
     <ul className="mock-nav-legend" aria-label="Question status legend">
@@ -198,13 +227,21 @@ function MockNavigator({ items, saved, current, disabled, onJump }: {
         <span className="mock-nav-swatch" data-state={state.toLowerCase()} aria-hidden="true" />{state}
       </li>)}
     </ul>
-    {[...parts].sort(([a], [b]) => a - b).map(([part, entries]) => <section className="mock-nav-part" key={part} aria-labelledby={`mock-nav-part-${part}`}>
-      <h3 id={`mock-nav-part-${part}`}>Part {part} <span>• {entries.filter(({ answered }) => answered).length}/{entries.length}</span></h3>
-      <div className="mock-nav-grid">{entries.map(({ index, answered }) => <button key={index} type="button" className="mock-nav-button"
-        data-state={index === current ? "current" : answered ? "answered" : "unanswered"}
-        aria-current={index === current ? "step" : undefined} aria-label={`Question ${index + 1}, ${answered ? "answered" : "unanswered"}`}
-        disabled={disabled} onClick={() => onJump(index)}>{index + 1}</button>)}</div>
-    </section>)}
+    {[...parts].sort(([a], [b]) => a - b).map(([part, groups]) => {
+      const entries = [...groups.values()].flat();
+      return <section className="mock-nav-part" key={part} aria-labelledby={`mock-nav-part-${part}`}>
+        <h3 id={`mock-nav-part-${part}`}>Part {part} <span>• {entries.filter(({ answered }) => answered).length}/{entries.length}</span></h3>
+        <div className="mock-nav-grid">{[...groups].map(([id, members]) => <div key={id}
+          className={members.length > 1 ? "mock-nav-cluster mock-nav-cluster-shared" : "mock-nav-cluster"}
+          role={members.length > 1 ? "group" : undefined}
+          aria-label={members.length > 1 ? `Shared stimulus: questions ${members.map(({ index }) => index + 1).join(", ")}` : undefined}>
+          {members.map(({ index, answered }) => <button key={index} type="button" className="mock-nav-button"
+            data-state={index === current ? "current" : answered ? "answered" : "unanswered"}
+            aria-current={index === current ? "step" : undefined} aria-label={`Question ${index + 1}, ${answered ? "answered" : "unanswered"}`}
+            disabled={disabled} onClick={() => onJump(index)}>{index + 1}</button>)}
+        </div>)}</div>
+      </section>;
+    })}
   </nav>;
 }
 
