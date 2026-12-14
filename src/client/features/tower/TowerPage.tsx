@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { describeError } from "../../shared/api";
+import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { readTower, startTowerFloor, type TowerFloor, type TowerState } from "./tower-api";
 
@@ -53,7 +53,7 @@ export function TowerPage() {
       const result = await startTowerFloor(floor.floor);
       navigate(`/learn/attempts/${encodeURIComponent(result.attemptId)}`);
     } catch (error) {
-      setStartError(describeError(error));
+      setStartError(error instanceof ApiError && error.code === "FLOOR_LOCKED" ? error.message : describeError(error));
       setStartingFloor(null);
     }
   }

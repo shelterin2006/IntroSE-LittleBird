@@ -50,6 +50,7 @@ it("shows server-authorized maps and does not advertise an unplaced generic less
   expect(screen.getByText("Your level: 1")).toBeTruthy();
   expect(screen.getByText("Locked · Requires Lv2")).toBeTruthy();
   expect(screen.getByText("Later Map")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Enter NEXUS Tower" }).getAttribute("href")).toBe("/learn/tower");
   expect(screen.getByText("Generic reading").closest("a")?.getAttribute("href")).toBe("/learn/lessons/generic-part-7");
   expect(calls).toContain("/api/v1/world/maps");
 });
