@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -131,7 +133,7 @@ func TestRegistrationAndSessionLifecycle(t *testing.T) {
 		t.Fatalf("duplicate: %d %s", duplicate.Code, duplicate.Body.String())
 	}
 	login := authRequest(router, "POST", "/api/v1/auth/login", loginBody)
-	if login.Code != 200 || len(login.Result().Cookies()) != 1 {
+	if login.Code != 200 || len(login.Result().Cookies()) != 2 {
 		t.Fatalf("login: %d %s", login.Code, login.Body.String())
 	}
 	cookie := login.Result().Cookies()[0]
@@ -139,15 +141,106 @@ func TestRegistrationAndSessionLifecycle(t *testing.T) {
 	if me.Code != 200 || !strings.Contains(me.Body.String(), `"role":"learner"`) {
 		t.Fatalf("me: %d %s", me.Code, me.Body.String())
 	}
-	logout := authRequest(router, "POST", "/api/v1/auth/logout", "", cookie)
-	if logout.Code != 204 || logout.Result().Cookies()[0].MaxAge != -1 {
-		t.Fatalf("logout: %d %s", logout.Code, logout.Body.String())
+	secondLogin := authRequest(router, "POST", "/api/v1/auth/login", loginBody)
+	if secondLogin.Code != 200 {
+		t.Fatalf("second login: %d %s", secondLogin.Code, secondLogin.Body.String())
 	}
-	if res := authRequest(router, "GET", "/api/v1/auth/me", "", cookie); res.Code != 401 {
-		t.Fatalf("revoked session accepted: %d", res.Code)
+	currentCookie := secondLogin.Result().Cookies()[0]
+	// Browsers send cookies with the more specific legacy path first.
+	logout := authRequest(router, "POST", "/api/v1/auth/logout", "", cookie, currentCookie)
+	cleared := logout.Result().Cookies()
+	if logout.Code != 204 || len(cleared) != 2 || cleared[0].MaxAge != -1 || cleared[1].MaxAge != -1 ||
+		cleared[0].Path != "/api/v1" || cleared[1].Path != "/api" {
+		t.Fatalf("logout: %d %v", logout.Code, cleared)
+	}
+	for _, token := range []*http.Cookie{cookie, currentCookie} {
+		if res := authRequest(router, "GET", "/api/v1/auth/me", "", token); res.Code != 401 {
+			t.Fatalf("revoked session accepted: %d", res.Code)
+		}
 	}
 	if res := authRequest(router, "POST", "/api/v1/auth/logout", "", cookie); res.Code != 204 {
 		t.Fatalf("repeat logout: %d", res.Code)
+	}
+}
+
+func TestCurrentUserMigratesOnlyValidLegacySessions(t *testing.T) {
+	pool := authDatabase(t)
+	config := Config{SessionTTL: time.Hour, CookieSecure: true, CookieDomain: "example.com"}
+	h := NewHandler(pool, config, profileProbe)
+	router := h.Routes()
+	if registered := authRequest(router, "POST", "/api/v1/auth/register", registrationBody); registered.Code != http.StatusCreated {
+		t.Fatalf("register: status=%d", registered.Code)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	h.now = func() time.Time { return now }
+	originalExpiry := now.Add(25 * time.Minute)
+	store := func(expires time.Time, revokedAt *time.Time) string {
+		t.Helper()
+		token, digest, err := NewSessionToken()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(t.Context(), `INSERT INTO sessions (user_id, token_hash, expires_at, revoked_at)
+			SELECT id,$1,$2,$3 FROM users WHERE email='learner@example.com'`, digest, expires, revokedAt); err != nil {
+			t.Fatal(err)
+		}
+		return token
+	}
+
+	token := store(originalExpiry, nil)
+	legacy := sessionCookie(token, config, 1500)
+	legacy.Path = "/api/v1"
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bootstrap := &url.URL{Scheme: "https", Host: "example.com", Path: "/api/v1/auth/me"}
+	birdie := &url.URL{Scheme: "https", Host: "example.com", Path: "/api/birdie/availability"}
+	jar.SetCookies(bootstrap, []*http.Cookie{legacy})
+	if len(jar.Cookies(birdie)) != 0 {
+		t.Fatal("legacy cookie should not reach Birdie before session bootstrap")
+	}
+	res := authRequest(router, http.MethodGet, bootstrap.Path, "", jar.Cookies(bootstrap)...)
+	if res.Code != http.StatusOK || res.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatalf("legacy session bootstrap: status=%d cache=%q", res.Code, res.Header().Get("Cache-Control"))
+	}
+	set := res.Result().Cookies()
+	if len(set) != 2 {
+		t.Fatalf("bootstrap issued %d cookies, want two", len(set))
+	}
+	current, deleted := set[0], set[1]
+	if current.Name != sessionCookieName || current.Value != token || current.Path != "/api" ||
+		current.Domain != config.CookieDomain || !current.HttpOnly || !current.Secure || current.SameSite != http.SameSiteLaxMode ||
+		current.MaxAge != 0 || !current.Expires.Equal(originalExpiry) {
+		t.Fatal("bootstrap must keep the verified token, original expiry and secure cookie attributes")
+	}
+	if deleted.Name != sessionCookieName || deleted.Path != "/api/v1" || deleted.MaxAge != -1 {
+		t.Fatal("bootstrap must expire the legacy cookie")
+	}
+	jar.SetCookies(bootstrap, set)
+	cookies := jar.Cookies(birdie)
+	if len(cookies) != 1 || cookies[0].Value != token || len(jar.Cookies(bootstrap)) != 1 {
+		t.Fatal("bootstrap must leave one session valid for both API paths")
+	}
+	middleware := Authenticate(pool, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	if got := authRequest(middleware, http.MethodGet, birdie.Path, "", cookies...).Code; got != http.StatusNoContent {
+		t.Fatalf("Birdie middleware rejected the migrated session: %d", got)
+	}
+	for _, tc := range []struct {
+		name, token string
+	}{
+		{"malformed", "invalid-token"},
+		{"expired", store(now.Add(-time.Second), nil)},
+		{"revoked", store(originalExpiry, &now)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res := authRequest(router, http.MethodGet, bootstrap.Path, "", sessionCookie(tc.token, config, 1500))
+			if res.Code != http.StatusUnauthorized || res.Header().Get("Cache-Control") != "private, no-store" || len(res.Result().Cookies()) != 0 {
+				t.Fatalf("invalid bootstrap: status=%d cache=%q cookies=%d", res.Code, res.Header().Get("Cache-Control"), len(res.Result().Cookies()))
+			}
+		})
 	}
 }
 

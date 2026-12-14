@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { LessonStudy } from "./LessonStudy";
+import { defaultMediaLimits } from "./media-readiness";
 import { QuestionGroup } from "./QuestionGroup";
 import type { AnswerState, QuestionFormat, QuestionGroup as Group } from "./types";
 
@@ -174,4 +175,92 @@ it("renders teaching-only content through LessonStudy without a Start control", 
   await screen.findByText("Read this example.");
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First rule", "Second rule"]);
   expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Ask Birdie" })).toBeTruthy();
+});
+
+
+it("uses free chat during preparation and clears an in-flight chat when the attempt starts", async () => {
+  let chat: RequestInit | undefined;
+  const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
+    switch (url) {
+      case "/api/v1/lessons/lesson":
+        return Response.json({ data: {
+          id: "lesson", title: "Practice", toeicPart: 5, skill: "reading", version: 1,
+          groups: [group("SENTENCE_COMPLETION", 5)],
+        } });
+      case "/api/v1/lessons/lesson/preflight":
+        return Response.json({ data: {
+          target: { id: "lesson", version: 1, kind: "lesson" }, activityKind: "question",
+          resources: [], limits: defaultMediaLimits,
+        } });
+      case "/api/birdie/availability":
+        return Response.json({ data: { available: true } });
+      case "/api/birdie/chat":
+        chat = options;
+        return new Promise<Response>((_, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(options.signal?.reason), { once: true });
+        });
+      case "/api/v1/lessons/lesson/prepared-attempts":
+        return new Promise<Response>(() => {});
+      default:
+        throw new Error(`unexpected request: ${url}`);
+    }
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<MemoryRouter initialEntries={["/learn/lessons/lesson"]}>
+    <Routes><Route path="/learn/lessons/:lessonId" element={<LessonStudy />} /></Routes>
+  </MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: "Ask Birdie" }));
+  const textbox = screen.getByRole("textbox") as HTMLTextAreaElement;
+  await waitFor(() => expect(textbox.disabled).toBe(false));
+  fireEvent.change(textbox, { target: { value: "What does review mean?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  expect(JSON.parse(String(chat?.body))).toEqual({
+    action: "EXPLAIN_CONTENT", context: { type: "FREE_CHAT" }, message: "What does review mean?", history: [],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Accept gig" }));
+  expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();
+  expect(chat?.signal?.aborted).toBe(true);
+});
+
+it("waits for scoped preparation, retries an outage, and starts with the prepared lesson version", async () => {
+  const practice = "/api/v1/map-locations/zone-5/practice-sets/placement-5";
+  const calls: string[] = [];
+  const startBodies: string[] = [];
+  let attempts = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, opts: RequestInit) => {
+    calls.push(`${opts.method} ${url}`);
+    if (url === practice) return Response.json({ data: {
+      id: "grammar", title: "Scoped grammar", toeicPart: 5, skill: "reading", version: 4,
+      groups: [group("SENTENCE_COMPLETION", 5)],
+    } });
+    if (url === practice + "/preflight") {
+      if (++attempts === 1) return Response.json({ error: { code: "MEDIA_UNAVAILABLE", message: "Practice media is unavailable." } }, { status: 503 });
+      return Response.json({ data: {
+        target: { id: "grammar", version: 4, kind: "lesson" }, activityKind: "question", resources: [], limits: {},
+      } });
+    }
+    if (url === practice + "/prepared-attempts") {
+      startBodies.push(opts.body as string);
+      return Response.json({ data: { id: "practice-attempt" } }, { status: 201 });
+    }
+    throw new Error(`Unexpected request ${url}`);
+  }));
+  render(<MemoryRouter initialEntries={["/learn/practice-sets/zone-5/placement-5"]}>
+    <Routes>
+      <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<LessonStudy />} />
+      <Route path="/learn/attempts/:attemptId" element={<p>Practice attempt opened</p>} />
+    </Routes>
+  </MemoryRouter>);
+
+  const retry = await screen.findByRole("button", { name: "Retry preparation" });
+  const start = screen.getByRole("button", { name: "Accept gig" });
+  expect((start as HTMLButtonElement).disabled).toBe(true);
+  expect(calls.some((call) => call.startsWith("POST"))).toBe(false);
+
+  fireEvent.click(retry);
+  await waitFor(() => expect((start as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(start);
+  expect(await screen.findByText("Practice attempt opened")).toBeTruthy();
+  expect(startBodies.map((body) => JSON.parse(body))).toEqual([{ targetId: "grammar", version: 4 }]);
 });

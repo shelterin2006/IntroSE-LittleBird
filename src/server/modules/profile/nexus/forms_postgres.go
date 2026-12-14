@@ -1,25 +1,24 @@
 package nexus
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"littlebird/server/modules/lessons/attempts"
-	lessoncontent "littlebird/server/modules/lessons/content"
 	"littlebird/server/modules/lessons/persistence"
 )
 
 const DefaultFormSlug = "nexus-checkpoint"
-const formSchemaVersion = 1
+const pretestPolicyVersion = 3
 
 var ErrStaleForm = errors.New("NEXUS form revision changed")
 
@@ -28,6 +27,7 @@ type FormStore struct{ pool *pgxpool.Pool }
 func NewFormStore(pool *pgxpool.Pool) *FormStore { return &FormStore{pool: pool} }
 
 type FormDraft struct {
+	PolicyVersion   int                  `json:"policyVersion"`
 	Revision        int                  `json:"draftRevision"`
 	ExpectedCurrent *attempts.VersionRef `json:"expectedCurrent"`
 	Payload         json.RawMessage      `json:"payload"`
@@ -49,49 +49,13 @@ func sameCurrent(a, b *attempts.VersionRef) bool {
 	return *a == *b
 }
 
-func validateForm(title string, groups []attempts.Group, initial bool) (string, []attempts.Group, error) {
+func validateForm(title string, groups []attempts.Group) (string, []attempts.Group, error) {
 	title = strings.TrimSpace(title)
 	if title == "" || utf8.RuneCountInString(title) > 200 {
 		return "", nil, fmt.Errorf("%w: NEXUS title must contain 1 to 200 characters", ErrInsufficientCoverage)
 	}
-	if !initial {
-		ordered := slices.Clone(groups)
-		seenGroups, seenQuestions := map[string]bool{}, map[string]bool{}
-		for i, group := range ordered {
-			if group.Convention != attempts.ConventionStandard || seenGroups[group.ID] {
-				return "", nil, ErrInsufficientCoverage
-			}
-			group.Position = 1
-			if err := lessoncontent.ValidateLesson(attempts.Lesson{VersionRef: attempts.VersionRef{ID: "nexus-source", Version: 1}, Title: title, Published: true, Groups: []attempts.Group{group}}); err != nil {
-				return "", nil, fmt.Errorf("%w: %v", ErrInsufficientCoverage, err)
-			}
-			seenGroups[group.ID] = true
-			for _, question := range group.Questions {
-				if seenQuestions[question.ID] {
-					return "", nil, ErrInsufficientCoverage
-				}
-				seenQuestions[question.ID] = true
-			}
-			ordered[i].Position = i + 1
-		}
-		if err := attempts.ValidateDiagnosticManifest(attempts.Manifest{Kind: attempts.AttemptDiagnostic, PlaybackPolicy: attempts.PlaybackRestricted, Groups: ordered}); err != nil {
-			return "", nil, fmt.Errorf("%w: %v", ErrInsufficientCoverage, err)
-		}
-		return title, ordered, nil
-	}
-	if len(groups) != len(defaultSlots) {
-		return "", nil, ErrInsufficientCoverage
-	}
-	ordered, err := SelectDefault(Inventory{Groups: groups, Complete: true})
-	if err != nil {
-		return "", nil, err
-	}
-	for i, g := range groups {
-		if g.VersionRef != ordered[i].VersionRef {
-			return "", nil, fmt.Errorf("%w: group at slot %d is incompatible", ErrInsufficientCoverage, i+1)
-		}
-	}
-	return title, ordered, nil
+	ordered, err := validatePretest(groups)
+	return title, ordered, err
 }
 
 func (s *FormStore) write(ctx context.Context, authorize FormAuthority, fn func(pgx.Tx, *attempts.VersionRef) error) error {
@@ -121,7 +85,7 @@ func (s *FormStore) write(ctx context.Context, authorize FormAuthority, fn func(
 
 // CreateDraft accepts groups resolved by a trusted source adapter.
 func (s *FormStore) CreateDraft(ctx context.Context, actor, title string, expected *attempts.VersionRef, groups []attempts.Group, authorize FormAuthority) (FormRevision, error) {
-	title, groups, err := validateForm(title, groups, expected == nil)
+	title, groups, err := validateForm(title, groups)
 	if err != nil {
 		return FormRevision{}, err
 	}
@@ -158,7 +122,7 @@ func (s *FormStore) CreateDraft(ctx context.Context, actor, title string, expect
 
 func encodeFormDraft(ref attempts.VersionRef, revision int, expected *attempts.VersionRef, groups []attempts.Group) (FormDraft, error) {
 	payload, err := persistence.EncodeManifest(attempts.Manifest{Kind: attempts.AttemptDiagnostic, Target: ref, PlaybackPolicy: attempts.PlaybackRestricted, Groups: groups})
-	return FormDraft{Revision: revision, ExpectedCurrent: expected, Payload: payload}, err
+	return FormDraft{PolicyVersion: pretestPolicyVersion, Revision: revision, ExpectedCurrent: expected, Payload: payload}, err
 }
 
 func replaceRefs(ctx context.Context, tx pgx.Tx, id string, groups []attempts.Group) error {
@@ -215,7 +179,7 @@ func (s *FormStore) UpdateDraft(ctx context.Context, id, title string, revision 
 		} else {
 			expected = row.Draft.ExpectedCurrent
 		}
-		title, groups, err := validateForm(title, groups, expected == nil)
+		title, groups, err := validateForm(title, groups)
 		if err != nil {
 			return err
 		}
@@ -250,7 +214,7 @@ func (s *FormStore) Publish(ctx context.Context, id string, revision int, expect
 		if err != nil {
 			return err
 		}
-		if row.Draft.Revision != revision || !sameCurrent(row.Draft.ExpectedCurrent, expected) || !sameCurrent(current, expected) {
+		if row.Draft.PolicyVersion != pretestPolicyVersion || row.Draft.Revision != revision || !sameCurrent(row.Draft.ExpectedCurrent, expected) || !sameCurrent(current, expected) {
 			return ErrStaleForm
 		}
 		snapshot, err := persistence.DecodeManifest(row.Draft.Payload)
@@ -260,20 +224,42 @@ func (s *FormStore) Publish(ctx context.Context, id string, revision int, expect
 		if snapshot.Target != row.VersionRef || snapshot.Kind != attempts.AttemptDiagnostic {
 			return errors.New("invalid NEXUS draft snapshot")
 		}
-		if _, _, err := validateForm(row.Title, snapshot.Groups, expected == nil); err != nil {
+		if _, _, err := validateForm(row.Title, snapshot.Groups); err != nil {
 			return err
+		}
+		canonical, err := persistence.EncodeManifest(snapshot)
+		if err != nil {
+			return err
+		}
+		refs := make([]groupSelection, 0, len(snapshot.Groups))
+		for _, group := range snapshot.Groups {
+			refs = append(refs, describeSelection(group))
+		}
+		groups, err := resolveSelection(ctx, tx, refs)
+		if errors.Is(err, ErrInsufficientCoverage) {
+			return ErrStaleForm
+		}
+		if err != nil {
+			return err
+		}
+		_, snapshot.Groups, err = validateForm(row.Title, groups)
+		if err != nil {
+			return ErrStaleForm
+		}
+		currentPayload, err := persistence.EncodeManifest(snapshot)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(canonical, currentPayload) {
+			return ErrStaleForm
 		}
 		if current != nil {
 			if _, err := tx.Exec(ctx, "UPDATE assessment_forms SET status='archived' WHERE id=$1 AND status='published'", current.ID); err != nil {
 				return err
 			}
 		}
-		canonical, err := persistence.EncodeManifest(snapshot)
-		if err != nil {
-			return err
-		}
 		hash := sha256.Sum256(canonical)
-		if _, err := tx.Exec(ctx, `INSERT INTO assessment_manifests (form_id,schema_version,payload,content_hash) VALUES ($1,$2,$3,$4)`, id, formSchemaVersion, canonical, hex.EncodeToString(hash[:])); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO assessment_manifests (form_id,schema_version,payload,content_hash) VALUES ($1,$2,$3,$4)`, id, pretestPolicyVersion, canonical, hex.EncodeToString(hash[:])); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, "UPDATE assessment_forms SET status='published',draft_definition=NULL,published_at=now() WHERE id=$1", id); err != nil {

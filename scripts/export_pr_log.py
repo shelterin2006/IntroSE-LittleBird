@@ -187,11 +187,22 @@ class GitRepository:
         remote_url = self.get_current_remote_url()
         return bool(remote_url and repo in remote_url)
 
+    def fetch_origin(self) -> None:
+        self.run_cmd(["fetch", "origin", "--tags", "--quiet"])
+
+    def _ref_exists(self, ref: str) -> bool:
+        return bool(self.run_cmd(["rev-parse", "--verify", ref]))
+
     def _branch_exists(self, name: str) -> bool:
-        return bool(
-            self.run_cmd(["rev-parse", "--verify", name])
-            or self.run_cmd(["rev-parse", "--verify", f"origin/{name}"])
-        )
+        return self._ref_exists(name) or self._ref_exists(f"origin/{name}")
+
+    def resolve_latest_ref(self, branch: str) -> str:
+        local_ok = self._ref_exists(branch)
+        remote_ref = f"origin/{branch}"
+        remote_ok = self._ref_exists(remote_ref)
+        if local_ok and remote_ok:
+            return remote_ref if self.check_is_ancestor(branch, remote_ref) else branch
+        return remote_ref if remote_ok else branch
 
     def get_production_branch(self) -> str:
         ref = self.run_cmd(["symbolic-ref", "refs/remotes/origin/HEAD"])
@@ -203,13 +214,18 @@ class GitRepository:
         return "main"
 
     def get_base_branch(self, prs: List[Dict[str, Any]], prod_branch: str) -> str:
-        bases = [
+        non_prod_bases = [
             p["base"]["ref"]
             for p in prs
-            if isinstance(p.get("base"), dict) and p["base"].get("ref")
+            if isinstance(p.get("base"), dict) and p["base"].get("ref") and p["base"]["ref"] != prod_branch
         ]
-        if bases:
-            return max(set(bases), key=bases.count)
+        if non_prod_bases:
+            return max(set(non_prod_bases), key=non_prod_bases.count)
+        for p in prs:
+            head_ref = (p.get("head") or {}).get("ref")
+            base_ref = (p.get("base") or {}).get("ref")
+            if base_ref == prod_branch and head_ref in Config.BASE_BRANCH_CANDIDATES:
+                return head_ref
         for b in Config.BASE_BRANCH_CANDIDATES:
             if self._branch_exists(b):
                 return b
@@ -243,10 +259,10 @@ class GitRepository:
             "--pretty=format:%h %ad | %s%d", "--first-parent", base_branch,
         ])
 
-    def get_full_graph(self, prod_branch: str, base_branch: str) -> str:
-        targets = [prod_branch, base_branch] if prod_branch != base_branch else [prod_branch]
+    def get_full_graph(self, prod_ref: str, base_ref: str) -> str:
+        targets = [prod_ref, base_ref] if prod_ref != base_ref else [prod_ref]
         cmd = ["log", "--graph", "--date=format:%Y-%m-%d %H:%M", "--pretty=format:%h %ad | %s%d"]
-        return self.run_cmd(cmd + targets) or self.run_cmd(cmd + [f"origin/{t}" for t in targets])
+        return self.run_cmd(cmd + targets)
 
 
 class ReportHeaderSection:
@@ -435,6 +451,7 @@ class BranchingDiagramSection:
         mb_sha: str,
         prod_head_sha: str,
         prod_head_label: str = "",
+        mb_label: str = "",
     ) -> str:
         p1, p2, p3 = Config.DIAGRAM_P1, Config.DIAGRAM_P2, Config.DIAGRAM_P3
 
@@ -442,19 +459,21 @@ class BranchingDiagramSection:
             pipes = " " * p1 + "│" + " " * (p2 - p1 - 1) + "│" + " " * (p3 - p2 - 1) + "│"
             col1 = f"{MarkdownFormatter.truncate(prod_branch, Config.MAX_BRANCH_NAME_LEN)} (Production)"
             col2 = f"{MarkdownFormatter.truncate(base_branch, Config.MAX_BRANCH_NAME_LEN)} (Integration)"
-            prod_label = f" [{MarkdownFormatter.truncate(prod_head_label, 15)}]" if prod_head_label else ""
+            root_label = f" [{MarkdownFormatter.truncate(mb_label or prod_head_label, 15)}]" if (mb_label or prod_head_label) else ""
 
             lines = [
                 f"{col1:<32}{col2:<32}feature/* (Task Branches)",
                 pipes,
-                (" " * p1 + f"* {mb_sha}{prod_label}").ljust(p2) + "│" + " " * (p3 - p2 - 1) + "│",
+                (" " * p1 + f"* {mb_sha}{root_label}").ljust(p2) + "│" + " " * (p3 - p2 - 1) + "│",
                 pipes,
                 (" " * p1 + "├" + "─" * (p2 - p1 - 2) + f">│ (Branch {base_branch})").ljust(p3) + "│",
             ]
 
+            rendered_promotion = False
             for pr in prs:
                 num = pr["number"]
                 head_ref = (pr.get("head") or {}).get("ref") or f"task/pr-{num}"
+                pr_base = (pr.get("base") or {}).get("ref") or base_branch
                 m_sha = (pr.get("merge_commit_sha") or "")[:7]
                 if pr.get("merged_at"):
                     merge_label = f"Merge PR #{num} ({m_sha})" if m_sha else f"Merge PR #{num}"
@@ -463,21 +482,44 @@ class BranchingDiagramSection:
                 else:
                     merge_label = f"PR #{num} (Closed)"
 
+                if head_ref == base_branch and pr_base == prod_branch:
+                    lines.append(pipes)
+                    if pr.get("merged_at"):
+                        rendered_promotion = True
+                        lines.append(" " * p1 + "* <" + "─" * (p2 - p1 - 3) + "┘" + " " * (p3 - p2 - 1) + "│")
+                        lines.append((" " * p1 + f"│ {merge_label}").ljust(p2) + "│" + " " * (p3 - p2 - 1) + "│")
+                        promote_note = f"(Promote {MarkdownFormatter.truncate(base_branch, 10)} -> {MarkdownFormatter.truncate(prod_branch, 10)})"
+                        lines.append((" " * p1 + f"│ {promote_note}").ljust(p2) + "│" + " " * (p3 - p2 - 1) + "│")
+                    else:
+                        lines.append(" " * p1 + "│ <" + "·" * (p2 - p1 - 3) + "┘" + " " * (p3 - p2 - 1) + "│")
+                        lines.append((" " * p1 + f"│ {merge_label}").ljust(p2) + "│" + " " * (p3 - p2 - 1) + "│")
+                    continue
+
+                if pr_base == prod_branch:
+                    lines.extend([
+                        pipes,
+                        " " * p1 + "│ ──┐" + " " * (p2 - p1 - 5) + "│" + " " * (p3 - p2 - 1) + "│",
+                        " " * p1 + "│   └" + "─" * (p3 - p1 - 7) + f"> * {head_ref}",
+                        " " * p1 + "* <" + "─" * (p3 - p1 - 3) + "┘",
+                        (" " * p1 + f"│ {merge_label}").ljust(p2) + "│" + " " * (p3 - p2 - 1) + "│",
+                    ])
+                    continue
+
                 prefix = " " * p1 + "│" + " " * (p2 - p1 - 1)
                 lines.extend([
                     pipes,
                     prefix + "│ ──┐" + " " * (p3 - p2 - 5) + "│",
                     prefix + "│   └" + "─" * (p3 - p2 - 7) + f"> * {head_ref}",
-                    prefix + "* <" + "─" * (p3 - p2 - 4) + "┘",
+                    prefix + "* <" + "─" * (p3 - p2 - 3) + "┘",
                     prefix + f"│ {merge_label}",
                 ])
 
             lines.append(pipes)
-            if is_merged:
+            if is_merged and not rendered_promotion:
                 label_str = MarkdownFormatter.truncate(prod_head_label or "Release", 15)
                 lines.extend([
-                    " " * p1 + "│ <" + "─" * (p2 - p1 - 4) + f"┘ (Promote to {MarkdownFormatter.truncate(prod_branch, 12)})",
-                    " " * p1 + f"* {prod_head_sha} [{label_str}]",
+                    " " * p1 + "│ <" + "─" * (p2 - p1 - 3) + f"┘ (Promote to {MarkdownFormatter.truncate(prod_branch, 12)})",
+                    (" " * p1 + f"* {prod_head_sha} [{label_str}]").ljust(p2) + "│" + " " * (p3 - p2 - 1) + "│",
                     pipes,
                 ])
             lines.append(" " * p1 + "v" + " " * (p2 - p1 - 1) + "v" + " " * (p3 - p2 - 1) + "v")
@@ -602,27 +644,40 @@ class ProjectAuditReportEngine:
                 print(f"Warning: PR #{num} not found.")
         return result
 
-    def _resolve_branch_metadata(self, prs: List[Dict[str, Any]]) -> Tuple[str, str, bool, str, str, str, str, str]:
+    def _resolve_branch_metadata(self, prs: List[Dict[str, Any]]) -> Tuple[str, str, bool, str, str, str, str, str, str]:
         if self.git_repo.is_local_repository_match(self.repo):
+            self.git_repo.fetch_origin()
             prod_branch = self.git_repo.get_production_branch()
             base_branch = self.git_repo.get_base_branch(prs, prod_branch)
-            prod_head_sha = self.git_repo.get_commit_short(prod_branch) or "HEAD"
-            prod_head_label = self.git_repo.get_commit_label(prod_branch)
-            is_merged = self.git_repo.check_is_ancestor(base_branch, prod_branch)
-            mb = self.git_repo.get_merge_base(prod_branch, base_branch)
+            prod_ref = self.git_repo.resolve_latest_ref(prod_branch)
+            base_ref = self.git_repo.resolve_latest_ref(base_branch)
+            prod_head_sha = self.git_repo.get_commit_short(prod_ref) or "HEAD"
+            prod_head_label = self.git_repo.get_commit_label(prod_ref)
+            is_merged = self.git_repo.check_is_ancestor(base_ref, prod_ref)
+            if is_merged and self.git_repo.get_commit_short(f"{prod_ref}^2"):
+                mb = self.git_repo.get_merge_base(f"{prod_ref}^1", base_ref)
+            else:
+                mb = self.git_repo.get_merge_base(prod_ref, base_ref)
             mb_sha = self.git_repo.get_commit_short(mb) if mb else prod_head_sha
-            merge_overview = self.git_repo.get_first_parent_overview(base_branch)
-            full_graph = self.git_repo.get_full_graph(prod_branch, base_branch)
+            mb_label = self.git_repo.get_commit_label(mb) if mb else prod_head_label
+            merge_overview = self.git_repo.get_first_parent_overview(base_ref)
+            full_graph = self.git_repo.get_full_graph(prod_ref, base_ref)
         else:
             prod_branch = self.gh_client.get_repo_info().get("default_branch", "main")
-            bases = [
+            non_prod_bases = [
                 p["base"]["ref"] for p in prs
-                if isinstance(p.get("base"), dict) and p["base"].get("ref")
+                if isinstance(p.get("base"), dict) and p["base"].get("ref") and p["base"]["ref"] != prod_branch
             ]
-            base_branch = max(set(bases), key=bases.count) if bases else prod_branch
+            base_branch = max(set(non_prod_bases), key=non_prod_bases.count) if non_prod_bases else prod_branch
             prod_head_label = ""
+            mb_label = ""
             merge_overview = ""
-            is_merged = base_branch == prod_branch
+            is_merged = base_branch == prod_branch or any(
+                (p.get("head") or {}).get("ref") == base_branch
+                and (p.get("base") or {}).get("ref") == prod_branch
+                and p.get("merged_at")
+                for p in prs
+            )
             mb_sha = prs[0].get("base", {}).get("sha", "")[:7] if prs else "main"
             prod_head_sha = prs[-1].get("base", {}).get("sha", "")[:7] if prs else "HEAD"
             full_graph = "\n".join(
@@ -632,7 +687,7 @@ class ProjectAuditReportEngine:
                 for p in prs
             )
 
-        return prod_branch, base_branch, is_merged, mb_sha, prod_head_sha, prod_head_label, full_graph, merge_overview
+        return prod_branch, base_branch, is_merged, mb_sha, mb_label, prod_head_sha, prod_head_label, full_graph, merge_overview
 
     def generate(
         self,
@@ -647,7 +702,7 @@ class ProjectAuditReportEngine:
 
         is_all_prs = selected_prs in (None, -1)
         resolved_repo = self.get_resolved_repo_name()
-        prod_branch, base_branch, is_merged, mb_sha, prod_head_sha, prod_head_label, full_graph, merge_overview = (
+        prod_branch, base_branch, is_merged, mb_sha, mb_label, prod_head_sha, prod_head_label, full_graph, merge_overview = (
             self._resolve_branch_metadata(prs)
         )
         timeline = PRTimelineSection(self.gh_client, with_date=self.with_date)
@@ -665,7 +720,7 @@ class ProjectAuditReportEngine:
             f.write(BranchingDiagramSection.render_overview_text(base_branch, prod_branch) + "\n\n")
             f.write("```text\n")
             f.write(BranchingDiagramSection.render_ascii_graph(
-                prs, prod_branch, base_branch, is_merged, mb_sha, prod_head_sha, prod_head_label
+                prs, prod_branch, base_branch, is_merged, mb_sha, prod_head_sha, prod_head_label, mb_label
             ))
             f.write("\n```\n\n[↑ Back to Menu](#menu)\n\n---\n\n")
 

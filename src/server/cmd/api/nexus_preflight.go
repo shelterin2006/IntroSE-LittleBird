@@ -6,7 +6,6 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/delivery"
 	"littlebird/server/modules/profile/nexus"
@@ -14,8 +13,9 @@ import (
 	"littlebird/server/shared/httpx"
 )
 
-func registerNexusPreflight(r chi.Router, pool *pgxpool.Pool, origin string) {
-	r.Get("/diagnostics/nexus/preflight", httpx.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
+func registerNexusPreflight(r chi.Router, forms nexus.CurrentFormReader, origin string, reader attempts.PinnedMediaReader) {
+	handler := httpx.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
+		w.Header().Set("Cache-Control", "private, no-store")
 		p, ok := auth.FromContext(r.Context())
 		if !ok {
 			return httpx.NewError(401, "UNAUTHENTICATED", "Sign in is required.", nil)
@@ -32,7 +32,7 @@ func registerNexusPreflight(r chi.Router, pool *pgxpool.Pool, origin string) {
 			}
 			version = parsed
 		}
-		snapshot, err := nexus.CurrentManifest(r.Context(), pool, false)
+		snapshot, err := nexus.CurrentManifest(r.Context(), forms, false)
 		if errors.Is(err, attempts.ErrNotFound) {
 			return httpx.NewError(404, "NOT_FOUND", "The default NEXUS assessment is unavailable.", nil)
 		}
@@ -46,7 +46,8 @@ func registerNexusPreflight(r chi.Router, pool *pgxpool.Pool, origin string) {
 		if err != nil {
 			return httpx.NewError(503, "MEDIA_UNAVAILABLE", "Assessment media is unavailable.", nil)
 		}
-		httpx.WriteData(w, 200, output)
-		return nil
-	}).ServeHTTP)
+		return delivery.WritePreparation(w, r, output, snapshot.Groups, reader)
+	})
+	r.Get("/diagnostics/nexus/preflight", handler.ServeHTTP)
+	r.Get("/diagnostics/nexus/preflight/media/{resourceID}", handler.ServeHTTP)
 }

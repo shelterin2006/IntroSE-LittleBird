@@ -268,7 +268,7 @@ as reviewer. Individual entries below retain their original tool and review reco
 - **Tool:** OpenCode assisted with planning, tests, implementation and verification.
 - **Scope:** Acknowledged answers and per-attempt reward; profile EXP, levels and skill metrics;
   deterministic recommendations from daily minutes, Placement and recent submitted practice.
-- **Evidence:** See [FG05 local verification](source/docs/test/fg05-progress-manual-tests.md).
+- **Evidence:** See [FG05 local verification](docs/test/fg05-progress-manual-tests.md).
 
 ## 2026-11-28: Lesson data dictionary, import mapping and reviewed sample (SCRUM-41)
 

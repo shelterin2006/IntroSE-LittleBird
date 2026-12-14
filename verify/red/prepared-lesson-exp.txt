@@ -1,0 +1,5 @@
+--- FAIL: TestPreparedStartSnapshotsLessonCompletionEXP (0.00s)
+    prepared_http_test.go:60: prepared attempt completion EXP = 0, want 30
+FAIL
+FAIL	littlebird/server/modules/lessons/attempts	0.566s
+FAIL

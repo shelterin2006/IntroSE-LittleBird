@@ -24,7 +24,7 @@ We follow a two-tier branching and deployment workflow (`staging` → `main`):
   - `ci/<short-description>`: CI/CD workflows, Docker, or Coolify deployment updates
 - **Deployment Lifecycle (Coolify):**
   1. Open a PR from your task branch targeting `staging` for peer review.
-  2. Once merged into `staging`, `.github/workflows/deploy.yml` verifies tests/builds, pushes the prebuilt `staging` image to GHCR, triggers Coolify redeployment via webhook secret, and runs a `/health` smoke check.
+  2. Once merged into `staging`, `.github/workflows/deploy.yml` verifies checks, publishes the scanned image to GHCR, and requests a Coolify deployment. Confirm the matching image digest is running and smoke-test `/health` and sign-in on Staging before releasing.
   3. **Milestone Release Criteria:** Promote `staging` → `main` only when all scheduled milestone features are verified on Staging.
   4. Delete merged task branches immediately.
 - **Small, frequent commits:** Commit using your personal GitHub account so Git history reflects real individual contributions.
@@ -53,8 +53,37 @@ Commit messages and task-branch PR titles into `staging` follow Conventional Com
 ### Example
 
 ```text
-feat(fg01): implement session login endpoint [SE-12]
+feat(fg01): implement session login endpoint [TASK-123]
 ```
+
+### Linking Jira Issues to GitHub
+
+A Jira issue key has the form `TASK-<number>`, where `TASK` is this project's current key and the number identifies the issue. The `TASK-123` and `TASK-124` keys below are illustrative placeholders. Include the actual issue key in the task branch, commit messages, and PR title so that the team can trace development work back to its Jira issue. Keep the Conventional Commits prefix on commits and PR titles:
+
+| Item | Example |
+| --- | --- |
+| Feature branch | `feat/TASK-123-user-login` |
+| Bug fix branch | `fix/TASK-124-login-error` |
+| Commit message | `feat(auth): implement user login [TASK-123]` |
+| PR title | `feat(auth): implement user login [TASK-123]` |
+
+For example, after identifying the real issue key in Jira:
+
+```bash
+git switch staging
+git pull --ff-only origin staging
+git switch -c feat/TASK-123-user-login
+# Make and review the changes, then stage the relevant files.
+git add <files>
+git commit -m "feat(auth): implement user login [TASK-123]"
+git push -u origin feat/TASK-123-user-login
+```
+
+Open a PR into `staging` and include the Jira issue in the PR template. The examples above are placeholders; use the key of the actual task and never invent an issue key.
+
+A Jira administrator can install [GitHub for Jira](https://marketplace.atlassian.com/apps/1219592/github-for-jira), connect the GitHub organization or account, and grant access to this repository. Once connected, Jira can associate branches, commits, and PRs containing issue keys with the matching issues. Verify the connection and repository permissions in Jira if development information does not appear. Adding a key alone does not install or configure the integration.
+
+Merging a PR does not automatically mark an issue Done: that requires a separately configured Jira Automation rule. Any automation must respect this project's Definition of Done, including verification on staging and merge into `main`; a merge into `staging` alone is not sufficient.
 
 ---
 
@@ -122,7 +151,7 @@ Before opening a PR, complete and attach verifiable evidence in `.github/PULL_RE
 
 1. **Business Logic / API PRs:** Include companion unit-test files covering **positive** (normal), **boundary**, and **negative** (invalid input, unauthorized access, failure) cases, plus local command output (`go test -race ./...` / `npm test`).
 2. **UI / Frontend PRs:** Verify on desktop browsers (**`>= 1024px` width, target `1280×800`** per Constitution — no horizontal scroll), confirm zero browser console errors, and attach a screenshot or short recording.
-3. **Major Feature PRs (FG01–FG10):** Link the corresponding `src/specs/<NNN>-.../` folder and Jira ticket (`[SE-XX]`).
+3. **Major Feature PRs (FG01–FG10):** Link the corresponding `src/specs/<NNN>-.../` folder and Jira ticket (`[TASK-<number>]`).
 4. **Hygiene & Secrets:** Confirm linters/typechecks pass locally and zero secrets or debug prints are present.
 
 ### Review Responsibilities

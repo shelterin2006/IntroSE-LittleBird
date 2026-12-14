@@ -1,5 +1,5 @@
 ## 1. Task Reference & Assignees
-- **Jira Task:** `[SE-XXX]` (e.g., SE-12)
+- **Jira Task:** `[TASK-<number>]` (use the actual issue key)
 - **Feature Spec (if FG01–FG10 / major change):** `src/specs/<NNN>-.../` *(or N/A for small fix/chore)*
 - **Deliverable Lead / Tagged Reviewer:** `@mention` *(Tech lead / Doc lead / DevOps lead / UI lead)*
 

@@ -1,0 +1,5 @@
+--- FAIL: TestWorldMapsOpenEveryZoneAtLevelOneAndIsolateFutureMaps (0.13s)
+    world_test.go:40: all seven zones should be open at Lv1: {ID:night-city Name:Night City RequiredLevel:1 Unlocked:true Zones:[{MapID: ID:night-market Name:Night Market ToeicPart:1 Available:false}]}
+FAIL
+FAIL	littlebird/server/modules/lessons/persistence/postgres	0.132s
+FAIL

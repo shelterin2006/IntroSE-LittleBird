@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { request, type RequestScope } from "../../shared/api";
 import { AudioPlayer, type PlaybackPolicy } from "./AudioPlayer";
 import { listeningKey } from "./listening-state";
 import { ImageZoomDialog } from "./ImageZoomDialog";
@@ -25,7 +26,14 @@ function resourceURL(resource: ResourcePublic, attemptId?: string): string {
   return `${resolved}${separator}version=${resource.version}`;
 }
 
-export function ResourceView({ resource, attemptId, groupId, playbackPolicy, preparedURL }: { resource: ResourcePublic; attemptId?: string; groupId?: string; playbackPolicy: PlaybackPolicy; preparedURL?: string }) {
+export function ResourceView({ resource, attemptId, groupId, playbackPolicy, preparedURL, createScope }: {
+  resource: ResourcePublic;
+  attemptId?: string;
+  groupId?: string;
+  preparedURL?: string;
+  playbackPolicy: PlaybackPolicy;
+  createScope?: () => RequestScope;
+}) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ status: "loading" } | { status: "error" } | { status: "ready"; content: string }>({ status: "loading" });
   useEffect(() => {
@@ -39,6 +47,17 @@ export function ResourceView({ resource, attemptId, groupId, playbackPolicy, pre
     }
     const controller = new AbortController();
     setState({ status: "loading" });
+    if (createScope) {
+      const parent = createScope();
+      const scope = { signal: controller.signal, isCurrent: () => !controller.signal.aborted && parent.isCurrent() };
+      const path = `/attempts/${encodeURIComponent(attemptId)}/resources/${encodeURIComponent(resource.id)}?version=${resource.version}`;
+      void request<ResourcePayload["data"]>("GET", path, undefined, scope).then((payload) => {
+        if (scope.isCurrent()) setState({ status: "ready", content: payload.data.content });
+      }, () => {
+        if (scope.isCurrent()) setState({ status: "error" });
+      });
+      return () => controller.abort();
+    }
     void fetch(resourceURL(resource, attemptId), { credentials: "include", headers: { Accept: "application/json" }, signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -49,7 +68,7 @@ export function ResourceView({ resource, attemptId, groupId, playbackPolicy, pre
         if (!controller.signal.aborted && !(error instanceof DOMException && error.name === "AbortError")) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [attemptId, resource, revision, preparedURL]);
+  }, [attemptId, resource, revision, preparedURL, createScope]);
 
   if (state.status === "loading") return <div className="resource-state" role="status">Loading {resource.role}…</div>;
   if (state.status === "error") return <div className="resource-state resource-error" role="alert">Could not load {resource.role}. <button className="text-button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>;
@@ -81,9 +100,10 @@ interface Props {
   playbackPolicy?: PlaybackPolicy;
   onAnswer?: (questionId: string, optionId: string) => void;
   onRetry?: (questionId: string) => void;
+  createScope?: () => RequestScope;
 }
 
-export function QuestionGroup({ group, attemptId, answers = {}, feedback = [], disabled, playbackPolicy = "unlimited", onAnswer, onRetry }: Props) {
+export function QuestionGroup({ group, attemptId, answers = {}, feedback = [], disabled, playbackPolicy = "unlimited", onAnswer, onRetry, createScope }: Props) {
   const orderedResources = useMemo(() => orderedGroupResources(group), [group]);
   const orderedQuestions = useMemo(() => [...group.questions].sort((a, b) => a.position - b.position), [group.questions]);
   const heading = useRef(`group-${group.id}`);
@@ -94,7 +114,7 @@ export function QuestionGroup({ group, attemptId, answers = {}, feedback = [], d
         <span className="pill">{orderedQuestions.length} question{orderedQuestions.length === 1 ? "" : "s"}</span>
       </header>
       {group.instructions && <p className="group-instructions">{group.instructions}</p>}
-      {orderedResources.length > 0 && <div className={`group-resources resources-${group.format.toLowerCase()}`}>{orderedResources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attemptId} groupId={group.id} playbackPolicy={playbackPolicy} />)}</div>}
+      {orderedResources.length > 0 && <div className={`group-resources resources-${group.format.toLowerCase()}`}>{orderedResources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attemptId} groupId={group.id} playbackPolicy={playbackPolicy} createScope={createScope} />)}</div>}
       <div className="group-questions">
         {orderedQuestions.map((question) => (
           <Question

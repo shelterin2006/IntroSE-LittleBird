@@ -2,19 +2,115 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"littlebird/server/app"
 	"littlebird/server/modules/content"
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/grading"
+	"littlebird/server/modules/lessons/persistence"
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
+	"littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/lessons/testsupport"
+	"littlebird/server/modules/profile"
 	"littlebird/server/modules/profile/nexus"
 	"littlebird/server/modules/world"
 )
+
+func TestNexusCandidatesAndAuditRequireCurrentOwnedSource(t *testing.T) {
+	pool := apiDatabase(t)
+	ctx := context.Background()
+	passThrough := func(next http.Handler) http.Handler { return next }
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, passThrough, nil, content.AudioPolicy{}, nil, nil, nil)
+	email := "source-admin@example.test"
+	session := registerAndLogin(t, handler, email, "Source admin")
+	if _, err := pool.Exec(ctx, "UPDATE users SET role='admin' WHERE email=$1", email); err != nil {
+		t.Fatal(err)
+	}
+	var lessonID, otherLesson, questionID string
+	for slug, id := range map[string]*string{"nexus-source": &lessonID, "other-source": &otherLesson} {
+		if err := pool.QueryRow(ctx, `INSERT INTO lessons(slug,title,toeic_part,skill,created_by,status,published_at)
+VALUES ($1,'Fixture',3,'listening',(SELECT id FROM users WHERE email=$2),'published',now()) RETURNING id::text`, slug, email).Scan(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO questions(lesson_id,prompt,position,explanation)
+VALUES ($1,'Fixture',1,'Fixture') RETURNING id::text`, lessonID).Scan(&questionID); err != nil {
+		t.Fatal(err)
+	}
+	group := testsupport.ExpandedLesson().Groups[2]
+	group.ID = lessonID
+	for i := range group.Questions {
+		group.Questions[i].GroupID = group.ID
+	}
+	group.Questions[0].ID = questionID
+	group.Questions[0].Version = 7
+	group.Questions[1].Level = 0
+	payload, err := persistence.EncodeLesson(attempts.Lesson{
+		VersionRef: attempts.VersionRef{ID: lessonID, Version: 1}, Published: true, Groups: []attempts.Group{group},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO fg04_lesson_manifests(lesson_id,content_version,payload) VALUES ($1,1,$2)", lessonID, payload); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want int) {
+		t.Helper()
+		sources, _, err := nexus.PublishedSourceGroups(ctx, pool, 0, "", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		count := 0
+		for _, source := range sources {
+			count += len(source.Questions)
+		}
+		if count != want {
+			t.Fatalf("audit source candidates: got %d, want %d", count, want)
+		}
+		response := apiRequest(handler, "GET", "/api/v1/admin/assessments/nexus/forms/candidates?part=3", "", "", session)
+		var envelope struct {
+			Data struct {
+				Groups []struct {
+					QuestionIDs     []string
+					QuestionVersion int
+					Level           int
+				}
+			}
+		}
+		if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &envelope) != nil || len(envelope.Data.Groups) != want {
+			t.Fatalf("candidate response: %d %s", response.Code, response.Body.String())
+		}
+		if want == 1 {
+			got := envelope.Data.Groups[0]
+			if len(got.QuestionIDs) != 1 || got.QuestionIDs[0] != questionID || got.QuestionVersion != 7 || got.Level != 6 {
+				t.Fatalf("candidate lacks selected question metadata: %+v", got)
+			}
+		}
+	}
+	check(1)
+	for _, step := range []struct {
+		query string
+		args  []any
+		want  int
+	}{
+		{"UPDATE fg04_lesson_manifests SET content_version=2 WHERE lesson_id=$1", []any{lessonID}, 0},
+		{"UPDATE fg04_lesson_manifests SET content_version=1 WHERE lesson_id=$1", []any{lessonID}, 1},
+		{"UPDATE questions SET lesson_id=$1 WHERE id=$2", []any{otherLesson, questionID}, 0},
+		{"UPDATE questions SET lesson_id=$1 WHERE id=$2", []any{lessonID, questionID}, 1},
+		{"DELETE FROM questions WHERE id=$1", []any{questionID}, 0},
+	} {
+		if _, err := pool.Exec(ctx, step.query, step.args...); err != nil {
+			t.Fatal(err)
+		}
+		check(step.want)
+	}
+}
 
 func TestPlacedPublicationAndSectorAccess(t *testing.T) {
 	pool := apiDatabase(t)
@@ -70,12 +166,41 @@ func TestPlacedPublicationAndSectorAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	maps, err := world.Maps(ctx, pool, 5)
-	if err != nil || len(maps) != 1 || maps[0].Locations[0].ID != location {
+	found := false
+	for _, item := range maps {
+		for _, loc := range item.Locations {
+			found = found || loc.ID == location
+		}
+	}
+	if err != nil || !found {
 		t.Fatalf("maps: %+v %v", maps, err)
 	}
-	activities, err := world.SectorActivities(ctx, pool, 5)
+	activities, err := world.SectorActivities(ctx, pool, 5, "")
 	if err != nil || len(activities) != 1 || activities[0].Kind != "teaching" {
 		t.Fatalf("activities: %+v %v", activities, err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, 5, location); err != nil || len(scoped) != 1 || scoped[0] != activities[0] {
+		t.Fatalf("placed activity missing from its zone: %+v %v", scoped, err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, 5, wrongLocation); err != nil || len(scoped) != 0 {
+		t.Fatalf("activity shown in a different zone: %+v %v", scoped, err)
+	}
+	legacy, err := compiler.CreateLesson(ctx, admin, content.LessonCreate{Slug: "unplaced-teaching", Title: "Published study notes", ToeicPart: 5, Skill: "reading"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compiler.SaveTeaching(ctx, legacy.ID, "", content.TeachingWrite{Kind: "grammar", Title: "Notes", Body: "Unplaced notes", Position: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compiler.Publish(ctx, legacy.ID); err != nil {
+		t.Fatal(err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, 5, location); err != nil || len(scoped) != 2 ||
+		scoped[0] != activities[0] || scoped[1].LessonID != legacy.ID || scoped[1].PlacementID != "" {
+		t.Fatalf("expected a placed activity and a separately identified unplaced lesson: %+v %v", scoped, err)
+	}
+	if scoped, err := world.SectorActivities(ctx, pool, 5, wrongLocation); err != nil || len(scoped) != 0 {
+		t.Fatalf("unplaced Part 5 lesson leaked into a Part 2 zone: %+v %v", scoped, err)
 	}
 	if err := world.AuthorizeLesson(ctx, pool, lesson.ID, activities[0].PlacementID, false); err != nil {
 		t.Fatal(err)
@@ -95,12 +220,14 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 	if err := pool.QueryRow(ctx, "INSERT INTO users(email,password_hash,role) VALUES ('form-admin@example.test','fixture','admin') RETURNING id::text").Scan(&actor); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `INSERT INTO lessons(slug,title,toeic_part,skill,created_by) VALUES ('form-fixture','Fixture',5,'reading',$1) RETURNING id::text`, actor).Scan(&lessonID); err != nil {
+	if err := pool.QueryRow(ctx, `INSERT INTO lessons(slug,title,toeic_part,skill,created_by,status,published_at) VALUES ('form-fixture','Fixture',5,'reading',$1,'published',now()) RETURNING id::text`, actor).Scan(&lessonID); err != nil {
 		t.Fatal(err)
 	}
 	source := testsupport.ExpandedLesson().Groups
 	indices := []int{0, 0, 1, 1, 2, 4, 5, 5, 6, 7}
 	groups := make([]attempts.Group, 0, len(indices))
+	sourceGroups := make([]attempts.Group, 0, len(indices))
+	levels := []attempts.QuestionLevel{2, 2, 3, 3, 6, 6, 4, 4, 4, 5}
 	position := 0
 	for slot, idx := range indices {
 		g := source[idx]
@@ -124,14 +251,25 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 			for i, ref := range q.ResourceRefs {
 				q.ResourceRefs[i] = refs[ref]
 			}
-			difficulty := 5
-			if slot == 0 || slot == 2 || slot == 6 {
-				difficulty = 3
-			}
-			q.DifficultyLevel = new(difficulty)
-			q.DifficultyStatus = new("reviewed")
+			q.Level = levels[slot]
 		}
+		sourceGroups = append(sourceGroups, g)
+		sourceRef := g.VersionRef
+		question := g.Questions[0]
+		g.VersionRef = question.VersionRef
+		g.SourceGroup = &sourceRef
+		g.Convention = attempts.ConventionSubset
+		question.GroupID = g.ID
+		question.Position = 1
+		g.Questions = []attempts.Question{question}
 		groups = append(groups, g)
+	}
+	payload, err := persistence.EncodeLesson(attempts.Lesson{VersionRef: attempts.VersionRef{ID: lessonID, Version: 1}, Published: true, Groups: sourceGroups})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO fg04_lesson_manifests(lesson_id,content_version,payload) VALUES ($1,1,$2)", lessonID, payload); err != nil {
+		t.Fatal(err)
 	}
 	s := nexus.NewFormStore(pool)
 	allow := func(context.Context, pgx.Tx) error { return nil }
@@ -174,7 +312,7 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 		t.Fatalf("stale start %v", err)
 	}
 	grade, err := service.Submit(ctx, actor, pinned.ID)
-	if err != nil || grade.TotalCount != 18 || grade.UnansweredCount != 18 {
+	if err != nil || grade.TotalCount != 10 || grade.UnansweredCount != 10 {
 		t.Fatalf("pinned grade: %+v %v", grade, err)
 	}
 	var placed int
@@ -182,21 +320,79 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 		t.Fatalf("placement not written: %d %v", placed, err)
 	}
 
+	summary, err := progress.Load(ctx, lessonpostgres.NewStore(pool), actor)
+	if err != nil || !summary.NexusCompleted || len(summary.Parts) != 7 {
+		t.Fatalf("archived NEXUS with zero correct should count as complete: %+v %v", summary, err)
+	}
+	for _, part := range summary.Parts {
+		if !part.ChipInstalled || part.CorrectCount != 0 {
+			t.Fatalf("expected installed chip with unchanged score: %+v", part)
+		}
+	}
+
 	var status string
 	if err := pool.QueryRow(ctx, "SELECT f.status,m.content_hash FROM assessment_forms f JOIN assessment_manifests m ON m.form_id=f.id WHERE f.id=$1", first.ID).Scan(&status, &after); err != nil || status != "archived" || before != after {
 		t.Fatalf("old snapshot: %s %v", status, err)
 	}
 	var count int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM assessment_question_refs WHERE form_id=$1", next.ID).Scan(&count); err != nil || count != 18 {
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM assessment_question_refs WHERE form_id=$1", next.ID).Scan(&count); err != nil || count != 10 {
 		t.Fatalf("projection: %d %v", count, err)
 	}
 
-	revised := []attempts.Group{groups[9], groups[4]}
-	left, err := s.CreateDraft(ctx, actor, "Left", &next.VersionRef, revised, allow)
+	revised := []attempts.Group{sourceGroups[0], sourceGroups[9]}
+	if _, err := s.CreateDraft(ctx, actor, "Short legacy replacement", &next.VersionRef, revised, allow); !errors.Is(err, nexus.ErrInsufficientCoverage) {
+		t.Fatalf("replacement bypassed the ten-question policy: %v", err)
+	}
+	draft, err := s.CreateDraft(ctx, actor, "Source drift", &next.VersionRef, groups, allow)
 	if err != nil {
 		t.Fatal(err)
 	}
-	right, err := s.CreateDraft(ctx, actor, "Right", &next.VersionRef, revised, allow)
+	if _, err := s.UpdateDraft(ctx, draft.ID, "Short legacy update", draft.Draft.Revision, false, nil, revised, allow); !errors.Is(err, nexus.ErrInsufficientCoverage) {
+		t.Fatalf("legacy subset overwrote a draft: %v", err)
+	}
+	// Keep the source versions fixed and change the actual progression level.
+	if _, err := pool.Exec(ctx, `UPDATE fg04_lesson_manifests
+  SET payload=jsonb_set(payload,'{lesson,groups,0,questions,0,level}','3')
+  WHERE lesson_id=$1`, lessonID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Publish(ctx, draft.ID, draft.Draft.Revision, &next.VersionRef, allow); !errors.Is(err, nexus.ErrStaleForm) {
+		t.Fatalf("published a source with changed progression level: %v", err)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE fg04_lesson_manifests SET payload=$2 WHERE lesson_id=$1", lessonID, payload); err != nil {
+		t.Fatal(err)
+	}
+	currentBeforeRace, err := nexus.CurrentManifest(ctx, pool, false)
+	if err != nil || currentBeforeRace.Target != next.VersionRef {
+		t.Fatalf("source conflicts changed current form: %+v %v", currentBeforeRace.Target, err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO profiles(user_id,display_name) VALUES ($1,'Form tester')", actor); err != nil {
+		t.Fatal(err)
+	}
+	legacy := attempts.Manifest{Target: attempts.VersionRef{ID: "d1000000-0000-4000-8000-000000000001", Version: 1},
+		Kind: attempts.AttemptDiagnostic, PlaybackPolicy: attempts.PlaybackRestricted, Groups: revised}
+	legacyPayload, err := persistence.EncodeManifest(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var legacyID string
+	if err := pool.QueryRow(ctx, `INSERT INTO lesson_attempts(id,owner_id,kind,target_id,content_version,status,manifest,started_at)
+ VALUES (gen_random_uuid(),$1,'diagnostic',$2,1,'in_progress',$3,now()) RETURNING id::text`, actor, legacy.Target.ID, legacyPayload).Scan(&legacyID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Submit(ctx, actor, legacyID); err != nil {
+		t.Fatal(err)
+	}
+	overview, err := profile.NewService(pool).ReadOverview(ctx, actor)
+	if err != nil || overview.Diagnostic.AttemptID != legacyID || overview.NexusDiagnostic.AttemptID != pinned.ID ||
+		overview.NexusDiagnostic.TotalCount != 10 || overview.NexusDiagnostic.CorrectCount != 0 {
+		t.Fatalf("legacy result hid archived NEXUS: %+v %v", overview, err)
+	}
+	left, err := s.CreateDraft(ctx, actor, "Left", &next.VersionRef, groups, allow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	right, err := s.CreateDraft(ctx, actor, "Right", &next.VersionRef, groups, allow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +421,7 @@ func TestNexusFormExpectedCurrentAndImmutableSnapshot(t *testing.T) {
 		t.Fatalf("losing revision must remain a draft: %s %v", status, err)
 	}
 	current, err := nexus.CurrentManifest(ctx, pool, false)
-	if err != nil || current.Target.ID != winner.id || len(current.Groups) != 2 || current.Groups[0].ID != revised[0].ID {
+	if err != nil || current.Target.ID != winner.id || len(current.Groups) != 10 || current.Groups[0].ID != groups[0].ID {
 		t.Fatalf("winning snapshot: %+v %v", current.Target, err)
 	}
 }

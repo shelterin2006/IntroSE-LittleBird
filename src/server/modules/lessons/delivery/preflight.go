@@ -120,7 +120,7 @@ func (h *Handler) preflight(w http.ResponseWriter, r *http.Request) error {
 	if err := access.AuthorizePreparedLesson(r.Context(), p.UserID, lessonID, r.URL.Query().Get("placementId")); err != nil {
 		return mapError(err)
 	}
-	lesson, err := h.service.content.PublishedLesson(r.Context(), lessonID)
+	lesson, err := h.service.content.PublishedLessonForOwner(r.Context(), p.UserID, lessonID)
 	if err != nil {
 		return mapError(err)
 	}
@@ -146,6 +146,5 @@ func (h *Handler) preflight(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return httpx.NewError(503, "MEDIA_UNAVAILABLE", "Required lesson media is unavailable.", nil)
 	}
-	httpx.WriteData(w, 200, prepared)
-	return nil
+	return WritePreparation(w, r, prepared, lesson.Groups, h.service.media)
 }

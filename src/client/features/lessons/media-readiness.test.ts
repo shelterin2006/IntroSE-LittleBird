@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { defaultMediaLimits, prepareMedia, releaseMedia, type PreparedMedia, type ReadyMedia } from "./media-readiness";
 
-const image: PreparedMedia = { id: "photo", version: 1, kind: "image", role: "page", url: "/media/fixtures/photo.png", mimeType: "image/png", expectedBytes: 3 };
+const image: PreparedMedia = { id: "photo", version: 1, kind: "image", role: "page", url: "/api/v1/lessons/lesson/preflight/media/photo?targetId=lesson&version=1&resourceVersion=1", mimeType: "image/png", expectedBytes: 3 };
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,6 +14,9 @@ it("counts unique playable assets and releases the owned object URL", async () =
   const progress = vi.fn();
   await prepareMedia([image, image], defaultMediaLimits, cache, new AbortController().signal, progress, async () => {});
   expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledWith(new URL(image.url, window.location.href), expect.objectContaining({
+    credentials: "same-origin", redirect: "error", method: "GET",
+  }));
   expect(cache.size).toBe(1);
   expect(progress).toHaveBeenLastCalledWith(1, 1);
   releaseMedia(cache);

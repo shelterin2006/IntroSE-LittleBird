@@ -1,0 +1,206 @@
+# made by 100x verify mutate
+# command: npm --prefix src/client test -- features/world/SectorPage.test.tsx -t "keeps ordinary published lessons reachable"
+# defect: src/client/features/world/SectorPage.tsx:159 edit: incorrectly ties published unplaced lessons to the practice list prerequisite
+# exit: 1
+# digest: d5df7775787719f4
+FAIL  published-discovery-on-practice-outage. a planted defect made the check fail at src/client/features/world/SectorPage.tsx:159: edit: incorrectly ties published unplaced lessons to the practice list prerequisite (exit 1)
+            [36m>[39m
+              [0mreading[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"d d-lg"[39m
+            [33mid[39m=[32m"sector-heading"[39m
+          [36m>[39m
+            [0mNet Café[0m
+          [36m</h1>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"hstack sector-host"[39m
+          [36m>[39m
+            [36m<canvas[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"pbg"[39m
+              [33mdata-person[39m=[32m"p6"[39m
+            [36m/>[39m
+            [36m<p>[39m
+              [36m<b>[39m
+                [0mPart [0m
+                [0m5[0m
+                [0m · [0m
+                [0mIncomplete sentences[0m
+                [0m.[0m
+              [36m</b>[39m
+              [0m [0m
+              [0mClear every gig here to install the [0m
+              [36m<b[39m
+                [33mclass[39m=[32m"gold"[39m
+              [36m>[39m
+                [0mSyntax Patch[0m
+              [36m</b>[39m
+              [0m chip.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"sector-layout"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"card sector-gigs"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"banner banner-error"[39m
+            [33mrole[39m=[32m"alert"[39m
+          [36m>[39m
+            [0mPractice temporarily unavailable.[0m
+            [0m [0m
+            [36m<button[39m
+              [33mclass[39m=[32m"btn btn-small"[39m
+            [36m>[39m
+              [0mRetry practice[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<ol[39m
+            [33maria-label[39m=[32m"Net Café gigs"[39m
+            [33mclass[39m=[32m"timeline"[39m
+          [36m>[39m
+            [36m<li[39m
+              [33mclass[39m=[32m"step"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"dot"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</div>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"sm mute"[39m
+              [36m>[39m
+                [0mGig [0m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"step-title"[39m
+              [36m>[39m
+                [36m<b>[39m
+                  [0mPlaced grammar question[0m
+                [36m</b>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"step-actions"[39m
+              [36m>[39m
+                [36m<a[39m
+                  [33mclass[39m=[32m"cb sm gold"[39m
+                  [33mdata-discover[39m=[32m"true"[39m
+                  [33mhref[39m=[32m"/learn/lessons/placed-5?placementId=placed-grammar"[39m
+                [36m>[39m
+                  [0mPrepare[0m
+                [36m</a>[39m
+              [36m</span>[39m
+            [36m</li>[39m
+          [36m</ol>[39m
+        [36m</div>[39m
+        [36m<aside[39m
+          [33mclass[39m=[32m"vstack sector-side"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"card"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"hud-h"[39m
+            [36m>[39m
+              [0mSector progress[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"hstack sm"[39m
+            [36m>[39m
+              [36m<span>[39m
+                [0mGigs cleared[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"spacer"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"mute"[39m
+              [36m>[39m
+                [0mUnavailable[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"hstack sm"[39m
+            [36m>[39m
+              [36m<span>[39m
+                [0mPart [0m
+                [0m5[0m
+                [0m accuracy[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"spacer"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"mute"[39m
+              [36m>[39m
+                [0mno data yet[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"meter purple mt-1"[39m
+            [36m>[39m
+              [36m<i[39m
+                [33mstyle[39m=[32m"width: 0%;"[39m
+              [36m/>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"card"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"hud-h"[39m
+            [36m>[39m
+              [0mCyberware chip[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"hstack"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"locked-badge"[39m
+              [36m>[39m
+                [36m<canvas[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mdata-art[39m=[32m"chip5"[39m
+                [36m/>[39m
+              [36m</span>[39m
+              [36m<div>[39m
+                [36m<b>[39m
+                  [0mSyntax Patch[0m
+                [36m</b>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"sm mute"[39m
+                [36m>[39m
+                  [0mNot installed · finish a gig here[0m
+                [36m</p>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</aside>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../../../../../../../../tmp/littlebird-pr16-24.EYlaFeBO/pr24/src/client/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../../../../../../../../tmp/littlebird-pr16-24.EYlaFeBO/pr24/src/client/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ features/world/SectorPage.test.tsx:201:23
+    199|   const calls = renderSector([], { practice, activities });
+    200|
+    201|   expect(await screen.findByRole("link", { name: "Published sentence c…
+       |                       ^
+    202|   expect(screen.getByRole("link", { name: "Prepare" }).getAttribute("h…
+    203|   expect(screen.getByRole("alert").textContent).toContain("Practice te…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 skipped (11)
+   Start at  23:43:25
+   Duration  1.51s (tests 71%, environment 21%, setup 3%, transform 2%, import 2%)

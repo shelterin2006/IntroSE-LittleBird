@@ -49,6 +49,12 @@ coverage/
 .nyc_output/
 *.lcov
 /src/.go-cache-repair/
+playwright-report/
+test-results/
+**/playwright/.auth/
+
+# Local security scan reports
+/safe-anything.sarif
 
 # Operating System Files
 .DS_Store
@@ -88,3 +94,6 @@ EXPORT_PR_LOG_EXPLANATION.md
 
 # Superdesign temporary draft HTML
 .superdesign/tmp/
+
+# Local Birdie implementation reference
+/src/Birdie_AI_MVP_Implementation_Plan.md
