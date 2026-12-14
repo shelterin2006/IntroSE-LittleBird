@@ -32,7 +32,7 @@ description: "Actionable, dependency-ordered tasks for TASK-80 (Minimal NEXUS To
 
 **Purpose**: Implement authoritative 3-floor schedule (`Lv 1 / Lv 3 / Lv 5`), shared `levelForEXP` evaluation, and floor status/best-score derivation before HTTP endpoints or UI.
 
-- [ ] T002 Implement core Tower types (`TowerState`, `TowerFloor`, `TowerStartResult`), fixed 3-floor schedule (`Floor 1 · Entry Drill` `requiredLevel=1`, `Floor 2 · Mid-Tier Mock` `requiredLevel=3`, `Floor 3 · Tower Trial` `requiredLevel=5`), deterministic floor-to-lesson binding, and pure status/best-score derivation (`"locked" | "available" | "in_progress" | "cleared"`, never downgrading `bestCorrectCount` on lower replay) in `src/server/modules/world/tower.go`
+- [X] T002 Implement core Tower types (`TowerState`, `TowerFloor`, `TowerStartResult`), fixed 3-floor schedule (`Floor 1 · Entry Drill` `requiredLevel=1`, `Floor 2 · Mid-Tier Mock` `requiredLevel=3`, `Floor 3 · Tower Trial` `requiredLevel=5`), deterministic floor-to-lesson binding, and pure status/best-score derivation (`"locked" | "available" | "in_progress" | "cleared"`, never downgrading `bestCorrectCount` on lower replay) in `src/server/modules/world/tower.go`
 - [ ] T003 Add companion unit tests for level-boundary evaluation (`Lv 1..5` vs `1 / 3 / 5`), floor status state machine (`locked`, `available`, `in_progress`, `cleared`), best-score retention on lower replay, and deterministic lesson binding in `src/server/modules/world/tower_test.go`
 
 **Checkpoint**: Pure Tower business logic compiles and passes `go test -v ./server/modules/world/...`.
