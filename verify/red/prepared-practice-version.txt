@@ -1,0 +1,12 @@
+# made by 100x verify mutate
+# command: test -n "$TEST_DATABASE_URL" && cd src && go test ./server/cmd/api -run "^TestGeneratedPracticeRequiresAuthorizedZonePlacement$" -count=1
+# defect: src/server/modules/lessons/attempts/prepared_http.go:98 edit: accepts a stale practice revision despite a valid lesson ID
+# exit: 1
+# digest: 2318d8822dfed04a
+FAIL  prepared-practice-version. a planted defect made the check fail at src/server/modules/lessons/attempts/prepared_http.go:98: edit: accepts a stale practice revision despite a valid lesson ID (exit 1)
+--- FAIL: TestGeneratedPracticeRequiresAuthorizedZonePlacement (0.68s)
+    practice_set_access_test.go:146: POST /api/v1/map-locations/84000000-0000-4000-8000-000000000001/practice-sets/84000000-0000-4000-8000-000000000003/prepared-attempts = 201 {"data":{"practicePlacement":{"locationId":"84000000-0000-4000-8000-000000000001","placementId":"84000000-0000-4000-8000-000000000003","title":"Generated Grammar"},"id":"45d07756-75eb-4551-b908-72093e4e3eb8","kind":"lesson","targetId":"84000000-0000-4000-8000-000000000004","contentVersion":1,"playbackPolicy":"unlimited","status":"in_progress","groups":[{"id":"84000000-0000-4000-8000-000000000011","version":1,"toeicPart":5,"format":"SENTENCE_COMPLETION","convention":"standard","position":6,"instructions":"Choose the best answer.","resources":[],"questions":[{"id":"84000000-0000-4000-8000-000000000005","version":1,"groupId":"84000000-0000-4000-8000-000000000011","position":1,"skill":"reading","toeicPart":5,"format":"SENTENCE_COMPLETION","answerType":"SINGLE_CHOICE","level":2,"levelName":"Street Kid","topic":"workplace communication","skillTags":["main-idea"],"options":[{"id":"fixture-g06-SENTENCE_COMPLETION-q1-o1","label":"A","text":"Original protected or visible choice 1 for fixture-g06-SENTENCE_COMPLETION-q1"},{"id":"fixture-g06-SENTENCE_COMPLETION-q1-o2","label":"B","text":"Original protected or visible choice 2 for fixture-g06-SENTENCE_COMPLETION-q1"},{"id":"fixture-g06-SENTENCE_COMPLETION-q1-o3","label":"C","text":"Original protected or visible choice 3 for fixture-g06-SENTENCE_COMPLETION-q1"},{"id":"fixture-g06-SENTENCE_COMPLETION-q1-o4","label":"D","text":"Original protected or visible choice 4 for fixture-g06-SENTENCE_COMPLETION-q1"}],"resourceRefs":[],"prompt":"Project-authored question 1?","blankRef":"fixture-g06-SENTENCE_COMPLETION-blank-1"}]}],"answers":[],"startedAt":"2026-12-03T16:40:52.942432Z","submittedAt":null}}
+        ; want 409
+FAIL
+FAIL	littlebird/server/cmd/api	1.102s
+FAIL

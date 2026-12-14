@@ -2,7 +2,9 @@ package auth
 
 import (
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +27,7 @@ func TestCookieIsHttpOnlyAndSameSiteLax(t *testing.T) {
 	if cookie.Name != sessionCookieName || cookie.Value != "opaque-token" {
 		t.Fatalf("unexpected cookie identity: %#v", cookie)
 	}
-	if !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteLaxMode || cookie.Path != "/api/v1" {
+	if !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteLaxMode || cookie.Path != "/api" {
 		t.Fatalf("unsafe cookie attributes: %#v", cookie)
 	}
 }
@@ -79,5 +81,24 @@ func TestLoginReportsUnavailableBackendSeparatelyFromBadCredentials(t *testing.T
 	handler.Routes().ServeHTTP(response, request)
 	if response.Code != http.StatusServiceUnavailable {
 		t.Fatalf("missing auth backend status=%d, want 503", response.Code)
+	}
+}
+
+func TestSessionCookieReachesBirdieAndClearsLegacyPath(t *testing.T) {
+	jar, _ := cookiejar.New(nil)
+	login, _ := url.Parse("https://littlebird.test/api/v1/auth/login")
+	legacy := sessionCookie("old", Config{CookieSecure: true}, 3600)
+	legacy.Path = "/api/v1"
+	jar.SetCookies(login, []*http.Cookie{legacy})
+	response := httptest.NewRecorder()
+	http.SetCookie(response, sessionCookie("new", Config{CookieSecure: true}, 3600))
+	clearLegacySessionCookie(response, Config{CookieSecure: true})
+	jar.SetCookies(login, response.Result().Cookies())
+	for _, path := range []string{"/api/birdie/availability", "/api/birdie/chat", "/api/v1/auth/me"} {
+		target, _ := url.Parse("https://littlebird.test" + path)
+		cookies := jar.Cookies(target)
+		if len(cookies) != 1 || cookies[0].Value != "new" {
+			t.Fatalf("cookie not available on %s", path)
+		}
 	}
 }

@@ -12,7 +12,9 @@ import (
 	"littlebird/server/app"
 	"littlebird/server/modules/content"
 	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/modules/lessons/grading"
 	"littlebird/server/modules/lessons/persistence"
+	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 )
 
 func TestMockExamPostgresLifecycle(t *testing.T) {
@@ -22,7 +24,7 @@ func TestMockExamPostgresLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(h http.Handler) http.Handler { return h }, nil, audio, nil, nil)
+	h := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(h http.Handler) http.Handler { return h }, nil, audio, nil, nil, nil)
 	a := registerAndLogin(t, h, "mock-a@example.test", "Mock Learner A")
 	b := registerAndLogin(t, h, "mock-b@example.test", "Mock Learner B")
 	insertID := func(query string, args ...any) string {
@@ -128,7 +130,7 @@ func TestMockExamPostgresLifecycle(t *testing.T) {
 	call("POST", path+"/submit", `{"unanswered":[1,2]}`, a, 409)
 	exec(`UPDATE assessment_forms SET status='archived' WHERE id=$1`, form)
 	exec(`UPDATE assessment_attempt_details SET deadline_at=clock_timestamp()-interval '1 second' WHERE attempt_id=$1`, id)
-	if err := newLessonService(pool).ExpireMocks(ctx); err != nil {
+	if err := attempts.NewService(lessonpostgres.NewStore(pool), lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{}, attempts.WithGrader(grading.Grade), attempts.WithMockEstimator(grading.EstimateMock)).ExpireMocks(ctx); err != nil {
 		t.Fatal(err)
 	}
 	var wg sync.WaitGroup

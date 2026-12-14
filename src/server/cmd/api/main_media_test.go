@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -29,7 +30,7 @@ func TestProductionRouterReadsPinnedMediaFromConfiguredOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil, media.Client())
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler { return next }, nil, audio, nil, media.Client(), nil)
 	owner := registerAndLogin(t, handler, "media-owner@example.com", "Media Owner")
 	other := registerAndLogin(t, handler, "media-other@example.com", "Media Other")
 	var ownerID string
@@ -56,13 +57,18 @@ func TestProductionRouterReadsPinnedMediaFromConfiguredOrigin(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := "/api/v1/attempts/" + attemptID + "/resources/" + resourceID + "/bytes?version=2"
+	metadata := apiRequest(handler, http.MethodGet, strings.Replace(path, "/bytes?", "?", 1), "", "", owner)
+	var envelope struct{ Data struct{ Content string } }
+	if err := json.Unmarshal(metadata.Body.Bytes(), &envelope); err != nil || metadata.Code != http.StatusOK || envelope.Data.Content != path {
+		t.Fatalf("reopened attempt media: %d %s %v", metadata.Code, metadata.Body.String(), err)
+	}
 	if res := apiRequest(handler, http.MethodGet, path, "", "", other); res.Code != http.StatusNotFound {
 		t.Fatalf("foreign resource: %d", res.Code)
 	}
 	if res := apiRequest(handler, http.MethodGet, strings.Replace(path, "version=2", "version=3", 1), "", "", owner); res.Code != http.StatusNotFound {
 		t.Fatalf("wrong version: %d", res.Code)
 	}
-	if res := apiRequest(handler, http.MethodGet, path, "", "", owner); res.Code != http.StatusOK || res.Body.String() != "verified audio bytes" || res.Header().Get("Content-Type") != "audio/mpeg" {
+	if res := apiRequest(handler, http.MethodGet, envelope.Data.Content, "", "", owner); res.Code != http.StatusOK || res.Body.String() != "verified audio bytes" || res.Header().Get("Content-Type") != "audio/mpeg" {
 		t.Fatalf("pinned bytes: %d %s", res.Code, res.Body.String())
 	}
 }

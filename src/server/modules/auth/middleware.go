@@ -15,19 +15,24 @@ import (
 // Authenticate verifies the opaque cookie and places the authoritative active user/role in context.
 // It rechecks session revocation/expiry and account status on every protected request.
 func Authenticate(pool *pgxpool.Pool, next http.Handler) http.Handler {
+	return AuthenticateWithErrors(pool, next, writeError)
+}
+
+// AuthenticateWithErrors keeps session verification shared while allowing a feature-specific error envelope.
+func AuthenticateWithErrors(pool *pgxpool.Pool, next http.Handler, onError func(http.ResponseWriter, *http.Request, int, string, string)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(sessionCookieName)
 		if err != nil {
-			writeError(w, r, http.StatusUnauthorized, "unauthorized", "Sign in is required")
+			onError(w, r, http.StatusUnauthorized, "unauthorized", "Sign in is required")
 			return
 		}
 		if pool == nil {
-			writeError(w, r, http.StatusServiceUnavailable, "service_unavailable", "Authentication is temporarily unavailable")
+			onError(w, r, http.StatusServiceUnavailable, "service_unavailable", "Authentication is temporarily unavailable")
 			return
 		}
 		raw, err := decodeSessionToken(cookie.Value)
 		if err != nil {
-			writeError(w, r, http.StatusUnauthorized, "unauthorized", "Sign in is required")
+			onError(w, r, http.StatusUnauthorized, "unauthorized", "Sign in is required")
 			return
 		}
 		digest := sha256.Sum256(raw)
@@ -37,11 +42,11 @@ func Authenticate(pool *pgxpool.Pool, next http.Handler) http.Handler {
 			AND s.expires_at>$2 AND u.status='active'`, digest[:], time.Now()).
 			Scan(&principal.UserID, &principal.Role)
 		if errors.Is(err, pgx.ErrNoRows) {
-			writeError(w, r, http.StatusUnauthorized, "unauthorized", "Sign in is required")
+			onError(w, r, http.StatusUnauthorized, "unauthorized", "Sign in is required")
 			return
 		}
 		if err != nil {
-			writeError(w, r, http.StatusServiceUnavailable, "service_unavailable", "Authentication is temporarily unavailable")
+			onError(w, r, http.StatusServiceUnavailable, "service_unavailable", "Authentication is temporarily unavailable")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(authorization.WithPrincipal(r.Context(), principal)))

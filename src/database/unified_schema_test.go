@@ -60,7 +60,7 @@ func count(t *testing.T, pool *pgxpool.Pool, sql string) int {
 func worldFixture(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	mustExec(t, pool,
-		`INSERT INTO game_maps (id, slug, title, asset_key) VALUES ('`+mapID+`', 'night-city', 'Night City', 'maps/night-city')`,
+		`INSERT INTO game_maps (id, slug, title, asset_key) VALUES ('`+mapID+`', 'schema-world', 'Schema World', 'maps/schema-world')`,
 		`INSERT INTO map_locations (id, map_id, slug, title, kind, toeic_part, x, y, position) VALUES
 			('`+trainingID+`', '`+mapID+`', 'net-cafe', 'Net Café', 'training', 5, 17, 9, 1),
 			('`+towerID+`', '`+mapID+`', 'nexus-tower', 'NEXUS Tower', 'tower', NULL, 10, 1, 2)`)
@@ -305,6 +305,186 @@ func migrationsBefore(t *testing.T, version string) fs.FS {
 	return out
 }
 
+func TestNightCityUpgradePreservesExistingLocationsAndOpensSevenParts(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps (id,slug,title,asset_key,status,required_level)
+		 VALUES ('72000000-0000-4000-8000-000000000099','night-city','Night City','night-city','published',3)`,
+		`INSERT INTO map_locations (id,map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098',
+		 '72000000-0000-4000-8000-000000000099','old-portal','Old Portal','portal',NULL,1,1,7,'published')`,
+	)
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	var level, parts, total int
+	if err := pool.QueryRow(ctx, `SELECT required_level FROM game_maps WHERE slug='night-city'`).Scan(&level); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(DISTINCT toeic_part),count(*)
+		FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
+		WHERE m.slug='night-city' AND loc.kind='training' AND loc.status='published'`).Scan(&parts, &total); err != nil {
+		t.Fatal(err)
+	}
+	if level != 1 || parts != 7 || total != 7 {
+		t.Fatalf("upgraded Night City level=%d, published training parts=%d, training zones=%d; want 1/7/7",
+			level, parts, total)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE
+		id='72000000-0000-4000-8000-000000000098'
+		AND slug='old-portal' AND position=7 AND status='published'`); n != 1 {
+		t.Fatalf("pre-existing portal changed: count=%d", n)
+	}
+}
+
+func TestNightCityUpgradeKeepsAnExtraPublishedZone(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	prior, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps(id,slug,title,asset_key,status,required_level)
+		 VALUES ('72000000-0000-4000-8000-000000000099','night-city','Night City','night-city','published',3)`,
+		`INSERT INTO map_locations(map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 SELECT '72000000-0000-4000-8000-000000000099', 'legacy-' || part, 'Legacy zone ' || part,
+		        'training', part, 1, 1, part, 'published' FROM generate_series(1, 7) part`,
+		`INSERT INTO map_locations(id,map_id,slug,title,kind,toeic_part,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098','72000000-0000-4000-8000-000000000099',
+		         'net-cafe-annex','Net Café Annex','training',5,1,1,8,'published')`,
+	)
+	throughWorldUpgrade := migrationsBefore(t, "0022")
+	applied, err := db.ApplyMigrations(ctx, pool, throughWorldUpgrade, "migrations")
+	if err != nil || len(applied) != 1 || applied[0] != "0021_world_map_unlocks" {
+		t.Fatalf("upgrade applied %v, err=%v; want just 0021_world_map_unlocks", applied, err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE
+		map_id='72000000-0000-4000-8000-000000000099' AND kind='training' AND status='published'`); n != 8 {
+		t.Fatalf("published training zones=%d, want 8", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE id='72000000-0000-4000-8000-000000000098'
+		AND slug='net-cafe-annex' AND toeic_part=5 AND position=8 AND status='published'`); n != 1 {
+		t.Fatalf("extra Part 5 zone changed: count=%d", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM schema_migrations`); n != len(prior)+1 {
+		t.Fatalf("migration ledger has %d entries, want %d", n, len(prior)+1)
+	}
+	if repeat, err := db.ApplyMigrations(ctx, pool, throughWorldUpgrade, "migrations"); err != nil || len(repeat) != 0 {
+		t.Fatalf("migration retry applied %v, err=%v; want no changes", repeat, err)
+	}
+}
+
+func TestNightCityUpgradeRejectsConflictingCanonicalZone(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps(id,slug,title,asset_key,status)
+		 VALUES ('72000000-0000-4000-8000-000000000099','night-city','Night City','night-city','published')`,
+		`INSERT INTO map_locations(id,map_id,slug,title,kind,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098',
+		 '72000000-0000-4000-8000-000000000099','media-tower','Unrelated portal','portal',1,1,7,'published')`,
+	)
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err == nil {
+		t.Fatal("migration silently left a required Night City training Part missing")
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE id='72000000-0000-4000-8000-000000000098'
+		AND kind='portal' AND title='Unrelated portal'`); n != 1 {
+		t.Fatalf("upgrade changed an existing unrelated location: count=%d", n)
+	}
+}
+
+func TestWorldUnlockRollbackPreservesPriorCatalogue(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0021"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool,
+		`INSERT INTO game_maps(id,slug,title,asset_key,status)
+		 VALUES ('72000000-0000-4000-8000-000000000001','night-city','Night City','night-city','published')`,
+		`INSERT INTO map_locations(id,map_id,slug,title,kind,x,y,position,status)
+		 VALUES ('72000000-0000-4000-8000-000000000098',
+		 '72000000-0000-4000-8000-000000000001','old-portal','Old Portal','portal',1,1,8,'published')`,
+	)
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	down, err := fs.ReadFile(database.Migrations, "migrations/0021_world_map_unlocks.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(down)); err != nil {
+		t.Fatalf("rollback must not destroy pre-existing map: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM game_maps WHERE id='72000000-0000-4000-8000-000000000001'`); n != 1 {
+		t.Fatalf("pre-existing Night City deleted: count=%d", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE id='72000000-0000-4000-8000-000000000098'`); n != 1 {
+		t.Fatalf("pre-existing portal deleted: count=%d", n)
+	}
+}
+
+func TestPracticeListeningApprovalUpgradeAndRollback(t *testing.T) {
+	const migration = "0019_practice_listening_completeness"
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, migration), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	fixture(t, pool)
+	worldFixture(t, pool)
+	mustExec(t, pool,
+		`INSERT INTO practice_bank_groups (lesson_id, content_version, group_id, group_version, review_ref, rights_basis)
+		 VALUES ('`+lessonID+`', 1, 'legacy', 1, 'legacy review', 'original')`,
+		`INSERT INTO practice_map_policies (map_id,version,alpha_hundredths,active) VALUES ('`+mapID+`',1,12000,true)`,
+		`INSERT INTO practice_set_blueprints (location_id,target_level,set_key,version,title,knowledge_tags,min_items,max_items,active)
+			VALUES ('`+trainingID+`',2,'legacy',1,'Legacy',ARRAY['grammar'],1,1,true)`,
+		`INSERT INTO practice_set_series (location_id,target_level,set_key) VALUES ('`+trainingID+`',2,'legacy')`,
+		`INSERT INTO practice_set_revisions (series_id,revision,created_by,blueprint_id,map_id,policy_version,alpha_hundredths,item_count,difficulty_hundredths,groups)
+			SELECT s.id,1,'`+adminID+`',b.id,'`+mapID+`',1,12000,1,24000,'[{"id":"legacy"}]'
+			FROM practice_set_series s JOIN practice_set_blueprints b USING (location_id,target_level,set_key)`)
+	if _, err := db.ApplyMigrations(ctx, pool, database.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM practice_bank_groups
+		WHERE group_id='legacy' AND listening_completeness_ref IS NULL AND listening_descriptor_digest IS NULL`); n != 1 {
+		t.Fatalf("legacy unverified approval count = %d, want 1", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM practice_set_revisions
+		WHERE status='draft' AND reviewed_by IS NULL AND source_digests='{}' AND groups->0->>'id'='legacy'`); n != 1 {
+		t.Fatalf("legacy unpublished and unreviewed draft count = %d, want 1", n)
+	}
+	for _, setting := range []string{
+		`listening_completeness_ref = 'review'`,
+		`listening_descriptor_digest = decode(repeat('11', 32), 'hex')`,
+		`listening_completeness_ref = ' ', listening_descriptor_digest = decode(repeat('11', 32), 'hex')`,
+		`listening_completeness_ref = 'review', listening_descriptor_digest = decode('11', 'hex')`,
+	} {
+		expectState(t, pool, "23514", `UPDATE practice_bank_groups SET `+setting)
+	}
+	mustExec(t, pool, `UPDATE practice_bank_groups SET listening_completeness_ref = 'source review',
+		listening_descriptor_digest = decode(repeat('11', 32), 'hex') WHERE group_id='legacy'`)
+	down, err := fs.ReadFile(database.Migrations, "migrations/"+migration+".down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, string(down))
+	if n := count(t, pool, `SELECT count(*) FROM practice_bank_groups WHERE group_id='legacy' AND review_ref='legacy review'`); n != 1 {
+		t.Fatalf("original approval after rollback count = %d, want 1", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM practice_set_revisions WHERE status='draft' AND difficulty_hundredths=24000`); n != 1 {
+		t.Fatalf("original draft after rollback count = %d, want 1", n)
+	}
+}
+
 // TestV6MigrationsUpgradeAndRollBackPopulatedDatabase applies 0010+ on top of existing content and
 // attempts, checks nothing existing changes, then runs the down files and re-applies the up files.
 func TestV6MigrationsUpgradeAndRollBackPopulatedDatabase(t *testing.T) {
@@ -429,4 +609,34 @@ func sortedAsc(in []string) []string {
 	out := append([]string(nil), in...)
 	sort.Strings(out)
 	return out
+}
+
+func TestBirdieQuotaMigrationPreservesLegacyReservationsAndCooldown(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := t.Context()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0022"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate an earlier FG08 build that installed the tables before staging assigned 0022.
+	legacy, err := fs.ReadFile(database.Migrations, "migrations/0022_birdie_quota.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, strings.ReplaceAll(string(legacy), " IF NOT EXISTS", ""),
+		`INSERT INTO schema_migrations (version) VALUES ('0018_birdie_quota')`,
+		`INSERT INTO birdie_quota_state VALUES ('provider', '2026-12-04 00:01:00+00')`,
+		`INSERT INTO birdie_quota_reservations (learner_id,model,reserved_at,tokens,settled)
+		 VALUES ('00000000-0000-4000-8000-000000000001','fixture','2026-12-04 00:00:00+00',50,true)`,
+	)
+	applied, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0023"), "migrations")
+	if err != nil || len(applied) != 1 || applied[0] != "0022_birdie_quota" {
+		t.Fatalf("apply Birdie after staging: %v (%v)", applied, err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM birdie_quota_reservations WHERE tokens=50 AND settled`); n != 1 {
+		t.Fatalf("legacy reservations changed: count=%d", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM birdie_quota_state
+		WHERE scope='provider' AND blocked_until='2026-12-04 00:01:00+00'::timestamptz`); n != 1 {
+		t.Fatalf("legacy cooldown changed: count=%d", n)
+	}
 }

@@ -1,6 +1,7 @@
 package attempts_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -40,5 +41,22 @@ func TestPreparedStartRejectsStaleAndTeachingOnly(t *testing.T) {
 		if c.status == http.StatusCreated && !strings.Contains(res.Body.String(), `"playbackPolicy":"restricted"`) {
 			t.Fatalf("prepared attempt must restrict playback: %s", res.Body.String())
 		}
+	}
+}
+
+func TestPreparedStartSnapshotsLessonCompletionEXP(t *testing.T) {
+	lesson := testsupport.ExpandedLesson()
+	lesson.CompletionEXP = 30
+	ids := &testsupport.SequenceIDs{Prefix: "prepared"}
+	clock := testsupport.FixedClock{}
+	store := testsupport.NewMemory([]attempts.Lesson{lesson}, ids, clock)
+	service := attempts.NewService(store, ids, clock)
+
+	attempt, err := service.StartPreparedLesson(context.Background(), "learnerA", lesson.VersionRef, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := attempt.Manifest.CompletionEXP; got != lesson.CompletionEXP {
+		t.Fatalf("prepared attempt completion EXP = %d, want %d", got, lesson.CompletionEXP)
 	}
 }

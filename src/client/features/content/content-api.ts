@@ -31,7 +31,7 @@ export interface TeachingDraft {
   displayPhase: "before" | "after" | "both";
 }
 export interface GroupResource { id: string; version: number; role: string; position: number }
-export interface DraftGroup { id: string; version: number; toeicPart: number; format: string; questionIds: string[]; resources: GroupResource[] }
+export interface DraftGroup { id: string; version: number; toeicPart: number; format: string; questionIds: string[]; resources: GroupResource[]; questionVersion?: number }
 export interface DraftDefinition { id: string; revision: number; composition: string; toeicPart: number; groups: DraftGroup[]; teachings: TeachingDraft[] }
 export interface MediaCandidate { id: string; version: number; kind: string; role: string; description?: string }
 export interface TrainingMap { id: string; title: string; slug: string; locations: { id: string; title: string }[] }

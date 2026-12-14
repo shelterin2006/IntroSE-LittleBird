@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -25,12 +26,9 @@ func (h *Handler) WithPinnedMedia(reader PinnedMediaReader) *Handler {
 func (s *Service) ReadResource(ctx context.Context, ownerID, attemptID string, ref VersionRef) (Resource, error) {
 	var found Resource
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		attempt, err := tx.Attempt(ctx, attemptID)
+		attempt, err := s.ownedAttempt(ctx, tx, ownerID, attemptID, AttemptAccessResource)
 		if err != nil {
 			return err
-		}
-		if attempt.OwnerID != ownerID {
-			return ErrNotFound
 		}
 		matched := false
 		for _, group := range attempt.Manifest.Groups {
@@ -74,12 +72,17 @@ func (h *Handler) resource(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	content := resource.Body
+	isMedia := resource.Kind == ResourceAudio || resource.Kind == ResourcePhoto || resource.Kind == ResourceGraphic
+	if isMedia && (strings.HasPrefix(content, "https://") || strings.HasPrefix(content, "http://")) {
+		content = r.URL.EscapedPath() + "/bytes?version=" + strconv.Itoa(resource.Version)
+	}
 	payload := struct {
 		ID      string       `json:"id"`
 		Version int          `json:"version"`
 		Kind    ResourceKind `json:"kind"`
 		Content string       `json:"content"`
-	}{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Content: resource.Body}
+	}{ID: resource.ID, Version: resource.Version, Kind: resource.Kind, Content: content}
 	httpx.WriteData(w, http.StatusOK, payload)
 	return nil
 }

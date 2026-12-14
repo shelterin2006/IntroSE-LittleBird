@@ -3,8 +3,8 @@
 //
 // Configuration (environment): DATABASE_URL, APP_ENV, PORT (default 8080), the FG01 AUTH_* settings
 // (see app.ConfigFromEnv), AUDIO_ALLOWED_ORIGINS, MEDIA_FIXTURES_DIR (optional, serves
-// /media/fixtures/) and, in development only, DEV_PRINCIPAL. Run `go run ./server/cmd/migrate`
-// before starting the API.
+// /media/fixtures/) and development-only DEV_PRINCIPAL or FG07_DEV_ENABLED.
+// Run `go run ./server/cmd/migrate` before starting the API.
 package main
 
 import (
@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -23,7 +24,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"littlebird/server/app"
+	"littlebird/server/internal/fg07devconfig"
 	sessionauth "littlebird/server/modules/auth"
+	"littlebird/server/modules/birdie"
 	"littlebird/server/modules/characters"
 	"littlebird/server/modules/content"
 	lessonattempts "littlebird/server/modules/lessons/attempts"
@@ -33,6 +36,8 @@ import (
 	lessonprogress "littlebird/server/modules/lessons/progress"
 	"littlebird/server/modules/profile"
 	"littlebird/server/modules/profile/nexus"
+	questdev "littlebird/server/modules/quests/dev"
+	"littlebird/server/modules/vocabulary"
 	"littlebird/server/modules/world"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/db"
@@ -59,7 +64,12 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	devPrincipal, fixture, err := auth.DevPrincipal(appEnv, os.Getenv("DEV_PRINCIPAL"))
+	principalSetting := os.Getenv("DEV_PRINCIPAL")
+	questEnabled, err := fg07devconfig.Enabled(appEnv, os.Getenv("FG07_DEV_ENABLED"), principalSetting)
+	if err != nil {
+		return err
+	}
+	devPrincipal, fixture, err := auth.DevPrincipal(appEnv, principalSetting)
 	if err != nil {
 		return err
 	}
@@ -69,12 +79,30 @@ func run() error {
 	}
 
 	openCtx, cancelOpen := context.WithTimeout(ctx, 10*time.Second)
-	pool, err := db.Open(openCtx, os.Getenv("DATABASE_URL"))
-	cancelOpen()
+	defer cancelOpen()
+	databaseURL := os.Getenv("DATABASE_URL")
+	var pool *pgxpool.Pool
+	if questEnabled {
+		var local *pgxpool.Config
+		local, err = fg07devconfig.LocalDatabaseConfig(databaseURL)
+		if err != nil {
+			return err
+		}
+		pool, err = fg07devconfig.OpenLocalDatabase(openCtx, local)
+		cfg.Address = "127.0.0.1" + cfg.Address
+	} else {
+		pool, err = db.Open(openCtx, databaseURL)
+	}
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
+
+	quest, err := configureQuestDevelopment(openCtx, pool, questEnabled)
+	if err != nil {
+		return err
+	}
+	cancelOpen()
 
 	if fixture != nil {
 		if err := checkFixtureUser(ctx, pool, *fixture); err != nil {
@@ -96,11 +124,24 @@ func run() error {
 		slog.Info("serving fixture media", "dir", dir)
 	}
 
-	go expireMockAttempts(ctx, newLessonService(pool))
+	go expireMockAttempts(ctx, lessonattempts.NewService(lessonpostgres.NewStore(pool), lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
+		lessonattempts.WithGrader(grading.Grade), lessonattempts.WithMockEstimator(grading.EstimateMock)))
 	server := &http.Server{
-		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia, nil), MaxHeaderBytes: 16 * 1024,
+		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia, nil, quest), MaxHeaderBytes: 16 * 1024,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute,
+	}
+	if quest != nil {
+		workerCtx, stopWorker := context.WithCancel(ctx)
+		workerDone := make(chan struct{})
+		go func() {
+			defer close(workerDone)
+			quest.Run(workerCtx)
+		}()
+		defer func() {
+			stopWorker()
+			<-workerDone
+		}()
 	}
 	errCh := make(chan error, 1)
 	go func() {
@@ -121,11 +162,27 @@ func run() error {
 	return server.Shutdown(shutdownCtx)
 }
 
+func configureQuestDevelopment(ctx context.Context, pool *pgxpool.Pool, enabled bool) (*questdev.Service, error) {
+	if enabled {
+		if err := questdev.CheckSchema(ctx, pool); err != nil {
+			return nil, fmt.Errorf("prepare FG07 development schema with seedfg07dev: %w", err)
+		}
+		return questdev.New(pool), nil
+	}
+	if pool.Config().ConnConfig.Database == fg07devconfig.DatabaseName {
+		// The dedicated database may contain Quest-bound attempts, or be
+		// bootstrapped while this process is running. Their FG04 routes
+		// always require the Quest access guard.
+		return nil, fmt.Errorf("the disposable %s database requires FG07 development mode", fg07devconfig.DatabaseName)
+	}
+	return nil, nil
+}
+
 // newAPIHandler composes the feature routers behind the staging authentication boundary. Keeping
 // composition separate from process startup lets integration tests exercise the same middleware
 // and route tree that production serves.
 func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Handler) http.Handler,
-	fixture *auth.Principal, audio content.AudioPolicy, fixtureMedia http.Handler, mediaClient *http.Client) http.Handler {
+	fixture *auth.Principal, audio content.AudioPolicy, fixtureMedia http.Handler, mediaClient *http.Client, quest *questdev.Service) http.Handler {
 	router := chi.NewRouter()
 	router.NotFound(httpx.NotFound)
 	router.MethodNotAllowed(httpx.MethodNotAllowed)
@@ -150,22 +207,75 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		sessionauth.RegisterAdminAccounts(r, pool, profile.Initialize, adminGuard)
 
 		lessonStore := lessonpostgres.NewStore(pool)
-		lessonService := newLessonService(pool)
+		lessonOptions := []lessonattempts.ServiceOption{
+			lessonattempts.WithMockEstimator(grading.EstimateMock),
+			lessonattempts.WithGrader(grading.Grade),
+			lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()),
+		}
+		if quest != nil {
+			lessonOptions = append(lessonOptions, lessonattempts.WithAccessGuard(quest.GuardAttempt))
+		}
+		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{}, lessonOptions...)
+		mediaOrigin := os.Getenv("R2_PUBLIC_URL")
+		mediaReader := lessonattempts.NewPublicMediaReader(mediaOrigin, mediaClient)
 		r.Route("/api/v1", func(api chi.Router) {
-			if fixture == nil {
-				api.Use(func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, next) })
+			withSession := func(router chi.Router) {
+				if fixture == nil {
+					router.Use(func(next http.Handler) http.Handler { return sessionauth.Authenticate(pool, next) })
+				}
 			}
-			lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithMediaOrigin(os.Getenv("R2_PUBLIC_URL"))).Register(api)
-			attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(
-				lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient))
-			attemptHandler.Register(api)
-			attemptHandler.RegisterMocks(api)
-			lessonprogress.NewHandler(lessonStore).Register(api)
-			profile.NewHandler(pool).Register(api)
-			world.RegisterLearner(api, pool)
-			registerNexusPreflight(api, pool, os.Getenv("R2_PUBLIC_URL"))
-			characters.NewHandler(pool).Register(api)
+			api.Group(func(learner chi.Router) {
+				withSession(learner)
+				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithPreparedMedia(mediaOrigin, mediaReader)).Register(learner)
+				attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader)
+				attemptHandler.Register(learner)
+				attemptHandler.RegisterMocks(learner)
+				lessonprogress.NewHandler(lessonStore).Register(learner)
+				profile.NewHandler(pool).Register(learner)
+				characters.NewHandler(pool).Register(learner)
+				world.NewHandler(world.NewStore(pool)).Register(learner)
+				world.RegisterLearner(learner, pool)
+				registerNexusPreflight(learner, pool, mediaOrigin, mediaReader)
+				vocabulary.NewHandler(pool).Register(learner)
+				if quest != nil && fixture == nil {
+					quest.Register(learner)
+				}
+			})
+			api.Group(func(private chi.Router) {
+				// Apply the cache policy even if session middleware rejects the request.
+				private.Use(func(next http.Handler) http.Handler {
+					return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+						w.Header().Set("Cache-Control", "private, no-store")
+						next.ServeHTTP(w, r)
+					})
+				})
+				withSession(private)
+				lessonattempts.RegisterReward(private, lessonStore)
+				lessonprogress.RegisterRecommendations(private, lessonStore)
+			})
 		})
+		birdieRuntime, birdieErr := birdie.NewRuntime(pool,
+			lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient), nil, quest != nil)
+		if birdieErr != nil {
+			slog.Warn("FG08 Birdie disabled", "reason", birdieErr.Error())
+		} else if birdieRuntime == nil {
+			slog.Info("FG08 Birdie disabled", "reason", "BIRDIE_ENABLED is unset or false")
+		}
+		birdie.Register(r.With(func(next http.Handler) http.Handler {
+			authenticated := sessionauth.AuthenticateWithErrors(pool, next, func(w http.ResponseWriter, r *http.Request, status int, _, message string) {
+				code := "POLICY_UNAVAILABLE"
+				if status == http.StatusUnauthorized {
+					code = "UNAUTHENTICATED"
+				}
+				httpx.WriteError(w, r, httpx.NewError(status, code, message, nil))
+			})
+			return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				w.Header().Set("Cache-Control", "no-store")
+				ctx, cancel := context.WithTimeout(req.Context(), birdie.TotalTimeout)
+				defer cancel()
+				authenticated.ServeHTTP(w, req.WithContext(ctx))
+			})
+		}), birdieRuntime)
 		if fixtureMedia != nil {
 			r.Handle("/media/fixtures/*", fixtureMedia)
 		}
@@ -174,7 +284,24 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "ORIGIN_DENIED", "Request origin is not allowed.", nil))
 	}))
-	return protection.Handler(router)
+	protected := protection.Handler(router)
+	questPath := "/api/v1" + questdev.RoutePrefix
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/birdie" || strings.HasPrefix(r.URL.Path, "/api/birdie/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		if quest != nil && (r.URL.Path == questPath || strings.HasPrefix(r.URL.Path, questPath+"/")) {
+			w = privateQuestResponse{w}
+		}
+		protected.ServeHTTP(w, r)
+	})
+}
+
+type privateQuestResponse struct{ http.ResponseWriter }
+
+func (w privateQuestResponse) WriteHeader(status int) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.ResponseWriter.WriteHeader(status)
 }
 
 // checkFixtureUser makes sure the development principal exists, so content creation does not fail
@@ -192,12 +319,6 @@ func checkFixtureUser(ctx context.Context, pool *pgxpool.Pool, p auth.Principal)
 		return fmt.Errorf("DEV_PRINCIPAL user %s has role %q, expected %q", p.UserID, role, p.Role)
 	}
 	return nil
-}
-
-func newLessonService(pool *pgxpool.Pool) *lessonattempts.Service {
-	return lessonattempts.NewService(lessonpostgres.NewStore(pool), lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
-		lessonattempts.WithGrader(grading.Grade), lessonattempts.WithMockEstimator(grading.EstimateMock),
-		lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()))
 }
 
 func expireMockAttempts(ctx context.Context, service *lessonattempts.Service) {

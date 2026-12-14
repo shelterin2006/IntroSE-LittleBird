@@ -39,8 +39,9 @@ type Profile struct {
 
 type ProfileOverview struct {
 	Profile
-	Goals      *Onboarding        `json:"goals"`
-	Diagnostic DiagnosticOverview `json:"diagnostic"`
+	Goals           *Onboarding        `json:"goals"`
+	Diagnostic      DiagnosticOverview `json:"diagnostic"`
+	NexusDiagnostic DiagnosticOverview `json:"nexusDiagnostic"`
 }
 
 type DiagnosticOverview struct {
@@ -135,18 +136,22 @@ func (s *Service) ReadOverview(ctx context.Context, ownerID string) (ProfileOver
 	if err != nil {
 		return ProfileOverview{}, err
 	}
-	diagnostic, err := s.readLatestDiagnostic(ctx, ownerID)
+	diagnostic, err := s.readLatestDiagnostic(ctx, ownerID, false)
 	if err != nil {
 		return ProfileOverview{}, err
 	}
-	overview := ProfileOverview{Profile: profile, Diagnostic: diagnostic}
+	nexusDiagnostic, err := s.readLatestDiagnostic(ctx, ownerID, true)
+	if err != nil {
+		return ProfileOverview{}, err
+	}
+	overview := ProfileOverview{Profile: profile, Diagnostic: diagnostic, NexusDiagnostic: nexusDiagnostic}
 	if hasGoals {
 		overview.Goals = &goals
 	}
 	return overview, nil
 }
 
-func (s *Service) readLatestDiagnostic(ctx context.Context, ownerID string) (DiagnosticOverview, error) {
+func (s *Service) readLatestDiagnostic(ctx context.Context, ownerID string, nexusOnly bool) (DiagnosticOverview, error) {
 	var attemptID, startingStage, scoringVersion string
 	var submittedAt time.Time
 	var raw []byte
@@ -155,7 +160,13 @@ func (s *Service) readLatestDiagnostic(ctx context.Context, ownerID string) (Dia
 		JOIN attempt_results r ON r.attempt_id=a.id
 		JOIN diagnostic_results d ON d.attempt_id=a.id
 		WHERE a.owner_id=$1 AND a.kind='diagnostic' AND a.status='submitted'
-		ORDER BY a.submitted_at DESC,a.id DESC LIMIT 1`, ownerID).
+  AND (NOT $2 OR EXISTS (
+   SELECT 1 FROM assessment_forms f
+   JOIN assessment_manifests m ON m.form_id=f.id
+   WHERE f.id=a.target_id AND f.version=a.content_version AND f.slug='nexus-checkpoint'
+    AND f.kind='nexus_checkpoint' AND f.status IN ('published','archived')
+  ))
+  ORDER BY a.submitted_at DESC,a.id DESC LIMIT 1`, ownerID, nexusOnly).
 		Scan(&attemptID, &submittedAt, &raw, &startingStage, &scoringVersion)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return DiagnosticOverview{Status: "not_started", SkillResults: []attempts.CategoryResult{}, WeakSkills: []attempts.Skill{}}, nil

@@ -57,6 +57,7 @@ export interface ProfileOverview {
   character: ProfileCharacter | null;
   goals: StudyGoals | null;
   diagnostic: DiagnosticOverview;
+  nexusDiagnostic?: DiagnosticOverview;
 }
 
 export interface ProfilePatch {

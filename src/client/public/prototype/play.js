@@ -51,12 +51,12 @@
   addEventListener("resize", fit);
 
   // ---------- Feedback ----------
-  function toast(html, kind = "") {
+  function toast(text, kind = "") {
     const app = $(`#${current} .app`);
     let box = $(".toasts", app);
     if (!box) { box = document.createElement("div"); box.className = "toasts"; app.appendChild(box); }
     const t = document.createElement("div");
-    t.className = `toast ${kind}`; t.innerHTML = html;
+    t.className = `toast ${kind}`; t.textContent = text;
     box.appendChild(t);
     setTimeout(() => t.classList.add("out"), 2400);
     setTimeout(() => t.remove(), 2900);
@@ -65,15 +65,22 @@
     const app = $(`#${current} .app`);
     const wrap = document.createElement("div");
     wrap.className = "confirm";
-    wrap.innerHTML = `<div class="card"><h3>${title}</h3><div class="sm" style="margin-bottom:16px">${body}</div><div class="hstack" style="justify-content:flex-end"></div></div>`;
+    const copy = uiNode("div", "sm", ...[body].flat());
+    copy.style.marginBottom = "16px";
+    const actions = uiNode("div", "hstack");
+    actions.style.justifyContent = "flex-end";
+    wrap.append(uiNode("div", "card", uiNode("h3", "", title), copy, actions));
     buttons.forEach(([text, fn, primary]) => {
       const b = document.createElement("span");
       b.className = `cb sm${primary ? " gold" : ""}`; b.textContent = text;
       on(b, () => { wrap.remove(); if (fn) fn(); });
-      $(".hstack", wrap).appendChild(b);
+      actions.append(b);
     });
     app.appendChild(wrap);
   }
+  const bold = text => uiNode("b", "", text);
+  const transcript = () => CONVO.flatMap(([text], index) =>
+    [...(index ? [uiNode("br")] : []), bold(index % 2 ? "Daniel:" : "Grace:"), ` ${text}`]);
   // Speaks lines in order; onLine(i) fires when line i starts, onEnd when the last one ends (with a timer fallback).
   function say(lines, rate = 1, onLine = null, onEnd = null) {
     if (!("speechSynthesis" in window)) { toast("This browser has no speech audio."); if (onEnd) onEnd(); return; }
@@ -136,14 +143,22 @@
   // ---------- 01 Landing ----------
   {
     const s = $("#landing");
-    const STORY = "Year 209X. In Night City, the rating system <b>NEXUS</b> decides who gets a job. Every citizen needs an international English standard, and a TOEIC certificate opens the better careers.<br><br>You are a <b>New Arrival</b>: no money, no connections, no corporate training. Your only way up is a secret programme: <b>Operation 650</b>.";
+    const story = () => ["Year 209X. In Night City, the rating system ", bold("NEXUS"),
+      " decides who gets a job. Every citizen needs an international English standard, and a TOEIC certificate opens the better careers.",
+      uiNode("br"), uiNode("br"), "You are a ", bold("New Arrival"),
+      ": no money, no connections, no corporate training. Your only way up is a secret programme: ", bold("Operation 650"), "."];
     on(label(s, "Log in"), () => show("world-map"));
     on(label(s, "Sign up free"), () => show("onboarding"));
     on(label(s, "Join the operation"), () => show("onboarding"));
-    on(label(s, "Watch the story"), () => modal("Operation 650", STORY, [["Join the operation", () => show("onboarding"), true]]));
-    on(label(s, "The story"), () => modal("The story", STORY));
-    on(label(s, "How it works"), () => modal("How it works", "<b>Training</b>: gigs in 7 sectors, one per level (+10 XP for a correct first try).<br><b>Practice</b>: fix old mistakes and repair saved words (+5 / +8 XP).<br><b>Test</b>: NEXUS Tower mock tests (+2 XP per correct answer, +30 for a full test)."));
-    on(label(s, "Levels"), () => modal("10 levels · 7,500 XP", LEVELS.map(([xp, r], i) => `Lv ${i + 1} <b>${r}</b> · ${fmt(xp)} XP`).join("<br>")));
+    on(label(s, "Watch the story"), () => modal("Operation 650", story(), [["Join the operation", () => show("onboarding"), true]]));
+    on(label(s, "The story"), () => modal("The story", story()));
+    on(label(s, "How it works"), () => modal("How it works", [
+      bold("Training"), ": gigs in 7 sectors, one per level (+10 XP for a correct first try).", uiNode("br"),
+      bold("Practice"), ": fix old mistakes and repair saved words (+5 / +8 XP).", uiNode("br"),
+      bold("Test"), ": NEXUS Tower mock tests (+2 XP per correct answer, +30 for a full test).",
+    ]));
+    on(label(s, "Levels"), () => modal("10 levels · 7,500 XP", LEVELS.flatMap(([xp, rank], index) =>
+      [...(index ? [uiNode("br")] : []), `Lv ${index + 1} `, bold(rank), ` · ${fmt(xp)} XP`])));
     const cards = $$(".card", s);
     on(cards[0], () => show("world-map"));
     on(cards[1], () => show("words"));
@@ -241,7 +256,8 @@
         box.appendChild($(".layer[data-sectors]", s));
         $(".world", s).remove();
         world = startNightCity(box, { show, toast, say, addXP, syncHud, state, sectorAction, levelIndex, LEVELS });
-        hint.innerHTML = "<b>Birdie:</b> Walk with WASD / arrow keys, or click the street. Press <b>E</b> (or click) near people, doors and machines.";
+        hint.replaceChildren(bold("Birdie:"), " Walk with WASD / arrow keys, or click the street. Press ",
+          bold("E"), " (or click) near people, doors and machines.");
       }).catch(() => toast("Phaser could not load (offline?). The map stays a static picture.", "lock"));
     };
     leave["world-map"] = () => { if (world) world.pause(); };
@@ -318,7 +334,7 @@
         const a = document.createElement("div");
         a.className = `actor${kind === "art" ? " drone" : ""}`;
         a.style.left = `${tx * T + left}px`; a.style.top = `${ty * T + top}px`; a.style.animationDelay = `${-n * 0.37}s`;
-        a.innerHTML = kind === "art" ? '<canvas data-art="bird"></canvas>' : `<canvas data-person="${key}"></canvas>`;
+        a.append(actorCanvas("bird", kind === "person" ? key : null));
         stage.after(a);
         actors[key] = a;
       });
@@ -329,17 +345,28 @@
     function speaker(name, person) {
       $(".ribbon span", panel).textContent = name;
       const holder = $(".panel-ornate", panel);
-      holder.innerHTML = person ? `<canvas data-person="${person}" data-scale="6"></canvas>` : `<canvas data-art="bird" data-scale="6"></canvas>`;
+      holder.replaceChildren(actorCanvas("bird", person, 6));
       renderIcons();
     }
-    function line(text, size = 25) { const n = $("#gig-line"); n.innerHTML = text; n.style.fontSize = `${size}px`; }
+    function line(text, size = 25) {
+      const node = $("#gig-line");
+      node.textContent = text;
+      node.style.fontSize = `${size}px`;
+    }
     function step(label, pct) { $("#gig-count").textContent = label; $("#gig-progress").style.width = `${pct}%`; }
     function playConvo(rate = 1) {
       say(CONVO, rate, i => {
         const grace = i % 2 === 0;
         talking(grace ? "grace" : "visitor");
         speaker(grace ? "GRACE LEE" : "DANIEL ORTIZ", grace ? "grace" : "visitor");
-        line(gig.subs || gig.phase !== "listen" ? `"${CONVO[i][0]}"` : "♪ … <span style=\"font-size:18px\" class=\"mute\">(subtitles off – listen first)</span>", 22);
+        if (gig.subs || gig.phase !== "listen") {
+          line(`"${CONVO[i][0]}"`, 22);
+        } else {
+          line("♪ … ", 22);
+          const muted = uiNode("span", "mute", "(subtitles off – listen first)");
+          muted.style.fontSize = "18px";
+          $("#gig-line").append(muted);
+        }
       }, () => {
         talking(null);
         if (gig.phase !== "listen") return;
@@ -349,18 +376,42 @@
       });
     }
 
+    function gigHeading(badge, title, detail, margin = "10px") {
+      const label = bold(title);
+      label.style.fontSize = "18px";
+      const heading = uiNode("div", "hstack", uiNode("span", "d d-sm gold", badge), label);
+      heading.style.marginBottom = margin;
+      if (detail) heading.append(uiNode("span", "spacer"), uiNode("span", "sm mute", detail));
+      return heading;
+    }
+
     // ---------- Step 1: learn ----------
     function renderLearn() {
       gig.phase = "learn"; step("Step 1 / 3 · Learn", 5);
       speaker("GRACE LEE", "grace"); talking("grace");
       line("\"Before you start: three phrases you'll hear at reception today. Tap each card.\"", 22);
       setTimeout(() => talking(null), 1800);
-      $("#gig-q").innerHTML = `<div class="hstack" style="margin-bottom:10px"><span class="d d-sm gold">STEP 1</span><b style="font-size:18px">Learn the key phrases</b><span class="spacer"></span><span class="sm mute">tap a card to hear it and see the meaning</span></div>
-        <div class="phrases">${PHRASES.map((f, k) => `<div class="phrase${gig.learned.has(k) ? " open" : ""}" data-k="${k}">
-          <div class="hstack"><span class="d" style="font-size:30px">${f.p}</span><span class="spacer"></span><span class="play mini"></span></div>
-          <div class="sm mute ph-hint">Tap to learn</div>
-          <div class="ph-body"><div class="sm">${f.mean}</div><div class="xs mute" style="letter-spacing:0;text-transform:none;margin:4px 0">${f.vi}</div>
-          <div class="sm" style="color:var(--sh-gold)">"${f.ex}"</div><div class="xs" style="letter-spacing:0;text-transform:none;margin-top:6px;color:var(--sh-cyan)">${f.tip}</div></div></div>`).join("")}</div>`;
+      const cards = PHRASES.map((phrase, index) => {
+        const title = uiNode("span", "d", phrase.p);
+        title.style.fontSize = "30px";
+        const translation = uiNode("div", "xs mute", phrase.vi);
+        Object.assign(translation.style, { letterSpacing: "0", textTransform: "none", margin: "4px 0" });
+        const example = uiNode("div", "sm", `"${phrase.ex}"`);
+        example.style.color = "var(--sh-gold)";
+        const meaning = uiNode("div", "sm");
+        renderFormattedText(meaning, phrase.mean);
+        const tip = uiNode("div", "xs");
+        renderFormattedText(tip, phrase.tip);
+        Object.assign(tip.style, { letterSpacing: "0", textTransform: "none", marginTop: "6px", color: "var(--sh-cyan)" });
+        const card = uiNode("div", gig.learned.has(index) ? "phrase open" : "phrase",
+          uiNode("div", "hstack", title, uiNode("span", "spacer"), uiNode("span", "play mini")),
+          uiNode("div", "sm mute ph-hint", "Tap to learn"),
+          uiNode("div", "ph-body", meaning, translation, example, tip));
+        card.dataset.k = index;
+        return card;
+      });
+      $("#gig-q").replaceChildren(gigHeading("STEP 1", "Learn the key phrases", "tap a card to hear it and see the meaning"),
+        uiNode("div", "phrases", ...cards));
       $$("#gig-q .phrase").forEach(c => on(c, () => {
         const k = +c.dataset.k;
         c.classList.add("open"); gig.learned.add(k);
@@ -377,10 +428,21 @@
       gig.phase = "listen"; step("Step 2 / 3 · Listen", 20);
       speaker("BIRDIE", null);
       line("Daniel Ortiz has just arrived at Skyline Corp. Listen to the whole conversation first.", 22);
-      $("#gig-q").innerHTML = `<div class="hstack" style="margin-bottom:12px"><span class="d d-sm gold">STEP 2</span><b style="font-size:18px">Listen to the conversation</b><span class="spacer"></span><span class="sm mute">Part 3 · 2 speakers · about 20 s</span></div>
-        <div class="audio listen-box"><div class="play" id="gig-play"></div><div class="sm"><b>Play the conversation</b><div class="mute">Grace (receptionist) and Daniel (visitor)</div></div><span class="spacer"></span>
-          <span class="pill" id="gig-subs" style="cursor:pointer">Subtitles: off</span></div>
-        <div class="sm mute" style="margin-top:12px">Like the real test, try it once <b style="color:var(--sh-text)">without subtitles</b>. Turn them on if you need help – the questions come next.</div>`;
+      const play = uiNode("div", "play");
+      play.id = "gig-play";
+      const subtitles = uiNode("span", "pill", "Subtitles: off");
+      subtitles.id = "gig-subs";
+      subtitles.style.cursor = "pointer";
+      const emphasis = bold("without subtitles");
+      emphasis.style.color = "var(--sh-text)";
+      const hint = uiNode("div", "sm mute", "Like the real test, try it once ", emphasis,
+        ". Turn them on if you need help – the questions come next.");
+      hint.style.marginTop = "12px";
+      $("#gig-q").replaceChildren(gigHeading("STEP 2", "Listen to the conversation", "Part 3 · 2 speakers · about 20 s", "12px"),
+        uiNode("div", "audio listen-box", play,
+          uiNode("div", "sm", bold("Play the conversation"), uiNode("div", "mute", "Grace (receptionist) and Daniel (visitor)")),
+          uiNode("span", "spacer"), subtitles),
+        hint);
       on($("#gig-play"), () => playConvo());
       on($("#gig-subs"), () => { gig.subs = !gig.subs; $("#gig-subs").textContent = `Subtitles: ${gig.subs ? "on" : "off"}`; $("#gig-subs").classList.toggle("gold", gig.subs); });
       lockBtn.textContent = "Play the conversation first";
@@ -389,8 +451,12 @@
     function render() {
       gig.phase = "answer";
       const Q = GIG[gig.i];
-      $("#gig-q").innerHTML = `<div class="hstack" style="margin-bottom:10px"><span class="d d-sm gold">Q${gig.i + 1}</span><b style="font-size:18px">${Q.q}</b></div>` +
-        Q.opts.map((o, k) => `<div class="opt" data-k="${k}"><span class="k">${"ABCD"[k]}</span><span>${o}</span><span></span></div>`).join("");
+      const options = Q.opts.map((text, index) => {
+        const option = uiNode("div", "opt", uiNode("span", "k", "ABCD"[index]), uiNode("span", "", text), uiNode("span"));
+        option.dataset.k = index;
+        return option;
+      });
+      $("#gig-q").replaceChildren(gigHeading(`Q${gig.i + 1}`, Q.q), ...options);
       $$("#gig-q .opt").forEach(o => on(o, () => pick(+o.dataset.k)));
       step(`Step 3 / 3 · Q ${gig.i + 1} / 3`, 35 + gig.i / 3 * 65);
       $("#gig-answered").textContent = `(${gig.log.length} / 3)`;
@@ -419,8 +485,8 @@
       $$("#gig-q .opt").forEach(o => {
         const k = +o.dataset.k;
         o.classList.remove("sel");
-        if (k === Q.ans) { o.classList.add("ok"); o.lastChild.outerHTML = '<span class="mark ok">+</span>'; }
-        else if (k === gig.sel) { o.classList.add("bad"); o.lastChild.outerHTML = '<span class="mark bad">x</span>'; }
+        if (k === Q.ans) { o.classList.add("ok"); o.lastElementChild.replaceWith(uiNode("span", "mark ok", "+")); }
+        else if (k === gig.sel) { o.classList.add("bad"); o.lastElementChild.replaceWith(uiNode("span", "mark bad", "x")); }
       });
       const xp = ok ? (gig.hint ? XP.firstTryHint : XP.firstTry) : 0;
       gig.log.push({ ok, sel: gig.sel, hint: gig.hint, xp, explained: false });
@@ -464,7 +530,7 @@
     on(label(s, "Replay slowly"), () => replay(0.75));
     on(label(s, "Transcript"), () => {
       if (!gig.log.length) { toast("The transcript unlocks after you answer."); return; }
-      modal("Transcript", CONVO.map(([t], i) => `<b>${i % 2 ? "Daniel" : "Grace"}:</b> ${t}`).join("<br>"));
+      modal("Transcript", transcript());
     });
     on(label(s, "Esc · Leave"), () => modal("Leave the gig?", "Answers you locked are saved. You can come back to this gig later.", [["Stay", null, false], ["Leave", () => show("zone"), true]]));
     on(label(s, "≡"), () => show("zone"));
@@ -502,19 +568,30 @@
       $("#res-xpline").textContent = `${fmt(state.xp - earned)} → ${fmt(state.xp)} XP${next ? ` · ${fmt(next[0] - state.xp)} XP to Lv ${i + 2} ${next[1]}` : ""}`;
       const rows = gig.log.map((r, k) => [`Q${k + 1} ${r.ok ? `correct, ${r.hint ? "with a hint" : "no hint"}` : r.explained ? "wrong · explanation read" : "wrong"}`, r.ok ? `+${r.xp}` : r.explained ? "+0 +2" : "+0"]);
       rows.push(["Gig finished", `+${XP.lesson}`]);
-      $("#res-breakdown").innerHTML = rows.map(([a, b]) => `<div class="hstack"><span>${a}</span><span class="spacer"></span><span class="green">${b}</span></div>`).join("");
-      $("#res-review").innerHTML = gig.log.map((r, k) => {
+      $("#res-breakdown").replaceChildren(...rows.map(([label, value]) => uiNode("div", "hstack",
+        uiNode("span", "", label), uiNode("span", "spacer"), uiNode("span", "green", value))));
+      $("#res-review").replaceChildren(...gig.log.map((r, k) => {
         const Q = GIG[k], letter = "ABCD"[r.sel];
-        return `<div class="opt ${r.ok ? "ok" : "bad"}"><span class="k">${letter}</span><span><b>Q${k + 1}.</b> ${Q.q} <span class="mute">${r.ok ? Q.opts[Q.ans] : `You: ${Q.opts[r.sel]} · Correct: (${"ABCD"[Q.ans]}) ${Q.opts[Q.ans]}`}</span></span><span class="mark ${r.ok ? "ok" : "bad"}">${r.ok ? "+" : "x"}</span></div>`;
-      }).join("");
+        const result = r.ok ? "ok" : "bad";
+        const correction = r.ok ? Q.opts[Q.ans] : `You: ${Q.opts[r.sel]} · Correct: (${"ABCD"[Q.ans]}) ${Q.opts[Q.ans]}`;
+        return uiNode("div", `opt ${result}`, uiNode("span", "k", letter),
+          uiNode("span", "", bold(`Q${k + 1}.`), ` ${Q.q} `, uiNode("span", "mute", correction)),
+          uiNode("span", `mark ${result}`, r.ok ? "+" : "x"));
+      }));
       const wrong = gig.log.findIndex(r => !r.ok);
-      $("#res-tip").innerHTML = wrong < 0
-        ? "<b>Birdie:</b> All three correct! Your Crosstalk Decoder chip is getting stronger."
-        : `<b>Birdie:</b> ${GIG[wrong].why}<div class="gold mt-1" style="font-weight:800">Replay the conversation · Fix this mistake later in Practice (+5 XP)</div>`;
+      const tip = $("#res-tip");
+      tip.replaceChildren(bold("Birdie:"), wrong < 0
+        ? " All three correct! Your Crosstalk Decoder chip is getting stronger."
+        : ` ${GIG[wrong].why}`);
+      if (wrong >= 0) {
+        const replay = uiNode("div", "gold mt-1", "Replay the conversation · Fix this mistake later in Practice (+5 XP)");
+        replay.style.fontWeight = "800";
+        tip.append(replay);
+      }
     };
     on(label(s, "Back to Corpo Plaza"), () => show("zone"));
     on(label(s, "Next: Gig 3"), () => toast("Gig 3 \"Lobby Announcements\" is not built in this prototype."));
-    on(label(s, "Show transcript"), () => modal("Transcript", CONVO.map(([t], i) => `<b>${i % 2 ? "Daniel" : "Grace"}:</b> ${t}`).join("<br>")));
+    on(label(s, "Show transcript"), () => modal("Transcript", transcript()));
   }
 
   // ---------- 08 NEXUS Tower mock test ----------
@@ -615,20 +692,27 @@
       const c = queue[0];
       if (!c) {
         flip.hidden = true; bar.hidden = true; doneBox.hidden = false;
-        $("#done-stats").innerHTML = `Reviewed today: <b>${WORDS.length}</b> · pressed Again: <b>${again}</b> · XP from the deck: <b class="green">+${xpToday}</b>`;
+        $("#done-stats").replaceChildren("Reviewed today: ", bold(String(WORDS.length)), " · pressed Again: ",
+          bold(String(again)), " · XP from the deck: ", uiNode("b", "green", `+${xpToday}`));
         return;
       }
       flip.hidden = false; bar.hidden = false; doneBox.hidden = true;
       $("#f-src").textContent = c.src; $("#f-src").className = `pill ${c.part}`;
       $("#f-word").textContent = c.word; $("#f-pron").textContent = c.pron;
       $("#b-word").textContent = c.word; $("#b-mean").textContent = c.mean; $("#b-vi").textContent = c.vi;
-      $("#b-quote").innerHTML = `"${c.quote}"<div class="sm mute">— ${c.who} · ${c.src}</div>`;
+      $("#b-quote").replaceChildren(`"${c.quote}"`, uiNode("div", "sm mute", `— ${c.who} · ${c.src}`));
       $("#b-family").textContent = c.family;
       const labels = next(c);
-      bar.innerHTML = flipped
-        ? [["again", "Again"], ["hard", "Hard"], ["good", "Good"], ["easy", "Easy"]].map(([r, t], i) =>
-          `<div class="anki-btn"><span class="xs">${span(labels[r])}</span><span class="cb ${r}" data-rate="${r}">${t}</span><span class="xs mute">${i + 1}</span></div>`).join("")
-        : `<span class="cb gold anki-show">Show Answer · Space</span>`;
+      if (flipped) {
+        bar.replaceChildren(...[["again", "Again"], ["hard", "Hard"], ["good", "Good"], ["easy", "Easy"]].map(([rating, label], index) => {
+          const choice = uiNode("span", `cb ${rating}`, label);
+          choice.dataset.rate = rating;
+          return uiNode("div", "anki-btn", uiNode("span", "xs", span(labels[rating])), choice,
+            uiNode("span", "xs mute", String(index + 1)));
+        }));
+      } else {
+        bar.replaceChildren(uiNode("span", "cb gold anki-show", "Show Answer · Space"));
+      }
       $$("[data-rate]", bar).forEach(b => on(b, () => rate(b.dataset.rate)));
       on($(".anki-show", bar), showAnswer);
       flip.classList.toggle("flipped", flipped);

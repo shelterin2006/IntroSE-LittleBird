@@ -5,11 +5,11 @@ import "context"
 func (s *Service) SaveAnswer(ctx context.Context, ownerID, attemptID, questionID, selectedOptionID string) (Answer, error) {
 	confirmed := Answer{}
 	err := s.transactions.WithinTransaction(ctx, func(tx Transaction) error {
-		attempt, err := tx.Attempt(ctx, attemptID)
+		attempt, err := s.ownedAttempt(ctx, tx, ownerID, attemptID, AttemptAccessSave)
 		if err != nil {
 			return err
 		}
-		if attempt.OwnerID != ownerID || attempt.Manifest.Kind == AttemptTest {
+		if attempt.Manifest.Kind == AttemptTest {
 			return ErrNotFound
 		}
 		if attempt.Status != StatusInProgress {

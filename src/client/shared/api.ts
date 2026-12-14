@@ -12,6 +12,11 @@ export interface ApiResult<T> {
   meta?: PageMeta;
 }
 
+export interface RequestScope {
+  signal?: AbortSignal;
+  isCurrent(): boolean;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -44,18 +49,38 @@ function announceUnauthorized() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+interface RequestOptions {
+  api?: "birdie";
+  signal?: AbortSignal;
+  isCurrent?: RequestScope["isCurrent"];
+}
+
+function assertCurrent(options: RequestOptions) {
+  options.signal?.throwIfAborted();
+  if (options.isCurrent && !options.isCurrent()) {
+    throw new DOMException("Request was superseded", "AbortError");
+  }
+}
+
+export async function request<T>(
+  method: string, path: string, body?: unknown, options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  assertCurrent(options);
+  const base = options.api === "birdie" ? "/api/birdie" : "/api/v1";
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await fetch(`${base}${path}`, {
       method,
       credentials: "include",
       headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...(options.signal ? { signal: options.signal } : {}),
     });
   } catch {
+    assertCurrent(options);
     throw new ApiError(0, "NETWORK_ERROR", NETWORK_MESSAGE);
   }
+  assertCurrent(options);
 
   if (response.status === 204) {
     return { data: undefined as T };
@@ -65,12 +90,15 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   try {
     json = await response.json();
   } catch {
+    assertCurrent(options);
+    if ((options.isCurrent || options.api === "birdie") && response.status === 401) announceUnauthorized();
     // A proxy error page (API down) or another non-JSON reply.
     throw new ApiError(response.status >= 500 ? 0 : response.status, "NETWORK_ERROR", NETWORK_MESSAGE);
   }
+  assertCurrent(options);
 
   if (!response.ok) {
-    const err = (json as ErrorBody).error;
+    const err = (json as ErrorBody | null)?.error;
     if (response.status === 401) announceUnauthorized();
     throw new ApiError(
       response.status,

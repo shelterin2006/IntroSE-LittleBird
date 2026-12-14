@@ -12,12 +12,12 @@ import (
 )
 
 type SlotAudit struct {
-	Slot        int                  `json:"slot"`
-	Part        int                  `json:"part"`
-	Difficulty  int                  `json:"difficulty"`
-	Coverage    string               `json:"coverage"`
-	Group       *attempts.VersionRef `json:"group,omitempty"`
-	QuestionIDs []string             `json:"questionIds,omitempty"`
+	Slot        int                    `json:"slot"`
+	Part        int                    `json:"part"`
+	Level       attempts.QuestionLevel `json:"level"`
+	Coverage    string                 `json:"coverage"`
+	Group       *attempts.VersionRef   `json:"group,omitempty"`
+	QuestionIDs []string               `json:"questionIds,omitempty"`
 }
 
 type ProvisionPlan struct {
@@ -31,41 +31,32 @@ type ProvisionPlan struct {
 // PlanProvisioning performs no I/O. The operator supplies independently verified
 // inventory and the observed default, without exposing private item payloads.
 func PlanProvisioning(in Inventory, current *attempts.Manifest) (ProvisionPlan, error) {
-	out := ProvisionPlan{Action: "review-publication", Slots: make([]SlotAudit, 0, len(defaultSlots))}
+	out := ProvisionPlan{Action: "review-publication", Slots: make([]SlotAudit, 0, len(pretestSlots))}
 	if current != nil {
 		target := current.Target
 		out.ExpectedCurrent = &target
 	}
-	groups, err := SelectDefault(in)
+	ranked := rankPretestCandidates(in)
+	groups, err := selectRankedPretest(ranked, in.Complete)
 	if err != nil && !errors.Is(err, ErrUnknownCoverage) && !errors.Is(err, ErrInsufficientCoverage) {
 		return out, err
 	}
 	if err != nil {
 		out.Action = "blocked-coverage"
-		for i, s := range defaultSlots {
+		for i, s := range pretestSlots {
 			coverage := "unknown"
-			for _, g := range in.Groups {
-				if g.ToeicPart != s.part || (!s.grouped && len(g.Questions) != 1) || !eligible(g) {
-					continue
-				}
-				maximum := 0
-				for _, q := range g.Questions {
-					maximum = max(maximum, *q.DifficultyLevel)
-				}
-				if maximum == s.difficulty {
-					coverage = "candidate-found"
-					break
-				}
+			if groups[i].ID != "" {
+				coverage = "candidate-found"
 			}
 			if coverage == "unknown" && in.Complete && !errors.Is(err, ErrUnknownCoverage) {
 				coverage = "missing"
 			}
-			out.Slots = append(out.Slots, SlotAudit{Slot: i + 1, Part: s.part, Difficulty: s.difficulty, Coverage: coverage})
+			out.Slots = append(out.Slots, SlotAudit{Slot: i + 1, Part: s.part, Level: s.level, Coverage: coverage})
 		}
 	} else {
 		for i, g := range groups {
-			identity := g.VersionRef
-			row := SlotAudit{Slot: i + 1, Part: g.ToeicPart, Difficulty: defaultSlots[i].difficulty, Coverage: "covered", Group: &identity}
+			identity := *g.SourceGroup
+			row := SlotAudit{Slot: i + 1, Part: g.ToeicPart, Level: pretestSlots[i].level, Coverage: "covered", Group: &identity}
 			for _, q := range g.Questions {
 				row.QuestionIDs = append(row.QuestionIDs, q.ID)
 			}

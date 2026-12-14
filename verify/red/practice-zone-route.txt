@@ -1,0 +1,38 @@
+# made by 100x verify mutate
+# command: npm --prefix src/client test -- features/world/WorldMap.test.tsx features/world/SectorPage.test.tsx features/lessons/AttemptStudy.test.tsx
+# defect: src/client/features/world/WorldMap.tsx:328 edit: drops the recommended training location for an ambiguous Part
+# exit: 1
+# digest: 786e396765647a6a
+FAIL  practice-zone-route. a planted defect made the check fail at src/client/features/world/WorldMap.tsx:328: edit: drops the recommended training location for an ambiguous Part (exit 1)
+> littlebird-client@0.1.0 test
+> vitest run features/world/WorldMap.test.tsx features/world/SectorPage.test.tsx features/lessons/AttemptStudy.test.tsx
+
+
+ RUN  v5.1.1 <project>/src/client
+
+ ❯ features/world/WorldMap.test.tsx (4 tests | 1 failed) 282ms
+   × opens the exact training zone for a recommended gig when the Part has several zones 28ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  features/world/WorldMap.test.tsx > opens the exact training zone for a recommended gig when the Part has several zones
+AssertionError: expected '/learn/sectors/5' to be '/learn/sectors/5?locationId=annex-5' // Object.is equality
+
+Expected: "/learn/sectors/5?locationId=annex-5"
+Received: "/learn/sectors/5"
+
+ ❯ features/world/WorldMap.test.tsx:120:47
+    118|   render(<MemoryRouter><WorldMap /></MemoryRouter>);
+    119|   const recommendation = await screen.findByRole("link", { name: "Go t…
+    120|   expect(recommendation.getAttribute("href")).toBe("/learn/sectors/5?l…
+       |                                               ^
+    121| });
+    122|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 23 passed (24)
+   Start at  23:40:05
+   Duration  1.24s (environment 44%, tests 37%, transform 8%, setup 6%, import 4%)
