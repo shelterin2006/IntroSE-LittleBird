@@ -127,11 +127,8 @@ func BindTowerLessons(ordered []TowerLessonRef) map[int]TowerLessonRef {
 	return bound
 }
 
-// MergeTowerBestScore updates summary with a submitted attempt without ever downgrading best score.
-func MergeTowerBestScore(summary *TowerAttemptSummary, attemptID string, correct, total int) {
-	if summary.LastSubmittedAttemptID == "" {
-		summary.LastSubmittedAttemptID = attemptID
-	}
+// MergeTowerBestScore updates summary's best score without ever downgrading it.
+func MergeTowerBestScore(summary *TowerAttemptSummary, correct, total int) {
 	if summary.BestCorrectCount == nil || correct > *summary.BestCorrectCount {
 		c, t := correct, total
 		summary.BestCorrectCount = &c
@@ -224,6 +221,8 @@ func (s *Store) Tower(ctx context.Context, ownerID string) (TowerState, error) {
 		JOIN fg04_lesson_manifests m ON m.lesson_id = l.id AND m.content_version = l.version
 		WHERE l.status = 'published'
 		  AND EXISTS (SELECT 1 FROM questions q WHERE q.lesson_id = l.id)
+		  AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id = l.id)
+		  AND `+LearnerLessonVisibility+`
 		ORDER BY l.toeic_part, l.slug, l.id`)
 	if err != nil {
 		return TowerState{}, err
@@ -264,6 +263,9 @@ func (s *Store) Tower(ctx context.Context, ownerID string) (TowerState, error) {
 		if status == "in_progress" && summary.ActiveAttemptID == "" {
 			summary.ActiveAttemptID = id
 		} else if status == "submitted" {
+			if summary.LastSubmittedAttemptID == "" {
+				summary.LastSubmittedAttemptID = id
+			}
 			c, tot := 0, 0
 			if correct != nil {
 				c = *correct
@@ -271,7 +273,7 @@ func (s *Store) Tower(ctx context.Context, ownerID string) (TowerState, error) {
 			if total != nil {
 				tot = *total
 			}
-			MergeTowerBestScore(&summary, id, c, tot)
+			MergeTowerBestScore(&summary, c, tot)
 		}
 		byLesson[targetID] = summary
 	}
@@ -294,6 +296,16 @@ func (s *Store) StartTowerFloor(ctx context.Context, ownerID string, floorNum in
 	if !ok {
 		return TowerStartResult{}, ErrNotFound
 	}
+	// Serialize concurrent starts for the same learner+floor so double-clicks resume instead of duplicating attempts.
+	lockTx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return TowerStartResult{}, err
+	}
+	defer func() { _ = lockTx.Rollback(context.WithoutCancel(ctx)) }()
+	if _, err := lockTx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, fmt.Sprintf("tower-floor:%s:%d", ownerID, spec.Floor)); err != nil {
+		return TowerStartResult{}, err
+	}
+
 	state, err := s.Tower(ctx, ownerID)
 	if err != nil {
 		return TowerStartResult{}, err

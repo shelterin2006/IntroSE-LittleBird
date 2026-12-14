@@ -3,10 +3,16 @@ package world
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"littlebird/server/internal/fg07devtest"
+	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/shared/auth"
 )
 
@@ -56,10 +62,10 @@ func TestBuildTowerStateProgressAndBestScoreRetention(t *testing.T) {
 		{ID: "l2", Title: "L2"},
 		{ID: "l3", Title: "L3"},
 	}
-	var s1 TowerAttemptSummary
+	s1 := TowerAttemptSummary{LastSubmittedAttemptID: "att-latest"}
 	// Simulate newest submitted attempt first (lower score 2/5), then earlier higher score (4/5).
-	MergeTowerBestScore(&s1, "att-latest", 2, 5)
-	MergeTowerBestScore(&s1, "att-best", 4, 5)
+	MergeTowerBestScore(&s1, 2, 5)
+	MergeTowerBestScore(&s1, 4, 5)
 	if s1.LastSubmittedAttemptID != "att-latest" {
 		t.Fatalf("expected latest submitted attempt id, got %q", s1.LastSubmittedAttemptID)
 	}
@@ -204,4 +210,168 @@ func TestTowerHTTPRoutesAuthLockAndResume(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("maps attempts.ErrNotFound to 404 NOT_FOUND", func(t *testing.T) {
+		missingSvc := fakeTowerService{
+			start: func(_ context.Context, _ string, _ int) (TowerStartResult, error) {
+				return TowerStartResult{}, attempts.ErrNotFound
+			},
+		}
+		mh := NewHandler(nil).WithTower(missingSvc, nil).Routes()
+		rec := httptest.NewRecorder()
+		mh.ServeHTTP(rec, asLearner(httptest.NewRequest(http.MethodPost, "/world/tower/floors/1/start", nil)))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("expected 404 for attempts.ErrNotFound, got %d: %s", rec.Code, rec.Body.String())
+		}
+	})
+}
+
+type sqlStubStarter struct {
+	fn func(ctx context.Context, ownerID, lessonID string) (attempts.Attempt, error)
+}
+
+func (s sqlStubStarter) StartLesson(ctx context.Context, ownerID, lessonID string) (attempts.Attempt, error) {
+	return s.fn(ctx, ownerID, lessonID)
+}
+
+func TestStoreTowerPostgresIntegration(t *testing.T) {
+	pool := fg07devtest.OpenDatabase(t)
+	ctx := context.Background()
+
+	adminID := "00000000-0000-4000-8000-000000000101"
+	learnerID := "00000000-0000-4000-8000-000000000102"
+	for _, u := range []struct{ id, email, role string }{
+		{adminID, "tower-admin@test.local", "admin"},
+		{learnerID, "tower-learner@test.local", "learner"},
+	} {
+		if _, err := pool.Exec(ctx, `INSERT INTO users (id,email,password_hash,role) VALUES ($1,$2,'!x',$3)`, u.id, u.email, u.role); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Lesson A: placed ONLY on a Level 2 locked map -> must NOT be bound to Tower floors.
+	lockedMapID := "00000000-0000-4000-8000-000000000201"
+	lockedLocID := "00000000-0000-4000-8000-000000000202"
+	lockedLessonID := "00000000-0000-4000-8000-000000000203"
+	if _, err := pool.Exec(ctx, `INSERT INTO game_maps (id,slug,title,asset_key,required_level,status) VALUES ($1,'lv2-map','Locked Map','maps/lv2.png',2,'published')`, lockedMapID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO map_locations (id,map_id,slug,title,kind,toeic_part,x,y,position,required_level,status) VALUES ($1,$2,'lv2-loc','Locked Zone','training',5,10,20,1,2,'published')`, lockedLocID, lockedMapID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO lessons (id,slug,title,description,toeic_part,skill,status,version,created_by,published_at) VALUES ($1,'a-locked','Locked Map Lesson','desc',5,'reading','published',1,$2,now())`, lockedLessonID, adminID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,1,'{}'::jsonb)`, lockedLessonID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO questions (lesson_id,prompt,position,explanation) VALUES ($1,'Q locked',1,'Exp')`, lockedLessonID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO lesson_placements (location_id,lesson_id,position,required_level,status) VALUES ($1,$2,1,2,'published')`, lockedLocID, lockedLessonID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Lesson B: unplaced published lesson -> eligible for Floor 1.
+	openLessonID := "00000000-0000-4000-8000-000000000301"
+	if _, err := pool.Exec(ctx, `INSERT INTO lessons (id,slug,title,description,toeic_part,skill,status,version,created_by,published_at) VALUES ($1,'b-open','Open Tower Lesson','desc',5,'reading','published',1,$2,now())`, openLessonID, adminID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,1,'{}'::jsonb)`, openLessonID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO questions (lesson_id,prompt,position,explanation) VALUES ($1,'Q open',1,'Exp')`, openLessonID); err != nil {
+		t.Fatal(err)
+	}
+
+	store := NewStore(pool)
+	state, err := store.Tower(ctx, learnerID)
+	if err != nil {
+		t.Fatalf("Tower: %v", err)
+	}
+	if state.Level != 1 || state.ScanComplete {
+		t.Fatalf("unexpected initial state: %+v", state)
+	}
+	if state.Floors[0].LessonID != openLessonID {
+		t.Fatalf("expected locked-map lesson to be excluded and open lesson %s bound, got %+v", openLessonID, state.Floors[0])
+	}
+	if state.Floors[1].Unlocked || state.Floors[2].Unlocked {
+		t.Fatalf("expected floors 2 and 3 locked at level 1: %+v", state.Floors)
+	}
+
+	// Starting Floor 2 at Level 1 must return FloorLockedError.
+	if _, err := store.StartTowerFloor(ctx, learnerID, 2, sqlStubStarter{}); err == nil {
+		t.Fatal("expected FloorLockedError for floor 2 at level 1")
+	} else {
+		var locked *FloorLockedError
+		if !errors.As(err, &locked) || locked.Floor != 2 || locked.RequiredLevel != 3 || locked.CurrentLevel != 1 {
+			t.Fatalf("unexpected lock error: %v", err)
+		}
+	}
+
+	// Concurrent StartTowerFloor calls on Floor 1 must serialize via advisory lock and create only 1 attempt.
+	activeAttemptID := "00000000-0000-4000-8000-000000000401"
+	var startCalls atomic.Int32
+	starter := sqlStubStarter{fn: func(ctx context.Context, ownerID, lessonID string) (attempts.Attempt, error) {
+		startCalls.Add(1)
+		time.Sleep(40 * time.Millisecond)
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO lesson_attempts (id,owner_id,kind,target_id,content_version,status,manifest,started_at)
+			VALUES ($1,$2,'lesson',$3,1,'in_progress','{}'::jsonb,now())`, activeAttemptID, ownerID, lessonID); err != nil {
+			return attempts.Attempt{}, err
+		}
+		return attempts.Attempt{ID: activeAttemptID}, nil
+	}}
+
+	var wg sync.WaitGroup
+	results := make([]TowerStartResult, 2)
+	errs := make([]error, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			results[idx], errs[idx] = store.StartTowerFloor(ctx, learnerID, 1, starter)
+		}(i)
+	}
+	wg.Wait()
+	for i, e := range errs {
+		if e != nil {
+			t.Fatalf("concurrent start %d failed: %v", i, e)
+		}
+		if results[i].AttemptID != activeAttemptID {
+			t.Fatalf("concurrent start %d returned %q want %q", i, results[i].AttemptID, activeAttemptID)
+		}
+	}
+	if startCalls.Load() != 1 {
+		t.Fatalf("expected exactly 1 StartLesson call under advisory lock, got %d", startCalls.Load())
+	}
+	if results[0].Resumed == results[1].Resumed {
+		t.Fatalf("expected one created (Resumed=false) and one resumed (Resumed=true), got %+v", results)
+	}
+
+	// Submit earlier higher-scoring attempt (4/5) and newer lower-scoring attempt (2/5) -> cleared with best 4/5 and latest ID.
+	olderSubmittedID := activeAttemptID
+	newerSubmittedID := "00000000-0000-4000-8000-000000000402"
+	now := time.Now().UTC()
+	if _, err := pool.Exec(ctx, `UPDATE lesson_attempts SET status='submitted', submitted_at=$2 WHERE id=$1`, olderSubmittedID, now.Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO attempt_results (attempt_id,schema_version,total_count,correct_count,incorrect_answered_count,unanswered_count,payload) VALUES ($1,1,5,4,1,0,'{}'::jsonb)`, olderSubmittedID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO lesson_attempts (id,owner_id,kind,target_id,content_version,status,manifest,started_at,submitted_at) VALUES ($1,$2,'lesson',$3,1,'submitted','{}'::jsonb,$4,$4)`, newerSubmittedID, learnerID, openLessonID, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO attempt_results (attempt_id,schema_version,total_count,correct_count,incorrect_answered_count,unanswered_count,payload) VALUES ($1,1,5,2,3,0,'{}'::jsonb)`, newerSubmittedID); err != nil {
+		t.Fatal(err)
+	}
+
+	cleared, err := store.Tower(ctx, learnerID)
+	if err != nil {
+		t.Fatalf("Tower after submit: %v", err)
+	}
+	f1 := cleared.Floors[0]
+	if f1.Status != FloorStatusCleared || f1.LastSubmittedAttemptID != newerSubmittedID || f1.BestCorrectCount == nil || *f1.BestCorrectCount != 4 || *f1.BestTotalCount != 5 {
+		t.Fatalf("expected cleared floor 1 with latest=%s and best=4/5, got %+v", newerSubmittedID, f1)
+	}
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/shared/auth"
 	"littlebird/server/shared/httpx"
 )
@@ -152,7 +153,7 @@ func mapError(err error) error {
 	switch {
 	case errors.As(err, &floorLocked):
 		return httpx.NewError(http.StatusForbidden, "FLOOR_LOCKED", floorLocked.Error(), nil)
-	case errors.Is(err, ErrFloorUnavailable):
+	case errors.Is(err, ErrFloorUnavailable), errors.Is(err, attempts.ErrNotFound):
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "No published test is available for this tower floor.", nil)
 	case errors.Is(err, ErrNotFound):
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested map or zone is unavailable.", nil)
