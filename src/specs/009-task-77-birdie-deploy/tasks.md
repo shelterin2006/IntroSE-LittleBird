@@ -12,7 +12,7 @@ Nguồn là [đặc tả](spec.md), [kế hoạch](plan.md), [quota](data-model.
 - [X] T003 [P] Kiểm tra HTTP công khai và đối chiếu proxy trong docker/entrypoint.sh. Ghi giới hạn quan sát vào src/specs/009-task-77-birdie-deploy/test-evidence.md.
 - [X] T004 Viết regression cho phân loại lỗi cấu hình thiếu key, cấu hình window và quota mà giữ lỗi tương thích trong src/server/modules/birdie/config_test.go và src/server/modules/birdie/runtime_test.go.
 - [X] T005 Làm rõ log startup bằng lý do cố định, giữ fail-closed và tránh log secret trong src/server/modules/birdie/config.go, src/server/modules/birdie/runtime.go và src/server/cmd/api/main.go.
-- [ ] T006 [P] Cùng Giang xác nhận SHA, log, DB 0022, trạng thái bootstrap, credential Groq và phạm vi hạn mức của hai app theo src/specs/009-task-77-birdie-deploy/contracts/birdie.md.
+- [ ] T006 [P] Cùng Giang xác nhận SHA, log, DB 0022, trạng thái bootstrap, credential Gemini và phạm vi hạn mức của hai app theo src/specs/009-task-77-birdie-deploy/contracts/birdie.md.
 - [ ] T007 Căn hạn mức đã xác minh cho từng môi trường và chạy hai probe opt-in trong src/server/modules/birdie/live_test.go và src/server/modules/birdie/live_http_test.go theo quickstart.
 
 ## Phase 3 · US1 · Learner chat thật trên server (AC1–AC2)
