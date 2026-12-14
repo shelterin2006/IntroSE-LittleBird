@@ -18,6 +18,7 @@ import { QuestDevRoute, questDevelopmentEnabled } from "./features/quests/quest-
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebookPage";
 import { VocabularyReviewPage } from "./features/vocabulary/VocabularyReviewPage";
+import { TowerPage } from "./features/tower/TowerPage";
 import { SectorPage } from "./features/world/SectorPage";
 import { WorldMap } from "./features/world/WorldMap";
 import { PublicOnly, RequireRole } from "./shared/route-guards";
@@ -68,6 +69,7 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
           <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<LessonStudy />} />
           <Route path="/learn/profile" element={<ProfilePage />} />
           <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
+          <Route path="/learn/tower" element={<TowerPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
           <Route path="/vocabulary" element={<VocabularyNotebookPage />} />
           <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
