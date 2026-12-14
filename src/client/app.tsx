@@ -12,7 +12,7 @@ import { AttemptStudy } from "./features/lessons/AttemptStudy";
 import { LessonStudy } from "./features/lessons/LessonStudy";
 import { AppShell } from "./features/shell/AppShell";
 import { ProfilePage } from "./features/profile/ProfilePage";
-import { DiagnosisPage } from "./features/diagnostic/DiagnosisPage";
+import { NexusScanPage } from "./features/diagnostic/NexusScanPage";
 import { NexusFormsPage } from "./features/diagnostic/NexusFormsPage";
 import { PrototypeLanding } from "./features/prototype/PrototypeLanding";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
@@ -65,7 +65,7 @@ function AppRoutes() {
           <Route path="/learn/sectors/:part" element={<SectorPage />} />
           <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
           <Route path="/learn/profile" element={<ProfilePage />} />
-          <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
+          <Route path="/learn/diagnosis" element={<NexusScanPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
         </Route>
         {/* The gig scene is immersive: it brings its own top bar instead of the app shell. */}

@@ -44,6 +44,7 @@
 .prototype-feature-grid { max-width: 1180px; margin: -32px auto 0; position: relative; z-index: 3; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 0 20px 40px; }
 .prototype-feature-grid .card { min-height: 210px; }
 
+.nexus-assessment-nav { display: flex; flex-wrap: wrap; gap: 12px; padding-block: 16px 8px; }
 .diagnosis-screen { min-height: calc(100vh - 104px); display: grid; grid-template-columns: minmax(280px, .8fr) minmax(420px, 1.2fr); gap: 24px; align-items: center; padding: 30px 0; }
 .diagnosis-officer { text-align: center; }
 .diagnosis-portrait { width: 174px; height: 174px; margin: 0 auto 18px; display: grid; place-items: center; }

@@ -35,7 +35,7 @@ export function MockLobby() {
     } finally { setStarting(false); }
   }
   return <section className="mock-page">
-    <h1>Mock Tests</h1><p>Timed TOEIC-style practice, separate from the onboarding Placement Test.</p>
+    <h1>Timed Mock Tests</h1><p>Timed TOEIC-style practice, These tests do not affect your placement.</p>
     {error && <StatusBanner kind="error">{error} <button className="cb" onClick={() => void load()}>Retry</button></StatusBanner>}
     {loading && <p role="status">Loading mock tests…</p>}
     {data?.active && <section className="mock-panel mock-active-notice" aria-labelledby="mock-active-title">
@@ -146,7 +146,7 @@ function ExamSession({ id }: { id: string }) {
   if (session?.status === "submitted") return <Navigate replace to={`${api.attemptPath(id)}/result`} />;
   if (!session) return <main id="main" className="mock-page">
     {error ? <StatusBanner kind="error">{error} <button onClick={() => void reload()}>Retry</button></StatusBanner> : <p role="status">Loading your Mock Test…</p>}
-    <Link to={api.mockPath}>Back to Mock Tests</Link>
+    <Link to={api.mockLobbyPath}>Back to Mock Tests</Link>
   </main>;
   const saved = new Map(session.answers.map((answer) => [answer.questionId, answer.selectedOptionId]));
   const missing = numbersUnanswered(items.map(({ question }) => question.id), saved);
@@ -163,7 +163,7 @@ function ExamSession({ id }: { id: string }) {
   return <main id="main" className="mock-page mock-exam">
     <header className="mock-panel mock-exam-header"><div><h1>{session.form.title}</h1><p>{scope(session.form)}</p></div>
       <strong className="mock-clock" role="timer" aria-label="Time remaining">{countdown(seconds ?? 0)}</strong>
-      <Link className="cb" to={api.mockPath}>Leave test</Link>
+      <Link className="cb" to={api.mockLobbyPath}>Leave test</Link>
     </header>
     {expired && <StatusBanner kind="info">Time is up. Confirming submission with the server. Only saved answers will count.</StatusBanner>}
     {error && !warning && <StatusBanner kind="error">{error}</StatusBanner>}
@@ -264,7 +264,7 @@ function ResultView({ id }: { id: string }) {
   const { form, grade, scores } = result;
   const matches = filterItems(grade.feedback, filter);
   return <section className="mock-page">
-    <Link to={api.mockPath}>Back to Mock Tests</Link><h1>{form.title} results</h1><p>{scope(form)} · Parts {form.parts.join(", ")}</p>
+    <Link to={api.mockLobbyPath}>Back to Mock Tests</Link><h1>{form.title} results</h1><p>{scope(form)} · Parts {form.parts.join(", ")}</p>
     <section className="mock-panel"><h2>Internal Practice Estimate</h2>
       {scores.status === "available" ? <p>Listening: {scores.listening} · Reading: {scores.reading} · Total: {scores.total}</p> : <p>Estimate unavailable for this form.</p>}
       <p>Correct: {grade.correctCount} · Incorrect: {grade.incorrectAnsweredCount} · Unanswered: {grade.unansweredCount}</p>

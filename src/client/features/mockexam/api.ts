@@ -41,5 +41,6 @@ export const save = (id: string, input: SaveInput) => request<MockSession>("PATC
 export const submit = (id: string, input: { expiry: true } | { unanswered: number[] }) => request<MockSession>("POST", `${session(id)}/submit`, input);
 export const result = (id: string) => request<MockResult>("GET", `${session(id)}/result`);
 export const birdie = (id: string, questionId: string) => request<{ explanation: string }>("POST", `${session(id)}/birdie`, { questionId });
+export const mockLobbyPath = "/learn/diagnosis?view=mock-tests";
 export const mockPath = "/learn/mock-exams";
 export const attemptPath = (id: string) => `${mockPath}/attempts/${encodeURIComponent(id)}`;
