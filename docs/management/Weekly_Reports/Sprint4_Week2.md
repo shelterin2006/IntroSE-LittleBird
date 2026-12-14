@@ -1,9 +1,11 @@
 # Sprint 4 Weekly Report - Week 2 (PA4-2026)
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Lê Trần Nguyên Ngọc
 
 =========== 03/12/2026, Sprint 4 - Sprint Review ===========
 
 Team members present:
+
 - Nguyen Diep Than
 - Le Tran Nguyen Ngoc
 - Huynh Thanh Phuc
@@ -11,9 +13,11 @@ Team members present:
 - Su Truong Giang
 
 Team members absent:
+
 - None
 
 Status reports:
+
 - Nguyen Diep Than
   - Completed tasks
     - Managed Jira task tracking, Scrum minutes, blocker register, and Sprint 4 progress reviews (`D06`).
@@ -71,14 +75,17 @@ Status reports:
     - Coordinated CI/CD verification and schema guard alignment while multiple PRs introduced database migrations simultaneously.
 
 Decisions
+
 - The Sprint Review selected **FG08 (Birdie AI Learning Assistant)** and **FG09 (Vocabulary Notebook and Spaced Review)** as the two full-stack groups for PA4 Section E. Sprint Planning had targeted FG05 and FG09. FG05 remains part of the sprint's implementation work.
 
 Actions
+
 - Complete final review, conflict resolution, and merging of all remaining Sprint 4 Pull Requests into `staging` (using merge commits where required to preserve the updated V7 schema guard pin), followed by release merge into `main`.
 - Verify FG08 and FG09 end-to-end on the integrated build, and include the narrated demo and the Spec Kit artifacts and tests for both groups. Confirm that the C4 Levels 1–3 and Deployment Diagram match the merged source code.
 - Finalize `Changes.md`, `AI-LOG.md`, Jira task statuses (all completed tasks moved to `Done` with screenshots), Git log export, and Markdown-to-PDF conversions for `PA4-Group[GroupId].zip`.
 
 Summary of the meeting
+
 - Conducted the Sprint 4 Review to consolidate all Week 1–2 deliverables, verify code quality, resolve cross-branch integration issues, and merge completed Pull Requests into `staging` and `main`.
 - Addressed shared integration bottlenecks encountered by Ngoc, Phuc, and Than—specifically Git merge conflicts across shared frontend/router files and database migration CI guard failures (`scripts/check-repair-schema.sh`)—by approving the V7 migration baseline and standardizing the merge procedure.
 - Reviewed the revised use cases, `Changes.md`, C4 Levels 1–3, and the Deployment Diagram. Confirmed FG08 and FG09 as the Section E submission scope and assigned final packaging, PDF export, and Git log tasks.

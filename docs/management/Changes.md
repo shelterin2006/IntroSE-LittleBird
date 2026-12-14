@@ -1,23 +1,27 @@
 # Little Bird TOEIC Journey - PA4 Changes Log
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 ## 1. Overview
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 This document records all final revisions made to project documentation for the **PA4-2026** submission compared to the **PA3-2026** baseline. In accordance with PA4 submission guidelines, a single `Changes.md` file is maintained for the entire PA4 package, organized into dedicated sections for each revised document.
 
 | Revised Document | PA3 Baseline | PA4 Revision Summary | Owner |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | `Use_Case_Document.md` | PA3 Submission (22 actor-goal use cases and 2 shared sub-flows) | Refined UML relationships, added account recovery and screen evidence, distinguished NEXUS and planned Placement behavior, and mapped the Vision requirements. | Le Tran Nguyen Ngoc |
 
 ## 2. Changes to Use-Case Model and Specifications (`Use_Case_Document.md`)
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 ### 2.1. Summary of Changes vs. PA3 Version
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Change ID | Target Section | Category | Description of Change | Reason / Source |
-|:---|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- | :--- |
 | `CHG-UC-01` | Section 2 (`Actors and Diagrams` — Actors Table & Notation) | UML Compliance Fix | Added abstract primary actor `Authenticated User` to the Actors table and updated the diagram notation summary to specify primary/supporting actor placement, actor generalization, and strict UML `<<include>>` / `<<extend>>` rules. | Instructor feedback identifying non-UML-compliant Use-Case Diagrams. |
 | `CHG-UC-02` | Section 2.1 (`Diagram 1 - Account, Administration, and Onboarding`) | UML Compliance Fix & Vision Coverage | Added `<<Actor>>` stereotypes, introduced Actor Generalization (`Learner` and `Administrator` generalizing `Authenticated User` for `UC-ACC-03` and `UC-ACC-05`), restored `UC-ACC-04 Recover Account` for `Guest`, removed the invalid sequential `<<extend>>` arrow from `UC-PLC-02` to `UC-PLC-01`, and added `<<include>>` from `UC-PLC-02` to `UC-SYS-01`. | Instructor UML feedback and Vision coverage review (`FR-FG01-019`). |
 | `CHG-UC-03` | Section 2.2 (`Diagram 2 - Learning Journey and Support`) | UML Compliance Fix | Added `<<Actor>>` stereotypes, repositioned `External AI Service` as a Supporting Actor on the right of the System Boundary with a solid association (`---`), and removed invalid `<<extend>>` arrows modeling sequential workflows (`UC-MAP-02` → `UC-MAP-01`, `UC-LES-01` → `UC-MAP-02`, `UC-LES-03` → `UC-LES-02`, `UC-MCK-02` → `UC-MCK-01`). Retained `<<extend>>` strictly for true optional extensions (`UC-VOC-01` → `UC-LES-01`, `UC-PRG-02` → `UC-PRG-01`, `UC-AI-01` → `UC-LES-03` and `UC-MCK-02`). | Instructor feedback identifying non-UML-compliant Use-Case Diagrams. |
@@ -34,7 +38,8 @@ This document records all final revisions made to project documentation for the 
 | `CHG-UC-14` | Sections 1–3, `UC-PLC-01`–`02`, `UC-VOC-02`, `UC-SYS-02`, Section 4.1 | Draft Reconciliation & Restoration | Restored missing detailed sections from the prior `Use_Case_Document` draft into `Use_Case_Document.md`—Section 1 MVP/phased context, Section 2 strict UML 2.5 & Administrator scope notes, Section 3 Edge/PostgreSQL screenshot provenance, full 7-step `UC-PLC-01` & 5-step `UC-PLC-02` Placement/Skip flows harmonized with current NEXUS diagnostics, `UC-VOC-02` `Alt 5a` notification, `UC-SYS-02` generalized sub-flow wording, and Section 4.1 PA4 milestone status mapping—while retaining all 149 atomic Vision FRs and 53 local/prototype screenshots. | Reconcile earlier draft details with the PA4 review updates. |
 
 ### 2.2. Detailed Breakdown of Revisions
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 1. **UML 2.5 Use-Case Diagram Corrections (`CHG-UC-01` – `CHG-UC-03`):**
    - Removed invalid sequential `<<extend>>` arrows across both diagrams, keeping `<<extend>>` exclusively for genuine optional behavioral extensions.
@@ -53,9 +58,10 @@ This document records all final revisions made to project documentation for the 
    - Restored missing detailed sections from the earlier `Use_Case_Document` draft (`UC-PLC-01` and `UC-PLC-02` full Placement/Skip flows alongside NEXUS diagnostics, Sections 1–3 UML/Edge-capture provenance, `UC-SYS-02` full sub-flow wording, and Section 4.1 milestone status mapping) without losing any atomic Vision FRs or screenshot evidence.
 
 ## 3. Submission Materials
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 | Material | PA4 scope |
-|---|---|
+| --- | --- |
 | Software architecture and use cases | Scope Birdie availability to the page used for tutoring or active assessment and require owned submitted evidence for review. |
 | Sprint planning and demonstration | Document the Sprint 4 backlog and cross-reference the FG08 and FG09 demonstration deliverables. |

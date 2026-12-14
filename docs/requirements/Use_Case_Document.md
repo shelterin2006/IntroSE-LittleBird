@@ -9,20 +9,23 @@
 </style>
 
 # Little Bird TOEIC Journey - Use Case Model and Specifications
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 ## 1. Purpose and Scope
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 This document defines the actor-goal Use Case Model and detailed Use Case Specifications for **Little Bird TOEIC Journey**, covering all ten functional groups (`FG01`–`FG10`) defined for the project. Following PA3 refinement, instructor UML feedback, and PA4 review alignment, the high-level functional groups have been decomposed into **23 actor-goal Use Cases** plus **2 shared system sub-flows** (`UC-SYS-01`, `UC-SYS-02`).
 
 The core **MVP** scope covers Foundation and core capabilities across `FG01`–`FG08` (including distraction-free TOEIC lessons, structured map-to-lesson navigation, and Birdie AI post-submission explanations and permitted contextual support). The final-product scope also includes advanced personalization, `FG09` (Vocabulary Notebook and Spaced Review), and `FG10` (Timed Mock Test), phased across PA4 and PA5 delivery. Official terminology distinguishes the initial **Placement Test** (`FG03`) from timed **Mock Tests** (`FG10`), while **NEXUS** is the ten-question diagnostic currently supported by the assessed build. Section 4 records implementation status against all 149 atomic Vision requirements, and Prototype screen tables under each specification distinguish local-app captures from prototypes.
 
 ## 2. Actors and Diagrams
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Actor | Type | Description |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **Guest** | Primary | An unauthenticated visitor who can register a new Learner account, log in, or request account recovery (`UC-ACC-04`). |
 | **Authenticated User** | Primary (Abstract) | Generalization of authenticated actors (`Learner` and `Administrator`) sharing common session and own-account management use cases (`UC-ACC-03`, `UC-ACC-05`). |
 | **Learner** | Primary | An authenticated user (specializing `Authenticated User`) who sets learning goals, takes the Placement Test, explores Featherport, completes lessons and quests, reviews progress and vocabulary, takes Mock Tests, and requests Birdie AI explanations and permitted contextual study support. |
@@ -32,7 +35,8 @@ The core **MVP** scope covers Foundation and core capabilities across `FG01`–`
 To maintain readability and strict UML 2.5 compliance in Markdown and PDF exports, the Use Case Model is split into two Mermaid diagrams. Primary actors are placed on the left of the System Boundary and supporting actors on the right. Solid lines (`---`) represent actor associations, solid arrows (`-->`) denote actor generalization pointing to the parent actor, and dashed arrows (`-.->`) denote `<<include>>` (mandatory reused behavior from the calling/base UC to the included UC) and `<<extend>>` (optional behavior from the extending UC to the base UC, excluding sequential workflows).
 
 ### 2.1. Diagram 1 - Account, Administration, and Onboarding
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 ```mermaid
 flowchart LR
@@ -81,7 +85,8 @@ flowchart LR
 ```
 
 ### 2.2. Diagram 2 - Learning Journey and Support
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 ```mermaid
 flowchart LR
@@ -148,22 +153,25 @@ flowchart LR
 ```
 
 ## 3. Use Case Specifications
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Screenshot sources.** Local app images were captured in Edge from the integrated Little Bird client running with the Go API and an isolated PostgreSQL database seeded with development fixtures. Prototype and Design prototype images were captured from the repository's browser-based story screens or design mockups and illustrate specified states. The Description column preserves the specified design, while the Screenshot column describes the behavior visible in each capture. All 53 referenced `images/*.png` assets are packaged alongside this Markdown file in `PA4/submit/images/`.
 
 ## 3.1. Account and Administration (FG01, FG02)
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 ---
 
 ### UC-ACC-01 - Register Account
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Implementation scope:** Registration creates a Learner account (`argon2id`) and initial profile in one transaction without issuing a session; the web client sends a separate sign-in request afterward (`FR-FG01-006`).
 
-**Actors:** Guest  
-**Description:** Allows a new user (Guest) to create a Learner account in the Little Bird TOEIC Journey platform so they can access onboarding, lessons, and progress tracking.  
+**Actors:** Guest\
+**Description:** Allows a new user (Guest) to create a Learner account in the Little Bird TOEIC Journey platform so they can access onboarding, lessons, and progress tracking.\
 **Trigger:** The Guest selects the "Sign Up" / "Register" option from the public landing or sign-in screen.
 
 **Preconditions:**
@@ -200,19 +208,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-ACC-01 | Basic 1–3 | Public registration form with email, password, and confirm password fields | **Local app** · Sign-up form with display name, email, and password.<br>![Registration Form](images/scr-acc-01.png) |
 | SCR-ACC-02 | Alternative 4a–4b | Registration validation errors (invalid format, weak password, duplicate email) | **Local app** · Required display name and minimum password-length errors.<br>![Registration Validation Errors](images/scr-acc-02.png) |
 
 ---
 
 ### UC-ACC-02 - Log In
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Implementation scope:** Supported (`FR-FG01-007`–`010`, `017`). Sign-in validates normalized email/password credentials, enforces rate limits, returns a generic failure response for invalid/disabled accounts, and issues an opaque `HttpOnly` session cookie.
 
-**Actors:** Guest  
-**Description:** Authenticates an existing user (Learner or Administrator) and establishes a role-based session to access authorized features.  
+**Actors:** Guest\
+**Description:** Authenticates an existing user (Learner or Administrator) and establishes a role-based session to access authorized features.\
 **Trigger:** The Guest opens the sign-in screen and submits account credentials.
 
 **Preconditions:**
@@ -249,19 +258,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-ACC-03 | Basic 1–3 | Sign-in screen with credentials form | **Local app** · Sign-in form with email and password.<br>![Login Screen](images/scr-acc-03.png) |
 | SCR-ACC-04 | Alternative 4a–4b | Login error states (invalid credentials, locked account notice) | **Local app** · Sign-in rejected for invalid credentials.<br>![Login Error States](images/scr-acc-04.png) |
 
 ---
 
 ### UC-ACC-03 - Log Out
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Implementation scope:** Supported (`FR-FG01-012`–`013`). Server logout revokes the active session and clears the session cookie; repeating logout without an active session succeeds safely.
 
-**Actors:** Authenticated User (Learner, Administrator)  
-**Description:** Terminates the currently authenticated user's active session and clears local session state to protect account security.  
+**Actors:** Authenticated User (Learner, Administrator)\
+**Description:** Terminates the currently authenticated user's active session and clears local session state to protect account security.\
 **Trigger:** The authenticated Learner or Administrator selects the "Log Out" action from the navigation bar or account menu.
 
 **Preconditions:**
@@ -292,18 +302,19 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-ACC-05 | Basic 1–4 | Account menu showing Log Out action and post-logout sign-in screen | **Local app** · Sign-in screen after selecting Log out.<br>![Logout Flow](images/scr-acc-05.png) |
 
 ---
 
 ### UC-ACC-04 - Recover Account
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** Planned (`FR-FG01-019`). Recovery delivery provider and password-reset endpoints remain outside the assessed build; screens illustrate design prototypes.
 
-**Actors:** Guest  
-**Description:** Allows a Guest who has forgotten their password to request account recovery and set a new password using a time-limited, single-use recovery credential (`FR-FG01-019`). *(Planned for full email provider integration in PA5; not yet active in the PA4 runtime baseline.)*  
+**Actors:** Guest\
+**Description:** Allows a Guest who has forgotten their password to request account recovery and set a new password using a time-limited, single-use recovery credential (`FR-FG01-019`). *(Planned for full email provider integration in PA5; not yet active in the PA4 runtime baseline.)*\
 **Trigger:** The Guest selects the "Forgot Password" / "Recover Account" link on the sign-in screen.
 
 **Preconditions:**
@@ -342,19 +353,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-ACC-06 | Basic 1–4 | Account recovery request and neutral acknowledgement (design prototype) | **Design prototype** · Recovery form and neutral acknowledgement.<br>![Account recovery request and acknowledgement](images/scr-acc-06.png) |
 | SCR-ACC-07 | Basic 6, Alternative 7a | New-password form and expired-link recovery (design prototype) | **Design prototype** · New-password form and expired-link recovery.<br>![Password reset and expired link](images/scr-acc-07.png) |
 
 ---
 
 ### UC-ACC-05 - Update Own Account Information
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Implementation scope:** Learner profile changes are supported. Shared account credential changes are planned.
 
-**Actors:** Authenticated User (Learner, Administrator)  
-**Description:** Allows an authenticated user to view and update their own account details (such as display name, avatar, or password) without affecting role permissions or learning assessment scores.  
+**Actors:** Authenticated User (Learner, Administrator)\
+**Description:** Allows an authenticated user to view and update their own account details (such as display name, avatar, or password) without affecting role permissions or learning assessment scores.\
 **Trigger:** The authenticated actor opens the Account Settings screen.
 
 **Preconditions:**
@@ -392,19 +404,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-ACC-08 | Basic 1–3 | Account Settings form for profile details and password change | **Local app** · Hero profile with display name, occupation, and character selection.<br>![Update Account Settings](images/scr-acc-08.png) |
 | SCR-ACC-09 | Alternative 4a–4b | Validation and incorrect-current-password error states | **Local app** · Display name validation error.<br>![Update Account Errors](images/scr-acc-09.png) |
 
 ---
 
 ### UC-ADM-01 - Manage Accounts
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** The protected account screen and API support listing, creating and changing accounts, revoking sessions and restricted deletion. The screens illustrate the specified states.
 
-**Actors:** Administrator  
-**Description:** Allows an authorized Administrator to view, search, and manage user accounts—specifically inspecting account details, updating user roles/permissions, and locking or unlocking accounts. This use case strictly manages account-level data and does not permit modifying learner scores, proficiency levels, or learning history.  
+**Actors:** Administrator\
+**Description:** Allows an authorized Administrator to view, search, and manage user accounts—specifically inspecting account details, updating user roles/permissions, and locking or unlocking accounts. This use case strictly manages account-level data and does not permit modifying learner scores, proficiency levels, or learning history.\
 **Trigger:** The Administrator navigates to the Account Management dashboard from the administrative interface.
 
 **Preconditions:**
@@ -449,7 +462,7 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-ADM-01 | Basic 1–4 | Account directory with role and status columns (design prototype) | **Design prototype** · Account directory with role and status columns.<br>![Account management directory](images/scr-adm-01.png) |
 | SCR-ADM-02 | Basic 5–7 | Account controls and lock confirmation (design prototype) | **Design prototype** · Account controls and lock confirmation.<br>![Account detail and lock confirmation](images/scr-adm-02.png) |
 | SCR-ADM-03 | Alternative states | Empty search, last-administrator warning and conflict state (design prototype) | **Design prototype** · Empty search, last-administrator warning and conflict state.<br>![Account management alternative states](images/scr-adm-03.png) |
@@ -457,12 +470,13 @@ flowchart LR
 ---
 
 ### UC-ADM-02 - Manage Learning Content
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** The editor saves drafts and publishes single-choice lessons. Managed uploads, question-level Location assignment, and a temporary Posting Session discarded on confirmed exit are Vision requirements.
 
-**Actors:** Administrator  
-**Description:** Allows an authorized Administrator to create, edit, publish/unpublish, and remove/archive curated TOEIC Listening and Reading lessons, including media assets, passages, questions, answer keys, static explanations, score bands, and map location assignments.  
+**Actors:** Administrator\
+**Description:** Allows an authorized Administrator to create, edit, publish/unpublish, and remove/archive curated TOEIC Listening and Reading lessons, including media assets, passages, questions, answer keys, static explanations, score bands, and map location assignments.\
 **Trigger:** The Administrator opens the Content Management interface from the administrative dashboard.
 
 **Preconditions:**
@@ -522,24 +536,26 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-ADM-04 | Basic 1, Alt 1a–1b | Content Management dashboard listing lessons with skill, part, score band, location, and status | **Local app** · Administrator lesson list with status filter.<br>![Content Management List](images/scr-adm-04.png) |
 | SCR-ADM-05 | Basic 2–4 | Lesson metadata form with audio input (Listening) and passage editor (Reading) | **Local app** · New draft lesson metadata form.<br>![Lesson Metadata and Media Form](images/scr-adm-05.png) |
 | SCR-ADM-06 | Basic 5–6 | Question builder supporting curated TOEIC question formats | **Local app** · Multiple-choice question editor for a draft Reading lesson.<br>![Question Builder](images/scr-adm-06.png) |
 | SCR-ADM-07 | Alternative 7a–7f, 8a | Validation error alerts (missing audio/passage, invalid question structure, save failure) | **Local app** · Required draft metadata errors.<br>![Content Validation Errors](images/scr-adm-07.png) |
 
 ## 3.2. Onboarding and Placement Test (FG03, FG05)
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 ---
 
 ### UC-ONB-01 - Set Learning Goal and Study Profile
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 **Implementation scope:** Onboarding saves a target from fixed score choices, study commitment, motivation and optional exam date. Profile fields can be edited separately. The full target-score selector is planned.
 
-**Actors:** Learner  
-**Description:** Allows a newly registered or existing Learner to set up or update their learning profile, including their target TOEIC score, daily/weekly study time commitment, and learning motivation, so the system can tailor their learning journey.  
+**Actors:** Learner\
+**Description:** Allows a newly registered or existing Learner to set up or update their learning profile, including their target TOEIC score, daily/weekly study time commitment, and learning motivation, so the system can tailor their learning journey.\
 **Trigger:** A newly authenticated Learner enters the onboarding flow for the first time, or an existing Learner chooses to update their study goals from their profile.
 
 **Preconditions:**
@@ -574,19 +590,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-ONB-01 | Basic 1–2 | Onboarding profile setup form (target TOEIC score, study time commitment, motivation) | **Local app** · Study pact with target score, daily study time, and motivation.<br>![Onboarding Profile Setup](images/scr-onb-01.png) |
 | SCR-ONB-02 | Alternative 2a, 4a | Validation error alerts and save-failure retry banner | **Local app** · Save error after blocking the onboarding request in the browser.<br>![Onboarding Validation Errors](images/scr-onb-02.png) |
 
 ---
 
 ### UC-PLC-01 - Take Placement Test
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** The assessed build supports **NEXUS**, a ten-question version-pinned diagnostic across TOEIC Parts 1 through 7 (`FR-FG03-004`–`005`). The full Vision specification—a 50-question Placement Test, `Initial EXP` conversion (`correct × 50`), `Assigned Level` (`Lv1`–`Lv6`), and immediate zero-result skip (`Score 0`, `Initial EXP 0`, `Lv1`, `New Arrival`)—is preserved below and tracked as planned parity extensions.
 
-**Actors:** Learner  
-**Description:** Allows a Learner to complete an initial Placement Test (or NEXUS diagnostic in the current build) covering Listening and Reading skills so the system can evaluate their starting proficiency level/stage, identify weak areas, and generate initial study-plan recommendations.  
+**Actors:** Learner\
+**Description:** Allows a Learner to complete an initial Placement Test (or NEXUS diagnostic in the current build) covering Listening and Reading skills so the system can evaluate their starting proficiency level/stage, identify weak areas, and generate initial study-plan recommendations.\
 **Trigger:** The Learner selects "Start Placement Test" / "NEXUS Diagnosis" during onboarding or from the assessment menu.
 
 **Preconditions:**
@@ -630,7 +647,7 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-PLC-01 | Basic 1–2 | Placement Test start screen with static instructions | **Local app** · NEXUS Diagnosis entry screen and sample scan instructions.<br>![Placement Test Start](images/scr-plc-01.png) |
 | SCR-PLC-02 | Basic 3–4 | Distraction-free Listening and Reading question interface (AI disabled) | **Local app** · Active diagnostic attempt with restricted Listening playback policy.<br>![Placement Test Interface](images/scr-plc-02.png) |
 | SCR-PLC-03 | Alternative 4b | Exit confirmation during a diagnostic | **Prototype** · Placement scan exit confirmation.<br>![Placement exit confirmation](images/scr-plc-03.png) |
@@ -638,12 +655,13 @@ flowchart LR
 ---
 
 ### UC-PLC-02 - View Placement Result
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** The assessed build reports **NEXUS** accuracy, starting stage, and weak skills. Full Vision result fields (`correct/50`, `Initial EXP`, `Assigned Level`, `Rank Title`) and the immediate zero result on skip remain planned extensions (`FR-FG03-006`–`013`, `016`).
 
-**Actors:** Learner  
-**Description:** Allows a Learner who has completed (or skipped under Vision rules) the Placement Test / NEXUS diagnostic to view their evaluated starting stage/score band/level, Listening and Reading weak-area breakdown, and initial recommended learning path.  
+**Actors:** Learner\
+**Description:** Allows a Learner who has completed (or skipped under Vision rules) the Placement Test / NEXUS diagnostic to view their evaluated starting stage/score band/level, Listening and Reading weak-area breakdown, and initial recommended learning path.\
 **Trigger:** Opened after a successful Placement/NEXUS submission (`UC-PLC-01`), or triggered when the Learner opens Diagnosis or their saved placement summary from the Hero Profile / Progress screen.
 
 **Preconditions:**
@@ -679,22 +697,24 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-PLC-04 | Basic 1–3 | Diagnostic accuracy, internal starting stage and focus skill | **Local app** · Submitted NEXUS result.<br>![Diagnostic result summary](images/scr-plc-04.png) |
 | SCR-PLC-05 | Alternative 2a | Empty state before the first submitted diagnostic | **Local app** · No completed diagnostic warning.<br>![Diagnostic empty state](images/scr-plc-05.png) |
 
 ## 3.3. Map, Lesson, and Progress (FG04, FG05, FG06)
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 ---
 
 ### UC-MAP-01 - Explore Learning Map
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng
 
 **Implementation scope:** Phaser renders the Night City / Featherport 2D map backed by the `B8` predefined `Location` catalog and server-enforced EXP/level unlocks (`FR-FG06-001`–`004`). Release quest unlocks (`FR-FG06-010`) and delivery-build verification of interactive object return context (`FR-FG06-008`–`009`) remain open.
 
-**Actors:** Learner  
-**Description:** Allows an authenticated Learner to view and navigate the interactive 2D Featherport Learning Map, inspect zones and learning buildings/locations, and see which areas are unlocked or locked based on their learning progress.  
+**Actors:** Learner\
+**Description:** Allows an authenticated Learner to view and navigate the interactive 2D Featherport Learning Map, inspect zones and learning buildings/locations, and see which areas are unlocked or locked based on their learning progress.\
 **Trigger:** The Learner opens the Featherport World Map after login, onboarding, or returning from an activity.
 
 **Preconditions:**
@@ -729,19 +749,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-MAP-01 | Basic 1–5 | Interactive 2D Featherport Learning Map showing unlocked/locked locations and tooltips | **Local app** · Interactive Night City training map with sector markers and mission panel.<br>![Featherport Learning Map](images/scr-map-01.png) |
 | SCR-MAP-02 | Alternative 2a | Map load failure state with retry button and fallback lesson list | **Local app** · Map data loading error with Retry after blocking requests in the browser.<br>![Map Load Error Fallback](images/scr-map-02.png) |
 
 ---
 
 ### UC-MAP-02 - Select Learning Location
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng
 
 **Implementation scope:** Selecting an available Location opens its linked published/prepared FG04 lessons (`FR-FG06-006`–`007`). Release quests, scenes, and Zone Trials (`FR-FG06-005`) remain open.
 
-**Actors:** Learner  
-**Description:** Allows a Learner to select a specific Location or Building on the Featherport Map to view the curated TOEIC lessons and quests assigned to that location and launch an available lesson.  
+**Actors:** Learner\
+**Description:** Allows a Learner to select a specific Location or Building on the Featherport Map to view the curated TOEIC lessons and quests assigned to that location and launch an available lesson.\
 **Trigger:** The Learner clicks or interacts with a Location/Building on the Learning Map (`UC-MAP-01`).
 
 **Preconditions:**
@@ -776,19 +797,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-MAP-03 | Basic 1–5 | Location/Building detail drawer listing assigned lessons, score bands, and completion badges | **Local app** · Pixel Alley sector page with assigned lesson and progress.<br>![Location Lesson List](images/scr-map-03.png) |
 | SCR-MAP-04 | Alternative 2a, 3a | Locked location modal showing unlock criteria and empty location notice | **Prototype** · Locked Media Tower and its level requirement.<br>![Locked Location Modal](images/scr-map-04.png) |
 
 ---
 
 ### UC-LES-01 - Complete Lesson
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** Supported for single-choice Listening and Reading lessons (`FG04`), including R2/same-origin media preflight, protected attempt media routes, saved responses, and active-attempt Birdie restriction. Free-text extended question formats remain planned.
 
-**Actors:** Learner  
-**Description:** Allows a Learner to practice a curated TOEIC Listening or Reading lesson in a distraction-free interface and then submit their attempt for grading.  
+**Actors:** Learner\
+**Description:** Allows a Learner to practice a curated TOEIC Listening or Reading lesson in a distraction-free interface and then submit their attempt for grading.\
 **Trigger:** The Learner selects an available lesson from a Map Location (`UC-MAP-02`), Study Plan, or Recommended Lessons list.
 
 **Preconditions:**
@@ -827,7 +849,7 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-LES-01 | Basic 1–3 | Lesson Player showing Multiple Choice & Listening audio controls (distraction-free, AI disabled) | **Local app** · Part 2 Listening question with multiple-choice options. This fixture has no playable audio URL.<br>![Lesson Player Multiple Choice](images/scr-les-01.png) |
 | SCR-LES-02 | Basic 3 | Lesson Player UI for Reading Part 5 sentence completion (selectable options in current build) | **Local app** · Part 5 sentence completion using selectable answers.<br>![Lesson Player Multi-Format](images/scr-les-02.png) |
 | SCR-LES-03 | Alternative 2a, 4a | Audio/media load failure state and exit-without-submitting confirmation modal | **Prototype** · Lesson exit confirmation.<br>![Lesson Load Error and Exit](images/scr-les-03.png) |
@@ -835,12 +857,13 @@ flowchart LR
 ---
 
 ### UC-LES-02 - Submit Lesson Attempt
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** Supported (`FG04`, `FG05`). Submit grades pinned attempt answers server-side and stores the result and eligible lesson EXP award (capped at one per learner and lesson) in one transaction; repeated submissions return the saved result without duplicating EXP.
 
-**Actors:** Learner  
-**Description:** Validates a Learner's lesson responses, grades the attempt on the server against stored answer keys, persists the attempt, and updates lesson completion and progress metrics.  
+**Actors:** Learner\
+**Description:** Validates a Learner's lesson responses, grades the attempt on the server against stored answer keys, persists the attempt, and updates lesson completion and progress metrics.\
 **Trigger:** Included automatically when the Learner clicks "Submit" at the end of `UC-LES-01 - Complete Lesson`.
 
 **Preconditions:**
@@ -876,19 +899,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-LES-04 | Basic 1–2, Alt 2a | Submit confirmation modal with unanswered-questions warning | **Local app** · Final question and submission button with the unanswered count when applicable.<br>![Submit Lesson Confirmation](images/scr-les-04.png) |
 | SCR-LES-05 | Alternative 5a | Submission/save failure error banner with retry button | **Local app** · Uncertain submission and Check server status after blocking the submit request in the browser.<br>![Submit Failure Retry](images/scr-les-05.png) |
 
 ---
 
 ### UC-LES-03 - View Attempt Result
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** Supported (`FG04`). Submitted result review, static explanations, attempt reward receipts, and contextual vocabulary saving (`UC-VOC-01`) are active; Birdie AI assistance (`UC-AI-01`) is available when provider and quota settings are valid.
 
-**Actors:** Learner  
-**Description:** Allows a Learner to review their graded lesson attempt after submission, inspect correct/incorrect answers alongside curated static explanations, and optionally request contextual AI explanation for specific questions.  
+**Actors:** Learner\
+**Description:** Allows a Learner to review their graded lesson attempt after submission, inspect correct/incorrect answers alongside curated static explanations, and optionally request contextual AI explanation for specific questions.\
 **Trigger:** Displayed after a successful lesson submission (`UC-LES-02`), or opened later by the Learner from their Progress/Attempt History.
 
 **Preconditions:**
@@ -924,19 +948,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-LES-06 | Basic 1–5 | Attempt Result & Review screen showing score, answer comparison, static explanation, and "Ask AI" button | **Local app** · Graded lesson result, answer review, and static feedback.<br>![Attempt Result Review](images/scr-les-06.png) |
 | SCR-LES-07 | Alternative 2a, 3a | Unauthorized/unsubmitted access error and result retrieval failure state | **Local app** · Attempt lookup error with Retry for a missing attempt.<br>![Attempt Result Errors](images/scr-les-07.png) |
 
 ---
 
 ### UC-PRG-01 - View Progress and Study Plan
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng
 
 **Implementation scope:** Cumulative EXP, Journey Level (`Lv1` at 0 EXP through `7,500 EXP`), rank, submitted attempt history (`/progress/me/history`), attempt reward receipts (`/attempts/{attemptID}/reward`), and TOEIC Part accuracy/chip state are supported (`FG05`). Vision `Assigned Level` EXP gating depends on full Placement parity (`FR-FG05-007`), streak persistence requires verification (`FR-FG05-014`), and advanced personalized-plan generation is outside core MVP.
 
-**Actors:** Learner  
-**Description:** Allows an authenticated Learner to track their completed lessons, XP, skill/part-level performance, and overall study plan progress toward their target TOEIC score.  
+**Actors:** Learner\
+**Description:** Allows an authenticated Learner to track their completed lessons, XP, skill/part-level performance, and overall study plan progress toward their target TOEIC score.\
 **Trigger:** The Learner opens the Progress Dashboard or Profile view from the main navigation bar.
 
 **Preconditions:**
@@ -971,19 +996,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-PRG-01 | Basic 1–5 | Progress Dashboard showing XP, skill/part breakdown, study plan, and recent attempt history | **Local app** · Hero dashboard with diagnostic result, study goal, and part-level accuracy after submission.<br>![Progress and Study Plan](images/scr-prg-01.png) |
 | SCR-PRG-02 | Alternative 2a–2b | Empty progress state for new learners and data retrieval error banner | **Local app** · New learner dashboard before any diagnostic or graded practice.<br>![Progress Empty and Error](images/scr-prg-02.png) |
 
 ---
 
 ### UC-PRG-02 - View Recommended Lessons
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng
 
 **Implementation scope:** Basic deterministic recommendations (`/progress/me/recommendations`, surfaced in `F5` and `F2` Current Gig) and starter fallback states are supported (`FR-FG05-012`–`013`). Full personalization incorporating study availability remains partial (`FR-FG05-011`).
 
-**Actors:** Learner  
-**Description:** Presents a prioritized list of recommended TOEIC lessons tailored to the Learner's evaluated score band, weak areas from the Placement Test or recent attempts, and target goal.  
+**Actors:** Learner\
+**Description:** Presents a prioritized list of recommended TOEIC lessons tailored to the Learner's evaluated score band, weak areas from the Placement Test or recent attempts, and target goal.\
 **Trigger:** Triggered from the Progress and Study Plan view (`<<extend>> UC-PRG-01`) when recommendation data is available, or from the Learner's home/dashboard shortcut.
 
 **Preconditions:**
@@ -1017,22 +1043,24 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-PRG-03 | Basic 1–4 | Recommended Lessons card list with score band tags, Map Location badge, and "Start Lesson" CTA | **Local app** · Current Gig recommendation in the map mission panel.<br>![Recommended Lessons](images/scr-prg-03.png) |
 | SCR-PRG-04 | Alternative 2a, 4a | Starter fallback state (no placement data yet) and unavailable-lesson refresh notice | **Local app** · Starter learner sees a suggested training gig before diagnosis.<br>![Recommended Lessons Fallback](images/scr-prg-04.png) |
 
 ## 3.4. Vocabulary, Quest, AI, and Mock Test (FG07–FG10)
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 ---
 
 ### UC-VOC-01 - Save and Manage Vocabulary
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** Learners can save, search, view and delete entries. The Notebook exposes keyword search and the API supports source-lesson filtering. Editing existing entries is planned.
 
-**Actors:** Learner  
-**Description:** Allows an authenticated Learner to save an unfamiliar English word or phrase encountered during an eligible learning activity or post-submission review into their personal vocabulary notebook, and to search, filter, inspect, edit personal notes, and delete saved vocabulary entries (`FR-FG09-005`).  
+**Actors:** Learner\
+**Description:** Allows an authenticated Learner to save an unfamiliar English word or phrase encountered during an eligible learning activity or post-submission review into their personal vocabulary notebook, and to search, filter, inspect, edit personal notes, and delete saved vocabulary entries (`FR-FG09-005`).\
 **Trigger:** The Learner selects a word/phrase and clicks "Save to Vocabulary" during an eligible lesson (`<<extend>> UC-LES-01`) or post-submission review, or opens the Vocabulary Notebook (`/vocabulary`) to search, edit, or delete saved entries.
 
 **Preconditions:**
@@ -1073,19 +1101,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-VOC-01 | Basic 1–3 | Save Vocabulary popover/modal showing pre-filled word, static meaning, context, and note input | **Prototype** · Vocabulary phrase card inside the lesson with meaning and context.<br>![Save Vocabulary Modal](images/scr-voc-01.png) |
 | SCR-VOC-02 | Alternative 1a–1c, 4a, 5a | Search, removal, duplicate notice and editing design | **Design prototype** · Includes the planned note editor and retry state.<br>![Notebook search and planned editing](images/scr-voc-02.png) |
 
 ---
 
 ### UC-VOC-02 - Review Saved Vocabulary
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng
 
 **Implementation scope:** Supported (`FG09`, `FR-FG09-006`–`010`). Due-queue lookup, flashcard reveal, deterministic `sm2-v1` scheduling, transactional review history persistence, and review-event-ID replay are active (`/vocabulary/review`).
 
-**Actors:** Learner  
-**Description:** Allows an authenticated Learner to revisit words saved in their personal vocabulary notebook using flashcards or recall prompts, record their recall difficulty, and automatically update their next spaced-repetition review schedule.  
+**Actors:** Learner\
+**Description:** Allows an authenticated Learner to revisit words saved in their personal vocabulary notebook using flashcards or recall prompts, record their recall difficulty, and automatically update their next spaced-repetition review schedule.\
 **Trigger:** The Learner opens the Vocabulary Notebook and selects "Start Review".
 
 **Preconditions:**
@@ -1124,19 +1153,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-VOC-03 | Basic 1–4 | Vocabulary flashcard review screen with reveal button and recall difficulty ratings | **Prototype** · Memory Chip flashcard and recall rating controls.<br>![Vocabulary Flashcard Review](images/scr-voc-03.png) |
 | SCR-VOC-04 | Alternative 2a, 5a | Empty review queue state and save-failure retry alert | **Prototype** · Empty review queue after rating all nine sample flashcards.<br>![Vocabulary Review Empty and Error](images/scr-voc-04.png) |
 
 ---
 
 ### UC-QST-01 - Complete Quest or Zone Trial
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng
 
 **Implementation scope:** The U06 quest adapter requires development flags and its own local database. Release quest and trial flows with rewards and unlocks are planned.
 
-**Actors:** Learner  
-**Description:** Allows a Learner to accept and complete an educational quest or zone checkpoint trial in Featherport to earn XP rewards and unlock new map locations or zones.  
+**Actors:** Learner\
+**Description:** Allows a Learner to accept and complete an educational quest or zone checkpoint trial in Featherport to earn XP rewards and unlock new map locations or zones.\
 **Trigger:** The Learner selects an available quest or zone trial from a Featherport Location/NPC or the Quest Log.
 
 **Preconditions:**
@@ -1173,19 +1203,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-QST-01 | Basic 1–2 | Quest / Zone Trial objective panel showing pass criteria and rewards | **Prototype** · Sector Trial entry in the Corpo Plaza timeline with question coverage and prerequisites.<br>![Quest Objective Panel](images/scr-qst-01.png) |
 | SCR-QST-02 | Basic 6, Alt 3a | Quest completion reward modal and unsuccessful-attempt retry notice | **Prototype** · Locked trial notice requiring completion of all five gigs.<br>![Quest Outcome States](images/scr-qst-02.png) |
 
 ---
 
 ### UC-AI-01 - Ask Birdie AI for Explanations and Study Help
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** Birdie supports permitted study help, mistake explanations and suggestions when provider and quota settings are valid. The answering screen hides Birdie during an active lesson or Placement attempt. Supported tutoring pages remain usable, and the API accepts review requests only for eligible submitted records. Notebook and recall contexts are restricted.
 
-**Actors:** Learner (Primary), External AI Service (Supporting)  
-**Description:** Allows an authenticated Learner to interact with Birdie AI in permitted non-assessment contexts—specifically (1) requesting post-submission answer explanations for a reviewed question (`UC-LES-03` or `UC-MCK-02`), (2) asking permitted contextual TOEIC study/grammar questions outside active assessments (`FR-FG08-002`–`003`), and (3) receiving contextual practice recommendations based on recent mistakes (`FR-FG08-004`).  
+**Actors:** Learner (Primary), External AI Service (Supporting)\
+**Description:** Allows an authenticated Learner to interact with Birdie AI in permitted non-assessment contexts—specifically (1) requesting post-submission answer explanations for a reviewed question (`UC-LES-03` or `UC-MCK-02`), (2) asking permitted contextual TOEIC study/grammar questions outside active assessments (`FR-FG08-002`–`003`), and (3) receiving contextual practice recommendations based on recent mistakes (`FR-FG08-004`).\
 **Trigger:** The Learner clicks "Ask Birdie AI to Explain" on a post-submission review screen (`<<extend>> UC-LES-03` or `<<extend>> UC-MCK-02`), or opens Birdie AI from an eligible non-assessment screen (e.g., World Map or Progress Dashboard).
 
 **Preconditions:**
@@ -1231,19 +1262,20 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-AI-01 | Basic 1–2, 7; Alt 1a–1b | Birdie AI explanation and contextual study help drawer with "AI-generated" label | **Prototype** · Birdie chat with scripted sample explanations.<br>![AI Explanation Drawer](images/scr-ai-01.png) |
 | SCR-AI-02 | Alternative 3a, 6a, 7a | AI unavailable / quota fallback state displaying curated static explanation | **Prototype** · Birdie chat with scripted battery depletion response.<br>![AI Fallback and Error States](images/scr-ai-02.png) |
 
 ---
 
 ### UC-MCK-01 - Take Mock Test
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng
 
 **Implementation scope:** The timed Mock Test is planned. The sample screens illustrate the required workflow.
 
-**Actors:** Learner  
-**Description:** Allows an authenticated Learner to take a timed TOEIC-style Mock Test (distinct from the initial Placement Test) under exam-like conditions with AI assistance strictly disabled, and submit the attempt for grading.  
+**Actors:** Learner\
+**Description:** Allows an authenticated Learner to take a timed TOEIC-style Mock Test (distinct from the initial Placement Test) under exam-like conditions with AI assistance strictly disabled, and submit the attempt for grading.\
 **Trigger:** The Learner selects an available Mock Test from the Mock Test menu.
 
 **Preconditions:**
@@ -1284,7 +1316,7 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-MCK-01 | Basic 1–2 | Lobby with coverage, question count and timing rules | **Design prototype** · Clearly marked partial mock with illustrative coverage and duration.<br>![Mock Test lobby](images/scr-mck-01.png) |
 | SCR-MCK-02 | Basic 3–4 | Distraction-free timed Mock Test interface with countdown timer and question navigator (AI disabled) | **Prototype** · Sample Listening exam with countdown and question navigator.<br>![Mock Test Active Exam](images/scr-mck-02.png) |
 | SCR-MCK-03 | Alternative 4a, 4c, 5a | Timeout auto-submit notice, unanswered-items confirmation modal, and connection-loss alert | **Prototype** · Quit test confirmation in the timed sample.<br>![Mock Test Alerts](images/scr-mck-03.png) |
@@ -1292,12 +1324,13 @@ flowchart LR
 ---
 
 ### UC-MCK-02 - Review Mock Test Result
-*Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng*
+
+Performed by: Tạ Đức Dũng | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Tạ Đức Dũng
 
 **Implementation scope:** The mock result and review workflow is planned.
 
-**Actors:** Learner (Primary), External AI Service (Supporting, if AI explanation is requested via `UC-AI-01`)  
-**Description:** Allows a Learner to review their submitted Mock Test performance, inspect internal Listening and Reading score breakdowns by TOEIC Part, study mistakes with curated static explanations, and optionally request AI explanations.  
+**Actors:** Learner (Primary), External AI Service (Supporting, if AI explanation is requested via `UC-AI-01`)\
+**Description:** Allows a Learner to review their submitted Mock Test performance, inspect internal Listening and Reading score breakdowns by TOEIC Part, study mistakes with curated static explanations, and optionally request AI explanations.\
 **Trigger:** Offered automatically after submitting a Mock Test (`UC-MCK-01`), or opened later from the Learner's Progress/Mock Test History.
 
 **Preconditions:**
@@ -1333,26 +1366,28 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-MCK-04 | Basic 1–4 | Internal score, answered and unanswered counts, with covered-Part breakdown | **Design prototype** · Sample partial result and review link.<br>![Mock Test result](images/scr-mck-04.png) |
 | SCR-MCK-05 | Basic 5–6 | Mistake review with the selected answer, correct answer and explanation | **Design prototype** · Submitted question review.<br>![Mock Test mistake review](images/scr-mck-05.png) |
 
 ---
 
 ## 3.5. Shared Included Use Cases (System Sub-Flows)
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
 
-*(Included to ensure 100% consistency between the Mermaid Use-Case Diagrams and the Specification list.)*
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
+
+(Included to ensure 100% consistency between the Mermaid Use-Case Diagrams and the Specification list.)
 
 ---
 
 ### UC-SYS-01 - Authenticate User
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** Supported (`FR-FG01-011`, `014`–`016`). Server middleware (`B1`) verifies opaque session cookies, active account status, role permissions, record ownership, and cross-origin mutation rules.
 
-**Actors:** Authenticated User (Learner, Administrator — via calling use cases)  
-**Description:** Reusable security sub-flow (`<<include>>`) that verifies an actor's active session token/cookie and role-based permissions on the server before permitting access to any protected use case.  
+**Actors:** Authenticated User (Learner, Administrator — via calling use cases)\
+**Description:** Reusable security sub-flow (`<<include>>`) that verifies an actor's active session token/cookie and role-based permissions on the server before permitting access to any protected use case.\
 **Trigger:** Invoked automatically whenever a user initiates a protected use case (`UC-ACC-05`, `UC-ADM-01`, `UC-ADM-02`, `UC-ONB-01`, `UC-PLC-01`, `UC-PLC-02`, etc.).
 
 **Preconditions:**
@@ -1385,18 +1420,19 @@ flowchart LR
 **Prototype Screens:**
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-SYS-01 | Alternative 2a, 3a | Session-expired redirect banner and `403 Access Denied` screen | **Local app** · A protected page opened as a guest redirects to sign-in.<br>![Auth Guard Error States](images/scr-sys-01.png) |
 
 ---
 
 ### UC-SYS-02 - Save Attempt and Update Progress
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 **Implementation scope:** Supported for lesson submission (`FG04`, `FG05`). Persists graded results and eligible lesson EXP awards atomically in one PostgreSQL transaction; Quest (`FG07`) and Mock Test (`FG10`) reuse remains planned.
 
-**Actors:** Learner (via calling use cases)  
-**Description:** Reusable persistence sub-flow (`<<include>>`) that atomically stores a graded attempt (from a Lesson, or planned Quest/Zone Trial and Mock Test callers) and updates the Learner's completion history, eligible EXP award, Part performance reads, and unlock eligibility in the database.  
+**Actors:** Learner (via calling use cases)\
+**Description:** Reusable persistence sub-flow (`<<include>>`) that atomically stores a graded attempt (from a Lesson, or planned Quest/Zone Trial and Mock Test callers) and updates the Learner's completion history, eligible EXP award, Part performance reads, and unlock eligibility in the database.\
 **Trigger:** Invoked automatically after server-side grading in `UC-LES-02`, `UC-QST-01`, and `UC-MCK-01`.
 
 **Preconditions:**
@@ -1431,21 +1467,23 @@ flowchart LR
 *(Shared backend persistence sub-flow; UI confirmation and save-failure retry screens are represented in the calling use cases `SCR-LES-05`, `SCR-QST-02`, and `SCR-MCK-03`.)*
 
 | Screen ID | Flow / Step | Description | Screenshot |
-|:---|:---|:---|:---|
+| :--- | :--- | :--- | :--- |
 | SCR-SYS-02 | Basic 4–5 | Submitted lesson persisted and displayed in sector with Review link after fresh sign-in | **Local app** · The submitted lesson appears as completed in the sector with a Review link after a fresh sign-in.<br>![Completed lesson available for review](images/scr-sys-02.png) |
 
 ---
 
 ## 4. Requirements-to-Use-Case Traceability Matrix
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 ### 4.1 Use Case Coverage
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 Status describes the assessed source. **Supported** indicates a corresponding application path. **Partial** identifies a gap against the Vision. **Conditional** requires valid runtime configuration. **Development only** requires the development adapter. **Planned** describes a specified path outside the assessed build. **Evidence pending** requires a targeted check. Source support is distinct from deployment acceptance. *(In PA4 milestone terms, `Supported` maps to Implemented / Implemented (PA4), `Partial` and `Development only` map to Partially Implemented, `Conditional` reflects configuration-gated integration, and `Planned` maps to Planned (PA5).)*
 
 | Group | Vision requirement family | Capability | Use case | Diagram | Screens | Status |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `FG01` | `FR-FG01-*` | Guest can register a Learner account | `UC-ACC-01` | Diagram 1 | `SCR-ACC-01`, `SCR-ACC-02` | Partial |
 | `FG01` | `FR-FG01-*` | User can log in with role-based session | `UC-ACC-02` | Diagram 1 | `SCR-ACC-03`, `SCR-ACC-04` | Supported |
 | `FG01` | `FR-FG01-*` | Authenticated user can log out securely | `UC-ACC-03` | Diagram 1 | `SCR-ACC-05` | Supported |
@@ -1473,15 +1511,17 @@ Status describes the assessed source. **Supported** indicates a corresponding ap
 | `FG04`/`FG05` | `FR-FG05-*`, `FR-FG07-*`, `FR-FG10-*` | Persist the graded lesson result and any eligible award atomically. | `UC-SYS-02` | Diagram 2 | *(Via calling UCs)* | Supported for lesson submission |
 
 ### 4.2 Atomic Vision Requirements
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 Every functional requirement in Vision Section 5.4 has a row. The use case identifies the governing specification and the status captures any implementation gap.
 
 #### FG01
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG01-001` | A visitor can register with an email address, password, and display name. | `UC-ACC-01` | Supported |
 | `FR-FG01-002` | Self-registration always creates a Learner account and rejects any client-supplied privileged role or account status. | `UC-ACC-01` | Supported |
 | `FR-FG01-003` | Registration trims and lowercases the email address and atomically rejects an already registered normalized email. | `UC-ACC-01` | Supported |
@@ -1503,10 +1543,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG01-019` | A registered user can initiate account recovery and establish a new credential through a verified, time-limited recovery flow without revealing whether an email address is registered. | `UC-ACC-04` | Planned. Recovery delivery and reset endpoints remain open. |
 
 #### FG02
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG02-001` | Only authenticated Administrators can access account-management and protected learning-data operations. | `UC-ADM-01`, `UC-SYS-01` | Supported. Protected account actions manage account state and leave assessment records to learning workflows. |
 | `FR-FG02-002` | An Administrator can list and search account records. | `UC-ADM-01`, `UC-SYS-01` | Supported. Protected account actions manage account state and leave assessment records to learning workflows. |
 | `FR-FG02-003` | An Administrator can view account identity, role, permission, and lock status. | `UC-ADM-01`, `UC-SYS-01` | Supported. Protected account actions manage account state and leave assessment records to learning workflows. |
@@ -1530,10 +1571,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG02-021` | FG02 removes an unposted temporary lesson and its temporary uploads after FG04 reports confirmed exit. | `UC-ADM-02` | Planned. Managed uploads and the temporary discard workflow are separate from the draft editor. |
 
 #### FG03
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG03-001` | Only a signed-in Learner can read or update that Learner's onboarding information. | `UC-ONB-01`, `UC-SYS-01` | Supported |
 | `FR-FG03-002` | A Learner can enter a display name, optional occupation, daily study commitment, and supported motivation. | `UC-ONB-01`, `UC-ACC-05` | Partial. Profile names and occupation are edited separately from study onboarding. |
 | `FR-FG03-003` | A Learner can take a 50-question Placement Test containing Listening and Reading questions. | `UC-PLC-01` | Partial. NEXUS grades ten items. The Vision requires fifty. |
@@ -1553,10 +1595,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG03-017` | Journey Level thresholds run from Lv1 at 0 EXP through completion at 7,500 EXP. | `UC-PRG-01` | Supported. Journey progression thresholds are defined independently of NEXUS grading. |
 
 #### FG04
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG04-A01` | The system provides an Administrator Posting Menu for composing one lesson and its questions. | `UC-ADM-02` | Supported. Versioned draft authoring and validated publication. |
 | `FR-FG04-A02` | The Posting Menu uploads Reading resources and Listening audio through FG02. | `UC-ADM-02` | Planned. The temporary Posting Session, per-question assignment and managed upload path describe Vision behavior. |
 | `FR-FG04-A03` | The Posting Menu lets the Administrator manually select a predefined Location for every question. | `UC-ADM-02` | Planned. The temporary Posting Session, per-question assignment and managed upload path describe Vision behavior. |
@@ -1569,10 +1612,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG04-L03` | Grading feedback and permitted explanations appear only after submission. | `UC-LES-03` | Supported |
 
 #### FG05
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG05-001` | Only a signed-in Learner can view that Learner's progress, history, recommendations, and Hero profile. | `UC-PRG-01`, `UC-PRG-02`, `UC-SYS-01` | Supported |
 | `FR-FG05-002` | The system records a submitted learning activity at most once for progress purposes. | `UC-LES-02`, `UC-SYS-02`, `UC-PRG-01` | Supported. Applies to persisted and eligible lesson activity. |
 | `FR-FG05-003` | The system stores the activity identifier, completion time, result, skill or Part, and progression eligibility needed for learning history. | `UC-LES-02`, `UC-SYS-02`, `UC-PRG-01` | Supported. Applies to persisted and eligible lesson activity. |
@@ -1589,10 +1633,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG05-014` | Any displayed streak is calculated from persisted qualifying activity dates and is not advanced more than once for the same day. | `UC-PRG-01` | Evidence pending. Verify a displayed streak against persisted, distinct qualifying dates. |
 
 #### FG06
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG06-001` | A signed-in Learner can open the Featherport World Map and view predefined Locations available to that Learner. | `UC-MAP-01`, `UC-MAP-02` | Supported. Server-enforced level gates and catalog-backed routes are available. |
 | `FR-FG06-002` | The system renders each Location from the authoritative Location catalog with a stable identity, name, map position, and availability state. | `UC-MAP-01`, `UC-MAP-02` | Supported. Server-enforced level gates and catalog-backed routes are available. |
 | `FR-FG06-003` | A Learner can navigate to an available Location through its map interaction. | `UC-MAP-01`, `UC-MAP-02` | Supported. Server-enforced level gates and catalog-backed routes are available. |
@@ -1605,10 +1650,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG06-010` | FG06 consumes unlock decisions from the applicable progress or quest rule and does not award EXP or independently redefine completion. | `UC-MAP-01`, `UC-PRG-01`, `UC-QST-01` | Partial. EXP-based map gates are available. Quest unlock integration is a release requirement. |
 
 #### FG07
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG07-001` | A signed-in Learner can view available quests and their objectives, prerequisites, and completion state. | `UC-QST-01` | Development only. The local adapter binds lesson attempts. Release coverage requires separate verification. |
 | `FR-FG07-002` | The system assigns or activates a quest only when its configured prerequisites are satisfied. | `UC-QST-01` | Development only. The local adapter binds lesson attempts. Release coverage requires separate verification. |
 | `FR-FG07-003` | A quest objective can reference a valid lesson, story scene, checkpoint, or Zone Trial. | `UC-QST-01` | Development only. The local adapter binds lesson attempts. Release coverage requires separate verification. |
@@ -1622,10 +1668,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG07-011` | Quest state, objective state, rewards, and unlocks persist for the owning Learner. | `UC-QST-01` | Development only. The local adapter binds lesson attempts. Release coverage requires separate verification. |
 
 #### FG08
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG08-001` | A signed-in Learner can request Birdie assistance only in a context where assistance is permitted. | `UC-AI-01` | Conditional. Requires provider and quota configuration and a permitted context. Live provider was outside this check. |
 | `FR-FG08-002` | Birdie generates contextual help from the selected lesson, question, vocabulary, or submitted-attempt context. | `UC-AI-01`, `UC-VOC-01`, `UC-LES-03` | Partial. Configured lesson and submitted-attempt help are supported. Notebook and recall contexts remain restricted. |
 | `FR-FG08-003` | After submission, Birdie can generate an explanation of a Learner's mistake using the authoritative answer and permitted explanation context. | `UC-AI-01` | Conditional. Requires provider and quota configuration and a permitted context. Live provider was outside this check. |
@@ -1639,10 +1686,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG08-011` | Dictionary lookup, fixed instructions, and system notices can operate without invoking the AI model. | `UC-AI-01`, `UC-VOC-01` | Supported. Ordinary UI prompts and dictionary handling do not require generation. |
 
 #### FG09
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG09-001` | Only a signed-in Learner can view or modify that Learner's Vocabulary Notebook and review history. | `UC-VOC-01` | Supported. Entries are owner-scoped and retain source context snapshots. |
 | `FR-FG09-002` | A Learner can save a vocabulary item from a learning context without starting a review session. | `UC-VOC-01` | Supported. Entries are owner-scoped and retain source context snapshots. |
 | `FR-FG09-003` | A saved item retains the word or phrase, meaning or note, source context, and source activity reference when available. | `UC-VOC-01` | Supported. Entries are owner-scoped and retain source context snapshots. |
@@ -1656,10 +1704,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG09-011` | Notebook entries remain available independently of whether the source lesson is later removed from new attempts. | `UC-VOC-01` | Supported. Entries are owner-scoped and retain source context snapshots. |
 
 #### FG10
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-FG10-001` | A signed-in Learner can start an available Tower Mock Test whose actual Listening/Reading coverage and question count are stated before confirmation. | `UC-MCK-01`, `UC-SYS-02` | Planned. Timed Mock Test runtime is absent. |
 | `FR-FG10-002` | A partial Mock Test is explicitly labeled as partial and is not represented as a complete 200-question TOEIC examination. | `UC-MCK-01`, `UC-SYS-02` | Planned. Timed Mock Test runtime is absent. |
 | `FR-FG10-003` | Starting a Mock Test creates one timed attempt with a fixed question set and authoritative time limit. | `UC-MCK-01`, `UC-SYS-02` | Planned. Timed Mock Test runtime is absent. |
@@ -1674,10 +1723,11 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-FG10-012` | The system persists the completed attempt and result in the owning Learner's history. | `UC-MCK-01`, `UC-SYS-02` | Planned. Timed Mock Test runtime is absent. |
 
 #### UI
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 | Requirement | Vision behavior | Use case | Status and scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FR-UI-001` | Onboarding shows the current and completed steps. | `UC-ONB-01`, `UC-PLC-01` | Partial. The onboarding and diagnostic screens use separate entry points and guided actions. |
 | `FR-UI-002` | Each onboarding/test screen has one visually dominant primary action. | `UC-ONB-01`, `UC-PLC-01` | Partial. The onboarding and diagnostic screens use separate entry points and guided actions. |
 | `FR-UI-003` | Forms show field errors, preserve valid input, and focus the first invalid field. | `UC-ACC-01`, `UC-ACC-02`, `UC-ONB-01`, `UC-ADM-02` | Evidence pending. Verify focus and input preservation for each applicable form. |
@@ -1692,14 +1742,14 @@ Every functional requirement in Vision Section 5.4 has a row. The use case ident
 | `FR-UI-012` | Placement Skip continues immediately with the zero result and no confirmation dialog. | `UC-PLC-01`, `UC-PLC-02` | Planned. Vision skip and result fields require Placement parity. |
 | `FR-UI-013` | Placement Result shows correct/50, Initial EXP, Assigned Level, Rank Title, and an internal-guidance disclaimer. | `UC-PLC-01`, `UC-PLC-02` | Planned. Vision skip and result fields require Placement parity. |
 
-
 ### 4.3 Verification and Submission Readiness Summary
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Huỳnh Thanh Phúc | Edited by: Lê Trần Nguyên Ngọc
 
 The following table summarizes submission readiness against the [software architecture](Software_Architecture.md) and [revision log](Changes.md).
 
 | Checklist Area | Current Submission State | Remaining Action (If Targeting Full Vision / PA5) |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **Use Case Coverage & Scope** | All 25 use cases (`23` actor-goal + `2` shared sub-flows) match across Diagram 1, Diagram 2, Section 3 (`Implementation scope` completed across all 25 UCs), and Section 4.1. | Keep `Use_Case_Document.md` synchronized if additional PA5 features merge later. |
 | **Atomic Vision Traceability (§4.2)** | All **149** atomic Vision requirements (`FR-FG01`–`FR-FG10` + `FR-UI`) are mapped with explicit `Supported`, `Partial`, `Conditional`, `Development only`, `Planned`, or `Evidence pending` statuses. | Close open product gaps (50-question Placement & zero-result skip, vocabulary entry editing, managed uploads / Posting Session, release quests, timed Mock Tests). |
 | **Screenshot Evidence (`images/`)** | All **53** referenced PNG paths (`SCR-ACC-01` through `SCR-SYS-02`) exist locally in `PA4/submit/images/` and distinguish `Local app`, `Prototype`, and `Design prototype`. | Capture remaining alternate/error states and live staging evidence once behind-Cloudflare access checks run. |

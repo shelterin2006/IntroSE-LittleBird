@@ -1,9 +1,11 @@
 # Sprint 4 Weekly Report - Week 1 (PA4-2026)
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Lê Trần Nguyên Ngọc
 
 =========== 25/11/2026, Sprint 4 - Sprint Planning & Scrum Meeting 1 ===========
 
 Team members present:
+
 - Nguyen Diep Than
 - Le Tran Nguyen Ngoc
 - Huynh Thanh Phuc
@@ -11,9 +13,11 @@ Team members present:
 - Su Truong Giang
 
 Team members absent:
+
 - None
 
 Status reports:
+
 - Nguyen Diep Than
   - Completed tasks
     - Completed Sprint 3 (PA3-2026) Sprint Review, contribution table, AI Usage Report, and final submission packaging.
@@ -83,6 +87,7 @@ Status reports:
     - None
 
 Actions
+
 - Finalize Tech/UI contracts (`T12`, `U11`) and create all Scrum 1 tasks (`T01`–`T12`, `U01`–`U11`, `D01`–`D07`) on Jira with explicit assignees, peer reviewers, and due dates before implementation starts.
 - Prioritize **FG05 (Personalized Study Plan & Progress Tracking)** and **FG09 (Vocabulary Notebook & Spaced Review)** as the two mandatory full-stack Functional Groups for PA4 using the Spec Kit workflow (complete Spec Kit Markdown files early to start implementation promptly).
 - Complete real lesson data import (`T01`, `T02`) and API integration (`T03`, `T08`, `U01`, `U05`) to deliver the end-to-end core flow (`World → Lesson → Feedback → Progress/Notebook`) for **Build B3 on 28/11/2026**.
@@ -90,6 +95,7 @@ Actions
 - Treat `P1` items and stretch goals (`FG07`, `FG10`, `FG08`, `T07`/`U04`) strictly as secondary capacity so they do not delay `P0` deliverables, Build B3 (28/11), Build B4 (expected 03/12), or Release R3 (04/12).
 
 Summary of the meeting
+
 - Conducted Sprint 4 Planning & Scrum Meeting 1 for PA4-2026 (Scrum 1 period: 22–28/11/2026; target Build B3: 28/11/2026).
 - Agreed on PA4 acceptance priorities: two new full-stack Functional Groups (**FG05** and **FG09**) via Spec Kit, completion of the end-to-end `World → Lesson → Feedback → Progress/Notebook` flow with real persisted data, and all mandatory PA4 architecture/revision documents.
 - Assigned all 30 Scrum 1 tasks across Tech (`T01`–`T12`), UI/UX (`U01`–`U11`), and DevOps/QA/Documentation (`D01`–`D07`) to the 5 team members with clear P0/P1 priorities and Scrum 1 exit checkpoints.

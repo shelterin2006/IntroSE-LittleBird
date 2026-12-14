@@ -1,9 +1,11 @@
 # Sprint 3 Weekly Report - Week 1 (PA3-2026)
-*Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+
+Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 =========== 10/11/2026, Sprint 3 - Sprint Planning & Scrum Meeting 1 ===========
 
 Team members present:
+
 - Nguyễn Diệp Thân
 - Lê Trần Nguyên Ngọc
 - Huỳnh Thanh Phúc
@@ -11,9 +13,11 @@ Team members present:
 - Huỳnh Thanh Phúc
 
 Team members absent:
+
 - None
 
 Status reports:
+
 - Nguyễn Diệp Thân
   - Completed tasks
     - Completed PA2 Sprint Review, final packaging, and submission.
@@ -77,17 +81,20 @@ Status reports:
     - None
 
 Actions
+
 - Finalize the 6 open design decisions derived from the seminar feedback (score bands, lesson recommendation rules, map-building structure, question formats, AI post-submission boundary, and onboarding sequence).
 - Ensure all Scrum 1 tasks are created on Jira with clear assignees, peer reviewers, and deadlines.
 - Maintain a single shared `Changes.md` file covering revisions to both the Project Plan and Vision Document.
 - Prioritize completing at least one Functional Group end-to-end using Spec Kit (Frontend, Backend, Database) for PA3 while building parallel foundations for FG01–FG04 and FG06.
 
 Summary of the meeting
+
 - Reviewed Sprint 2 (PA2) outcomes and analyzed all PA3-2026 requirements and grading weights (prioritizing Use-Case Model, Specifications & UI Prototype at 55/90 points and end-to-end Spec Kit implementation at 20/90 points).
 - Consolidated instructor seminar feedback across 5 key areas: Use-Case restructuring (merging account/user management without admin score editing, separating Save and Review), detailed Manage Content inputs and score-band classification, distraction-free UI with 4 TOEIC question formats, strictly post-submission Birdie AI scope (no AI API calls for static tasks), and consistent Placement Test vs. Mock Test terminology.
 - Distributed Week 1 (Scrum 1) No-Code documentation/design tasks and Code foundation/Spec Kit tasks across all 5 members with assigned reviewers and deadlines.
 
 ## Jira Board Screenshots
-*Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+
+Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 - [Sprint 3 Jira task evidence](Jira_tasks_evidences.png)

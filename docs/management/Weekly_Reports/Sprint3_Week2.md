@@ -1,9 +1,11 @@
 # Sprint 3 Weekly Report - Week 2 (PA3-2026)
-*Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc*
+
+Performed by: Le Tran Nguyen Ngoc | Reviewed by: Nguyen Diep Than | Edited by: Le Tran Nguyen Ngoc
 
 =========== 21/11/2026, Sprint 3 - Sprint Review ===========
 
 Team members present:
+
 - Nguyễn Diệp Thân
 - Lê Trần Nguyên Ngọc
 - Huỳnh Thanh Phúc
@@ -11,9 +13,11 @@ Team members present:
 - Sử Trường Giang
 
 Team members absent:
+
 - None
 
 Status reports:
+
 - Nguyễn Diệp Thân
   - Completed tasks
     - Managed Jira board, tracked Sprint 3 progress, and coordinated peer reviews.
@@ -73,11 +77,13 @@ Status reports:
     - None
 
 Actions
+
 - Complete final cross-review of all PA3 deliverables (Revised Project Plan, Revised Vision Document, `Changes.md`, Use-Case Model, Use-Case Specifications with UI Prototypes, Spec Kit artifacts, and YouTube demo link) before the internal deadline.
 - Resolve pending `staging` merges for FG01 and FG05 to support end-to-end integration.
 - Export all Markdown files to PDF, export Git log, attach Jira screenshots, and verify `PA3-Group[GroupId].zip`.
 
 Summary of the meeting
+
 - Conducted the Sprint 3 Review to verify all Week 1 deliverables against the PA3-2026 checklist (55/90 points for Use-Case Model, Specifications & UI Prototypes; 20/90 points for Spec Kit end-to-end implementation).
 - Confirmed alignment across the Revised Vision Document, Mermaid Use-Case Diagrams, 23 actor-goal Use Cases (+ 2 shared system sub-flows), and UI Prototypes following instructor seminar feedback.
 - Reviewed FG03 (mock-driven onboarding) and FG01/Foundation progress, identified remaining integration items for `staging`, and assigned final packaging tasks (PDF export, Git log, demo video, and AI Usage Report).

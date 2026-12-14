@@ -1,5 +1,6 @@
 # Jira Sprint 4 Evidence
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 Work-item assignments and status from the Jira connector on 5 December 2026, Asia/Saigon. [Sprint 4 board](https://nguyendiepthan.atlassian.net/jira/software/projects/TASK/boards/1/backlog)
 
@@ -39,7 +40,8 @@ Work-item assignments and status from the Jira connector on 5 December 2026, Asi
 | [TASK-72](https://nguyendiepthan.atlassian.net/browse/TASK-72) | PA4 \| Record the narrated FG09 Vocabulary and Spaced Review demo | Nguyễn Diệp Thân | Done |
 
 ## Jira Interface Screenshots
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Lê Trần Nguyên Ngọc*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Lê Trần Nguyên Ngọc
 
 ![Sprint 4 Jira Backlog](images/jira-sprint4-backlog-01.png)
 ![Sprint 4 Jira Backlog](images/jira-sprint4-backlog-02.png)

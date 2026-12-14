@@ -41,10 +41,12 @@
 </style>
 
 # Little Bird TOEIC Journey — Software Architecture
-*Performed by: Lê Trần Nguyên Ngọc, Nguyễn Diệp Thân, Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân, Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân, Sử Trường Giang*
+
+Performed by: Lê Trần Nguyên Ngọc, Nguyễn Diệp Thân, Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân, Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân, Sử Trường Giang
 
 ## 1. Purpose and Scope
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Little Bird TOEIC Journey is a web application for practising TOEIC Listening and Reading through an interactive map. Learners complete assessments and lessons, review feedback and track progress. Administrators manage accounts and publish learning content. This document describes the system context, application containers, software components and deployment.
 
@@ -53,10 +55,11 @@ The Project Plan defines ten functional groups. FG01 through FG08 cover the core
 Foundation covers the shared schema, contracts, build and delivery pipeline. PostgreSQL, media storage and deployment infrastructure support multiple functional groups.
 
 ## 2. Technology Stack
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 | Layer | Technology | Responsibility |
-|---|---|---|
+| --- | --- | --- |
 | Browser | React 19.3.1, TypeScript 6.0.3, Vite 8.3.6, React Router 8.5.1, Phaser 4.2.1 | Serve the learning and administration UI, run the Phaser map, and call the same-origin API using Fetch. |
 | API | Go 1.27, chi 5.5.0, argon2id 1.0.0 | Compose the modular monolith, hash passwords, resolve HTTP-only sessions, and enforce server-side permissions. |
 | Data | PostgreSQL 18, pgx 5.13.0 | Persist accounts, content versions, placements, attempts, results, awards, and Birdie quota metadata. |
@@ -65,14 +68,16 @@ Foundation covers the shared schema, contracts, build and delivery pipeline. Pos
 | Delivery | Nginx, Docker, automated build pipeline, container registry, Coolify | Serve and proxy the web app, verify the build, publish container images and deploy the selected image. |
 
 ## 3. Architecture Overview
-*Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Lê Trần Nguyên Ngọc | Reviewed by: Nguyễn Diệp Thân | Edited by: Nguyễn Diệp Thân
 
 Little Bird uses a browser SPA and one Go API process backed by PostgreSQL. The API owns authorization, content versioning, grading, and durable progress. R2 supplies approved public assets to the browser and media fetched by the API for same-origin preparation and protected attempt delivery. Birdie is a module in the API and calls Groq server-side. The API also owns notebook state and recall scheduling, and consumes persisted progress when deciding which maps are available.
 
 The following views use Mermaid with the C4 system context, container and component scopes. Each view labels the element type, responsibility and directional dependencies at its level of detail.
 
 ## 4. C4 Level 1 — System Context Diagram
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 <div class="architecture-diagram">
 
@@ -103,7 +108,8 @@ flowchart TB
 Guests register or sign in. Learners traverse the map, take lessons and Placement, view progress, manage and review saved vocabulary, and ask Birdie in permitted contexts. Administrators manage accounts and curate and publish lessons and NEXUS assessment forms. Groq sees the approved educational context assembled by Birdie. Little Bird retains responsibility for permissions, results and output validation. The account recovery service in the Vision remains a planned dependency.
 
 ## 5. C4 Level 2 — Container Diagram
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 <div class="architecture-diagram architecture-diagram--container">
 
@@ -141,14 +147,15 @@ flowchart TB
 **Key.** Dark blue denotes people, blue denotes application containers, and grey denotes external systems. The dashed outline encloses Little Bird. The cylinder represents persistent storage. Arrows show directed calls and their protocols, with dotted arrows for configuration-dependent calls. HTTPS is secure web traffic and TCP is the transport for the PostgreSQL connection.
 
 | ID | Responsibility and interfaces |
-|---|---|
+| --- | --- |
 | C1 | Runs in the browser. Calls `/api/v1/*` for learning, vocabulary, account and admin functions and `/api/birdie/*` for Birdie. Receives only the learner projection permitted for the current state. |
 | C2 | Runs sessions, permissions, content and assessment workflows, progress reads, and approved AI generation. Resolves owned records and writes through pgx. |
 | C3 | Stores the authoritative data, including content versions and result snapshots. The browser reaches these records through C2. |
 | R2 / Groq | R2 delivers approved media via HTTPS. Groq receives eligible inference requests from C2 after policy and quota checks. |
 
 ## 6. C4 Level 3 — Frontend Component Diagram
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 <div class="architecture-diagram architecture-diagram--component">
 
@@ -196,7 +203,7 @@ flowchart TB
 **Key.** The dashed outline contains only C1. Light blue denotes components within it, blue denotes the supporting API container, and dark blue denotes people. Arrows show navigation or calls. HTTPS carries inter-container requests and JSON carries structured application data.
 
 | Component | Responsibility and collaboration |
-|---|---|
+| --- | --- |
 | F1 / F7 | `src/client/app.tsx` and session guards select guest, learner and administrator screens. The shared HTTP client sends same-origin requests, carries the session cookie and handles API errors. |
 | F2 | The Phaser bridge renders the map and applies the API's map availability. React sector screens resolve linked activities and navigate to prepared lessons or published practice. The map can open Birdie when available. |
 | F3 | Account lifecycle, lesson editing and NEXUS form authoring are protected views. Location-scoped practice generation, review and publication are available through the administrator API. |
@@ -208,7 +215,8 @@ flowchart TB
 The FG07 development UI uses a separate adapter to read quests and launch bound lesson attempts. Its build/runtime flags and dedicated local database restrict the entry point to development.
 
 ## 7. C4 Level 3 — Backend Component Diagram
-*Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân*
+
+Performed by: Nguyễn Diệp Thân | Reviewed by: Lê Trần Nguyên Ngọc | Edited by: Nguyễn Diệp Thân
 
 <div class="architecture-diagram architecture-diagram--component">
 
@@ -261,7 +269,7 @@ flowchart TB
 **Key.** The dashed outline contains only C2. Light blue denotes components within it, blue denotes supporting containers, and grey denotes external systems. The cylinder denotes persistent storage. Arrows show directed calls, and the dotted arrow requires configuration. EXP means experience points. HTTPS carries web calls, JSON carries structured data, and TCP carries the PostgreSQL connection.
 
 | Component | Responsibility and source evidence |
-|---|---|
+| --- | --- |
 | B1 | `src/server/cmd/api/main.go` composes the API. The session middleware in `modules/auth` handles identity and server-side role checks. The API applies cross-origin protection to mutations. |
 | B2 | The administrator account handlers in `modules/auth`, `modules/content` and world admin registration manage account lifecycle, validated content records and location-scoped practice publication. Listening completeness gates grouped practice publication. |
 | B3 | `modules/lessons/delivery`, `attempts` and `grading` prepare and start versioned activities, enforce owned attempts and placement access, persist answers, and grade server-side. The active learner projection omits answer keys. Prepared media routes and attempt media routes support controlled same-origin reads from the configured R2 origin. |
@@ -278,7 +286,8 @@ When a default NEXUS form is published, the learner prepares it through `/api/v1
 FG05 routes under `/api/v1` include `/progress/me`, `/progress/me/history`, `/progress/me/recommendations`, and `/attempts/{attemptID}/reward`. Submit persists the result and eligible lesson EXP in one transaction. The award ledger limits awards to one per learner and lesson. Repeated submission returns the saved result.
 
 ## 8. Deployment Diagram
-*Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Sử Trường Giang*
+
+Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Sử Trường Giang
 
 Coolify runs on an Azure VPS and deploys staging and production as separate application and PostgreSQL containers. The diagram maps C1 to the user's browser, C2 to the Go process inside each application container, and C3 to that environment's dedicated PostgreSQL container.
 
@@ -322,7 +331,7 @@ flowchart TB
 </div>
 
 | Node | Hosted components and communication |
-|---|---|
+| --- | --- |
 | User device and Cloudflare Access | C1 runs in the browser. Browser traffic uses HTTPS. Cloudflare Access protects the staging site and the Adminer route with email OTP. The production application is reached through the public HTTPS route to Traefik. |
 | Azure VPS and Traefik | Azure hosts Coolify and the Docker workloads. Traefik handles incoming HTTPS and routes each site's traffic to its application container, whose Nginx listener uses HTTP on port 80. |
 | Application containers | Each environment runs an image containing Nginx, the compiled SPA assets, the Go API (C2), and the database migrator. Nginx serves the SPA and forwards `/api/`, `/media/`, and the health check to Go over loopback HTTP. Startup applies the embedded migrations and waits for a healthy API. Without `DATABASE_URL`, the image serves the static client with API-unavailable responses. |
@@ -333,7 +342,8 @@ flowchart TB
 The infrastructure mapping follows the team's *Luồng code* deployment notes. The application routing and release flow follow `source/docker/entrypoint.sh` and `source/.github/workflows/deploy.yml` in this submission.
 
 ## 9. Significant Architectural Decisions
-*Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Sử Trường Giang*
+
+Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Sử Trường Giang
 
 1. Keep feature modules in a single API process so that the graded result and eligible EXP can be stored in one transaction.
 2. Pin assessment content and media references to each attempt. Publication changes apply to future starts while saved results retain their original context.
@@ -343,12 +353,13 @@ The infrastructure mapping follows the team's *Luồng code* deployment notes. T
 6. Enforce persistent map unlocks through the API and isolate the U06 quest adapter behind development flags and its dedicated database.
 
 ## 10. Functional Group Traceability
-*Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Sử Trường Giang*
+
+Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Sử Trường Giang
 
 The component IDs refer to the Browser App and Application API views in Sections 6 and 7. PostgreSQL stores application state, R2 supplies lesson and Placement media, and Groq supports FG08. The table describes how each functional group is implemented or planned and identifies its corresponding use cases.
 
 | Functional group | Application components | Supported and planned capabilities | Use cases |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **FG01 Authentication and Role-Based Access** | F1, B1 | Registration, login, session restore, logout and role checks are wired. Account recovery and shared self-service password change remain open. | ACC-01–05, SYS-01 |
 | **FG02 Account and Learning Data Management** | F3, B2 | Administrator account lifecycle and protected storage and publication of lesson, answer key and placement records are wired. Full managed uploads and question-level Location assignments require further evidence. FG04 uses these records from its authoring and practice flows. | ADM-01 and record management for ADM-02 |
 | **FG03 Learner Onboarding and Placement** | F5, F4, B7, B3. F3 supports NEXUS form authoring. | Goals, the ten-item NEXUS form policy, versioned attempts and owned result readback are wired. The Vision requires 50 questions, Initial EXP conversion and immediate skip with a zero result. Default-form publication is a separate deployment step. | ONB-01, PLC-01–02 |
@@ -361,9 +372,9 @@ The component IDs refer to the Browser App and Application API views in Sections
 | **FG10 Tower Mock Examination** | Planned reuse of FG02 content, FG04 grading and FG05 history | The planned workflow includes timed start, an authoritative deadline with auto-submit, and mock-specific results and review. | MCK-01–02 |
 
 ## 11. Runtime Requirements
-*Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Sử Trường Giang*
+
+Performed by: Sử Trường Giang | Reviewed by: Nguyễn Diệp Thân | Edited by: Sử Trường Giang
 
 - **Database.** Full-stack startup requires a PostgreSQL connection. The migration runner applies the embedded schema for accounts, content, practice, progress, vocabulary and Birdie quotas. The migration ledger identifies each migration by the full filename stem.
 - **Placement and media.** Learner access to NEXUS requires a published default form with usable media. The API checks the version and availability of the form and its resources when preparing an attempt.
 - **Optional services.** Birdie requires valid provider and quota configuration. The quest adapter requires development flags and its own local database.
-
