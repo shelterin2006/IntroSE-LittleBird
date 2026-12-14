@@ -76,7 +76,7 @@ description: "Actionable, dependency-ordered tasks for TASK-80 (Minimal NEXUS To
 
 **Purpose**: Record manual test evidence (Markdown + PDF with MD022-clean formatting and attribution headers) and run full regression checks before PR.
 
-- [ ] T011 Write manual test cases and verification evidence (with `Performed by: | Reviewed by: | Edited by:` headers and blank lines around headings for `MD022`) in `docs/test/TASK-80-nexus-tower-progression.md` and export `docs/test/TASK-80-nexus-tower-progression.pdf`
+- [X] T011 Write manual test cases and verification evidence (with `Performed by: | Reviewed by: | Edited by:` headers and blank lines around headings for `MD022`) in `docs/test/TASK-80-nexus-tower-progression.md` and export `docs/test/TASK-80-nexus-tower-progression.pdf`
 - [ ] T012 Run full regression suite (`cd src && go test ./server/modules/world/... ./server/cmd/api/...`, `cd src/client && npm run build && npm test -- --run features/tower/TowerPage.test.tsx features/diagnostic/DiagnosisPage.test.tsx features/world/WorldMap.test.tsx`), verify zero secrets in `git diff`, and mark all tasks complete in `src/specs/010-nexus-tower-progression/tasks.md`
 
 ---
