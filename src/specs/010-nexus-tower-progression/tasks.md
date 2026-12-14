@@ -49,7 +49,7 @@ description: "Actionable, dependency-ordered tasks for TASK-80 (Minimal NEXUS To
 
 - [X] T004 [US2] Implement `Store.Tower(ctx, ownerID)` (reading `lesson_exp_awards`, submitted diagnostic scan status, published graded lessons, and owner-scoped `lesson_attempts` in one `RepeatableRead` snapshot) and `Store.StartTowerFloor(ctx, ownerID, floorNum, starter)` (authoritatively rejecting `level < requiredLevel` with `ErrFloorLocked`, resuming active `in_progress` attempt, or delegating to `starter.StartLesson`) in `src/server/modules/world/tower.go`
 - [X] T005 [US2] Register `GET /world/tower` and `POST /world/tower/floors/{floor}/start` (mapping `ErrFloorLocked` to `403 FLOOR_LOCKED` and invalid floor to `404 NOT_FOUND`) in `src/server/modules/world/handler.go` and wire the attempt starter in `src/server/cmd/api/main.go`
-- [ ] T006 [US2] Add HTTP handler and live-DB integration tests (locked floor `403 FLOOR_LOCKED`, unlocked start `201`, idempotent resume `200`, invalid floor `404`, unauthenticated `401`) in `src/server/modules/world/tower_test.go`
+- [X] T006 [US2] Add HTTP handler and live-DB integration tests (locked floor `403 FLOOR_LOCKED`, unlocked start `201`, idempotent resume `200`, invalid floor `404`, unauthenticated `401`) in `src/server/modules/world/tower_test.go`
 
 **Checkpoint**: Backend Tower API is complete, security-enforced, and passes `go test -v ./server/modules/world/... ./server/cmd/api/...`.
 

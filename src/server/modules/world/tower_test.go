@@ -1,6 +1,14 @@
 package world
 
-import "testing"
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"littlebird/server/shared/auth"
+)
 
 func TestBuildTowerStateLevelBoundaries(t *testing.T) {
 	lessons := []TowerLessonRef{
@@ -85,4 +93,115 @@ func TestBindTowerLessonsDeterministicFallback(t *testing.T) {
 			t.Fatalf("floor %d: expected fallback to 'only', got %+v", f, one[f])
 		}
 	}
+}
+
+type fakeTowerService struct {
+	state TowerState
+	start func(ctx context.Context, ownerID string, floor int) (TowerStartResult, error)
+}
+
+func (f fakeTowerService) Tower(_ context.Context, _ string) (TowerState, error) {
+	return f.state, nil
+}
+
+func (f fakeTowerService) StartTowerFloor(ctx context.Context, ownerID string, floor int, _ LessonStarter) (TowerStartResult, error) {
+	return f.start(ctx, ownerID, floor)
+}
+
+func TestTowerHTTPRoutesAuthLockAndResume(t *testing.T) {
+	svc := fakeTowerService{
+		state: BuildTowerState(1, 50, true, []TowerLessonRef{{ID: "l1", Title: "L1"}}, nil),
+		start: func(_ context.Context, _ string, floor int) (TowerStartResult, error) {
+			switch floor {
+			case 1:
+				return TowerStartResult{Floor: 1, AttemptID: "att-1", Resumed: false}, nil
+			case 2:
+				return TowerStartResult{}, &FloorLockedError{Floor: 2, RequiredLevel: 3, CurrentLevel: 1}
+			case 3:
+				return TowerStartResult{Floor: 3, AttemptID: "att-3", Resumed: true}, nil
+			default:
+				return TowerStartResult{}, ErrNotFound
+			}
+		},
+	}
+	h := NewHandler(nil).WithTower(svc, nil).Routes()
+
+	asLearner := func(req *http.Request) *http.Request {
+		return req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: "learner-1", Role: auth.RoleLearner}))
+	}
+
+	t.Run("rejects unauthenticated tower read with 401", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/world/tower", nil))
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401, got %d", rec.Code)
+		}
+	})
+
+	t.Run("rejects non-learner role with 403", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/world/tower", nil)
+		req = req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: "admin-1", Role: auth.RoleAdmin}))
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403, got %d", rec.Code)
+		}
+	})
+
+	t.Run("returns 200 with 3 floors for learner", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, asLearner(httptest.NewRequest(http.MethodGet, "/world/tower", nil)))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+		}
+		var env struct{ Data TowerState }
+		if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if env.Data.Level != 1 || len(env.Data.Floors) != 3 || !env.Data.Floors[0].Unlocked || env.Data.Floors[1].Unlocked {
+			t.Fatalf("unexpected tower state: %+v", env.Data)
+		}
+	})
+
+	t.Run("starts unlocked floor with 201", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, asLearner(httptest.NewRequest(http.MethodPost, "/world/tower/floors/1/start", nil)))
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("expected 201, got %d", rec.Code)
+		}
+	})
+
+	t.Run("resumes active floor with 200", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, asLearner(httptest.NewRequest(http.MethodPost, "/world/tower/floors/3/start", nil)))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d", rec.Code)
+		}
+	})
+
+	t.Run("denies locked floor with 403 FLOOR_LOCKED", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, asLearner(httptest.NewRequest(http.MethodPost, "/world/tower/floors/2/start", nil)))
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403, got %d", rec.Code)
+		}
+		var env struct {
+			Error struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil || env.Error.Code != "FLOOR_LOCKED" {
+			t.Fatalf("expected FLOOR_LOCKED, got %s", rec.Body.String())
+		}
+	})
+
+	t.Run("rejects invalid floor number with 404", func(t *testing.T) {
+		for _, path := range []string{"/world/tower/floors/abc/start", "/world/tower/floors/9/start"} {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, asLearner(httptest.NewRequest(http.MethodPost, path, nil)))
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("%s: expected 404, got %d", path, rec.Code)
+			}
+		}
+	})
 }
