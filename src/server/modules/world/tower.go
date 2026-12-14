@@ -1,8 +1,13 @@
 package world
 
 import (
+	"context"
 	"errors"
 	"fmt"
+
+	"github.com/jackc/pgx/v5"
+
+	"littlebird/server/modules/lessons/attempts"
 )
 
 const (
@@ -176,4 +181,149 @@ func BuildTowerState(level, exp int, scanComplete bool, lessons []TowerLessonRef
 		ScanComplete: scanComplete,
 		Floors:       floors,
 	}
+}
+
+// LessonStarter abstracts attempts.Service.StartLesson for clean unit testing and wiring.
+type LessonStarter interface {
+	StartLesson(ctx context.Context, ownerID, lessonID string) (attempts.Attempt, error)
+}
+
+// Tower reads the learner's authoritative EXP/level, diagnostic scan completion, published graded
+// lessons, and owner-scoped attempt history in one RepeatableRead snapshot.
+func (s *Store) Tower(ctx context.Context, ownerID string) (TowerState, error) {
+	if err := s.Reconcile(ctx, ownerID); err != nil {
+		return TowerState{}, err
+	}
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return TowerState{}, err
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+
+	var exp int
+	if err := tx.QueryRow(ctx, `SELECT coalesce(sum(amount),0) FROM lesson_exp_awards WHERE owner_id=$1`, ownerID).Scan(&exp); err != nil {
+		return TowerState{}, err
+	}
+	level, ok := levelForEXP(exp)
+	if !ok {
+		return TowerState{}, errors.New("invalid learner experience")
+	}
+
+	var scanComplete bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM lesson_attempts
+			WHERE owner_id=$1 AND kind='diagnostic' AND status='submitted'
+		)`, ownerID).Scan(&scanComplete); err != nil {
+		return TowerState{}, err
+	}
+
+	lessonRows, err := tx.Query(ctx, `
+		SELECT l.id::text, l.title
+		FROM lessons l
+		JOIN fg04_lesson_manifests m ON m.lesson_id = l.id AND m.content_version = l.version
+		WHERE l.status = 'published'
+		  AND EXISTS (SELECT 1 FROM questions q WHERE q.lesson_id = l.id)
+		ORDER BY l.toeic_part, l.slug, l.id`)
+	if err != nil {
+		return TowerState{}, err
+	}
+	var lessons []TowerLessonRef
+	for lessonRows.Next() {
+		var ref TowerLessonRef
+		if err := lessonRows.Scan(&ref.ID, &ref.Title); err != nil {
+			lessonRows.Close()
+			return TowerState{}, err
+		}
+		lessons = append(lessons, ref)
+	}
+	if err := lessonRows.Err(); err != nil {
+		lessonRows.Close()
+		return TowerState{}, err
+	}
+	lessonRows.Close()
+
+	attemptRows, err := tx.Query(ctx, `
+		SELECT a.id::text, a.target_id::text, a.status, r.correct_count, r.total_count
+		FROM lesson_attempts a
+		LEFT JOIN attempt_results r ON r.attempt_id = a.id
+		WHERE a.owner_id = $1 AND a.kind = 'lesson'
+		ORDER BY coalesce(a.submitted_at, a.started_at) DESC, a.id DESC`, ownerID)
+	if err != nil {
+		return TowerState{}, err
+	}
+	byLesson := map[string]TowerAttemptSummary{}
+	for attemptRows.Next() {
+		var id, targetID, status string
+		var correct, total *int
+		if err := attemptRows.Scan(&id, &targetID, &status, &correct, &total); err != nil {
+			attemptRows.Close()
+			return TowerState{}, err
+		}
+		summary := byLesson[targetID]
+		if status == "in_progress" && summary.ActiveAttemptID == "" {
+			summary.ActiveAttemptID = id
+		} else if status == "submitted" {
+			c, tot := 0, 0
+			if correct != nil {
+				c = *correct
+			}
+			if total != nil {
+				tot = *total
+			}
+			MergeTowerBestScore(&summary, id, c, tot)
+		}
+		byLesson[targetID] = summary
+	}
+	if err := attemptRows.Err(); err != nil {
+		attemptRows.Close()
+		return TowerState{}, err
+	}
+	attemptRows.Close()
+
+	if err := tx.Commit(ctx); err != nil {
+		return TowerState{}, err
+	}
+	return BuildTowerState(level, exp, scanComplete, lessons, byLesson), nil
+}
+
+// StartTowerFloor enforces authoritative level unlocks, resumes an active attempt if present,
+// or starts a new lesson attempt for the requested Tower floor.
+func (s *Store) StartTowerFloor(ctx context.Context, ownerID string, floorNum int, starter LessonStarter) (TowerStartResult, error) {
+	spec, ok := TowerFloorSpecByNumber(floorNum)
+	if !ok {
+		return TowerStartResult{}, ErrNotFound
+	}
+	state, err := s.Tower(ctx, ownerID)
+	if err != nil {
+		return TowerStartResult{}, err
+	}
+	var target *TowerFloor
+	for i := range state.Floors {
+		if state.Floors[i].Floor == spec.Floor {
+			target = &state.Floors[i]
+			break
+		}
+	}
+	if target == nil {
+		return TowerStartResult{}, ErrNotFound
+	}
+	if !target.Unlocked {
+		return TowerStartResult{}, &FloorLockedError{
+			Floor:         target.Floor,
+			RequiredLevel: target.RequiredLevel,
+			CurrentLevel:  state.Level,
+		}
+	}
+	if target.LessonID == "" || starter == nil {
+		return TowerStartResult{}, ErrFloorUnavailable
+	}
+	if target.ActiveAttemptID != "" {
+		return TowerStartResult{Floor: target.Floor, AttemptID: target.ActiveAttemptID, Resumed: true}, nil
+	}
+	attempt, err := starter.StartLesson(ctx, ownerID, target.LessonID)
+	if err != nil {
+		return TowerStartResult{}, err
+	}
+	return TowerStartResult{Floor: target.Floor, AttemptID: attempt.ID, Resumed: false}, nil
 }
