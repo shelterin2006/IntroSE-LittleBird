@@ -399,7 +399,8 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
               </p>
             </div>
             <div className="card">
-              <div className="hstack"><canvas data-art="tower" data-scale="3" aria-hidden="true" /><div><h2 className="d d-sm">NEXUS Tower</h2><p className="sm mute">Diagnostic scan and placement</p></div></div>
+              <div className="hstack"><canvas data-art="tower" data-scale="3" aria-hidden="true" /><div><h2 className="d d-sm">NEXUS Tower</h2><p className="sm mute">Diagnostic scan &amp; level-gated climb</p></div></div>
+              <Link className="cb gold wide mt-2" to="/learn/tower">Enter NEXUS Tower</Link>
               <Link className="cb wide mt-2" to="/learn/diagnosis">Open NEXUS Scan</Link>
             </div>
           </>
