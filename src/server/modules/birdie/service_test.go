@@ -9,6 +9,7 @@ import (
 
 type plannedGeneration struct {
 	calls       []string
+	remaining   time.Duration
 	primaryErr  error
 	fallbackErr error
 }
@@ -17,9 +18,12 @@ func (*plannedGeneration) Prepare(model string, _ ChatRequest, _ LearningContext
 	return PreparedPrompt{body: []byte(model), Tokens: 10}, nil
 }
 
-func (g *plannedGeneration) Generate(_ context.Context, p PreparedPrompt, _ func(error)) (ModelResult, error) {
+func (g *plannedGeneration) Generate(ctx context.Context, p PreparedPrompt, _ func(error)) (ModelResult, error) {
 	model := string(p.body)
 	g.calls = append(g.calls, model)
+	if deadline, ok := ctx.Deadline(); ok {
+		g.remaining = time.Until(deadline)
+	}
 	if model == PrimaryModel && g.primaryErr != nil {
 		return ModelResult{}, g.primaryErr
 	}
@@ -27,6 +31,33 @@ func (g *plannedGeneration) Generate(_ context.Context, p PreparedPrompt, _ func
 		return ModelResult{}, g.fallbackErr
 	}
 	return ModelResult{Content: []byte(`{"answer":"Ví dụ.","examples":[],"keyTakeaway":"","relatedConcepts":[],"recommendedLessonIds":[],"evidenceRefs":[],"followUpQuestions":[]}`), TotalTokens: 9}, nil
+}
+
+type imageRequiredReview struct{ observedReaders }
+
+func (*imageRequiredReview) ResolveReview(context.Context, string, Context) (ReviewEvidence, error) {
+	return ReviewEvidence{RequiresImage: true}, nil
+}
+
+func TestImageReviewUsesRemainingProviderBudget(t *testing.T) {
+	gen := &plannedGeneration{primaryErr: ProviderDeadline}
+	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 10, 100, testBudgets(2000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := Service{
+		Generator: gen,
+		Resolver:  ContextResolver{Review: &imageRequiredReview{}},
+		Quota:     quota,
+		DispatchFallback: func(context.Context, string, ChatRequest, LearningContext, func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error) {
+			t.Fatal("an image-required review cannot fall back to text")
+			return ModelResult{}, nil
+		},
+	}
+	_, err = service.Chat(t.Context(), "learner", ChatRequest{Action: ExplainMistake, Context: Context{Type: QuestionReview}})
+	if !errors.Is(err, ErrAIUnavailable) || gen.remaining <= PrimaryTimeout || gen.remaining > TotalTimeout-ResponseBudget {
+		t.Fatalf("remaining provider budget: %v, error: %v", gen.remaining, err)
+	}
 }
 
 func TestServiceFallbackPolicy(t *testing.T) {

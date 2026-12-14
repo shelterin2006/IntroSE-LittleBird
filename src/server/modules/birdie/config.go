@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	PrimaryModel    = "qwen/qwen3.8-27b"
-	FallbackModel   = "openai/gpt-oss-20b"
+	PrimaryModel    = "gemini-3.1-flash-lite"
+	FallbackModel   = "gemini-3.5-flash-lite"
 	TotalTimeout    = 15 * time.Second
 	PrimaryTimeout  = 7 * time.Second
 	ResponseBudget  = time.Second
@@ -39,9 +39,9 @@ func LoadConfig(env func(string) string) (Config, error) {
 	if err != nil || !verified {
 		return Config{}, fmt.Errorf("%w: BIRDIE_FREE_TIER_VERIFIED must be true", ErrInvalidConfiguration)
 	}
-	key := strings.TrimSpace(env("GROQ_API_KEY"))
+	key := strings.TrimSpace(env("GEMINI_API_KEY"))
 	if key == "" {
-		return Config{}, fmt.Errorf("%w: GROQ_API_KEY is required", ErrInvalidConfiguration)
+		return Config{}, fmt.Errorf("%w: GEMINI_API_KEY is required", ErrInvalidConfiguration)
 	}
 	user, err := dailyLimit(env("BIRDIE_USER_DAILY_LIMIT"), 10)
 	if err != nil {

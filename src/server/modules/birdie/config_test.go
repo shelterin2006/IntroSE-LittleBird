@@ -16,10 +16,10 @@ func TestLoadConfig(t *testing.T) {
 	}{
 		{"disabled by default", nil, false, nil, ""},
 		{"invalid flag", map[string]string{"BIRDIE_ENABLED": "maybe"}, false, ErrInvalidConfiguration, "BIRDIE_ENABLED"},
-		{"missing key", map[string]string{"BIRDIE_ENABLED": "true", "BIRDIE_FREE_TIER_VERIFIED": "true"}, false, ErrInvalidConfiguration, "GROQ_API_KEY"},
-		{"unverified", map[string]string{"BIRDIE_ENABLED": "true", "GROQ_API_KEY": "fixture"}, false, ErrInvalidConfiguration, "BIRDIE_FREE_TIER_VERIFIED"},
-		{"invalid limit", map[string]string{"BIRDIE_ENABLED": "true", "GROQ_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true", "BIRDIE_GLOBAL_DAILY_LIMIT": "0"}, false, ErrInvalidConfiguration, "BIRDIE_GLOBAL_DAILY_LIMIT"},
-		{"verified", map[string]string{"BIRDIE_ENABLED": "true", "GROQ_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true"}, true, nil, ""},
+		{"missing key", map[string]string{"BIRDIE_ENABLED": "true", "BIRDIE_FREE_TIER_VERIFIED": "true"}, false, ErrInvalidConfiguration, "GEMINI_API_KEY"},
+		{"unverified", map[string]string{"BIRDIE_ENABLED": "true", "GEMINI_API_KEY": "fixture"}, false, ErrInvalidConfiguration, "BIRDIE_FREE_TIER_VERIFIED"},
+		{"invalid limit", map[string]string{"BIRDIE_ENABLED": "true", "GEMINI_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true", "BIRDIE_GLOBAL_DAILY_LIMIT": "0"}, false, ErrInvalidConfiguration, "BIRDIE_GLOBAL_DAILY_LIMIT"},
+		{"verified", map[string]string{"BIRDIE_ENABLED": "true", "GEMINI_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true"}, true, nil, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg, err := LoadConfig(func(key string) string { return tc.env[key] })

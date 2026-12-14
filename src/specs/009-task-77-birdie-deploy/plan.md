@@ -4,15 +4,15 @@
 
 ## Summary
 
-Khôi phục ba thao tác Birdie trên từng domain bằng credential Groq hiện hành. Ưu tiên đối chiếu cấu hình runtime với Giang, kiểm chứng bằng cùng một ca chat chữ, sau đó kiểm thử review và gợi ý. Chỉ sửa code tại tầng đã tái hiện lỗi. Kết quả khảo sát hiện tại nằm trong [research.md](research.md). Trạng thái triển khai và live test đều đang chờ.
+Khôi phục ba thao tác Birdie trên từng domain bằng credential Gemini hiện hành. Ưu tiên đối chiếu cấu hình runtime với Giang, kiểm chứng bằng cùng một ca chat chữ, sau đó kiểm thử review và gợi ý. Chỉ sửa code tại tầng đã tái hiện lỗi. Kết quả khảo sát hiện tại nằm trong [research.md](research.md). Trạng thái triển khai và live test đều đang chờ.
 
 ## Technical Context
 
-Ứng dụng web React/React DOM 19.3.1, Vite 8.3.6, TypeScript strict 6.0.3, Node 24.22.x, Phaser 4.2.1 theo requirements.txt. Widget React DOM theo quyết định frontend-tech-stack. Backend Go 1.27, toolchain go1.27.3, chi, pgx, PostgreSQL, Groq qua HTTPS. GHCR → Coolify → Nginx → Go. Kiểm thử Go, client và trình duyệt trên hai môi trường. Deadline tổng 15 giây, primary tối đa 7 giây, chừa 1 giây trả kết quả, output tối đa 600 token/lượt.
+Ứng dụng web React/React DOM 19.3.1, Vite 8.3.6, TypeScript strict 6.0.3, Node 24.22.x, Phaser 4.2.1 theo requirements.txt. Widget React DOM theo quyết định frontend-tech-stack. Backend Go 1.27, toolchain go1.27.3, chi, pgx, PostgreSQL, Gemini qua HTTPS. GHCR → Coolify → Nginx → Go. Kiểm thử Go, client và trình duyệt trên hai môi trường. Deadline tổng 15 giây, chừa 1 giây trả kết quả và giới hạn 600 token đầu ra mỗi lượt. Primary tối đa 7 giây khi có thể fallback sang văn bản. Review cần ảnh được dùng phần thời gian còn lại dành cho provider.
 
 ## Constitution Check
 
-Trước thiết kế và sau rà soát thiết kế, phương án phù hợp stack, phân quyền learner phía server, tối thiểu hóa dữ liệu gửi đi, truy vấn tham số hóa và ngân sách Free Tier. Kiểm chứng thực tế theo [quickstart](quickstart.md). Tránh tải đồng thời lên Groq thật, dùng double cho regression tải. Không phát sinh UI mới, dependency, migration hoặc biến mới trong thiết kế. Nếu phát sinh biến khi sửa, cập nhật .env.example bằng placeholder cùng commit. Lưu AI-LOG và kết quả lint/test trong PR có review độc lập vào staging. Release qua PR staging → main.
+Trước thiết kế và sau rà soát thiết kế, phương án phù hợp stack, phân quyền learner phía server, tối thiểu hóa dữ liệu gửi đi, truy vấn tham số hóa và ngân sách Free Tier. Kiểm chứng thực tế theo [quickstart](quickstart.md). Tránh tải đồng thời lên Gemini thật, dùng double cho regression tải. Không phát sinh UI mới, dependency, migration hoặc biến mới trong thiết kế. Nếu phát sinh biến khi sửa, cập nhật .env.example bằng placeholder cùng commit. Lưu AI-LOG và kết quả lint/test trong PR có review độc lập vào staging. Release qua PR staging → main.
 
 ## Project Structure
 
@@ -24,7 +24,7 @@ Tài liệu tại src/specs/009-task-77-birdie-deploy gồm [spec](spec.md), [ng
 | Triển khai | .github/workflows/deploy.yml, reusable-coolify.yml, docker/Dockerfile, docker/entrypoint.sh |
 | Phiên và startup | src/server/cmd/api/main.go → src/server/modules/birdie/{config,runtime,http}.go |
 | Ngữ cảnh | Trong module birdie, resolver.go, review.go, practice.go, egress.go |
-| Sinh và kiểm tra | service.go, quota.go, quota_postgres.go, groq.go, dispatch.go, validator.go |
+| Sinh và kiểm tra | service.go, quota.go, quota_postgres.go, gemini.go, dispatch.go, validator.go |
 
 ## Trình tự thực hiện
 
@@ -47,13 +47,13 @@ Tài liệu tại src/specs/009-task-77-birdie-deploy gồm [spec](spec.md), [ng
 | 429 RATE_LIMITED | Kiểm tra bootstrap, reset UTC, số lượt user/global, dự toán token từng cửa sổ theo [data-model](data-model.md). |
 | 429 PROVIDER_RATE_LIMIT hoặc PROVIDER_COOLDOWN | Đối chiếu thời hạn cooldown và usage toàn tài khoản. Chờ hết cửa sổ, giảm tần suất. |
 | 503 INVALID_CREDENTIALS | Giang xác nhận secret đúng app, quyền key và tài khoản bằng probe giới hạn. Nếu key bị thu hồi, ghi blocker cho chủ tài khoản. |
-| availability đạt, chat 503 AI_UNAVAILABLE hoặc gateway timeout | Đối chiếu log “birdie upstream rejected request”, status/reason, DNS/TLS outbound api.groq.com:443, thời gian proxy so với 15 giây, schema, validation và quyền lúc trả kết quả. Tách lỗi text với lỗi ảnh. |
+| availability đạt, chat 503 AI_UNAVAILABLE hoặc gateway timeout | Đối chiếu log “birdie upstream rejected request”, status/reason, DNS/TLS outbound generativelanguage.googleapis.com:443, thời gian proxy so với 15 giây, schema, validation và quyền lúc trả kết quả. Tách lỗi text với lỗi ảnh. |
 
 ### 3. Xác minh token và khắc phục staging (AC1–AC2)
 
 1. Giang đối chiếu Free Tier, quyền hai model, giới hạn theo model và giới hạn chung, chi phí ảnh, chính sách dữ liệu. Lập bảng phân bổ theo [data-model](data-model.md) kể cả local và probe. Chạy probe opt-in trên máy backend được phép theo quickstart. Xác nhận từng model trả schema hợp lệ trước khi bật. Nếu chỉ thiếu ngân sách, đặt lịch chạy theo cửa sổ.
 2. Khi xác nhận lỗi cấu hình, cập nhật đúng nhóm biến runtime staging, redeploy cùng digest, kiểm tra replica mới và log khởi tạo. Kiểm tra bootstrap trước smoke. Đối chứng request cũ. Ghi biến nào đã thay đổi bằng tên và nguyên nhân.
-3. Nếu cấu hình hợp lệ mà vẫn lỗi, thêm test tái hiện nhỏ nhất trước khi sửa. Với startup khó phân biệt, tách reason cố định cho flag, key thiếu, windows, image cost, quota DB tại config.go/runtime.go và log một lần ở main.go. Test config_test.go và router bằng giá trị giả, assert log sạch. Với lỗi proxy, test image qua entrypoint bằng session thật. Với provider, tái hiện trong groq_test.go bằng upstream giả rồi sửa mapping hoặc payload đúng lỗi. Với review, test review_test.go và resolver_test.go theo phiên bản pin. Chạy lại test thất bại và bộ liên quan. Giữ hợp đồng HTTP.
+3. Nếu cấu hình hợp lệ mà vẫn lỗi, thêm test tái hiện nhỏ nhất trước khi sửa. Với startup khó phân biệt, tách reason cố định cho flag, key thiếu, windows, image cost, quota DB tại config.go/runtime.go và log một lần ở main.go. Test config_test.go và router bằng giá trị giả, assert log sạch. Với lỗi proxy, test image qua entrypoint bằng session thật. Với provider, tái hiện trong gemini_test.go bằng upstream giả rồi sửa mapping hoặc payload đúng lỗi. Với review, test review_test.go và resolver_test.go theo phiên bản pin. Chạy lại test thất bại và bộ liên quan. Giữ hợp đồng HTTP.
 4. Kiểm tra fallback tối đa một lần khi deadline primary, model limit hoặc output sai, còn thời gian và review không bắt buộc ảnh. Xác minh quyền lại trước fallback và giao kết quả, đặt chỗ riêng. Dùng mock cho mất quyền, lỗi key, shared cooldown và 5xx. Chỉ chạy ép lỗi trong harness cô lập.
 
 ### 4. Phát hành và hoàn tác (AC1–AC4)

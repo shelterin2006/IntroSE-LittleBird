@@ -1,5 +1,11 @@
 # TASK-77 · Bằng chứng triển khai
 
+## Chuyển sang Gemini ngày 14/12/2026
+
+- Smoke test từ nhánh PR #46 xác nhận cả Gemini 3.1 Flash-Lite và Gemini 3.5 Flash-Lite trả đúng schema cho câu hỏi mẫu. Ca ảnh tổng hợp trên model chính cũng đạt. Lần chạy đầu ghi nhận HTTP 503 tạm thời ở ca chữ trên model chính. Cả ba ca đạt khi chạy lại.
+- Test package Birdie và API, `go vet ./...` và `go build ./...` đều đạt. `go test ./...` gặp ca Unix socket của FG07 trên Windows. Ca này cũng lỗi trên workspace gốc và mã FG07 giống `staging`.
+- Kiểm thử trên staging vẫn cần image chứa bản chuyển đổi, key Gemini và hạn mức đã xác minh trong Coolify.
+
 ## Hiện trạng ngày 13/12/2026
 
 - Staging `3663b8c` có trạng thái deploy success trên GitHub. Cả `/api/v1/health` và `/api/birdie/availability` trên staging trả 302 sang Cloudflare Access với request công khai. Vì chưa có phiên được cấp quyền, request chưa xác nhận tình trạng Go, PostgreSQL hay Groq.

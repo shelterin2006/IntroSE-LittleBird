@@ -159,7 +159,7 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 	t.Helper()
 	t.Setenv("BIRDIE_ENABLED", "true")
 	t.Setenv("BIRDIE_FREE_TIER_VERIFIED", "true")
-	t.Setenv("GROQ_API_KEY", "fixture-key")
+	t.Setenv("GEMINI_API_KEY", "fixture-key")
 	t.Setenv("BIRDIE_IMAGE_TOKEN_COST", "512")
 	t.Setenv("BIRDIE_QUOTA_BOOTSTRAP", "confirmed-clear")
 	t.Setenv("BIRDIE_USER_DAILY_LIMIT", "10")

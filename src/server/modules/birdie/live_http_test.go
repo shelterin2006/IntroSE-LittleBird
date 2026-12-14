@@ -16,13 +16,13 @@ import (
 	"littlebird/server/shared/auth"
 )
 
-// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Groq
+// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Gemini
 // gateway with synthetic text. It deliberately does not log conversation data.
 func TestBirdieLiveHTTP(t *testing.T) {
 	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
 		t.Skip("opt-in Free Tier HTTP smoke")
 	}
-	url, key := os.Getenv("TEST_DATABASE_URL"), os.Getenv("GROQ_API_KEY")
+	url, key := os.Getenv("TEST_DATABASE_URL"), os.Getenv("GEMINI_API_KEY")
 	if url == "" || key == "" {
 		t.Fatal("database and backend key required")
 	}
@@ -58,7 +58,7 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := &Service{Generator: NewGroqClient(key, nil), Quota: quota}
+	service := &Service{Generator: NewGeminiClient(key, nil), Quota: quota}
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
