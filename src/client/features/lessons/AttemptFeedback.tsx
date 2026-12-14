@@ -220,6 +220,7 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
               key={`${attempt.id}:${selected.questionId}`}
               initiallyOpen
               context={{ type: "QUESTION_REVIEW", attemptId: attempt.id, id: selected.questionId }}
+              sourcesContext={attempt.kind === "lesson" ? { type: "QUESTION_REVIEW", attemptId: attempt.id, id: selected.questionId } : undefined}
               onClose={() => {
                 setSelected(null);
                 const details = selected.opener.closest("details");

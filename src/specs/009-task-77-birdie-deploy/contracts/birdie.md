@@ -30,7 +30,7 @@ Khi chuyển từ Groq, xác minh lại hạn mức của project Gemini, chi ph
 Dùng session cùng origin, cookie có path /api, Cache-Control no-store. Nginx chuyển nguyên /api/birdie và Host. Đối chiếu src/client/shared/api.ts và features/birdie/birdie-api.ts.
 
 - GET /api/birdie/availability → 200 data.available=true và quota gồm limit, remaining, resetsAt khi có. Chưa gọi Gemini.
-- POST /api/birdie/chat dùng JSON, ví dụ dưới đây. history tùy chọn gồm role user/assistant và content. EXPLAIN_MISTAKE cần QUESTION_REVIEW với id câu và attemptId đã nộp của chính learner. EXPLAIN_WITH_SOURCES dùng FREE_CHAT khi RAG được bật.
+- POST /api/birdie/chat dùng JSON, ví dụ dưới đây. history tùy chọn gồm role user/assistant và content. EXPLAIN_MISTAKE cần QUESTION_REVIEW với id câu và attemptId đã nộp của chính learner. Khi RAG được bật, EXPLAIN_WITH_SOURCES dùng LESSON_TEACHING với id lesson hoặc QUESTION_REVIEW với id câu và attemptId của bài lesson đã nộp.
 - 200 data gồm answer, examples, keyTakeaway, relatedConcepts, recommendedLessonIds, evidenceRefs, followUpQuestions. Kiểm tra kiểu theo client, nội dung theo action và ID trong allowlist từ server. UI hiển thị kết quả rồi đọc lại quota.
 
 ```json

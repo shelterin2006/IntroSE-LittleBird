@@ -1,11 +1,18 @@
 package birdie
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
+
+	"littlebird/server/modules/lessons/attempts"
 )
+
+func sourceTeachingFixture(context.Context, string, string) (attempts.Lesson, error) {
+	return attempts.Lesson{Teachings: []attempts.Teaching{{Title: "Grammar", Body: "Teaching fixture."}}}, nil
+}
 
 func TestKnowledgeRetrieval(t *testing.T) {
 	index, err := loadKnowledge(demoKnowledge)
@@ -61,8 +68,9 @@ func TestRAGPromptUsesOnlyRetrievedPassages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := ChatRequest{Action: ExplainWithSources, Context: Context{Type: FreeChat}, Message: "Explain passive voice."}
-	learning, err := (ContextResolver{knowledge: index}).Resolve(t.Context(), "learner", req)
+	req := ChatRequest{Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "Explain passive voice."}
+	resolver := ContextResolver{knowledge: index, sourceLesson: sourceTeachingFixture}
+	learning, err := resolver.Resolve(t.Context(), "learner", req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,8 +87,39 @@ func TestRAGPromptUsesOnlyRetrievedPassages(t *testing.T) {
 		strings.Contains(payload.Messages[1].Content, "topics") {
 		t.Fatal("prompt did not isolate the retrieved passage from the rest of the corpus")
 	}
-	req.Context = Context{Type: QuestionReview, ID: "question", AttemptID: "attempt"}
-	if _, err := (ContextResolver{knowledge: index}).Resolve(t.Context(), "learner", req); err != ErrInvalidContext {
-		t.Fatalf("attempt context can use RAG: %v", err)
+	req.Context = Context{Type: FreeChat}
+	if _, err := resolver.Resolve(t.Context(), "learner", req); err != ErrInvalidContext {
+		t.Fatalf("free chat can use RAG: %v", err)
+	}
+}
+
+func TestSourcesRequireTeachingOrAuthorizedLessonReview(t *testing.T) {
+	index, err := loadKnowledge(demoKnowledge)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name      string
+		resource  Context
+		lesson    attempts.Lesson
+		reviewErr error
+		want      error
+	}{
+		{name: "question-only lesson", resource: Context{Type: LessonTeaching, ID: "lesson"}, want: ErrInvalidContext},
+		{name: "after-only teaching", resource: Context{Type: LessonTeaching, ID: "lesson"}, lesson: attempts.Lesson{Groups: []attempts.Group{{}}, Teachings: []attempts.Teaching{{DisplayPhase: "after"}}}, want: ErrInvalidContext},
+		{name: "submitted lesson review", resource: Context{Type: QuestionReview, ID: "question", AttemptID: "attempt"}},
+		{name: "unavailable review", resource: Context{Type: QuestionReview, ID: "question", AttemptID: "attempt"}, reviewErr: ErrContextNotFound, want: ErrContextNotFound},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resolver := ContextResolver{
+				knowledge:    index,
+				sourceLesson: func(context.Context, string, string) (attempts.Lesson, error) { return tc.lesson, nil },
+				sourceReview: func(context.Context, string, Context) error { return tc.reviewErr },
+			}
+			learning, err := resolver.Resolve(t.Context(), "learner", ChatRequest{Action: ExplainWithSources, Context: tc.resource, Message: "Explain passive voice."})
+			if err != tc.want || (err == nil && (len(learning.Knowledge) == 0 || learning.Review != nil)) {
+				t.Fatalf("unexpected grounded context or error: %v", err)
+			}
+		})
 	}
 }

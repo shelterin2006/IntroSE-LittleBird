@@ -14,10 +14,14 @@ func TestActionContexts(t *testing.T) {
 		want    error
 	}{
 		{ExplainContent, `{"type":"FREE_CHAT"}`, nil},
+		{ExplainWithSources, `{"type":"FREE_CHAT"}`, ErrInvalidContext},
+		{ExplainWithSources, `{"type":"LESSON_TEACHING","id":"l"}`, nil},
+		{ExplainWithSources, `{"type":"LESSON_TEACHING","id":"l","attemptId":"a"}`, ErrInvalidContext},
 		{ExplainMistake, `{"type":"FREE_CHAT"}`, ErrInvalidContext},
 		{"SUGGEST_PRACTICE", `{"type":"FREE_CHAT"}`, ErrInvalidContext},
 		{ExplainContent, `{"type":"QUESTION_REVIEW","id":"q","attemptId":"a"}`, ErrInvalidContext},
 		{ExplainMistake, `{"type":"QUESTION_REVIEW","id":"q","attemptId":"a"}`, nil},
+		{ExplainWithSources, `{"type":"QUESTION_REVIEW","id":"q","attemptId":"a"}`, nil},
 		{"SUGGEST_PRACTICE", `{"type":"QUESTION_REVIEW","id":"q","attemptId":"a"}`, ErrInvalidContext},
 		{ExplainContent, `{"type":"NOTEBOOK_WORD","id":"word"}`, ErrContextDisabled},
 		{ExplainContent, `{"type":"SPACED_REVIEW_RESULT","id":"result"}`, ErrContextDisabled},

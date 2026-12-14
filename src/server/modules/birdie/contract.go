@@ -25,6 +25,7 @@ const (
 	ExplainMistake     Action = "EXPLAIN_MISTAKE"
 
 	FreeChat           ContextType = "FREE_CHAT"
+	LessonTeaching     ContextType = "LESSON_TEACHING"
 	QuestionReview     ContextType = "QUESTION_REVIEW"
 	NotebookWord       ContextType = "NOTEBOOK_WORD"
 	SpacedReviewResult ContextType = "SPACED_REVIEW_RESULT"
@@ -106,7 +107,7 @@ func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
 		if !parseID(wire.Context.ID, &req.Context.ID) || !parseID(wire.Context.AttemptID, &req.Context.AttemptID) {
 			return ChatRequest{}, ErrInvalidContext
 		}
-	case NotebookWord, SpacedReviewResult:
+	case LessonTeaching, NotebookWord, SpacedReviewResult:
 		if wire.Context.AttemptID != nil || !parseID(wire.Context.ID, &req.Context.ID) {
 			return ChatRequest{}, ErrInvalidContext
 		}
@@ -127,11 +128,15 @@ func (r ChatRequest) ValidateActionContext() error {
 	case NotebookWord, SpacedReviewResult:
 		return ErrContextDisabled
 	case FreeChat:
-		if r.Action == ExplainContent || r.Action == ExplainWithSources {
+		if r.Action == ExplainContent {
+			return nil
+		}
+	case LessonTeaching:
+		if r.Action == ExplainWithSources {
 			return nil
 		}
 	case QuestionReview:
-		if r.Action == ExplainMistake {
+		if r.Action == ExplainMistake || r.Action == ExplainWithSources {
 			return nil
 		}
 	}

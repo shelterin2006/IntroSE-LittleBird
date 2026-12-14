@@ -14,4 +14,4 @@ Go 1.27 và React/Vite theo `requirements.txt`. Dùng HTTP contract và quota Po
 
 ## Data and Contract
 
-Corpus gồm ID ổn định, tựa, văn bản và cụm từ tìm kiếm. Prompt chỉ có ID, tựa và văn bản của các đoạn đã chọn. Một nút riêng gửi `EXPLAIN_WITH_SOURCES` cùng `FREE_CHAT`. Availability chỉ thêm `knowledgeAvailable` khi đã bật. Chat thành công có `sources` gồm ID và tựa do server chọn. Schema trả về của provider vẫn dùng `evidenceRefs`.
+Corpus gồm ID ổn định, tựa, văn bản và cụm từ tìm kiếm. Prompt dùng ID, tựa và văn bản của các đoạn đã chọn. **Ask with sources** gửi `EXPLAIN_WITH_SOURCES` với `LESSON_TEACHING` hoặc `QUESTION_REVIEW`. Backend xác minh lesson được phép mở và có teaching hiển thị, hoặc bài làm thuộc learner, đã nộp và có kết quả cho câu đang review. Availability thêm `knowledgeAvailable` khi RAG đã bật. Chat thành công có `sources` gồm ID và tựa do server chọn. Schema trả về của provider dùng `evidenceRefs`.

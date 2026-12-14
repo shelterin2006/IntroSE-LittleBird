@@ -35,7 +35,7 @@ Pop-Location
 
 Nếu dùng Chrome đã cài, có thể đặt `BIRDIE_CHROME_PATH` tới `chrome.exe` và bỏ qua bước cài Chromium.
 
-Để tự thao tác, đặt `BIRDIE_E2E_MODE=manual` và chạy cùng test với `-timeout=35m`. Mở URL loopback và dùng learner tạm do lệnh hiển thị. Vào Map, mở Birdie, nhập `When do I use since and for?` rồi bấm **Ask with sources**. Kết quả có nguồn **Since và for chỉ thời gian**. Thử `Giải thích câu bị động` để nhận nguồn khác, hoặc `What is the surface temperature of Mercury?` để thấy thông báo thiếu nguồn. Bấm Ctrl+C khi xong rồi dừng container thử nghiệm bằng `docker stop littlebird-rag-db`.
+Để tự thao tác, đặt `BIRDIE_E2E_MODE=manual` và chạy cùng test với `-timeout=35m`. Mở URL review đã nộp và dùng learner tạm do lệnh hiển thị. Chọn một câu hỏi, mở Birdie, nhập `When do I use since and for?` rồi bấm **Ask with sources**. Kết quả có nguồn **Since và for chỉ thời gian**. Kiểm tra nút tương tự trên một lesson có teaching hiển thị. Trên Map và phần chuẩn bị lesson chỉ có câu hỏi, Birdie chỉ hiện thao tác chat thường. Bấm Ctrl+C khi xong rồi dừng container thử nghiệm bằng `docker stop littlebird-rag-db`.
 
 ## Dùng backend bình thường
 
@@ -45,5 +45,5 @@ Nếu dùng Chrome đã cài, có thể đặt `BIRDIE_CHROME_PATH` tới `chrom
 
 - Go 1.27.3 với PostgreSQL thử nghiệm trên Linux chạy qua toàn bộ suite. Client build và 261 test qua với Node 24.22.0.
 - Router trả nguồn `since-and-for` và giảm quota từ 10 xuống 9. RAG tắt, session thiếu và câu ngoài corpus đều không gọi mock model. Unit test từ chối trích dẫn rỗng, lặp và ID ngoài tập đã truy xuất.
-- Chrome trên Map hiển thị tựa nguồn được truy xuất. Chat thường và review ở các màn hỗ trợ trả HTTP 200. Màn đang làm bài không gửi request Birdie.
+- Kiểm thử Chrome trước khi giới hạn RAG đã xác nhận giao diện hiển thị tựa nguồn. Kịch bản hiện tại kiểm tra nguồn trong review lesson, chat thường trên Map và phần chuẩn bị lesson, cùng việc ẩn Birdie trên màn đang làm bài.
 - Smoke test dùng Gemini thật cho câu mẫu về *since* và *for* đã qua xác thực schema và trả đúng nguồn `since-and-for`. Kiểm thử staging và duyệt tài liệu ngoài demo còn chờ.

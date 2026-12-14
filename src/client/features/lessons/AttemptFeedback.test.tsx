@@ -90,7 +90,14 @@ describe("submitted attempt feedback", () => {
 });
 
 it.each(["lesson", "diagnostic"] as const)("opens Birdie for an owned submitted %s item", async (kind) => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: { available: true } })));
+  let sourceRequest: unknown;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === "/api/birdie/chat") {
+      sourceRequest = JSON.parse(String(options?.body));
+      return Response.json({data: {answer: "Use a time marker.", examples: [], evidenceRefs: [], sources: []}});
+    }
+    return Response.json({ data: { available: true, knowledgeAvailable: true } });
+  }));
   try {
     vi.mocked(readAttemptReward).mockResolvedValue({ data: { attemptId: "attempt-1", expAwarded: 0 } });
     render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind }} /></MemoryRouter>);
@@ -101,6 +108,15 @@ it.each(["lesson", "diagnostic"] as const)("opens Birdie for an owned submitted 
     await waitFor(() => expect((within(panel).getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
     expect(within(panel).getByRole("button", {name:"Explain answer"})).toBeTruthy();
     expect(within(panel).queryByRole("button", {name:"Suggest practice"})).toBeNull();
+    const sourceButton = within(panel).queryByRole("button", {name:"Ask with sources"});
+    if (kind === "lesson") {
+      fireEvent.change(within(panel).getByRole("textbox"), {target: {value: "When do I use since and for?"}});
+      fireEvent.click(within(panel).getByRole("button", {name:"Ask with sources"}));
+      expect(sourceRequest).toMatchObject({action:"EXPLAIN_WITH_SOURCES", context:{type:"QUESTION_REVIEW", attemptId:"attempt-1"}});
+      await within(panel).findByText("Use a time marker.");
+    } else {
+      expect(sourceButton).toBeNull();
+    }
     expect(screen.getByText("A singular subject uses is.")).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button",{name:"Close"}));
     expect(screen.queryByRole("region",{name:"Birdie"})).toBeNull();

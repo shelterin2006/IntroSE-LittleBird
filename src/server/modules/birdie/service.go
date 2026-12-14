@@ -146,6 +146,9 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 }
 
 func (s Service) recheck(ctx context.Context, actor string, request ChatRequest, learning LearningContext) error {
+	if request.Action == ExplainWithSources {
+		return s.Resolver.checkSourceContext(ctx, actor, request.Context)
+	}
 	if learning.Review != nil {
 		if err := s.Resolver.Review.RecheckReview(ctx, actor, request.Context); err != nil {
 			return err

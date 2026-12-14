@@ -59,16 +59,7 @@ async function main() {
     await map.bringToFront();
     const free = await ask(map, dialog, "Send question", "EXPLAIN_CONTENT");
     assert.deepEqual(free.context, { type: "FREE_CHAT" });
-    await dialog.getByRole("textbox", { name: "Question for Birdie" }).fill("When do I use since and for?");
-    const [grounded] = await Promise.all([
-      map.waitForResponse(reply => new URL(reply.url()).pathname === "/api/birdie/chat" && reply.request().method() === "POST"),
-      dialog.getByRole("button", { name: "Ask with sources", exact: true }).click(),
-    ]);
-    const groundedBody = await grounded.json();
-    assert.equal(grounded.status(), 200, groundedBody.error?.code);
-    assert.equal(grounded.request().postDataJSON().action, "EXPLAIN_WITH_SOURCES");
-    assert.equal(groundedBody.data.sources[0].id, "since-and-for");
-    await dialog.getByRole("list", { name: "Sources" }).getByText("Since và for chỉ thời gian").waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Ask with sources" }).count(), 0);
 
     await map.goto(`${base}/learn/lessons/${lesson}`);
     await map.getByRole("button", { name: "Accept gig", exact: true }).waitFor();
@@ -76,6 +67,7 @@ async function main() {
     const prepare = map.getByRole("region", { name: "Birdie" });
     const preparedChat = await ask(map, prepare, "Send question", "EXPLAIN_CONTENT");
     assert.deepEqual(preparedChat.context, { type: "FREE_CHAT" });
+    assert.equal(await prepare.getByRole("button", { name: "Ask with sources" }).count(), 0);
 
     await map.goto(`${base}/learn/attempts/${submitted}`);
     await map.getByRole("heading", { name: "Answer review", exact: true }).waitFor();
@@ -87,6 +79,17 @@ async function main() {
     const explained = await ask(map, review, "Explain answer", "EXPLAIN_MISTAKE");
     assert.equal(explained.context.attemptId, submitted);
 
+    await review.getByRole("textbox", { name: "Question for Birdie" }).fill("When do I use since and for?");
+    const [grounded] = await Promise.all([
+      map.waitForResponse(reply => new URL(reply.url()).pathname === "/api/birdie/chat" && reply.request().method() === "POST"),
+      review.getByRole("button", { name: "Ask with sources", exact: true }).click(),
+    ]);
+    const groundedBody = await grounded.json();
+    assert.equal(grounded.status(), 200, groundedBody.error?.code);
+    assert.equal(grounded.request().postDataJSON().action, "EXPLAIN_WITH_SOURCES");
+    assert.equal(groundedBody.data.sources[0].id, "since-and-for");
+    await review.getByRole("list", { name: "Sources" }).getByText("Since và for chỉ thời gian").waitFor();
+
     const denied = await context.request.post(`${base}/api/birdie/chat`, {
       headers: { Origin: base },
       data: { ...explained, context: { ...explained.context, attemptId: unfinished } },
@@ -95,7 +98,7 @@ async function main() {
     assert.equal((await denied.json()).error.code, "CONTEXT_NOT_FOUND");
     await checkAttempt(context, unfinished, "in_progress");
     assert.deepEqual(activeRequests, []);
-    console.log("Map RAG returned a retrieved source. Map free chat, Lesson Prepare, and submitted review returned HTTP 200. The in-progress page made no Birdie requests.");
+    console.log("Lesson review RAG returned a retrieved source. Map free chat, Lesson Prepare, and submitted review returned HTTP 200. The in-progress page made no Birdie requests.");
   } finally {
     await browser.close();
   }

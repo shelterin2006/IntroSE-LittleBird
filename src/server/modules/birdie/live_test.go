@@ -31,9 +31,9 @@ func TestGeminiLiveSmoke(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		service := Service{Resolver: ContextResolver{knowledge: index}, Generator: client, Quota: quota}
+		service := Service{Resolver: ContextResolver{knowledge: index, sourceLesson: sourceTeachingFixture}, Generator: client, Quota: quota}
 		reply, err := service.Chat(t.Context(), "fixture-learner", ChatRequest{
-			Action: ExplainWithSources, Context: Context{Type: FreeChat}, Message: "When do I use since and for?",
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for?",
 		})
 		if err != nil {
 			t.Fatalf("grounded Gemini request failed: %v", err)

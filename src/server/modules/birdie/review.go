@@ -51,6 +51,19 @@ func (r SubmittedReviewReader) RecheckReview(ctx context.Context, actor string, 
 	return r.recheck(ctx, r.Pool, actor, resource, false)
 }
 
+func (r SubmittedReviewReader) CheckLessonSourceReview(ctx context.Context, actor string, resource Context) error {
+	query := "SELECT 1 " + r.ownedReview() + " AND a.kind='lesson'"
+	var exists int
+	err := r.Pool.QueryRow(ctx, query, resource.AttemptID, actor, resource.ID).Scan(&exists)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrContextNotFound
+	}
+	if err != nil {
+		return ErrPolicyUnavailable
+	}
+	return nil
+}
+
 func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context, lockRows bool) error {
 	query := "SELECT i.question_version " + r.ownedReview()
 	if lockRows {

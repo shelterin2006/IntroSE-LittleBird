@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError, AUTH_UNAUTHORIZED_EVENT } from "../../shared/api";
-import { askBirdie, readBirdieStatus, type BirdieQuota, type BirdieContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
+import { askBirdie, readBirdieStatus, type BirdieQuota, type BirdieContext, type BirdieSourceContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
 import styles from "./BirdieWidget.module.css";
 
 const POLL_MS = 2000;
@@ -22,17 +22,19 @@ function notice(error: unknown, withSources = false) {
   return FALLBACK_NOTICE;
 }
 
-export function BirdieWidget({ context, initiallyOpen = false, onClose }: {
+export function BirdieWidget({ context, sourcesContext, initiallyOpen = false, onClose }: {
   context: BirdieContext;
+  sourcesContext?: BirdieSourceContext;
   initiallyOpen?: boolean;
   onClose?: () => void;
 }) {
   const key = context.type === "FREE_CHAT" ? context.type : `${context.attemptId}/${context.id}`;
-  return <Conversation key={key} context={context} initiallyOpen={initiallyOpen} onClose={onClose} />;
+  return <Conversation key={`${key}:${sourcesContext?.type ?? ""}:${sourcesContext?.id ?? ""}`} context={context} sourcesContext={sourcesContext} initiallyOpen={initiallyOpen} onClose={onClose} />;
 }
 
-function Conversation({ context, initiallyOpen, onClose }: {
+function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
   context: BirdieContext;
+  sourcesContext?: BirdieSourceContext;
   initiallyOpen: boolean;
   onClose?: () => void;
 }) {
@@ -161,10 +163,15 @@ function Conversation({ context, initiallyOpen, onClose }: {
       { role: "assistant", content: response.answer },
     ] : []).slice(-6);
     const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-    if (action === "sources" && (!knowledgeAvailable || context.type !== "FREE_CHAT")) return;
-    const req: BirdieRequest = context.type === "QUESTION_REVIEW"
-      ? { action: "EXPLAIN_MISTAKE", context, message, history }
-      : { action: action === "sources" ? "EXPLAIN_WITH_SOURCES" : "EXPLAIN_CONTENT", context, message, history };
+    let req: BirdieRequest;
+    if (action === "sources") {
+      if (!knowledgeAvailable || !sourcesContext) return;
+      req = { action: "EXPLAIN_WITH_SOURCES", context: sourcesContext, message, history };
+    } else {
+      req = context.type === "QUESTION_REVIEW"
+        ? { action: "EXPLAIN_MISTAKE", context, message, history }
+        : { action: "EXPLAIN_CONTENT", context, message, history };
+    }
     const controller = new AbortController();
     active.current = controller;
     setTurns((previous) => [...previous.slice(-3), { message }]);
@@ -240,7 +247,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
             onChange={(event) => setDraft(Array.from(event.target.value).slice(0, 2000).join(""))} />
           <div className={styles.actions}>
             <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
-            {knowledgeAvailable && !review && <button className="cb sm" type="submit" value="sources" disabled={!ready || pending || !draft.trim()}>Ask with sources</button>}
+            {knowledgeAvailable && sourcesContext && <button className="cb sm" type="submit" value="sources" disabled={!ready || pending || !draft.trim()}>Ask with sources</button>}
           </div>
         </form>
       </section>}

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/modules/lessons/delivery"
 )
 
 type approvedVersions struct {
@@ -100,7 +101,11 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
 	}}
 	return &Service{
-		Resolver:  ContextResolver{Review: review, knowledge: knowledge},
+		Resolver: ContextResolver{
+			Review: review, knowledge: knowledge,
+			sourceLesson: delivery.NewSQLContentReader(pool).PublishedLessonReadOnly,
+			sourceReview: review.CheckLessonSourceReview,
+		},
 		Generator: NewGeminiClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil

@@ -32,12 +32,12 @@ describe("Birdie widget", () => {
       evidenceRefs: ["since-and-for"],
       sources: [{ id: "since-and-for", title: "Since and for" }],
     });
-    render(<BirdieWidget context={{ type: "FREE_CHAT" }} initiallyOpen />);
+    render(<BirdieWidget context={{ type: "FREE_CHAT" }} sourcesContext={{ type: "LESSON_TEACHING", id: "lesson-1" }} initiallyOpen />);
     await screen.findByRole("button", { name: "Ask with sources" });
     send("When do I use since and for?", "Ask with sources");
     expect(askBirdie).toHaveBeenCalledWith({
       action: "EXPLAIN_WITH_SOURCES",
-      context: { type: "FREE_CHAT" },
+      context: { type: "LESSON_TEACHING", id: "lesson-1" },
       message: "When do I use since and for?",
       history: [],
     }, expect.any(AbortSignal));
@@ -45,6 +45,7 @@ describe("Birdie widget", () => {
   });
 
   it("sends free chat without page identifiers and resets history on reopen", async () => {
+    vi.mocked(readBirdieStatus).mockResolvedValue({available:true,knowledgeAvailable:true,quota:{remaining:9,limit:10,resetsAt:"2026-12-04T00:00:00Z"}});
     render(<BirdieWidget context={{type:"FREE_CHAT"}} />);
     fireEvent.click(screen.getByRole("button", {name:"Ask Birdie"}));
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));

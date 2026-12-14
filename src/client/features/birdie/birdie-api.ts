@@ -4,13 +4,18 @@ export type BirdieContext =
   | { type: "FREE_CHAT" }
   | { type: "QUESTION_REVIEW"; id: string; attemptId: string };
 
+export type BirdieSourceContext =
+  | { type: "LESSON_TEACHING"; id: string }
+  | Extract<BirdieContext, { type: "QUESTION_REVIEW" }>;
+
 export type BirdieMessage = { role: "user" | "assistant"; content: string };
 
 export type BirdieRequest = {
   message: string;
   history?: BirdieMessage[];
 } & (
-  | { action: "EXPLAIN_CONTENT" | "EXPLAIN_WITH_SOURCES"; context: Extract<BirdieContext, { type: "FREE_CHAT" }> }
+  | { action: "EXPLAIN_CONTENT"; context: Extract<BirdieContext, { type: "FREE_CHAT" }> }
+  | { action: "EXPLAIN_WITH_SOURCES"; context: BirdieSourceContext }
   | { action: "EXPLAIN_MISTAKE"; context: Extract<BirdieContext, { type: "QUESTION_REVIEW" }> }
 );
 
