@@ -72,6 +72,15 @@ func TestBirdieReadAccessOnPersistedReview(t *testing.T) {
 }
 
 func TestBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T) {
+	for _, action := range []birdie.Action{birdie.ExplainMistake, birdie.ExplainWithSources} {
+		t.Run(string(action), func(t *testing.T) {
+			testBirdieFallbackOrdersReviewRevocationWithTransportWrite(t, action)
+		})
+	}
+}
+
+func testBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T, action birdie.Action) {
+	t.Helper()
 	pool := newSchema(t)
 	storeLessonFixture(t, pool)
 	store := lessonpostgres.NewStore(pool)
@@ -88,11 +97,33 @@ func TestBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T) {
 			t.Fatal(err)
 		}
 		ref := birdie.Context{Type: birdie.QuestionReview, ID: storeQ1, AttemptID: attempt.ID}
+		request := birdie.ChatRequest{Action: action, Context: ref}
+		if action == birdie.ExplainWithSources {
+			// Grounded review carries Knowledge and leaves Review unset.
+			return request, birdie.LearningContext{}
+		}
 		evidence, err := review.ResolveReview(t.Context(), storeLearnerA, ref)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return birdie.ChatRequest{Context: ref}, birdie.LearningContext{Review: &evidence}
+		return request, birdie.LearningContext{Review: &evidence}
+	}
+
+	if action == birdie.ExplainWithSources {
+		t.Run("Placement at write time", func(t *testing.T) {
+			request, learning := prepare(t, "66000000-0000-4000-8000-000000000003")
+			if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='diagnostic' WHERE id=$1", request.Context.AttemptID); err != nil {
+				t.Fatal(err)
+			}
+			sent := false
+			_, err := dispatch(t.Context(), storeLearnerA, request, learning, func(context.Context, func(error)) (birdie.ModelResult, error) {
+				sent = true
+				return birdie.ModelResult{}, nil
+			})
+			if !errors.Is(err, birdie.ErrContextNotFound) || sent {
+				t.Fatalf("Placement reached grounded fallback: sent=%v, err=%v", sent, err)
+			}
+		})
 	}
 
 	t.Run("revocation before the write", func(t *testing.T) {

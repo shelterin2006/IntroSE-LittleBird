@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -17,6 +18,8 @@ import (
 )
 
 const ragTeachingID = "b3300000-0000-4000-8000-000000000001"
+const ragPassageID = "b3300000-0000-4000-8000-000000000002"
+const ragPassageText = "The heliotrope greenhouse opens at dawn."
 
 func seedBirdieReviewText(t *testing.T, pool *pgxpool.Pool, lesson *attempts.Lesson) {
 	t.Helper()
@@ -57,6 +60,12 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	foreign := registerAndLogin(t, disabled, "birdie-rag-foreign@example.test", "Foreign learner")
 	registerAndLogin(t, disabled, "quest-admin@example.test", "Fixture creator")
 	lesson := seedQuestRouterLessons(t, pool)
+	passage := attempts.VersionRef{ID: ragPassageID, Version: 2}
+	lesson.Groups[0].Questions[0].ResourceRefs = []attempts.VersionRef{passage}
+	lesson.Groups[0].Resources = []attempts.Resource{{
+		VersionRef: passage, Kind: attempts.ResourcePassage, Role: "passage",
+		Position: 1, Available: true, Body: ragPassageText,
+	}}
 	seedBirdieReviewText(t, pool, &lesson)
 	question := lesson.Groups[0].Questions[0]
 	request := fmt.Sprintf(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"LESSON_TEACHING","id":%q},"message":"When do I use since and for?"}`, lesson.ID)
@@ -69,6 +78,7 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	const otherLessonID = "50000000-0000-4000-8000-000000000002"
 	t.Setenv("BIRDIE_APPROVED_LESSONS", fmt.Sprintf("%s@%d,%s@%d,%s@1", lesson.ID, lesson.Version, lesson.ID, lesson.Version+1, otherLessonID))
 	t.Setenv("BIRDIE_APPROVED_QUESTIONS", fmt.Sprintf("%s@%d", question.ID, question.Version))
+	t.Setenv("BIRDIE_APPROVED_RESOURCES", ragPassageID+"@1")
 	handler := buildRouter()
 	response = apiRequest(handler, http.MethodGet, "/api/birdie/availability", "", origin, cookie)
 	requireStatus(t, response, 200)
@@ -91,6 +101,23 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, cookie), 404)
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+attempt.Data.ID+"/submit", "", origin, cookie), 200)
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, foreign), 404)
+	// Give the existing submitted fixture the Placement kind while keeping its owned, pinned item and result.
+	if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='diagnostic' WHERE id=$1", attempt.Data.ID); err != nil {
+		t.Fatal(err)
+	}
+	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, cookie), 404)
+	if calls.Load() != 0 {
+		t.Fatal("Placement review reached the model")
+	}
+	if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='lesson' WHERE id=$1", attempt.Data.ID); err != nil {
+		t.Fatal(err)
+	}
+	passageRequest := strings.Replace(review, "Explain invoice due dates", "Explain heliotrope greenhouse", 1)
+	response = apiRequest(handler, http.MethodPost, "/api/birdie/chat", passageRequest, origin, cookie)
+	requireStatus(t, response, 422)
+	if !strings.Contains(response.Body.String(), "INSUFFICIENT_CONTEXT") || calls.Load() != 0 {
+		t.Fatal("a passage with only a different version approved reached the model")
+	}
 	lesson.Teachings = []attempts.Teaching{{ID: ragTeachingID, Title: "Since and for", Kind: "grammar", Body: "The shop has been open since Monday. Use since and for to describe time.", Position: 1, DisplayPhase: "before"}}
 	if _, err := pool.Exec(t.Context(), `INSERT INTO teachings (id,lesson_id,kind,title,body_md,position,display_phase)
 		VALUES ($1,$2,'grammar',$3,$4,1,'before')`, ragTeachingID, lesson.ID, lesson.Teachings[0].Title, lesson.Teachings[0].Body); err != nil {
@@ -145,5 +172,38 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	requireStatus(t, response, 200)
 	if !strings.Contains(response.Body.String(), `"remainingTokens":9960`) {
 		t.Fatal("two grounded explanations must consume 40 output tokens")
+	}
+	t.Setenv("BIRDIE_APPROVED_RESOURCES", ragPassageID+"@2")
+	original := http.DefaultClient
+	var providerModels []string
+	http.DefaultClient = &http.Client{Transport: birdieFixtureTransport(func(req *http.Request) (*http.Response, error) {
+		body, err := io.ReadAll(req.Body)
+		if err != nil {
+			return nil, err
+		}
+		var completion struct{ Model string }
+		if err := json.Unmarshal(body, &completion); err != nil {
+			return nil, err
+		}
+		providerModels = append(providerModels, completion.Model)
+		if completion.Model == birdie.PrimaryModel {
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"choices":[]}`))}, nil
+		}
+		req.Body = io.NopCloser(strings.NewReader(string(body)))
+		return original.Transport.RoundTrip(req)
+	})}
+	defer func() { http.DefaultClient = original }()
+	response = apiRequest(buildRouter(), http.MethodPost, "/api/birdie/chat", passageRequest, origin, cookie)
+	requireStatus(t, response, 200)
+	result.Data = birdie.ChatResponse{}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	wantPassage := fmt.Sprintf("question:%s@%d:passage:%s@2:1", question.ID, question.Version, ragPassageID)
+	if result.Data.Answer != ragPassageText || len(result.Data.Sources) != 1 || result.Data.Sources[0].ID != wantPassage {
+		t.Fatalf("fallback did not use the approved passage: %+v", result.Data)
+	}
+	if len(providerModels) != 2 || providerModels[0] != birdie.PrimaryModel || providerModels[1] != birdie.FallbackModel {
+		t.Fatalf("expected primary and fallback calls, got %v", providerModels)
 	}
 }

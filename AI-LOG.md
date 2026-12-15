@@ -9,6 +9,17 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-15 · Address Birdie RAG review on PR #42
+
+- **Tool** — Codex with Spec Kit implementation.
+- **Scope** — Updated TASK-92 acceptance criteria, plan and tasks. Guarded fallback writes for
+  both review actions, bypassed the review transaction in free chat and lesson teaching, and
+  clarified the supported Experiential Labs URL.
+- **Evidence** — The new fallback tests failed before the change and passed after it. Birdie
+  unit tests, PostgreSQL 18 router and write-order tests, the client build and the Chrome
+  mock-provider test passed.
+- **Review** — Independent review is pending.
+
 ## 2026-12-03: Reconcile zone practice with staging (PR #24)
 
 - **Tool:** Codex for merge resolution, implementation and local verification.

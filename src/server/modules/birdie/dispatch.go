@@ -9,18 +9,20 @@ import (
 
 // PostgresFallback rechecks stored review access before sending.
 func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) FallbackSend {
-	return func(ctx context.Context, actor string, request ChatRequest, learning LearningContext,
+	return func(ctx context.Context, actor string, request ChatRequest, _ LearningContext,
 		send func(context.Context, func(error)) (ModelResult, error),
 	) (ModelResult, error) {
+		if request.Context.Type != QuestionReview {
+			return send(ctx, nil)
+		}
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return ModelResult{}, ErrPolicyUnavailable
 		}
 		defer tx.Rollback(context.WithoutCancel(ctx))
-		if learning.Review != nil {
-			if err := review.recheck(ctx, tx, actor, request.Context, true); err != nil {
-				return ModelResult{}, err
-			}
+		lessonOnly := request.Action == ExplainWithSources
+		if err := review.recheck(ctx, tx, actor, request.Context, true, lessonOnly); err != nil {
+			return ModelResult{}, err
 		}
 		type outcome struct {
 			result ModelResult

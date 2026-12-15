@@ -22,3 +22,13 @@
 - [X] T009 Update mock and browser fixtures in `src/server/cmd/api/birdie_browser_test.go` and `src/client/e2e/birdie-page-access.cjs`, then validate against `src/specs/010-birdie-rag/quickstart.md`.
 
 T001 precedes the retrieval tests and implementation. Teaching and review reuse the same ranker. Complete the service recheck and browser validation after both readers are wired.
+
+## PR #42 review follow-up
+
+- [X] T010 Add PostgreSQL router tests for submitted Placement rejection and question-linked passage approval in `src/server/cmd/api/birdie_rag_integration_test.go`.
+- [X] T011 Add companion fallback tests in `src/server/modules/birdie/dispatch_test.go` and extend the PostgreSQL transport tests in `src/server/modules/lessons/persistence/postgres/birdie_policy_test.go`.
+- [X] T012 Apply the fallback transaction rules in `src/server/modules/birdie/dispatch.go` and `src/server/modules/birdie/review.go`.
+- [X] T013 Correct the `LLM_BASE_URL` comment in `.env.example`.
+- [X] T014 Run the Birdie unit tests and the PostgreSQL regression tests for router and fallback behavior.
+
+Add the regression tests before changing the fallback implementation. Run the verification after T010–T013.

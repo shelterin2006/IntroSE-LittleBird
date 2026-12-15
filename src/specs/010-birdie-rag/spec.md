@@ -21,17 +21,21 @@ A learner reviewing a submitted lesson can ask about the selected question. Bird
 - **AC-03.** A draft or locked lesson, another learner's attempt, a question outside the attempt, an in-progress attempt, and a Placement review cannot be used as grounding contexts. A direct API request must enforce the same rules as the UI, with zero provider calls on rejection.
 - **AC-04.** An authorized question with no relevant, approved passage returns `INSUFFICIENT_CONTEXT`, with zero provider calls and zero token reservations. Opening the widget alone performs zero retrievals and zero provider calls.
 - **AC-05.** A model response with missing, duplicated or out-of-scope citations is rejected. If access or approval is withdrawn before the answer is returned, Birdie withholds the answer.
+- **AC-06.** A pinned reading passage is eligible only if it is available, linked to the selected question or its stored feedback, and approved for external processing at its exact version. For a query matched solely by that passage, absent approval yields `INSUFFICIENT_CONTEXT` with no model call. Approving the version makes the passage eligible for citation.
+- **AC-07.** Before a fallback request is sent for a question review, the server revalidates the attempt, item and result and keeps those rows stable until the provider write completes. A review withdrawn before the write is denied. Grounded review fallback accepts submitted lessons only. Free chat and lesson teaching proceed without a review transaction.
 
 ## Functional requirements
 
 | ID | Requirement |
 | --- | --- |
 | RAG-FR-01 | **Ask with sources** is enabled by a deployment flag that defaults to off. Its only entry points are a learner's authorized lesson with visible teaching and review of a selected question in their own submitted lesson. |
-| RAG-FR-02 | The source corpus consists of lesson metadata, question text and teaching text belonging to the lesson in context. Teaching requests use the published learner-visible edition. Review requests use the pinned question edition and may use authorized, visible teaching from the matching lesson edition. |
+| RAG-FR-02 | The source corpus consists of lesson metadata, question text and teaching text belonging to the lesson in context. Teaching requests use the published learner-visible edition. Review requests use the pinned question edition, version-approved linked passages, and authorized, visible teaching from the matching lesson edition when available. |
 | RAG-FR-03 | Retrieve at most two relevant excerpts for the current question. Each excerpt has a source identity and title that the server can verify against the retrieved content. If retrieval finds no eligible excerpt, apply AC-04. |
 | RAG-FR-04 | Send only the approved excerpts needed to ground the answer, along with the permitted text of the conversation. Treat all excerpts and learner input as untrusted data. Keep learner identities, submitted answers, credentials and content from other lessons out of the grounding payload. |
 | RAG-FR-05 | A grounded answer cites at least one distinct retrieved source. The server verifies the response and returns the titles from the source records. Provider usage is charged to Birdie's existing per-learner token budget and shared limits. |
 | RAG-FR-06 | Free chat and ordinary answer explanations use their FG08 actions. The retired `SUGGEST_PRACTICE` action returns `400 INVALID_CONTEXT` before a provider call or quota reservation. |
+| RAG-FR-07 | Apply the fallback access and transaction rules in AC-07 to both question review actions. Release the review transaction after writing the request, before waiting for model inference. |
+| RAG-FR-08 | The environment example documents `LLM_BASE_URL` as optional. If supplied, it must use the supported Experiential Labs endpoint. |
 
 ## Data and trust boundaries
 
