@@ -58,14 +58,15 @@ type completionRequest struct {
 }
 
 type PreparedPrompt struct {
-	body   []byte
-	Tokens int
+	request     completionRequest
+	inputTokens int
 }
 
 type ModelResult struct {
-	Cooldown    time.Duration
-	Content     []byte
-	TotalTokens int
+	Cooldown     time.Duration
+	Content      []byte
+	TotalTokens  int
+	OutputTokens *int
 }
 
 func (c *WorkersAIClient) Prepare(model string, request ChatRequest, learning LearningContext, imageTokenCost int) (PreparedPrompt, error) {
@@ -120,13 +121,14 @@ func (c *WorkersAIClient) Prepare(model string, request ChatRequest, learning Le
 	if model == FallbackModel {
 		reasoningEffort = "low"
 	}
-	body, err := json.Marshal(completionRequest{
+	payload := completionRequest{
 		Model:           model,
 		Messages:        []providerMessage{{Role: "system", Content: instructions}, {Role: "user", Content: content}},
 		MaxTokens:       c.maxTokens,
 		ReasoningEffort: reasoningEffort,
 		ResponseFormat:  candidateSchema(),
-	})
+	}
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return PreparedPrompt{}, ErrInvalidRequest
 	}
@@ -135,11 +137,11 @@ func (c *WorkersAIClient) Prepare(model string, request ChatRequest, learning Le
 	}
 	// Raw text bytes bound byte-level tokens. Replacing each encoded image with its
 	// verified model charge prevents base64 bytes from counting as ordinary text.
-	tokens := len(body) + c.maxTokens + 128
+	inputTokens := len(body) + 128
 	for _, img := range images {
-		tokens += imageTokenCost - base64.StdEncoding.EncodedLen(len(img))
+		inputTokens += imageTokenCost - base64.StdEncoding.EncodedLen(len(img))
 	}
-	return PreparedPrompt{body: body, Tokens: tokens}, nil
+	return PreparedPrompt{request: payload, inputTokens: inputTokens}, nil
 }
 
 func candidateSchema() map[string]any {
@@ -169,7 +171,11 @@ func (c *WorkersAIClient) Generate(ctx context.Context, prompt PreparedPrompt, w
 	if wrote != nil {
 		ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{WroteRequest: func(info httptrace.WroteRequestInfo) { wrote(info.Err) }})
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(prompt.body))
+	body, err := json.Marshal(prompt.request)
+	if err != nil {
+		return ModelResult{}, ProviderUnknownFailure
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
 	if err != nil {
 		return ModelResult{}, ProviderUnknownFailure
 	}
@@ -199,13 +205,14 @@ func (c *WorkersAIClient) Generate(ctx context.Context, prompt PreparedPrompt, w
 	var reply struct {
 		Choices []struct{ Message struct{ Content string } } `json:"choices"`
 		Usage   struct {
-			TotalTokens int `json:"total_tokens"`
+			TotalTokens  int  `json:"total_tokens"`
+			OutputTokens *int `json:"completion_tokens"`
 		} `json:"usage"`
 	}
 	if json.Unmarshal(raw, &reply) != nil || len(reply.Choices) != 1 || reply.Choices[0].Message.Content == "" {
-		return ModelResult{TotalTokens: reply.Usage.TotalTokens}, ProviderInvalidOutput
+		return ModelResult{TotalTokens: reply.Usage.TotalTokens, OutputTokens: reply.Usage.OutputTokens}, ProviderInvalidOutput
 	}
-	return ModelResult{Content: []byte(reply.Choices[0].Message.Content), TotalTokens: reply.Usage.TotalTokens}, nil
+	return ModelResult{Content: []byte(reply.Choices[0].Message.Content), TotalTokens: reply.Usage.TotalTokens, OutputTokens: reply.Usage.OutputTokens}, nil
 }
 
 func classifyFailure(status int) ProviderFailure {

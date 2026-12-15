@@ -31,12 +31,14 @@ Yêu cầu PASS từng subtest, ghi tổng token nếu có. Tắt live cả khi 
 
 ## 3. Ma trận trên từng domain
 
+Áp dụng migration 0023 trước khi khởi động bản mới. Thanh Birdie hiển thị phần trăm còn lại của ngân sách 1.000 token đầu ra cho mỗi người trong ngày UTC. Giới hạn dùng chung tiếp tục tính token đầu vào và đầu ra, kể cả các lượt đã ghi trước migration.
+
 Lặp theo thứ tự local, staging, production. Dùng DevTools Network và log đã lọc của đúng app. Ghi giờ UTC trước mỗi ca, chờ quota khi cần. Chuẩn bị tối thiểu một lượt primary cho mỗi chat và dự phòng thêm một cho mỗi ca text đủ điều kiện fallback.
 
 | Ca | Thao tác | Kết quả cần thấy |
 | --- | --- | --- |
 | A · AC1 | Login, mở Map bằng B và nút, đóng bằng Escape, mở ở Lesson prepare | availability 200, quota và UI hoạt động, no-store |
-| B · AC1–2 | Gửi câu mẫu FREE_CHAT | chat 200, trả lời đúng câu hỏi trên UI, quota giảm theo số lượt gửi và vẫn đúng sau reload |
+| B · AC1–2 | Gửi câu mẫu FREE_CHAT | chat 200, trả lời đúng câu hỏi trên UI, thanh phần trăm giảm theo token đầu ra và vẫn đúng sau reload |
 | C · AC1–3 | Mở review Lesson và Placement đã nộp, thử câu sai Part 5 và Part 7 có tài liệu | EXPLAIN_MISTAKE 200, giải thích khớp phiên bản câu và dẫn chứng, không lộ bài khác |
 | D · AC1–2 | Mở câu đã duyệt cần ảnh Part 1 | Qwen dùng ảnh đúng bản, 200, không fallback text khi ảnh bắt buộc |
 | E · AC1 | Chọn SUGGEST_PRACTICE với hồ sơ ít dữ liệu và với tiến độ đã có | Gợi ý phù hợp dữ liệu, chỉ tham chiếu bài cho phép, kiểm tra điều hướng khi có ID |

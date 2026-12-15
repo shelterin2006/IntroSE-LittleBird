@@ -78,12 +78,12 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	quota, err := newPostgresQuota(ctx, pool, time.Now, cfg.UserDailyLimit, cfg.GlobalDailyLimit, budgets, os.Getenv("BIRDIE_QUOTA_BOOTSTRAP") == "confirmed-clear")
+	quota, err := newPostgresQuota(ctx, pool, time.Now, cfg.GlobalDailyLimit, budgets, os.Getenv("BIRDIE_QUOTA_BOOTSTRAP") == "confirmed-clear")
 	if errors.Is(err, ErrInvalidConfiguration) {
 		return nil, fmt.Errorf("%w: BIRDIE_PROVIDER_WINDOWS requires shared and per-model limits with positive requests and tokens", ErrInvalidConfiguration)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("initialize Birdie quota (check database access and migration 0022): %w", ErrQuotaStorage)
+		return nil, fmt.Errorf("initialize Birdie quota (check database access and migrations 0022 and 0023): %w", ErrQuotaStorage)
 	}
 
 	store := lessonpostgres.NewStore(pool)

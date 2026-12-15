@@ -24,7 +24,7 @@ func TestWorkersAIPromptRejectsProhibitedText(t *testing.T) {
 }
 
 func TestWorkersAIDispatchAndClassification(t *testing.T) {
-	status, reply := 200, `{"choices":[{"message":{"content":"{\"answer\":\"ok\"}"}}],"usage":{"total_tokens":15}}`
+	status, reply := 200, `{"choices":[{"message":{"content":"{\"answer\":\"ok\"}"}}],"usage":{"total_tokens":15,"completion_tokens":5}}`
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/chat/completions" {
 			t.Error("unexpected request path")
@@ -49,7 +49,7 @@ func TestWorkersAIDispatchAndClassification(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := client.Generate(context.Background(), prompt, nil)
-	if err != nil || result.TotalTokens != 15 || string(result.Content) != `{"answer":"ok"}` {
+	if err != nil || result.TotalTokens != 15 || result.OutputTokens == nil || *result.OutputTokens != 5 || string(result.Content) != `{"answer":"ok"}` {
 		t.Fatalf("unexpected result: %+v %v", result, err)
 	}
 	status, reply = 429, `{"errors":[{"code":3036,"message":"fixture quota error"}]}`

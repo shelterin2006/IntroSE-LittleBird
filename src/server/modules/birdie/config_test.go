@@ -35,7 +35,7 @@ func TestLoadConfig(t *testing.T) {
 				strings.Contains(err.Error(), "fixture") || strings.Contains(err.Error(), "maybe")) {
 				t.Fatalf("expected a sanitized diagnostic naming %s", tc.wantSetting)
 			}
-			if cfg.Enabled && (cfg.UserDailyLimit != 10 || cfg.GlobalDailyLimit != 100 || cfg.WorkersAI.MaxTokens != 500 || cfg.WorkersAI.ReasoningEffort != "low") {
+			if cfg.Enabled && (cfg.GlobalDailyLimit != 100 || cfg.WorkersAI.MaxTokens != 500 || cfg.WorkersAI.ReasoningEffort != "low") {
 				t.Fatal("unexpected default limits")
 			}
 		})

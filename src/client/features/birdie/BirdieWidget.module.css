@@ -36,5 +36,7 @@
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .55rem; }
 .status:empty { display:none; }
 
-.quota { color: #bfcbe4; font-size: .85rem; }
+.quota { margin-block: .65rem; color: #bfcbe4; font-size: .85rem; }
+.quota label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
+.quota progress { display: block; width: 100%; height: .65rem; margin-bottom: .3rem; accent-color: #fbd67c; }
 :global(.birdie-map-dialog) { position: fixed; inset: 0; margin: auto; width: min(40rem, 94vw); max-height: 90dvh; overflow-y: auto; border: 1px solid #536482; border-radius: .8rem; background: #101829; color: #edf2ff; z-index: 1000; box-shadow: 0 0 0 100vmax #0009; }

@@ -51,14 +51,16 @@ func TestBirdieLiveHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	migration, err := os.ReadFile("../../../database/migrations/0022_birdie_quota.up.sql")
-	if err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"0022_birdie_quota", "0023_birdie_output_tokens"} {
+		migration, err := os.ReadFile("../../../database/migrations/" + name + ".up.sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, string(migration)); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, err = pool.Exec(ctx, string(migration)); err != nil {
-		t.Fatal(err)
-	}
-	quota, err := newPostgresQuota(ctx, pool, time.Now, 10, 100, testBudgets(200000), true)
+	quota, err := newPostgresQuota(ctx, pool, time.Now, 100, testBudgets(200000), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,11 +86,11 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if response.Header.Get("Cache-Control") != "no-store" {
 		t.Fatal("missing no-store")
 	}
-	restarted, err := newPostgresQuota(ctx, pool, time.Now, 10, 100, testBudgets(200000), false)
+	restarted, err := newPostgresQuota(ctx, pool, time.Now, 100, testBudgets(200000), false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = restarted.reserve(ctx, "00000000-0000-4000-8000-000000000001", PrimaryModel, 1); err != nil {
+	if _, err = restarted.reserve(ctx, "00000000-0000-4000-8000-000000000001", PrimaryModel, 0, 1); err != nil {
 		t.Fatalf("restart denied: %v", err)
 	}
 	var count int
