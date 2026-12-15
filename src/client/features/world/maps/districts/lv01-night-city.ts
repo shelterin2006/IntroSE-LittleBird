@@ -37,6 +37,17 @@ export const LV01_NIGHT_CITY: MapDefinition = {
     y: 9,
     w: 3,
   },
+  // Restored from the prototype city (AFTERLIFE, tile x 20): Rook's practice room opens Words.
+  simRoom: {
+    id: "sim-room",
+    name: "Sim Room",
+    sign: "AFTERLIFE",
+    neon: "#ff6fae",
+    archStyle: "lounge",
+    x: 20,
+    y: 3,
+    w: 3,
+  },
   ambient: {
     kind: "rain",
     trafficKind: "hover-car",

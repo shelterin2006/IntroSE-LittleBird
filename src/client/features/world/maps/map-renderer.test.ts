@@ -126,8 +126,11 @@ describe("drawMapCanvas multi-map procedural pixel-art renderer", () => {
         h: ART_H * SCALE,
       });
 
-      // All 7 zones + NEXUS landmark produce neon signs, and buildings have lit windows.
-      expect(features.signs).toHaveLength(8);
+      // All 7 zones + NEXUS landmark (+ Night City's Sim Room) produce neon signs, and buildings have lit windows.
+      expect(features.signs).toHaveLength(mapDef.simRoom ? 9 : 8);
+      if (mapDef.simRoom) {
+        expect(features.signs.map((s) => s[3].toLowerCase())).toContain(mapDef.simRoom.neon.toLowerCase());
+      }
       expect(features.signs.map((s) => s[3].toLowerCase())).toContain(
         mapDef.nexusLandmark.neon.toLowerCase(),
       );

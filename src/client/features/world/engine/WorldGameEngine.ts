@@ -44,6 +44,8 @@ export interface WorldEngineApi {
   birdie?: (tools: { talk: Talk }) => Promise<void>;
   zoneAction: (zoneSlug: string) => void;
   nexusAction: () => void;
+  /** The Sim Room door; maps without one never call it. */
+  simRoomAction?: () => void;
   isZoneAvailable?: (zoneSlug: string) => boolean;
   toast: (text: string, kind?: string) => void;
   say: (lines: [string, number?][]) => void;
@@ -378,7 +380,9 @@ export function startWorldGame(
     const label =
       door.kind === "nexus"
         ? door.name
-        : () =>
+        : door.kind === "simroom"
+          ? "Enter the Sim Room (Words)"
+          : () =>
             api.isZoneAvailable && !api.isZoneAvailable(door.id)
               ? `${door.name} is unavailable`
               : `Enter ${door.name}`;
@@ -387,7 +391,8 @@ export function startWorldGame(
       at: [door.at[0], door.at[1]],
       walkTo: [door.approachPoint[0], door.approachPoint[1]],
       r: door.radius,
-      act: () => (door.kind === "nexus" ? api.nexusAction() : api.zoneAction(door.id)),
+      act: () =>
+        door.kind === "nexus" ? api.nexusAction() : door.kind === "simroom" ? api.simRoomAction?.() : api.zoneAction(door.id),
     };
   });
 

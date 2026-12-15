@@ -105,6 +105,43 @@ function buildSlotsAndDoors(
     radius: 12,
   });
 
+  // The Sim Room sits in the same row as the training buildings and opens the Words notebook.
+  const sim = map.simRoom;
+  if (sim) {
+    const simMetrics = resolveRow(sim.y, "zone");
+    const simX = sim.x * 16;
+    const simW = sim.w * 16;
+    const simDoorX = simX + simW / 2;
+    const simDoorY = simMetrics.bot + 2;
+    const simApproach: [number, number] = overrides[sim.id]?.approachPoint ?? [
+      simDoorX,
+      simMetrics.bot + simMetrics.approachOffset,
+    ];
+    buildingSlots.push({
+      id: sim.id,
+      kind: "simroom",
+      name: sim.name,
+      sign: sim.sign,
+      neon: sim.neon,
+      archStyle: sim.archStyle,
+      x: simX,
+      top: simMetrics.top,
+      bot: simMetrics.bot,
+      w: simW,
+      doorX: simDoorX,
+      doorY: simDoorY,
+      approachPoint: simApproach,
+    });
+    doors.push({
+      id: sim.id,
+      kind: "simroom",
+      name: sim.name,
+      at: [simDoorX, simDoorY],
+      approachPoint: simApproach,
+      radius: 12,
+    });
+  }
+
   return { buildingSlots, doors };
 }
 

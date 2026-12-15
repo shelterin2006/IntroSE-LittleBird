@@ -238,6 +238,18 @@ export interface NexusLandmarkDef {
   w: number;
 }
 
+/** Rook's Sim Room behind the Afterlife bar: word repair in the Words notebook, not a TOEIC Part. */
+export interface SimRoomDef {
+  id: string;
+  name: string;
+  sign: string;
+  neon: string;
+  archStyle: string;
+  x: number;
+  y: number;
+  w: number;
+}
+
 export interface NpcMiniQuiz {
   speak?: readonly [string, number?][];
   prompt: string;
@@ -300,6 +312,7 @@ export interface MapDefinition {
     MapZoneDef,
   ];
   nexusLandmark: NexusLandmarkDef;
+  simRoom?: SimRoomDef;
   ambient: AmbientConfig;
   npcs: readonly MapNpcDef[];
   walkers: readonly MapWalkerDef[];
@@ -321,7 +334,7 @@ export interface SurfaceSpec extends Rect {
 
 export interface BuildingSlot {
   id: string;
-  kind: "zone" | "nexus";
+  kind: "zone" | "nexus" | "simroom";
   part?: ToeicPart;
   name: string;
   sign: string;
@@ -339,7 +352,7 @@ export interface BuildingSlot {
 
 export interface DoorPoint {
   id: string;
-  kind: "zone" | "nexus";
+  kind: "zone" | "nexus" | "simroom";
   part?: ToeicPart;
   name: string;
   at: [number, number];

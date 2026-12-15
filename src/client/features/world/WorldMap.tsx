@@ -590,6 +590,10 @@ function WorldMapSession({
             writeExitDoor(mapDef.id, mapDef.nexusLandmark.id);
             navigate("/learn/diagnosis");
           },
+          simRoomAction() {
+            if (mapDef.simRoom) writeExitDoor(mapDef.id, mapDef.simRoom.id);
+            navigate("/vocabulary");
+          },
           isZoneAvailable(zoneSlug) {
             const zone = mapDef.zones.find((item) => item.slug === zoneSlug);
             return !zone || publishedPartsRef.current.has(zone.part);

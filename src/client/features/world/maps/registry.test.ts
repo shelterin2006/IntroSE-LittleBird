@@ -243,8 +243,10 @@ describe("LayoutGeometry single-source collision and BFS reachability (Review Fo
 
       // Rich surface metadata for map-renderer
       expect(geom.surfaces.some((s) => s.kind === EXPECTED_SURFACES[mapId])).toBe(true);
-      expect(geom.buildingSlots).toHaveLength(8); // 7 zones + 1 NEXUS landmark
-      expect(geom.doors).toHaveLength(8);
+      // 7 zones + 1 NEXUS landmark, plus Night City's Sim Room.
+      const landmarks = map.simRoom ? 9 : 8;
+      expect(geom.buildingSlots).toHaveLength(landmarks);
+      expect(geom.doors).toHaveLength(landmarks);
       expect(geom.trafficLanes.length).toBeGreaterThan(0);
 
       // Single-source invariant: walkableRects derive 1:1 from walkable surfaces,

@@ -93,6 +93,8 @@ it("shows server-authorized maps and does not advertise an unplaced generic less
   // Buildings are entered from their tags on the map; no sector list covers the street.
   expect(screen.queryByRole("navigation", { name: "Night City sectors" })).toBeNull();
   expect(screen.getAllByRole("link", { name: /, Part [1-7] / })).toHaveLength(7);
+  // The Sim Room door (AFTERLIFE) opens the Words notebook.
+  expect(screen.getByRole("link", { name: "Sim Room, Words practice" }).getAttribute("href")).toBe("/vocabulary");
   expect(screen.getByText("Your level: 1")).toBeTruthy();
   expect(screen.getByText("Locked · Requires Lv2")).toBeTruthy();
   expect(screen.getByText("Later Map")).toBeTruthy();

@@ -110,7 +110,7 @@ function DistrictSchematic({ mapDef }: { mapDef: MapDefinition }) {
       })}
       {geom.buildingSlots.map((slot) => {
         const h = slot.bot - slot.top;
-        const label = slot.kind === "nexus" ? "NX" : `P${slot.part ?? ""}`;
+        const label = slot.kind === "nexus" ? "NX" : slot.kind === "simroom" ? "SIM" : `P${slot.part ?? ""}`;
         return (
           <g key={slot.id}>
             <rect

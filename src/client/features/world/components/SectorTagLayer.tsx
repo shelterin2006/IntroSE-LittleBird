@@ -31,6 +31,7 @@ export function SectorTagLayer({
 }: SectorTagLayerProps) {
   const publishedParts = new Set(serverZones.map((zone) => zone.toeicPart));
   const nx = mapDef.nexusLandmark;
+  const sim = mapDef.simRoom;
 
   return (
     <>
@@ -45,6 +46,19 @@ export function SectorTagLayer({
           <span className="chip lv">SCAN</span>
         </span>
       </Link>
+      {sim && (
+        <Link
+          className="zone-tag sector-link"
+          to="/vocabulary"
+          aria-label={`${sim.name}, Words practice`}
+          style={tagStyle(sim.x, sim.y, sim.w, sim.neon)}
+        >
+          <span className="sector-tag">
+            {sim.name}
+            <span className="chip lv">WORDS</span>
+          </span>
+        </Link>
+      )}
       {statuses &&
         mapDef.zones
           .filter((zone) => publishedParts.has(zone.part))
