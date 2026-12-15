@@ -126,7 +126,7 @@ As a learner with limited study time, I want a next practice activity that fits 
 
 ## Assumptions
 
-- The v0.3 deployment constraint uses Qwen3.8-27B first and GPT-OSS-20B as the text-compatible fallback through GroqCloud Free Tier. Availability, supported media, free quotas, content rights and provider retention need verification during planning. A shared provider failure can affect both models.
+- The current deployment uses `gemini-3.1-flash-lite` first and `gemini-3.5-flash-lite` as the text-compatible fallback through the Gemini Developer API Free Tier. The earlier CHK015 model names refer to historical Groq runs. See the [runtime settings](../009-task-77-birdie-deploy/contracts/birdie.md) for deployment. Availability, supported media, free quotas, content rights and provider retention need verification during planning. A shared provider failure can affect both models.
 - The [CHK015 acceptance baseline](#chk015-acceptance-baseline--2026-12-03) records approval by the requester. A later requirement for independent-provider or image-capable fallback would require a baseline change. A shared outage notice alone cannot pass the real-AI demo.
 - Existing FG01 permissions and FG03/FG04/FG05 records supply the required checks and available context. FG07 and FG10 must supply verified authoritative state for each enabled restricted mode. Integration evidence for scene, trial and mock guards is pending. For review, essential pinned evidence is required. Optional practice inputs may be absent.
 - Birdie offers TOEIC tutoring and next-activity guidance. Official question creation, scoring, roadmap generation, progress updates, persistent AI memory and live notebook or spaced-review integration are outside scope.

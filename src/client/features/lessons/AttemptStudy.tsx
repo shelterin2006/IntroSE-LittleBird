@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { CharacterPortrait, MapBackdrop, PixelIcon } from "../world/art/PixelCanvas";
 import { clearQuestSubmitHint, questReturnPath, readQuestSubmitHint, storeQuestSubmitHint } from "../quests/quest-activity-reference";
 import { submitDevQuest } from "../quests/quest-api";
 import { QUEST_ATTEMPT_UNAVAILABLE, QuestAttemptVerificationError, readQuestAttemptReference, verifyQuestAttempt } from "../quests/quest-attempt-route";
@@ -36,10 +36,10 @@ interface GigMeta {
 function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
   const part = steps[0]?.group.toeicPart ?? 0;
   const sector = sectorForPart(part);
-  if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" };
+  if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" as const };
   const zone = attempt.practicePlacement?.locationId;
   const exit = sector ? sectorPath(sector.part, zone) : "/learn/map";
-  return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? "rook" };
+  return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? ("rook" as const) };
 }
 
 interface GigSceneProps {
@@ -57,7 +57,6 @@ function questAttemptUnavailable(error: unknown) {
 }
 
 function GigScene({ initial, meta, media, onBindingUnavailable, binding, sessionSignal, createScope }: GigSceneProps) {
-  usePrototypeArt();
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(initial);
   const [index, setIndex] = useState(0);
@@ -240,9 +239,9 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
     <div className="gig-scene">
       <header className="topnav gig-topnav">
         {binding ? (
-          <Link className="logo" to={exit} aria-label="Go back to quests"><canvas data-art="bird" aria-hidden="true" /></Link>
+          <Link className="logo" to={exit} aria-label="Go back to quests"><PixelIcon name="bird" aria-hidden="true" /></Link>
         ) : (
-          <button type="button" className="logo text-button" onClick={leave} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></button>
+          <button type="button" className="logo text-button" onClick={leave} aria-label={`Back to ${context.place}`}><PixelIcon name="bird" aria-hidden="true" /></button>
         )}
         <div className="crumb">{context.place} / <b>{title}</b></div>
         <div className="meter green gig-meter" role="progressbar" aria-label="Answers saved" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={savedCount}>
@@ -280,10 +279,10 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
         </aside>
         <div className="gig-stage">
           <div className="crop gig-world">
-            <canvas data-world="scene" aria-hidden="true" />
+            <MapBackdrop mapId="night-city" mode="scene" aria-hidden="true" />
             <div className="gig-world-shade" />
             <div className="hud-glass gig-dialog">
-              <div className="gig-portrait"><canvas data-person={context.host} data-scale="6" aria-hidden="true" /></div>
+              <div className="gig-portrait"><CharacterPortrait who={context.host} scale={6} aria-hidden="true" /></div>
               <div className="gig-speaker"><span className="ribbon"><span>{context.place.toUpperCase()}</span></span></div>
               <p className="gig-line">“{group.instructions || DIRECTIONS[group.format]}”</p>
             </div>

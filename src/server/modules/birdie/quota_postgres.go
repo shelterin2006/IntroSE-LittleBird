@@ -14,8 +14,8 @@ var (
 	ErrProviderCooldown = errors.New("PROVIDER_COOLDOWN")
 )
 
-func newPostgresQuota(ctx context.Context, pool *pgxpool.Pool, now func() time.Time, user, global int, budgets []ProviderBudget, confirmedClear bool) (*Quota, error) {
-	q, err := NewQuota(now, time.Unix(0, 0), user, global, budgets)
+func newPostgresQuota(ctx context.Context, pool *pgxpool.Pool, now func() time.Time, global int, budgets []ProviderBudget, confirmedClear bool) (*Quota, error) {
+	q, err := NewQuota(now, time.Unix(0, 0), global, budgets)
 	if err != nil {
 		return nil, err
 	}
@@ -49,11 +49,11 @@ func (q *Quota) locked(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-func (q *Quota) reserve(ctx context.Context, owner, model string, tokens int) (*Reservation, error) {
+func (q *Quota) reserve(ctx context.Context, owner, model string, inputTokens, maxOutputTokens int) (*Reservation, error) {
 	if q.pool == nil {
-		return q.Reserve(owner, model, tokens)
+		return q.Reserve(owner, model, inputTokens, maxOutputTokens)
 	}
-	if owner == "" || tokens <= 0 || (model != PrimaryModel && model != FallbackModel) {
+	if owner == "" || inputTokens < 0 || maxOutputTokens <= 0 || (model != PrimaryModel && model != FallbackModel) {
 		return nil, ErrInvalidConfiguration
 	}
 	r := &Reservation{}
@@ -73,13 +73,18 @@ func (q *Quota) reserve(ctx context.Context, owner, model string, tokens int) (*
 		if cooling {
 			return ErrProviderCooldown
 		}
-		var global, user int
-		if tx.QueryRow(ctx, "SELECT count(*),count(*) FILTER (WHERE learner_id=$1) FROM birdie_quota_reservations WHERE reserved_at >= $2", owner, now.Truncate(24*time.Hour)).Scan(&global, &user) != nil {
+		var global, learnerOutput int
+		if tx.QueryRow(ctx, "SELECT count(*),COALESCE(sum(output_tokens) FILTER (WHERE learner_id=$1),0) FROM birdie_quota_reservations WHERE reserved_at >= $2", owner, now.Truncate(24*time.Hour)).Scan(&global, &learnerOutput) != nil {
 			return ErrQuotaStorage
 		}
-		if global >= q.globalDaily || user >= q.userDaily {
+		if global >= q.globalDaily {
 			return ErrRateLimited
 		}
+		r.outputTokens = min(maxOutputTokens, LearnerDailyOutputTokens-learnerOutput)
+		if r.outputTokens <= 0 {
+			return ErrLearnerTokenLimit
+		}
+		tokens := inputTokens + r.outputTokens
 		for _, b := range q.budgets {
 			if b.Model != "" && b.Model != model {
 				continue
@@ -96,7 +101,7 @@ func (q *Quota) reserve(ctx context.Context, owner, model string, tokens int) (*
 		if _, err := tx.Exec(ctx, "DELETE FROM birdie_quota_reservations WHERE reserved_at < $1", now.Add(-7*24*time.Hour)); err != nil {
 			return ErrQuotaStorage
 		}
-		if tx.QueryRow(ctx, "INSERT INTO birdie_quota_reservations (learner_id,model,reserved_at,tokens) VALUES ($1,$2,$3,$4) RETURNING id", owner, model, now, tokens).Scan(&r.id) != nil {
+		if tx.QueryRow(ctx, "INSERT INTO birdie_quota_reservations (learner_id,model,reserved_at,tokens,output_tokens) VALUES ($1,$2,$3,$4,$5) RETURNING id", owner, model, now, tokens, r.outputTokens).Scan(&r.id) != nil {
 			return ErrQuotaStorage
 		}
 		return nil
@@ -107,16 +112,19 @@ func (q *Quota) reserve(ctx context.Context, owner, model string, tokens int) (*
 	return r, nil
 }
 
-func (q *Quota) reconcile(ctx context.Context, r *Reservation, actual int) error {
+func (q *Quota) reconcile(ctx context.Context, r *Reservation, usage ModelResult) error {
 	if q.pool == nil {
-		q.Reconcile(r, actual, false)
+		q.Reconcile(r, usage, false)
 		return nil
 	}
-	if actual <= 0 {
+	if usage.OutputTokens != nil && *usage.OutputTokens < 0 {
+		usage.OutputTokens = nil
+	}
+	if usage.TotalTokens <= 0 && usage.OutputTokens == nil {
 		return nil
 	}
 	return q.locked(ctx, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "UPDATE birdie_quota_reservations SET tokens=$2,settled=true WHERE id=$1 AND NOT settled", r.id, actual); err != nil {
+		if _, err := tx.Exec(ctx, "UPDATE birdie_quota_reservations SET tokens=COALESCE(NULLIF($2,0),tokens),output_tokens=COALESCE($3,output_tokens),settled=true WHERE id=$1 AND NOT settled", r.id, max(0, usage.TotalTokens), usage.OutputTokens); err != nil {
 			return ErrQuotaStorage
 		}
 		return nil

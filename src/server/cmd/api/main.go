@@ -252,7 +252,9 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		birdieRuntime, birdieErr := birdie.NewRuntime(pool,
 			lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient), nil, quest != nil)
 		if birdieErr != nil {
-			slog.Warn("FG08 Birdie disabled: invalid or unverified runtime configuration")
+			slog.Warn("FG08 Birdie disabled", "reason", birdieErr.Error())
+		} else if birdieRuntime == nil {
+			slog.Info("FG08 Birdie disabled", "reason", "BIRDIE_ENABLED is unset or false")
 		}
 		birdie.Register(r.With(func(next http.Handler) http.Handler {
 			authenticated := sessionauth.AuthenticateWithErrors(pool, next, func(w http.ResponseWriter, r *http.Request, status int, _, message string) {
