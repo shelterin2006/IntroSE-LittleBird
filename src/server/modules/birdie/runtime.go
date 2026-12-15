@@ -95,7 +95,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	practice := StoredPracticeReader{Profiles: profile.NewService(pool), Progress: store, Lessons: delivery.NewSQLContentReader(pool)}
 	return &Service{
 		Resolver:  ContextResolver{Review: review, Practice: practice},
-		Generator: NewGeminiClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
+		Generator: NewWorkersAIClient(cfg.WorkersAI, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil
 }

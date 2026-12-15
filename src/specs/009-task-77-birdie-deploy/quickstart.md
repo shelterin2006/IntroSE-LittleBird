@@ -8,7 +8,7 @@ Từ src, đặt TEST_DATABASE_URL tới DB dùng một lần có quyền tạo 
 
 ```powershell
 $env:BIRDIE_LIVE_SMOKE='0'
-go test -count=1 -v ./server/modules/birdie ./server/cmd/api -run 'Birdie|Quota|Gemini|Config'
+go test -count=1 -v ./server/modules/birdie ./server/cmd/api -run 'Birdie|Quota|WorkersAI|Config'
 go test -count=1 ./...
 go vet ./...
 go build ./...
@@ -22,7 +22,7 @@ Chỉ sau khi xác minh tài khoản, quyền và mức tiêu thụ, dùng shell
 
 ```powershell
 $env:BIRDIE_LIVE_SMOKE='1'
-go test -count=1 -v ./server/modules/birdie -run '^TestGeminiLiveSmoke$'
+go test -count=1 -v ./server/modules/birdie -run '^TestWorkersAILiveSmoke$'
 go test -count=1 -v ./server/modules/birdie -run '^TestBirdieLiveHTTP$'
 $env:BIRDIE_LIVE_SMOKE='0'
 ```

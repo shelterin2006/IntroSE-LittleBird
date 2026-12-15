@@ -12,15 +12,15 @@ import (
 	"testing"
 )
 
-func TestGeminiLiveSmoke(t *testing.T) {
+func TestWorkersAILiveSmoke(t *testing.T) {
 	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
 		t.Skip("opt-in Free Tier smoke")
 	}
-	key := os.Getenv("GEMINI_API_KEY")
-	if key == "" {
-		t.Fatal("backend key missing")
+	cfg, err := loadWorkersAIConfig(os.Getenv)
+	if err != nil {
+		t.Fatal(err)
 	}
-	client := NewGeminiClient(key, nil)
+	client := NewWorkersAIClient(cfg, nil)
 	for _, model := range []string{PrimaryModel, FallbackModel} {
 		t.Run(model, func(t *testing.T) {
 			request := ChatRequest{Action: ExplainContent, Message: "Give one short example using since."}

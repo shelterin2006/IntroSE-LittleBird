@@ -16,15 +16,19 @@ import (
 	"littlebird/server/shared/auth"
 )
 
-// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Gemini
+// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Workers AI
 // gateway with synthetic text. It deliberately does not log conversation data.
 func TestBirdieLiveHTTP(t *testing.T) {
 	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
 		t.Skip("opt-in Free Tier HTTP smoke")
 	}
-	url, key := os.Getenv("TEST_DATABASE_URL"), os.Getenv("GEMINI_API_KEY")
-	if url == "" || key == "" {
-		t.Fatal("database and backend key required")
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Fatal("database required")
+	}
+	workersAI, err := loadWorkersAIConfig(os.Getenv)
+	if err != nil {
+		t.Fatal(err)
 	}
 	ctx := t.Context()
 	admin, err := pgxpool.New(ctx, url)
@@ -58,7 +62,7 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := &Service{Generator: NewGeminiClient(key, nil), Quota: quota}
+	service := &Service{Generator: NewWorkersAIClient(workersAI, nil), Quota: quota}
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
