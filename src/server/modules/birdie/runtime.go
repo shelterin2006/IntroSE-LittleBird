@@ -106,7 +106,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	}
 	return &Service{
 		Resolver:  resolver,
-		Generator: NewWorkersAIClient(cfg.WorkersAI, client), Quota: quota, ImageTokenCost: cost,
+		Generator: NewExperientialClient(cfg.Experiential, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil
 }

@@ -16,7 +16,7 @@ import (
 	"littlebird/server/shared/auth"
 )
 
-// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Workers AI
+// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Experiential Labs
 // gateway with synthetic text. It deliberately does not log conversation data.
 func TestBirdieLiveHTTP(t *testing.T) {
 	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
@@ -26,7 +26,7 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if url == "" {
 		t.Fatal("database required")
 	}
-	workersAI, err := loadWorkersAIConfig(os.Getenv)
+	experiential, err := loadExperientialConfig(os.Getenv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := &Service{Generator: NewWorkersAIClient(workersAI, nil), Quota: quota}
+	service := &Service{Generator: NewExperientialClient(experiential, nil), Quota: quota}
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

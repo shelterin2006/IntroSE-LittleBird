@@ -34,7 +34,7 @@ With an installed Chrome, set `BIRDIE_CHROME_PATH` to its executable and skip th
 
 ## Runtime settings
 
-Configure the Cloudflare Workers AI provider and database using the repository's [environment example](../../../.env.example). Enable `BIRDIE_RAG_ENABLED=true` after approving the content that may be sent to the model.
+Configure Experiential Labs and the database using the repository's [environment example](../../../.env.example). Enable `BIRDIE_RAG_ENABLED=true` after approving the content that may be sent to the model.
 
 - Set `BIRDIE_APPROVED_LESSONS` to a comma-separated list of approved `lesson_id@published_version` values. Obtain the version from the published lesson manifest. Approve each new edition separately.
 - Set `BIRDIE_APPROVED_QUESTIONS` to the approved `question_id@version` values pinned in lesson attempts. Approve question-linked reading passages separately in `BIRDIE_APPROVED_RESOURCES`.

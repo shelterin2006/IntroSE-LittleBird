@@ -8,7 +8,7 @@ Từ src, đặt TEST_DATABASE_URL tới DB dùng một lần có quyền tạo 
 
 ```powershell
 $env:BIRDIE_LIVE_SMOKE='0'
-go test -count=1 -v ./server/modules/birdie ./server/cmd/api -run 'Birdie|Quota|WorkersAI|Config'
+go test -count=1 -v ./server/modules/birdie ./server/cmd/api -run 'Birdie|Quota|Experiential|Config'
 go test -count=1 ./...
 go vet ./...
 go build ./...
@@ -18,11 +18,11 @@ Từ src/client chạy lần lượt npm ci, npm run typecheck, npm test và npm
 
 ## 2. Probe dùng token thật
 
-Chỉ sau khi xác minh tài khoản, quyền và mức tiêu thụ, dùng shell backend riêng tại src với GEMINI_API_KEY, BIRDIE_FREE_TIER_VERIFIED=true và TEST_DATABASE_URL thử nghiệm. Hai probe model đầu gọi trực tiếp ngoài quota DB của app. Probe HTTP dùng schema tạm và principal giả. Dự trù ít nhất ba lần gọi, cộng dự phòng fallback. Chạy từng lệnh, kiểm tra ngân sách giữa các lần, dừng khi có lỗi.
+Chỉ sau khi xác minh tài khoản, quyền và mức tiêu thụ, dùng shell backend riêng tại src với EXPLABS_API_KEY, BIRDIE_FREE_TIER_VERIFIED=true và TEST_DATABASE_URL thử nghiệm. Hai probe model đầu gọi trực tiếp ngoài quota DB của app. Probe HTTP dùng schema tạm và principal giả. Dự trù ít nhất ba lần gọi, cộng dự phòng fallback. Chạy từng lệnh, kiểm tra ngân sách giữa các lần, dừng khi có lỗi.
 
 ```powershell
 $env:BIRDIE_LIVE_SMOKE='1'
-go test -count=1 -v ./server/modules/birdie -run '^TestWorkersAILiveSmoke$'
+go test -count=1 -v ./server/modules/birdie -run '^TestExperientialLiveSmoke$'
 go test -count=1 -v ./server/modules/birdie -run '^TestBirdieLiveHTTP$'
 $env:BIRDIE_LIVE_SMOKE='0'
 ```
@@ -40,9 +40,9 @@ Lặp theo thứ tự local, staging, production. Dùng DevTools Network và log
 | A · AC1 | Login, mở Map bằng B và nút, đóng bằng Escape, mở ở Lesson prepare | availability 200, quota và UI hoạt động, no-store |
 | B · AC1–2 | Gửi câu mẫu FREE_CHAT | chat 200, trả lời đúng câu hỏi trên UI, thanh phần trăm giảm theo token đầu ra và vẫn đúng sau reload |
 | C · AC1–3 | Mở review Lesson và Placement đã nộp, thử câu sai Part 5 và Part 7 có tài liệu | EXPLAIN_MISTAKE 200, giải thích khớp phiên bản câu và dẫn chứng, không lộ bài khác |
-| D · AC1–2 | Mở câu đã duyệt cần ảnh Part 1 | Qwen dùng ảnh đúng bản, 200, không fallback text khi ảnh bắt buộc |
-| E · AC1 | Bật RAG và chọn **Ask with sources** cho một câu trong corpus, rồi thử một câu ngoài corpus | Câu trong corpus trả 200 và chỉ hiện nguồn đã truy xuất. Câu ngoài corpus trả `INSUFFICIENT_CONTEXT` trước khi gọi Gemini |
-| F · AC3 | Phiên hết hạn, sai role, review của learner thử nghiệm thứ hai, nội dung thiếu phê duyệt, màn làm bài | 401, 403, 404 hoặc lỗi context phù hợp từng ca, không gọi Gemini cho yêu cầu bị từ chối, widget ẩn trên màn làm bài |
+| D · AC1–2 | Mở câu đã duyệt cần ảnh Part 1 | Luna dùng ảnh đúng bản, 200, không fallback text khi ảnh bắt buộc |
+| E · AC1 | Bật RAG và chọn **Ask with sources** trong phần teaching hoặc bài review đã duyệt, rồi thử một câu ngoài nguồn | Câu có nguồn trả 200 và hiện nguồn đã truy xuất. Câu ngoài nguồn trả `INSUFFICIENT_CONTEXT` trước khi gọi model |
+| F · AC3 | Phiên hết hạn, sai role, review của learner thử nghiệm thứ hai, nội dung thiếu phê duyệt, màn làm bài | 401, 403, 404 hoặc lỗi context phù hợp từng ca. Các yêu cầu bị từ chối dùng 0 lượt gọi model. Widget ẩn trên màn làm bài |
 | G · AC2 | Đọc quota sau redeploy theo lịch, đối chiếu với record hiện có trong cùng kỳ | Không reset lượt hoặc mất cooldown do restart, thời gian API trong deadline |
 
 ## 4. Bằng chứng AC4

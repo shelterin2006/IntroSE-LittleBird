@@ -3,6 +3,7 @@ package birdie
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -35,21 +36,24 @@ func (g *plannedGeneration) Generate(ctx context.Context, p PreparedPrompt, _ fu
 	return ModelResult{Content: []byte(`{"answer":"Ví dụ.","examples":[],"keyTakeaway":"","relatedConcepts":[],"recommendedLessonIds":[],"evidenceRefs":[],"followUpQuestions":[]}`), TotalTokens: 9}, nil
 }
 
-type imageRequiredReview struct{ observedReaders }
+type imageReviewFixture struct {
+	observedReaders
+	optional bool
+}
 
-func (*imageRequiredReview) ResolveReview(context.Context, string, Context) (ReviewEvidence, error) {
-	return ReviewEvidence{RequiresImage: true}, nil
+func (r *imageReviewFixture) ResolveReview(context.Context, string, Context) (ReviewEvidence, error) {
+	return ReviewEvidence{RequiresImage: !r.optional, Images: [][]byte{[]byte("fixture")}}, nil
 }
 
 func TestImageReviewUsesRemainingProviderBudget(t *testing.T) {
-	gen := &plannedGeneration{primaryErr: ProviderDeadline}
+	gen := &plannedGeneration{fallbackErr: ProviderDeadline}
 	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(2000))
 	if err != nil {
 		t.Fatal(err)
 	}
 	service := Service{
 		Generator: gen,
-		Resolver:  ContextResolver{Review: &imageRequiredReview{}},
+		Resolver:  ContextResolver{Review: &imageReviewFixture{}},
 		Quota:     quota,
 		DispatchFallback: func(context.Context, string, ChatRequest, LearningContext, func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error) {
 			t.Fatal("an image-required review cannot fall back to text")
@@ -57,8 +61,28 @@ func TestImageReviewUsesRemainingProviderBudget(t *testing.T) {
 		},
 	}
 	_, err = service.Chat(t.Context(), "learner", ChatRequest{Action: ExplainMistake, Context: Context{Type: QuestionReview}})
-	if !errors.Is(err, ErrAIUnavailable) || gen.remaining <= PrimaryTimeout || gen.remaining > TotalTimeout-ResponseBudget {
+	if !errors.Is(err, ErrAIUnavailable) || !slices.Equal(gen.calls, []string{FallbackModel}) || gen.remaining <= PrimaryTimeout || gen.remaining > TotalTimeout-ResponseBudget {
 		t.Fatalf("remaining provider budget: %v, error: %v", gen.remaining, err)
+	}
+}
+
+func TestImageReviewWithTextAlternativeRetriesDeepSeek(t *testing.T) {
+	gen := &plannedGeneration{fallbackErr: ProviderDeadline}
+	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(2000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := Service{
+		Generator: gen,
+		Resolver:  ContextResolver{Review: &imageReviewFixture{optional: true}},
+		Quota:     quota,
+		DispatchFallback: func(ctx context.Context, _ string, _ ChatRequest, _ LearningContext, send func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error) {
+			return send(ctx, nil)
+		},
+	}
+	reply, err := service.Chat(t.Context(), "learner", ChatRequest{Action: ExplainMistake, Context: Context{Type: QuestionReview}})
+	if err != nil || reply.Answer == "" || !slices.Equal(gen.calls, []string{FallbackModel, PrimaryModel}) {
+		t.Fatalf("calls=%v err=%v", gen.calls, err)
 	}
 }
 
