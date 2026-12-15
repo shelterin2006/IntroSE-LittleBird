@@ -808,7 +808,7 @@ a.cb { text-decoration: none; }
 .world-map .game-dialog .ribbon { height: 34px; padding: 0 16px; background: var(--sh-gold); color: #0b0a00; font: 24px var(--font);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .world-map .game-dialog .opt { color: var(--sh-text); cursor: pointer; }
-.world-map .game-help { max-width: calc(100% - 348px); }
+.world-map .game-help { display: none; }
 .world-map .toasts { z-index: 20; }
 .world-map-world > canvas { position: absolute; left: 0; top: 0; }
 .sector-link { text-decoration: none; }
@@ -836,9 +836,28 @@ a.cb { text-decoration: none; }
 .step-actions, .sector-zone-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .sector-zone-links { margin-bottom: 12px; }
 .sector-zone-links [aria-current="page"] { color: var(--sh-gold); border-color: var(--sh-gold); }
-.sector-other-lessons { margin-top: 16px; }
-.sector-other-lessons ul { margin: 0; padding-inline-start: 1.25em; }
+.sector-other-lessons { margin-top: 8px; }
+.sector-library-head { margin-bottom: 14px; }
+.sector-library-head .hud-h { margin-bottom: 4px; }
+.sector-library-head p { margin: 0; }
+.sector-lesson-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.sector-lesson-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 16px; border: 1px solid var(--sh-line); border-left: 3px solid var(--sh-gold);
+  background: rgba(14, 18, 34, 0.72); border-radius: 6px;
+}
+.sector-lesson-card.is-teaching { border-left-color: var(--sh-cyan); }
+.sector-lesson-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.sector-lesson-meta p { margin: 0; }
+.sector-lesson-title { color: #fff; font-size: 18px; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.sector-lesson-title:hover, .sector-lesson-title:focus-visible { color: var(--sh-gold); text-decoration: underline; }
+.sector-lesson-card > .cb { flex-shrink: 0; }
 .sector-other-lessons + .sector-empty { margin-top: 12px; }
+.teaching-stack { display: flex; flex-direction: column; gap: 14px; margin: 16px 0; }
+.teaching-card { border-left: 3px solid var(--sh-cyan); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.teaching-card.is-tips { border-left-color: var(--sh-gold); }
+.teaching-card h2 { margin: 4px 0 0; font-size: 22px; color: #fff; }
+.teaching-card p { margin: 0; line-height: 1.65; }
 .sector-page .step-actions .cb,
 .sector-page .sector-zone-links .cb,
 .sector-page .banner .btn-small,

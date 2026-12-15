@@ -483,30 +483,44 @@ export function SectorPage() {
           )}
           {unplaced.length > 0 && (
             <section className="sector-other-lessons" aria-labelledby="other-part-lessons">
-              <h2 className="hud-h" id="other-part-lessons">
-                Other published Part {part} lessons
-              </h2>
-              <ul className="vstack">
-                {unplaced.map((lesson) => (
-                  <li key={lesson.lessonId}>
-                    <Link to={`/learn/lessons/${encodeURIComponent(lesson.lessonId)}`}>
-                      {lesson.title}
-                    </Link>
-                  </li>
-                ))}
+              <div className="sector-library-head">
+                <h2 className="hud-h" id="other-part-lessons">Part {part} Study Guides &amp; Lessons</h2>
+                <p className="sm mute">Read the teaching notes and TOEIC tips first, then sharpen your skills with practice lessons.</p>
+              </div>
+              <ul className="sector-lesson-list">
+                {unplaced.map((lesson) => {
+                  const isTeaching = lesson.kind === "teaching";
+                  const href = `/learn/lessons/${encodeURIComponent(lesson.lessonId)}`;
+                  return (
+                    <li key={lesson.lessonId} className={`sector-lesson-card${isTeaching ? " is-teaching" : ""}`}>
+                      <div className="sector-lesson-meta">
+                        <span className={`pill ${isTeaching ? "listen" : "read"}`}>
+                          {isTeaching ? "Teaching & Tips" : "Practice Lesson"}
+                        </span>
+                        <Link className="sector-lesson-title" to={href}>{lesson.title}</Link>
+                        <p className="sm mute">
+                          {isTeaching
+                            ? `Strategy guide & TOEIC Part ${part} tips — study at your own pace.`
+                            : `Interactive TOEIC Part ${part} practice with detailed explanations after submission.`}
+                        </p>
+                      </div>
+                      <Link className={`cb sm${isTeaching ? "" : " gold"}`} to={href}>
+                        {isTeaching ? "Read Guide" : "Start Practice"}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
-          {empty && (
+          {empty && unplaced.length === 0 && (
             <div className="sector-empty">
               <p className="mute">
                 {zoneName} is open. No practice sets are available here right now.
               </p>
-              {unplaced.length === 0 && (
-                <Link className="cb" to={mapBackPath} aria-label="Back to sectors">
-                  Back to sectors
-                </Link>
-              )}
+              <Link className="cb" to={mapBackPath} aria-label="Back to sectors">
+                Back to sectors
+              </Link>
             </div>
           )}
         </div>

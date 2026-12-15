@@ -42,6 +42,7 @@ func run() error {
 	environment := flag.String("environment", "", "development or test")
 	approved := flag.String("approved-database", "", "explicit isolated database name")
 	admin := flag.String("admin-id", "", "existing active admin UUID")
+	publish := flag.Bool("publish", false, "publish imported draft after manual review")
 	flag.Parse()
 	dsn := os.Getenv("DATABASE_URL")
 	if err := approvedTarget(dsn, *environment, *approved); err != nil {
@@ -64,11 +65,18 @@ func run() error {
 	}
 	defer pool.Close()
 	audio, _ := content.NewAudioPolicy("")
-	lesson, created, err := content.NewService(pool, audio).ImportDraft(ctx, in, *admin)
+	svc := content.NewService(pool, audio)
+	lesson, created, err := svc.ImportDraft(ctx, in, *admin)
 	if err != nil {
 		return errors.New("import rejected; verify unit, admin, schema and immutable-content conflicts")
 	}
-	return json.NewEncoder(os.Stdout).Encode(map[string]any{"lessonId": lesson.ID, "slug": lesson.Slug, "status": lesson.Status, "created": created, "questionCount": len(in.Questions)})
+	if *publish && lesson.Status == content.StatusDraft {
+		lesson, err = svc.Publish(ctx, lesson.ID)
+		if err != nil {
+			return errors.New("publish rejected; verify lesson questions and teachings")
+		}
+	}
+	return json.NewEncoder(os.Stdout).Encode(map[string]any{"lessonId": lesson.ID, "slug": lesson.Slug, "status": lesson.Status, "created": created, "questionCount": len(in.Questions), "teachingCount": len(in.Teachings)})
 }
 func main() {
 	if err := run(); err != nil {

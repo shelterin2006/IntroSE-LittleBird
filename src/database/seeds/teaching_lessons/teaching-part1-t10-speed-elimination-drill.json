@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p1-t10-speed-elimination-drill",
+    "title": "TOEIC Part 1 (Test 10): Full Part 1 Speed & Elimination Checklist",
+    "description": "Quy trình tổng hợp 6 câu Part 1 đạt điểm tối đa 6/6 cho mục tiêu TOEIC 650+ (Test 10).",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Full Part 1 Speed & Elimination Checklist",
+      "body": "• Trước khi nghe: quét 3 điểm (Ai? Đang làm gì? Vật/vị trí xung quanh?).\n• Trong khi nghe: dùng 4 ngón tay hoặc bút đánh dấu ✓ / ? / ✗ theo từng phương án A-B-C-D.\n• Sau khi nghe: chốt ngay trong 2 giây, không nhìn lại câu cũ.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 1 (Test 10)",
+      "body": "• Mẹo 1: Không bao giờ chọn câu có danh từ không tồn tại trong tranh.\n• Mẹo 2: Tận dụng thời gian đọc hướng dẫn đầu Part 1 để xem trước cả 6 bức tranh.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

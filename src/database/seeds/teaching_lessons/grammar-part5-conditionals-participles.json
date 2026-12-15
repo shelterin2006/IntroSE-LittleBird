@@ -1,0 +1,162 @@
+{
+  "lesson": {
+    "slug": "s5-grammar-part5-conditionals-participles",
+    "title": "TOEIC Part 5 Grammar: Conditionals, Participles & Comparisons",
+    "description": "Ngữ pháp nâng điểm TOEIC 650+ (Part 5): câu điều kiện (kể cả đảo ngữ 'Should'), phân từ V-ing/V3-ed bổ nghĩa danh từ và so sánh, kèm 5 câu thực hành có lời giải.",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "grammar",
+      "title": "3 cấu trúc ngữ pháp giúp bứt tốc lên 650+ ở Part 5",
+      "body": "1. Đảo ngữ câu điều kiện loại 1 (Should + S + V nguyên mẫu):\n   • 'Should you have any questions, please contact support.' (= If you have any questions...)\n\n2. Phân từ làm tính từ (V-ing chủ động vs. V3/ed bị động):\n   • 'the attached file' (tệp được đính kèm — bị động) vs. 'a growing market' (thị trường đang tăng trưởng — chủ động).\n\n3. So sánh hơn & So sánh nhất:\n   • 'much / far / significantly + so sánh hơn + than' (nhấn mạnh mức độ).\n   • 'one of the + so sánh nhất + danh từ số nhiều'.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo nhận diện nhanh Đảo ngữ & Phân từ Part 5",
+      "body": "• Mẹo 1 — Chỗ trống đứng ĐẦU CÂU, theo sau là 'S + V nguyên mẫu' (ví dụ '____ you need assistance, call...'): chọn ngay 'Should'.\n• Mẹo 2 — Thấy 'than' phía sau → chọn so sánh hơn; thấy 'the' + 'of all / in the region' → chọn so sánh nhất.\n• Mẹo 3 — Với phân từ đứng trước danh từ chỉ vật (documents, equipment, schedule), kiểm tra nghĩa bị động (V3/ed) trước.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "____ you experience any trouble logging into the payroll portal, please email the IT help desk.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Should"
+        },
+        {
+          "label": "B",
+          "text": "Unless"
+        },
+        {
+          "label": "C",
+          "text": "Despite"
+        },
+        {
+          "label": "D",
+          "text": "Whether"
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Cấu trúc đảo ngữ câu điều kiện loại 1: 'Should + S + V nguyên mẫu' tương đương 'If + S + V'. 'Should you experience...' nghĩa là 'Nếu bạn gặp bất kỳ sự cố nào...'."
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "Please review the ____ contract carefully before tomorrow's meeting with the vendor.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "revise"
+        },
+        {
+          "label": "B",
+          "text": "revising"
+        },
+        {
+          "label": "C",
+          "text": "revised"
+        },
+        {
+          "label": "D",
+          "text": "revision"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Hợp đồng ('contract') là vật 'được chỉnh sửa' (nghĩa bị động), nên dùng quá khứ phân từ 'revised' làm tính từ bổ nghĩa."
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "The new electric delivery vans are significantly ____ to maintain than our older diesel trucks.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "economical"
+        },
+        {
+          "label": "B",
+          "text": "more economical"
+        },
+        {
+          "label": "C",
+          "text": "most economical"
+        },
+        {
+          "label": "D",
+          "text": "economically"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Có từ nhấn mạnh 'significantly' và từ so sánh 'than' → cần tính từ ở dạng so sánh hơn: 'more economical'."
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "If the warehouse ____ the shipment before noon, the regional stores will receive it by Friday.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "dispatched"
+        },
+        {
+          "label": "B",
+          "text": "will dispatch"
+        },
+        {
+          "label": "C",
+          "text": "dispatching"
+        },
+        {
+          "label": "D",
+          "text": "dispatches"
+        }
+      ],
+      "correctOptionLabel": "D",
+      "explanation": "Câu điều kiện loại 1 có mệnh đề chính dùng 'will receive', nên mệnh đề 'If' chia thì Hiện tại đơn. Chủ ngữ 'the warehouse' số ít → 'dispatches'."
+    },
+    {
+      "position": 5,
+      "type": "single_choice",
+      "prompt": "Hanoi Tech Park is one of the ____ logistics hubs in northern Vietnam.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "busy"
+        },
+        {
+          "label": "B",
+          "text": "busier"
+        },
+        {
+          "label": "C",
+          "text": "busiest"
+        },
+        {
+          "label": "D",
+          "text": "busily"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Cấu trúc cố định 'one of the + so sánh nhất + danh từ số nhiều' → 'busiest'."
+    }
+  ]
+}

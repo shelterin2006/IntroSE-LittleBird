@@ -955,6 +955,7 @@ function WorldMapSession({
               </ul>
             </div>
 
+
             <div className="card">
               <h2 className="hud-h">
                 <CharacterPortrait who="rook" className="pbg" aria-hidden="true" />

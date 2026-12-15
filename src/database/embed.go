@@ -8,3 +8,8 @@ import "embed"
 //
 //go:embed migrations/*.sql
 var Migrations embed.FS
+
+// TeachingLessons holds the reviewed Sprint 5 teaching lesson JSON packages (TASK-79).
+//
+//go:embed seeds/teaching_lessons/*.json
+var TeachingLessons embed.FS

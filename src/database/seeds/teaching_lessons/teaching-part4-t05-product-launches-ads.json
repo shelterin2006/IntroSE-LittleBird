@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p4-t05-product-launches-ads",
+    "title": "TOEIC Part 4 (Test 05): Product Launches & Radio Advertisements",
+    "description": "Chủ đề quảng cáo sản phẩm, khai trương cửa hàng và khuyến mãi trên radio ở Part 4 (Test 05).",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Product Launches & Radio Advertisements",
+      "body": "• Từ vựng & cụm hay gặp: grand opening (khai trương), limited-time offer (ưu đãi có hạn), money-back guarantee (cam kết hoàn tiền), energy-efficient (tiết kiệm năng lượng), grand prize (giải đặc biệt).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 4 (Test 05)",
+      "body": "• Mẹo 1: Câu 1 hỏi sản phẩm/dịch vụ được quảng cáo; câu 2 hỏi điểm nổi bật; câu 3 hỏi cách nhận ưu đãi (visit website / bring coupon).\n• Mẹo 2: Chú ý từ 'this weekend only / first 50 customers'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p4-t09-implied-listener-action",
+    "title": "TOEIC Part 4 (Test 09): Implied Meaning & Listener Action Questions",
+    "description": "Xử lý câu hỏi hàm ý và câu hỏi hành động của người nghe trong TOEIC Part 4 (Test 09).",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Implied Meaning & Listener Action Questions",
+      "body": "• Câu hỏi hàm ý ('What does the speaker imply when saying...?'): dựa vào câu trước/sau để hiểu người nói đang cảnh báo, xin lỗi, hay nhấn mạnh sự khẩn cấp.\n• Câu hỏi hành động ('What are listeners asked to do?'): nghe các động từ mệnh lệnh ('Please sign...', 'Make sure to...', 'Be sure to...').",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 4 (Test 09)",
+      "body": "• Mẹo 1: Đáp án đúng cho câu hàm ý luôn dùng ngôn ngữ trung tính, khách quan.\n• Mẹo 2: Nếu có cụm 'before leaving today / by Friday', đó chính là trọng tâm câu số 3.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}
