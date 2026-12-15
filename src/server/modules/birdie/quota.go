@@ -159,7 +159,7 @@ func (q *Quota) Cooldown(model string, until time.Time) {
 	}
 }
 
-// LearnerQuota reports the learner?s remaining output token budget.
+// LearnerQuota reports remaining output tokens for one learner.
 type LearnerQuota struct {
 	LimitTokens     int       `json:"limitTokens"`
 	RemainingTokens int       `json:"remainingTokens"`
