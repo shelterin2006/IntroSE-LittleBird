@@ -26,16 +26,15 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{
 			map[string]any{"message": map[string]string{"content": `{"answer":"Ví dụ.","examples":[],"keyTakeaway":"","relatedConcepts":[],"recommendedLessonIds":[],"evidenceRefs":[],"followUpQuestions":[]}`}},
-		}, "usage": map[string]int{"total_tokens": 50}})
+		}, "usage": map[string]int{"total_tokens": 50, "completion_tokens": 20}})
 	}))
 	defer model.Close()
 	readers := &observedReaders{}
-	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 10, 100, testBudgets(20000))
+	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
 	if err != nil {
 		t.Fatal(err)
 	}
-	gateway := NewGeminiClient("fixture-key", model.Client())
-	gateway.endpoint = model.URL
+	gateway := NewWorkersAIClient(WorkersAIConfig{APIKey: "fixture-key", BaseURL: model.URL, MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, model.Client())
 	r := chi.NewRouter()
 	Register(r, &Service{Resolver: ContextResolver{Review: readers, Practice: readers}, Generator: gateway, Quota: quota})
 	for _, message := range []string{"What does promptly mean?", "Explain the pasted words: offer and order", "When do I use the present perfect?", "How should I manage Part 2?"} {

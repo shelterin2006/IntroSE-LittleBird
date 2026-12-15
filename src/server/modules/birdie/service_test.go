@@ -15,11 +15,11 @@ type plannedGeneration struct {
 }
 
 func (*plannedGeneration) Prepare(model string, _ ChatRequest, _ LearningContext, _ int) (PreparedPrompt, error) {
-	return PreparedPrompt{body: []byte(model), Tokens: 10}, nil
+	return PreparedPrompt{request: completionRequest{Model: model, MaxTokens: 10}}, nil
 }
 
 func (g *plannedGeneration) Generate(ctx context.Context, p PreparedPrompt, _ func(error)) (ModelResult, error) {
-	model := string(p.body)
+	model := p.request.Model
 	g.calls = append(g.calls, model)
 	if deadline, ok := ctx.Deadline(); ok {
 		g.remaining = time.Until(deadline)
@@ -41,7 +41,7 @@ func (*imageRequiredReview) ResolveReview(context.Context, string, Context) (Rev
 
 func TestImageReviewUsesRemainingProviderBudget(t *testing.T) {
 	gen := &plannedGeneration{primaryErr: ProviderDeadline}
-	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 10, 100, testBudgets(2000))
+	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(2000))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestServiceFallbackPolicy(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			gen := &plannedGeneration{primaryErr: tc.primary, fallbackErr: tc.fallback}
-			q, err := NewQuota(time.Now, time.Now().Add(-time.Second), 10, 100, testBudgets(2000))
+			q, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(2000))
 			if err != nil {
 				t.Fatal(err)
 			}
