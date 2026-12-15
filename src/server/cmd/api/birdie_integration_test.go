@@ -100,8 +100,8 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+lesson.ID+"/attempts", "", origin, owner), http.StatusCreated)
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusOK, "Fixture answer")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", `{"action":"EXPLAIN_CONTENT","context":{"type":"FREE_CHAT"},"message":"Explain since and for."}`, owner, http.StatusOK, "Fixture answer")
-	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remainingTokens":1960`)
-	checkBirdie(http.MethodGet, "/api/birdie/availability", "", foreign, http.StatusOK, `"remainingTokens":2000`)
+	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remainingTokens":9960`)
+	checkBirdie(http.MethodGet, "/api/birdie/availability", "", foreign, http.StatusOK, `"remainingTokens":10000`)
 	if got := providerCalls.Load(); got != 2 {
 		t.Fatalf("review and free chat used %d provider calls, want two", got)
 	}

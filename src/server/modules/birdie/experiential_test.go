@@ -37,7 +37,7 @@ func TestExperientialDispatchAndClassification(t *testing.T) {
 		}
 		body, err := io.ReadAll(r.Body)
 		if err != nil || !strings.Contains(string(body), PrimaryModel) ||
-			!strings.Contains(string(body), `"max_tokens":500`) ||
+			!strings.Contains(string(body), `"max_tokens":1000`) ||
 			!strings.Contains(string(body), `"reasoning_effort":"low"`) ||
 			strings.Contains(string(body), "fixture-key") {
 			t.Error("unexpected provider projection")
@@ -46,7 +46,7 @@ func TestExperientialDispatchAndClassification(t *testing.T) {
 		_, _ = io.WriteString(w, reply)
 	}))
 	defer server.Close()
-	client := NewExperientialClient(ExperientialConfig{APIKey: "fixture-key", BaseURL: server.URL, MaxTokens: 500, ReasoningEffort: "low"}, server.Client())
+	client := NewExperientialClient(ExperientialConfig{APIKey: "fixture-key", BaseURL: server.URL, MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, server.Client())
 	prompt, err := client.Prepare(PrimaryModel, ChatRequest{Action: ExplainContent, Message: "Explain a word."}, LearningContext{}, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestExperientialDispatchAndClassification(t *testing.T) {
 }
 
 func TestExperientialImageProjection(t *testing.T) {
-	client := NewExperientialClient(ExperientialConfig{APIKey: "fixture-key", MaxTokens: 500, ReasoningEffort: "low"}, nil)
+	client := NewExperientialClient(ExperientialConfig{APIKey: "fixture-key", MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, nil)
 	image := []byte("\x89PNG\r\n\x1a\n")
 	review := &ReviewEvidence{RequiresImage: true, Images: [][]byte{image}}
 	request := ChatRequest{Action: ExplainMistake, Message: "Explain my answer."}

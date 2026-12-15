@@ -30,7 +30,7 @@ func TestLoadConfig(t *testing.T) {
 				strings.Contains(err.Error(), "fixture") || strings.Contains(err.Error(), "maybe")) {
 				t.Fatalf("expected a sanitized diagnostic naming %s", tc.wantSetting)
 			}
-			if cfg.Enabled && (cfg.GlobalDailyLimit != 100 || cfg.Experiential.MaxTokens != 500 || cfg.Experiential.ReasoningEffort != "low") {
+			if cfg.Enabled && (cfg.GlobalDailyLimit != 100 || cfg.Experiential.MaxTokens != 1000 || cfg.Experiential.ReasoningEffort != "low") {
 				t.Fatal("unexpected default limits")
 			}
 		})
@@ -59,5 +59,11 @@ func TestLoadExperientialConfig(t *testing.T) {
 	cfg, err := loadExperientialConfig(func(key string) string { return env[key] })
 	if err != nil || cfg.BaseURL != experientialBaseURL || cfg.MaxTokens != 400 || cfg.ReasoningEffort != "high" {
 		t.Fatalf("unexpected provider settings or error: %v", err)
+	}
+
+	env["LLM_MAX_TOKENS"] = "1500"
+	cfg, err = loadExperientialConfig(func(key string) string { return env[key] })
+	if err != nil || cfg.MaxTokens != 1000 {
+		t.Fatalf("expected the per-request cap of 1000 output tokens, got %d: %v", cfg.MaxTokens, err)
 	}
 }
