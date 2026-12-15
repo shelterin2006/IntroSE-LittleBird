@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p4-t07-speaker-introductions-awards",
+    "title": "TOEIC Part 4 (Test 07): Speaker Introductions & Award Ceremonies",
+    "description": "Chủ đề giới thiệu diễn giả, lễ trao giải và sự kiện doanh nghiệp ở Part 4 (Test 07).",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Speaker Introductions & Award Ceremonies",
+      "body": "• Từ vựng & cụm hay gặp: distinguished guest (khách mời danh dự), best-selling author (tác giả sách bán chạy), lifetime achievement (thành tựu trọn đời), keynote presentation (bài thuyết trình chính), question-and-answer session (phần hỏi đáp).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 4 (Test 07)",
+      "body": "• Mẹo 1: Phần giữa đoạn liệt kê thành tích trước đây của diễn giả → câu 2 hay hỏi về kinh nghiệm/giải thưởng.\n• Mẹo 2: Câu cuối giới thiệu chủ đề bài nói sắp tới ('Please welcome Dr. ... who will speak about...').",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

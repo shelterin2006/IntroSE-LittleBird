@@ -1,0 +1,162 @@
+{
+  "lesson": {
+    "slug": "s5-grammar-part5-word-forms-prepositions",
+    "title": "TOEIC Part 5 Grammar: Word Forms & Prepositions",
+    "description": "Ngữ pháp từ loại (danh/động/tính/trạng từ), đại từ quan hệ và giới từ phổ biến trong TOEIC Part 5, kèm mẹo nhận diện hậu tố nhanh.",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "grammar",
+      "title": "Quy tắc vị trí từ loại (Word Forms) & Giới từ thiết yếu",
+      "body": "1. Vị trí Trạng từ (Adverb -ly):\n   • Bổ nghĩa cho động từ (review carefully), tính từ (highly effective) hoặc cả câu.\n\n2. Vị trí Danh từ (Noun):\n   • Đứng sau mạo từ (a/an/the), tính từ sở hữu (our/their) hoặc giới từ (for/of/in).\n\n3. Đại từ quan hệ (who / which / whose):\n   • 'whose + danh từ' chỉ sự sở hữu (dùng được cho cả người và vật/công ty).\n\n4. Giới từ công sở hay gặp:\n   • prior to (trước khi), in charge of (phụ trách), eligible for (đủ điều kiện cho).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo xử lý câu từ loại Part 5 dưới 10 giây",
+      "body": "• Mẹo 1 — Khi thấy 4 đáp án cùng gốc từ (ví dụ: careful / carefully / care / carefulness), không cần dịch cả câu — chỉ cần xem cấu trúc quanh chỗ trống.\n• Mẹo 2 — Giữa 'be' và 'V3/ed' hoặc trước tính từ gần như luôn là trạng từ (-ly).\n• Mẹo 3 — Sau chỗ trống có một danh từ không mạo từ (ví dụ '____ proposals were selected'), kiểm tra ngay 'whose'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "The legal team reviewed the partnership agreement ____ before recommending it for signature.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "thorough"
+        },
+        {
+          "label": "B",
+          "text": "thoroughness"
+        },
+        {
+          "label": "C",
+          "text": "thoroughly"
+        },
+        {
+          "label": "D",
+          "text": "most thorough"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Câu đã đầy đủ chủ ngữ ('The legal team'), động từ ('reviewed') và tân ngữ ('the partnership agreement'). Cần trạng từ 'thoroughly' (một cách kỹ lưỡng) để bổ nghĩa cho động từ 'reviewed'."
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "All guest speakers must register at the main desk ____ to entering the conference hall.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "prior"
+        },
+        {
+          "label": "B",
+          "text": "before"
+        },
+        {
+          "label": "C",
+          "text": "earlier"
+        },
+        {
+          "label": "D",
+          "text": "ahead"
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Cụm giới từ cố định 'prior to + V-ing/N' nghĩa là trước khi. 'before' không đi với 'to'; 'ahead' đi với 'of'."
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "The startup ____ software won the innovation award has expanded into three Southeast Asian markets.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "who"
+        },
+        {
+          "label": "B",
+          "text": "which"
+        },
+        {
+          "label": "C",
+          "text": "whom"
+        },
+        {
+          "label": "D",
+          "text": "whose"
+        }
+      ],
+      "correctOptionLabel": "D",
+      "explanation": "Sau chỗ trống là danh từ 'software' thuộc sở hữu của 'The startup' → dùng đại từ quan hệ sở hữu 'whose'."
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "Regular maintenance ensures the reliable ____ of our delivery fleet throughout the rainy season.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "operate"
+        },
+        {
+          "label": "B",
+          "text": "operation"
+        },
+        {
+          "label": "C",
+          "text": "operational"
+        },
+        {
+          "label": "D",
+          "text": "operatively"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Sau cụm 'the + tính từ (reliable)' và trước giới từ 'of' cần một danh từ → 'operation' (sự vận hành)."
+    },
+    {
+      "position": 5,
+      "type": "single_choice",
+      "prompt": "Full-time employees who complete one year of service are eligible ____ annual tuition assistance.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "with"
+        },
+        {
+          "label": "B",
+          "text": "at"
+        },
+        {
+          "label": "C",
+          "text": "for"
+        },
+        {
+          "label": "D",
+          "text": "on"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Cấu trúc cố định 'be eligible for + danh từ' nghĩa là đủ điều kiện nhận quyền lợi nào đó."
+    }
+  ]
+}

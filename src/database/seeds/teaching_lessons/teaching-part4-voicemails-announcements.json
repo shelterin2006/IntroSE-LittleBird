@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-teaching-part4-voicemails-announcements",
+    "title": "TOEIC Part 4 Teaching: Voicemails & Announcements",
+    "description": "Chiến lược nghe thư thoại điện thoại (Voicemail) và thông báo công cộng (sân bay, siêu thị, văn phòng) trong TOEIC Listening Part 4.",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Bắt thông tin cốt lõi trong Voicemail & Announcement",
+      "body": "1. Thư thoại (Recorded Message / Voicemail):\n   • Câu đầu: 'Hi, this is [Tên] from [Công ty] calling about [Lý do].' → trả lời ngay câu hỏi 1.\n   • Giữa đoạn: Báo sự cố, giao hàng trễ, đổi lịch hẹn hoặc thiếu giấy tờ.\n   • Câu cuối: 'Please call me back at...' / 'Visit our website to confirm...' → trả lời câu hỏi 3.\n\n2. Thông báo (Announcement):\n   • Chú ý đối tượng nghe ('Attention passengers', 'Welcome shoppers', 'All staff members') để xác định địa điểm.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo bắt từ khóa thay đổi lịch trình ở Part 4",
+      "body": "• Mẹo 1 — Nghe các từ báo thay đổi: 'rescheduled', 'relocated', 'delayed', 'temporarily closed'.\n• Mẹo 2 — Với thông báo siêu thị/sự kiện, câu cuối hay nhắc ưu đãi miễn phí ('free sample', '20% off today only').\n• Mẹo 3 — Đọc lướt 4 đáp án ngắn (tên phòng ban, nghề nghiệp, ngày tháng) trước khi băng bắt đầu.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

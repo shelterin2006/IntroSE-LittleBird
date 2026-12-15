@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p6-t09-pronoun-lexical-cohesion",
+    "title": "TOEIC Part 6 (Test 09): Pronoun Reference & Lexical Cohesion",
+    "description": "Kỹ thuật bám mạch đại từ và từ đồng nghĩa lặp ý trong TOEIC Part 6 (Test 09).",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Pronoun Reference & Lexical Cohesion",
+      "body": "• Kiểm tra danh từ số ít vs. số nhiều ở câu trước: 'the new policy' → 'it / this policy'; 'the updated guidelines' → 'they / these guidelines'.\n• Chú ý từ thay thế đồng nghĩa: 'customers' → 'shoppers / clients'; 'manual' → 'guidebook'.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 6 (Test 09)",
+      "body": "• Mẹo 1: Đại từ chỉ định 'this / these / such' trong câu điền cả câu là manh mối vàng để khớp với danh từ câu trước.\n• Mẹo 2: Loại ngay phương án có đại từ sai số ít/số nhiều so với chủ thể đoạn văn.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

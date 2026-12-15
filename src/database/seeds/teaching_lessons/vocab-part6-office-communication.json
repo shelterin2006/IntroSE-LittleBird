@@ -1,0 +1,135 @@
+{
+  "lesson": {
+    "slug": "s5-vocab-part6-office-communication",
+    "title": "TOEIC Part 6 Vocabulary: Office Communication",
+    "description": "Từ vựng và cụm từ giao tiếp văn phòng trong ngữ cảnh đoạn email TOEIC Part 6 (Text Completion), kèm bài giảng collocation, mẹo đọc ngữ cảnh và 5 câu luyện tập.",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Từ vựng & Collocation văn phòng cốt lõi (Part 6)",
+      "body": "1. distribute (v) — phân phát, gửi tới nhiều người\n   • Collocation: distribute the schedule / agenda / handouts\n\n2. reimburse (v) — hoàn trả chi phí (cho nhân viên/khách hàng)\n   • Cấu trúc: reimburse someone for + khoản chi phí\n\n3. mandatory (adj) — bắt buộc (đồng nghĩa: required, compulsory)\n   • Collocation: mandatory training / briefing / safety inspection\n\n4. adjacent (adj) — kế bên, liền kề (luôn đi với giới từ 'to')\n   • Ví dụ: The training room is adjacent to the bus terminal.\n\n5. confirm (v) — xác nhận (lịch hẹn, đặt chỗ, số lượng)\n   • Collocation: confirm attendance / a reservation / your seat",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm nhanh TOEIC Part 6 (Điền từ vào đoạn văn)",
+      "body": "• Mẹo 1 — Đọc câu chứa chỗ trống VÀ câu liền trước: Part 6 kiểm tra từ vựng trong mạch văn bản (ví dụ câu trước nhắc 'original receipts' → chỗ trống sau chắc chắn liên quan đến 'reimbursed').\n• Mẹo 2 — Chốt từ loại và giới từ đi kèm ('will + V', 'be + V3/ed + for', 'adjacent + to').\n• Mẹo 3 — Giữ tốc độ khoảng 30 giây/câu để dành thời gian cho Part 7.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [1] in the email.",
+      "passage": "Subject: Quarterly Office Operations Update\n\nDear Team,\nNext Monday, the operations manager will [1] the updated shift schedule to all supervisors before the regional audit. Please note that employees who submit original receipts will be [2] for approved business travel costs within ten working days.\n\nAttendance at Wednesday's cybersecurity briefing is [3] for all full-time staff. The session takes place in the new training room located [4] to the central bus terminal.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "distribute"
+        },
+        {
+          "label": "B",
+          "text": "distribution"
+        },
+        {
+          "label": "C",
+          "text": "distributive"
+        },
+        {
+          "label": "D",
+          "text": "distributor"
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Tại chỗ trống [1], sau 'will' cần động từ nguyên mẫu. 'distribute' (v) nghĩa là phân phát lịch trực cho các giám sát viên. B, D là danh từ; C là tính từ."
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [2] in the email.",
+      "passage": "Subject: Quarterly Office Operations Update\n\nDear Team,\nNext Monday, the operations manager will [1] the updated shift schedule to all supervisors before the regional audit. Please note that employees who submit original receipts will be [2] for approved business travel costs within ten working days.\n\nAttendance at Wednesday's cybersecurity briefing is [3] for all full-time staff. The session takes place in the new training room located [4] to the central bus terminal.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "appointed"
+        },
+        {
+          "label": "B",
+          "text": "manufactured"
+        },
+        {
+          "label": "C",
+          "text": "reimbursed"
+        },
+        {
+          "label": "D",
+          "text": "postponed"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Tại [2], cấu trúc 'be reimbursed for + chi phí' khớp với ngữ cảnh nộp hóa đơn gốc ('original receipts') để nhận lại công tác phí."
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [3] in the email.",
+      "passage": "Subject: Quarterly Office Operations Update\n\nDear Team,\nNext Monday, the operations manager will [1] the updated shift schedule to all supervisors before the regional audit. Please note that employees who submit original receipts will be [2] for approved business travel costs within ten working days.\n\nAttendance at Wednesday's cybersecurity briefing is [3] for all full-time staff. The session takes place in the new training room located [4] to the central bus terminal.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "hesitant"
+        },
+        {
+          "label": "B",
+          "text": "mandatory"
+        },
+        {
+          "label": "C",
+          "text": "fragile"
+        },
+        {
+          "label": "D",
+          "text": "vacant"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Tại [3], 'Attendance ... is mandatory for all full-time staff' nghĩa là bắt buộc tham dự buổi phổ biến an ninh mạng."
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [4] in the email.",
+      "passage": "Subject: Quarterly Office Operations Update\n\nDear Team,\nNext Monday, the operations manager will [1] the updated shift schedule to all supervisors before the regional audit. Please note that employees who submit original receipts will be [2] for approved business travel costs within ten working days.\n\nAttendance at Wednesday's cybersecurity briefing is [3] for all full-time staff. The session takes place in the new training room located [4] to the central bus terminal.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "frequent"
+        },
+        {
+          "label": "B",
+          "text": "eager"
+        },
+        {
+          "label": "C",
+          "text": "eligible"
+        },
+        {
+          "label": "D",
+          "text": "adjacent"
+        }
+      ],
+      "correctOptionLabel": "D",
+      "explanation": "Tại [4], cụm cố định 'adjacent to' nghĩa là nằm kế bên bến xe buýt trung tâm."
+    }
+  ]
+}

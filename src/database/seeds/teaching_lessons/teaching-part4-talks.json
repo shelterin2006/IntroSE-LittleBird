@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-teaching-part4-talks",
+    "title": "TOEIC Part 4 Teaching: Short Talks",
+    "description": "Chiến lược nghe bài nói ngắn (thông báo, thư thoại, hướng dẫn tham quan, giới thiệu diễn giả) và mẹo nhận diện cấu trúc bài nói trong TOEIC Listening Part 4.",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Cấu trúc chuẩn của bài nói ngắn Part 4",
+      "body": "Hầu hết bài nói Part 4 (Voicemail, Announcement, Tour, Radio Ad) đi theo bố cục 3 phần rõ rệt:\n1. Mở đầu (2 câu đầu): Giới thiệu người nói, đối tượng nghe, địa điểm hoặc lý do gọi.\n2. Thân bài (giữa đoạn): Nêu thay đổi lịch trình, sự cố, chương trình ưu đãi hoặc chi tiết bảng biểu.\n3. Kết bài (2 câu cuối): Kêu gọi hành động ('Please call back...', 'Visit our booth...', 'Sign up online').\n\n• Luyện đọc câu hỏi kèm danh từ chính (event, speaker, listener, discount) trước khi băng phát.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo ăn điểm chắc ở TOEIC Part 4",
+      "body": "• Mẹo 1 — Với câu hỏi 'What does the speaker imply when saying ...?': Đừng dịch máy móc câu trích dẫn; hãy nghe câu ngay trước và ngay sau để hiểu thái độ (từ chối lịch sự, nhắc nhở gấp, hài lòng).\n• Mẹo 2 — Gạch nhanh 2–3 từ khóa mỗi câu hỏi trong lúc giọng đọc giới thiệu 'Questions 71 through 73'.\n• Mẹo 3 — Chú ý các cụm chỉ hành động của người nghe ('You are asked to...', 'Don't forget to...') cho câu số 3.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

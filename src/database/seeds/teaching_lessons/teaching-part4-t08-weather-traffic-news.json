@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p4-t08-weather-traffic-news",
+    "title": "TOEIC Part 4 (Test 08): Weather, Traffic & News Reports",
+    "description": "Chủ đề bản tin giao thông, dự báo thời tiết và tin tức kinh doanh địa phương ở Part 4 (Test 08).",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Weather, Traffic & News Reports",
+      "body": "• Từ vựng & cụm hay gặp: heavy congestion (tắc nghẽn nặng), alternate route (tuyến đường thay thế), lane closure (đóng làn đường), severe thunderstorm (mưa dông lớn), local economy (kinh tế địa phương).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 4 (Test 08)",
+      "body": "• Mẹo 1: Bắt tên tuyến đường/cầu đang sửa và hướng đi thay thế được khuyên dùng.\n• Mẹo 2: Câu cuối bản tin hay giới thiệu tiết mục tiếp theo ('Stay tuned for...').",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

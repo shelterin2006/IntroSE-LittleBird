@@ -124,6 +124,8 @@ func run() error {
 		slog.Info("serving fixture media", "dir", dir)
 	}
 
+	go expireMockAttempts(ctx, lessonattempts.NewService(lessonpostgres.NewStore(pool), lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
+		lessonattempts.WithGrader(grading.Grade), lessonattempts.WithMockEstimator(grading.EstimateMock)))
 	server := &http.Server{
 		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia, nil, quest), MaxHeaderBytes: 16 * 1024,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
@@ -206,6 +208,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 
 		lessonStore := lessonpostgres.NewStore(pool)
 		lessonOptions := []lessonattempts.ServiceOption{
+			lessonattempts.WithMockEstimator(grading.EstimateMock),
 			lessonattempts.WithGrader(grading.Grade),
 			lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()),
 		}
@@ -224,7 +227,9 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			api.Group(func(learner chi.Router) {
 				withSession(learner)
 				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithPreparedMedia(mediaOrigin, mediaReader)).Register(learner)
-				lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader).Register(learner)
+				attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader)
+				attemptHandler.Register(learner)
+				attemptHandler.RegisterMocks(learner)
 				lessonprogress.NewHandler(lessonStore).Register(learner)
 				profile.NewHandler(pool).Register(learner)
 				characters.NewHandler(pool).Register(learner)
@@ -315,4 +320,22 @@ func checkFixtureUser(ctx context.Context, pool *pgxpool.Pool, p auth.Principal)
 		return fmt.Errorf("DEV_PRINCIPAL user %s has role %q, expected %q", p.UserID, role, p.Role)
 	}
 	return nil
+}
+
+func expireMockAttempts(ctx context.Context, service *lessonattempts.Service) {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		batch, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err := service.ExpireMocks(batch)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			slog.Error("mock expiry batch failed", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

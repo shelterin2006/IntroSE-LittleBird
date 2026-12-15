@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p3-t04-office-scheduling-meetings",
+    "title": "TOEIC Part 3 (Test 04): Office Operations, Scheduling & Meetings",
+    "description": "Chủ đề hội thoại văn phòng, sắp lịch họp, phân công dự án trong TOEIC Part 3 (Test 04).",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Office Operations, Scheduling & Meetings",
+      "body": "• Từ vựng & cụm hay gặp: reschedule a meeting (dời lịch họp), finalize the agenda (chốt chương trình họp), revise a budget proposal (sửa đề xuất ngân sách), reserve a conference room (đặt phòng họp), meet a tight deadline (kịp hạn gấp).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 3 (Test 04)",
+      "body": "• Mẹo 1: Khi 2 người bàn đổi giờ họp, giờ ĐƯỢC CHỐT luôn nằm ở lượt nói sau cùng.\n• Mẹo 2: Câu hỏi 'What does the man offer to do?' luôn nghe ở lượt nói của giọng nam.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}
