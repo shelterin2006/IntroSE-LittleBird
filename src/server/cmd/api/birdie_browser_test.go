@@ -100,6 +100,7 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 	if mode == "manual" {
 		fmt.Printf("Mock Birdie login: %s/login\nEmail: %s\nTemporary password: %s\nMap: %s/learn/map\nLesson Prepare: %s/learn/lessons/%s\nSubmitted review: %s/learn/attempts/%s\nUnfinished attempt: %s/learn/attempts/%s\n",
 			server.URL, email, password, server.URL, server.URL, lesson.ID, server.URL, submitted, server.URL, unfinished)
+		fmt.Printf("Teaching lesson: %s/learn/lessons/%s\n", server.URL, teachingLessonID)
 		// Leave the isolated fixture open for a manual browser session.
 		select {
 		case <-time.After(30 * time.Minute):

@@ -32,6 +32,26 @@ Pop-Location
 
 With an installed Chrome, set `BIRDIE_CHROME_PATH` to its executable and skip the Chromium download. The browser fixture verifies sources on teaching and submitted lesson review, free chat on Map and question-only prep, and the absence of Birdie on the active answering screen.
 
+## Manual Ask with sources scenario
+
+Build the client and set `TEST_DATABASE_URL` as described above. Start the fixture in manual mode:
+
+```powershell
+$env:BIRDIE_E2E_MODE = 'manual'
+Push-Location src
+go test -count=1 -v -timeout=32m ./server/cmd/api -run '^TestBirdiePageAccessBrowser$'
+Pop-Location
+```
+
+Open the printed login URL and sign in with the temporary account shown in the terminal. Keep the terminal open while testing. The fixture runs for up to 30 minutes and uses a mock provider.
+
+| Scenario | Steps | Expected result |
+| --- | --- | --- |
+| Teaching source | Open **Teaching lesson**. Select **Ask Birdie**, enter `When do I use since and for?`, and select **Ask with sources**. | The answer lists **Since and for** under **Sources**. |
+| No relevant source | In the teaching lesson, ask `What is the surface temperature of Mercury?` using **Ask with sources**. | Birdie reports insufficient context. The request returns `422 INSUFFICIENT_CONTEXT`. |
+| Submitted question | Open **Submitted review**, expand question 1 and select **Ask Birdie about question 1**. Enter `Explain invoice due dates` and select **Ask with sources**. | The answer lists **Question explanation** under **Sources**. |
+| In-progress attempt | Open **Unfinished attempt**. | The answering screen has no Birdie button and makes no Birdie requests. |
+
 ## Runtime settings
 
 Configure Experiential Labs and the database using the repository's [environment example](../../../.env.example). Enable `BIRDIE_RAG_ENABLED=true` after approving the content that may be sent to the model.
