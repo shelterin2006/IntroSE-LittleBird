@@ -74,7 +74,7 @@ func TestRAGPromptUsesOnlyRetrievedPassages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	prompt, err := NewGeminiClient("fixture-key", nil).Prepare(PrimaryModel, req, learning, 2048)
+	prompt, err := NewWorkersAIClient(WorkersAIConfig{APIKey: "fixture-key", MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, nil).Prepare(PrimaryModel, req, learning, 2048)
 	if err != nil {
 		t.Fatal(err)
 	}

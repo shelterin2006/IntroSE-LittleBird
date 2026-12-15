@@ -106,7 +106,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 			sourceLesson: delivery.NewSQLContentReader(pool).PublishedLessonReadOnly,
 			sourceReview: review.CheckLessonSourceReview,
 		},
-		Generator: NewGeminiClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
+		Generator: NewWorkersAIClient(cfg.WorkersAI, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil
 }

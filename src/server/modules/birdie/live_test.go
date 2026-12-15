@@ -13,15 +13,15 @@ import (
 	"time"
 )
 
-func TestGeminiLiveSmoke(t *testing.T) {
+func TestWorkersAILiveSmoke(t *testing.T) {
 	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
 		t.Skip("opt-in Free Tier smoke")
 	}
-	key := os.Getenv("GEMINI_API_KEY")
-	if key == "" {
-		t.Fatal("backend key missing")
+	cfg, err := loadWorkersAIConfig(os.Getenv)
+	if err != nil {
+		t.Fatal(err)
 	}
-	client := NewGeminiClient(key, nil)
+	client := NewWorkersAIClient(cfg, nil)
 	t.Run("grounded", func(t *testing.T) {
 		index, err := loadKnowledge(demoKnowledge)
 		if err != nil {
@@ -36,7 +36,7 @@ func TestGeminiLiveSmoke(t *testing.T) {
 			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for?",
 		})
 		if err != nil {
-			t.Fatalf("grounded Gemini request failed: %v", err)
+			t.Fatalf("grounded Workers AI request failed: %v", err)
 		}
 		if len(reply.Sources) != 1 || reply.Sources[0].ID != "since-and-for" || reply.Sources[0].Title == "" {
 			t.Fatal("grounded response did not identify the expected source")
