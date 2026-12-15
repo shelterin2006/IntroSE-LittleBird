@@ -8,6 +8,7 @@ import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { readProgress, type LearnerProgress, type LessonProgress } from "./progress-api";
 import { readWorldState, zonesForPart, type PlacedZone } from "./world-api";
 import { TILE, sectorForPart, sectorPath } from "./sectors";
+import { WorldLoadingScreen } from "./WorldLoadingScreen";
 
 type SectorLesson = Pick<LessonSummary, "id" | "title"> & Partial<Pick<LessonSummary, "description">> & {
   placementId: string;
@@ -168,6 +169,7 @@ export function SectorPage() {
 
   return (
     <section className="sector-page" aria-labelledby="sector-heading">
+      {state.status === "loading" && <WorldLoadingScreen label={`Entering ${zoneName}…`} />}
       <div className="crop sector-banner">
         <canvas data-world="map" aria-hidden="true" style={{ left: -Math.max(0, (sector.x + sector.w / 2) * TILE - 820), top: -(sector.y * TILE - 60) }} />
         <div className="banner-shade" />

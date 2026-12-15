@@ -14,7 +14,10 @@ vi.mock("./night-city", () => ({
   speak: () => {},
 }));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
 
 function CurrentPath() {
   const location = useLocation();
@@ -253,4 +256,52 @@ it("pauses the walkable map for Birdie and resumes it after either close control
     if (close) Object.defineProperty(dialogPrototype, "close", close);
     else Reflect.deleteProperty(dialogPrototype, "close");
   }
+});
+
+it("restores the entered building position when returning to the map", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/progress/me") return Response.json({ data: emptyProgress });
+    if (url === "/api/v1/world/maps") return Response.json({ data: { level: 1, maps: [{ id: "night-city", name: "Night City", requiredLevel: 1, unlocked: true, zones: zonesOf("nc") }] } });
+    if (url.startsWith("/api/v1/zones/")) return Response.json({ data: [] });
+    if (url.startsWith("/api/v1/practice-sets?")) return Response.json({ data: [] });
+    throw new Error(`unexpected ${url}`);
+  }));
+  let city: NightCityApi | undefined;
+  vi.stubGlobal("startNightCity", vi.fn((_container: HTMLElement, api: NightCityApi) => {
+    city = api;
+    return { pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };
+  }));
+
+  vi.mocked(loadNightCity).mockResolvedValueOnce(undefined);
+  const first = renderMap();
+  await waitFor(() => expect(city).toBeDefined());
+  await waitFor(() => expect(screen.getByRole("link", { name: /nc zone 3/i })).toBeTruthy());
+  expect(city!.spawnAt).toBeUndefined();
+
+  // Enter Dispatch Hub via Phaser door with exact player position
+  act(() => city!.sectorAction("Dispatch Hub", { name: "Dispatch Hub", kind: "hub", part: 3 }, [112, 194]));
+  first.unmount();
+
+  // Returning to the map passes the saved building + position to startNightCity
+  city = undefined;
+  vi.mocked(loadNightCity).mockResolvedValueOnce(undefined);
+  const second = renderMap();
+  await waitFor(() => expect(city).toBeDefined());
+  expect(city!.spawnAt).toEqual({ kind: "hub", part: 3, at: [112, 194] });
+
+  // Clicking NEXUS Tower tag saves the tower door for the next return
+  fireEvent.click(screen.getByRole("link", { name: "NEXUS Tower, diagnostic scan" }));
+  second.unmount();
+
+  city = undefined;
+  vi.mocked(loadNightCity).mockResolvedValueOnce(undefined);
+  const third = renderMap();
+  await waitFor(() => expect(city).toBeDefined());
+  expect(city!.spawnAt).toEqual({ kind: "tower" });
+
+  // Loading screen stays visible until Phaser invokes onReady()
+  expect(screen.getByText("Loading Night City…")).toBeTruthy();
+  act(() => city!.onReady?.());
+  await waitFor(() => expect(screen.queryByText("Loading Night City…")).toBeNull());
+  third.unmount();
 });

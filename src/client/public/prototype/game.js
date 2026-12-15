@@ -279,7 +279,13 @@ function startNightCity(container, api) {
       ? `${z.name} is unavailable`
       : z.kind === "tower" ? "NEXUS Tower" : z.kind === "simroom" ? "Enter the Sim Room (Practice)" : `Enter ${z.name}`;
     const label = () => (api.doorLabel && api.doorLabel(z)) || fallback();
-    return { label, at: [p.x, p.y], r: 12, act: () => api.sectorAction(z.name, z) };
+    return {
+      door: z,
+      label,
+      at: [p.x, p.y],
+      r: 12,
+      act: () => api.sectorAction(z.name, z, here && here.player ? [Math.round(here.player.x / A), Math.round(here.player.y / A)] : undefined),
+    };
   });
   const extras = api.extras !== false;
   const vending = (extras ? [[149, 109], [67, 205], [261, 109]] : []).map(at => ({ label: "Use the vending machine", at, r: 9, async act() {
@@ -344,7 +350,23 @@ function startNightCity(container, api) {
       });
       this.shards = SHARDS.map(([x, y, word]) => ({ word, x, y, sprite: this.add.image(x * A, y * A, "shard").setOrigin(0.5, 1).setDepth(y * A) }));
 
-      const start = art(200, 112);
+      const start = (() => {
+        const saved = api.spawnAt;
+        if (saved && Array.isArray(saved.at) && Number.isFinite(saved.at[0]) && Number.isFinite(saved.at[1]) && !cityBlocked(saved.at[0], saved.at[1])) {
+          return art(saved.at[0], saved.at[1]);
+        }
+        const matched = saved && doors.find(d => (saved.part ? d.door.part === saved.part : saved.kind && d.door.kind === saved.kind));
+        if (matched) {
+          let [x, y] = matched.at;
+          // Nudge horizontally if a building's door sits inside an overlapping solid (e.g. Night Market beside NEXUS Tower).
+          for (let step = 2; cityBlocked(x, y) && step <= 24; step += 2) {
+            if (!cityBlocked(x + step, y)) { x += step; break; }
+            if (!cityBlocked(x - step, y)) { x -= step; break; }
+          }
+          if (!cityBlocked(x, y)) return art(x, y);
+        }
+        return art(200, 112);
+      })();
       spawnPlayer(this, start.x, start.y);
       const cam = this.cameras.main;
       cam.setBounds(0, 0, W * A, H * A).setZoom(ZOOM);
@@ -355,6 +377,7 @@ function startNightCity(container, api) {
         ...this.npcs.map(n => ({ label: `Talk to ${n.name}`, at: n.at, r: 12, act: n.act })),
         ...this.walkers.map(w => w.target), ...doors, ...vending,
       ];
+      if (api.onReady) api.onReady();
     },
 
     update(time, delta) {
