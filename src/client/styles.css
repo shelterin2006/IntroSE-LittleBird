@@ -864,6 +864,21 @@ a.cb { text-decoration: none; }
 .quest-page .btn-small { min-height: 44px; min-width: 44px; }
 
 /* Quest list, checkpoints and confirmed outcomes. */
+.tower-page { max-width: 60rem; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.tower-header h1 { margin: 10px 0 6px; }
+.tower-header p { margin: 0; }
+.tower-floors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.tower-floor { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-left: 4px solid var(--sh-line); }
+.tower-floor.is-available, .tower-floor.is-in_progress { border-left-color: var(--sh-gold); }
+.tower-floor.is-cleared { border-left-color: var(--sh-lime); }
+.tower-floor.is-locked { opacity: 0.78; }
+.tower-floor-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tower-floor-info h2, .tower-floor-info p { margin: 0; }
+.tower-floor-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.tower-status { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--sh-line); }
+.tower-status.is-available, .tower-status.is-in_progress { color: var(--sh-gold); border-color: rgba(250, 204, 21, 0.45); }
+.tower-status.is-cleared { color: var(--sh-lime); border-color: rgba(132, 204, 22, 0.45); }
+
 .quest-page { max-width: 66rem; margin: 0 auto; overflow-wrap: anywhere; }
 .quest-page h1 { margin: 0; font-size: 2.25rem; }
 .quest-content { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 18px; }

@@ -998,9 +998,12 @@ function WorldMapSession({
                 <PixelIcon name="tower" scale={3} aria-hidden="true" />
                 <div>
                   <h2 className="d d-sm">{ready.activeMap.nexusLandmark.name}</h2>
-                  <p className="sm mute">Diagnostic scan and placement</p>
+                  <p className="sm mute">Diagnostic scan &amp; level-gated climb</p>
                 </div>
               </div>
+              <Link className="cb gold wide mt-2" to="/learn/tower">
+                Enter NEXUS Tower
+              </Link>
               <Link className="cb wide mt-2" to="/learn/diagnosis">
                 Open NEXUS Scan
               </Link>

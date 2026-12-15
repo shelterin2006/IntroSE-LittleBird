@@ -120,7 +120,8 @@ export function DiagnosisPage() {
           <p className="xs green">SCAN COMPLETE</p><h2 className="d d-md">NEXUS evidence verified</h2>
           <div className="diagnosis-score"><strong>{formatAccuracy(result.accuracy)}</strong><span>{result.correctCount} / {result.totalCount} correct</span></div>
           <div className="result-section"><h3>Starting stage</h3><p className="d d-sm gold">{result.startingStage?.replaceAll("_", " ")}</p><p>Focus: {result.weakSkills.length ? result.weakSkills.join(", ") : "no weak skill identified"}</p><p className="mono muted">Scoring rule {result.scoringVersion}</p></div>
-          <Link className="cb gold" to="/learn/profile">Open Hero sheet</Link>
+          <Link className="cb gold" to="/learn/tower">Enter NEXUS Tower</Link>
+          <Link className="cb" to="/learn/profile">Open Hero sheet</Link>
           <Link className="cb" to="/learn/map">Open training map</Link>
         </> : <>
           <p className="xs gold">SCAN REQUIRED</p><h2 className="d d-md">Your first NEXUS rating</h2>
