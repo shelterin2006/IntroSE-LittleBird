@@ -52,6 +52,15 @@ func (m Map) MarshalJSON() ([]byte, error) {
 	}{plain: plain(m), Zones: zones})
 }
 
+type MapGig struct {
+	LocationID  string `json:"locationId"`
+	LessonID    string `json:"lessonId"`
+	PlacementID string `json:"placementId"`
+	Title       string `json:"title"`
+	ToeicPart   int    `json:"toeicPart"`
+	Kind        string `json:"kind"`
+}
+
 type State struct {
 	Level int   `json:"level"`
 	Maps  []Map `json:"maps"`
@@ -60,6 +69,7 @@ type State struct {
 type Reader interface {
 	Maps(context.Context, string) (State, error)
 	Zone(context.Context, string, string, string) (Zone, error)
+	MapGigs(context.Context, string, string) ([]MapGig, error)
 }
 
 type TowerService interface {
@@ -90,6 +100,7 @@ func (h *Handler) Routes() http.Handler {
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Get("/world/maps", httpx.HandlerFunc(h.maps).ServeHTTP)
 	router.With(requireLearner).Get("/world/maps/{mapID}/zones/{zoneID}", httpx.HandlerFunc(h.zone).ServeHTTP)
+	router.With(requireLearner).Get("/world/maps/{mapID}/gigs", httpx.HandlerFunc(h.mapGigs).ServeHTTP)
 	if h.tower != nil {
 		router.With(requireLearner).Get("/world/tower", httpx.HandlerFunc(h.towerState).ServeHTTP)
 		router.With(requireLearner).Post("/world/tower/floors/{floor}/start", httpx.HandlerFunc(h.startTowerFloor).ServeHTTP)
@@ -145,6 +156,20 @@ func (h *Handler) zone(w http.ResponseWriter, r *http.Request) error {
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	httpx.WriteData(w, http.StatusOK, zone)
+	return nil
+}
+
+func (h *Handler) mapGigs(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
+	gigs, err := h.reader.MapGigs(r.Context(), principal.UserID, chi.URLParam(r, "mapID"))
+	if err != nil {
+		return mapError(err)
+	}
+	if gigs == nil {
+		gigs = []MapGig{}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	httpx.WriteData(w, http.StatusOK, gigs)
 	return nil
 }
 

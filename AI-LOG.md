@@ -9,6 +9,57 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-15: Use Phúc's 10 district maps in the current map UI, test TASK-79 data, link map and profile
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng, Huỳnh Thanh Phúc) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to change the map to Phúc's (fazeisfaze) maps while keeping the
+  current UI, then test the data Phúc had just uploaded, and connect the map with the profile.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** Merged PR #38 (TASK-90: 10 district maps, Phaser engine, `0023_world_ten_maps`,
+  map gigs API) and Phúc's loading-screen commit into `feat/TASK-78-81-world-maps`, on top of
+  current staging. The map page keeps the TASK-78 layout: no sector overlay or top switcher on the
+  street, no "Other lessons" list, HUD as its own column with the World maps card and Atlas.
+  Movement is no longer blocked by standing NPCs; Rook offers the Sim Room (Words); the player
+  reappears outside the last building they entered; the loading screen uses the production sprites.
+  `0024` now spreads the ETS 2024 lessons of each Part over the 10 maps by average difficulty
+  (easiest in Night City, hardest in NEXUS Citadel). The Hero page shows the current district,
+  districts open and the next unlock, and each chip links to its building in that district; the map
+  HUD links to the Hero sheet.
+- **Validation:** `go test` on database, world, API, lessons and content packages against
+  PostgreSQL 18.7 (0024 run twice and rolled back); `npm run build`; Vitest 342 tests (5 timeouts
+  under the full parallel run pass when run alone). Local browser check with the 10 staging ETS
+  bundles: 7 lessons per map, walking past Grace and Rook, Rook → Words, return outside Media
+  Tower, Lv 3 learner on Iron Foundry, Hero district card. PR #44 data (70 teaching lessons) was
+  checked on its own branch: validator 70/70, Go tests, seeded twice (70 then 0), learner list,
+  guide page and a Part 5 mixed lesson submitted with explanations and +10 EXP.
+
+## 2026-12-11: Restore the map layout, connect Enter Sim and add level maps (TASK-78, TASK-81)
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked to complete Jira TASK-78 (restore each panel's layout as before the
+  merge, remove the top-left panel, connect Enter Sim to Words, fix movement) and TASK-81 (2–3
+  simple maps by level, the current map for Lv 1–3 and a new map from Lv 3–4, harder content at
+  higher levels, enough buildings for every skill, buildings linked by skill rather than by fixed
+  location names), on current staging rather than on PR #38.
+- **Tool:** Claude Code, Claude Opus 5.5.
+- **Changes:** Removed the "Open sectors" overlay and the "Other lessons" list. The HUD is its own
+  column, so the walkable stage no longer runs under it; the header e-mail is truncated. The Sim
+  Room door opens `/vocabulary`. Standing NPCs no longer block the sidewalk next to the spawn point.
+  Migration `0024_world_level_maps` adds Subway Undercity (Lv 4) and Data Vaults (Lv 6) with one
+  training building per Part (ids and slugs from PR #38). It places the published ETS 2024 lessons
+  by average question difficulty: easiest third in Night City, middle third in Subway Undercity,
+  hardest third in Data Vaults. Sector activities list higher-map placements only for learners
+  who unlocked the map. The client has a map switcher (`?map=`). Tags, doors and NPCs resolve a
+  building by its TOEIC Part on the shown map, and the Sector page lists the Part's zones on every
+  unlocked map.
+- **Validation:** `go test` on the database, world, API and lessons packages against PostgreSQL
+  18.7 (includes a new 0024 test that runs the migration twice and rolls it back). `npm run build`
+  and the world, Sector and quest-route Vitest files pass. A local browser check at 1366×768,
+  900×800 and 1920×1080 covered walking east past Grace, the Sim Room door opening Words, a Lv 4
+  learner's default map, a Part door opening its zone, and switching maps with progress kept.
+
 ## 2026-12-03: Reconcile zone practice with staging (PR #24)
 
 - **Tool:** Codex for merge resolution, implementation and local verification.

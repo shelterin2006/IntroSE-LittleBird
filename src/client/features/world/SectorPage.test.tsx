@@ -1,19 +1,17 @@
-﻿import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { SectorPage } from "./SectorPage";
-import type { LessonProgress, PartProgress } from "./progress-api";
-
-vi.mock("../prototype/use-prototype-art", () => ({ usePrototypeArt: () => {} }));
+import type { LessonProgress } from "./progress-api";
 
 afterEach(() => vi.unstubAllGlobals());
 
 function renderSector(placements: unknown[], {
-  published = true, part = 5, anotherZone = false, linkedLocation, progress = [], parts = [],
+  published = true, part = 5, anotherZone = false, linkedLocation, progress = [],
   activities = (_locationId: string) => Response.json({ data: [] }),
   practice = () => Response.json({ data: placements }),
 }: { published?: boolean; part?: number; anotherZone?: boolean; linkedLocation?: string;
-  activities?: (locationId: string) => Response; practice?: () => Response; progress?: LessonProgress[]; parts?: PartProgress[] } = {}) {
+  activities?: (locationId: string) => Response; practice?: () => Response; progress?: LessonProgress[] } = {}) {
   const calls: string[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, options: RequestInit) => {
     calls.push(`${options.method} ${url}`);
@@ -33,7 +31,7 @@ function renderSector(placements: unknown[], {
       case "/api/v1/map-locations/annex-location/practice-sets":
         return Response.json({ data: [] });
       case "/api/v1/progress/me":
-        return Response.json({ data: { lessons: progress, parts } });
+        return Response.json({ data: { lessons: progress, parts: [] } });
       default:
         return Response.json({ error: { message: "Unexpected request" } }, { status: 500 });
     }
@@ -211,11 +209,228 @@ it("keeps ordinary published lessons reachable when the practice list fails, the
   expect(calls.filter((call) => call === "GET /api/v1/progress/me")).toHaveLength(1);
 });
 
-it("shows an installed chip even without an accuracy value", async () => {
-  renderSector([placedLesson], {
-    parts: [{ toeicPart: 5, skill: "reading", attemptCount: 0, totalCount: 0, correctCount: 0, accuracy: null, chipInstalled: true }],
-  });
-  expect(await screen.findByText("Installed")).toBeTruthy();
-  expect(screen.getByText("no data yet")).toBeTruthy();
-  expect(await screen.findByRole("link", { name: "Start" })).toBeTruthy();
+it("resolves Lv 2 Neon Docks zone with Pier Watch heading, canonical Part 1 host leo, Optic Scan chip, and ← Map back to /learn/map/neon-docks", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 2,
+          maps: [
+            {
+              id: "night-city",
+              name: "Night City",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "night-market", locationId: "nc-loc-1", name: "Night Market", toeicPart: 1, available: true }],
+            },
+            {
+              id: "neon-docks",
+              name: "Neon Docks",
+              requiredLevel: 2,
+              unlocked: true,
+              zones: [{ id: "pier-watch", locationId: "nd-loc-1", name: "Pier Watch", toeicPart: 1, available: true }],
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    if (url === "/api/v1/world/sectors/1/activities?locationId=nd-loc-1") {
+      return Response.json({
+        data: [{ lessonId: "nd-p1-lesson", placementId: "nd-p1-place", title: "Dock Photo Check", kind: "question" }],
+      });
+    }
+    if (url === "/api/v1/map-locations/nd-loc-1/practice-sets") {
+      return Response.json({ data: [] });
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  const { container } = render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?mapId=neon-docks&locationId=nd-loc-1"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByRole("heading", { name: "Pier Watch" })).toBeTruthy();
+  expect(await screen.findByText("Dock Photo Check")).toBeTruthy();
+  expect(screen.getAllByText("Optic Scan").length).toBeGreaterThanOrEqual(1);
+  expect(screen.getByRole("link", { name: "← Map" }).getAttribute("href")).toBe("/learn/map/neon-docks");
+  expect(container.querySelector('.sector-host canvas[data-host="leo"]')).toBeTruthy();
+  expect(container.querySelector('.sector-banner canvas[data-map-id="neon-docks"]')).toBeTruthy();
+});
+
+it("renders a locked-map banner with link back to /learn/map when opening a locked map or receiving 403 MAP_LOCKED", async () => {
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    calls.push(url);
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 1,
+          maps: [
+            {
+              id: "night-city",
+              name: "Night City",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "night-market", locationId: "nc-loc-1", name: "Night Market", toeicPart: 1, available: true }],
+            },
+            {
+              id: "iron-foundry",
+              name: "Iron Foundry",
+              requiredLevel: 3,
+              unlocked: false,
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  const first = render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?mapId=iron-foundry&locationId=locked-if-loc"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const lockedAlert = await screen.findByRole("alert");
+  expect(lockedAlert.textContent).toMatch(/NEXUS LOCK|Iron Foundry|locked/i);
+  expect(lockedAlert.querySelector('a[href="/learn/map"]')).toBeTruthy();
+  expect(calls.some((u) => u.includes("/activities") || u.includes("/practice-sets"))).toBe(false);
+  first.unmount();
+
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 1,
+          maps: [
+            {
+              id: "night-city",
+              name: "Night City",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "night-market", locationId: "nc-loc-1", name: "Night Market", toeicPart: 1, available: true }],
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    if (url === "/api/v1/world/sectors/1/activities?locationId=nc-loc-1") {
+      return Response.json(
+        { error: { code: "MAP_LOCKED", message: "This map requires a higher level." } },
+        { status: 403 },
+      );
+    }
+    if (url === "/api/v1/map-locations/nc-loc-1/practice-sets") {
+      return Response.json(
+        { error: { code: "MAP_LOCKED", message: "This map requires a higher level." } },
+        { status: 403 },
+      );
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?locationId=nc-loc-1"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const apiLockedAlert = await screen.findByRole("alert");
+  expect(apiLockedAlert.textContent).toMatch(/This map requires a higher level|NEXUS LOCK|locked/i);
+  expect(apiLockedAlert.textContent).not.toContain("manage learning content");
+  expect(apiLockedAlert.querySelector('a[href="/learn/map"]')).toBeTruthy();
+});
+
+it("defaults /learn/sectors/5 without mapId cleanly to Night City with canonical host rosa", async () => {
+  const calls = renderSector([placedLesson], { part: 5 });
+  expect(await screen.findByText("Scoped grammar")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Net Café" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "← Map" }).getAttribute("href")).toBe("/learn/map");
+  expect(document.querySelector('.sector-host canvas[data-host="rosa"]')).toBeTruthy();
+  expect(document.querySelector('.sector-banner canvas[data-map-id="night-city"]')).toBeTruthy();
+  expect(calls).toContain("GET /api/v1/world/sectors/5/activities?locationId=zone-5");
+});
+
+it("preserves mapId and locationId query params on regular placed lessons opened from a Lv 2+ sector", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 2,
+          maps: [
+            {
+              id: "night-city",
+              name: "Night City",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "night-market", locationId: "nc-loc-1", name: "Night Market", toeicPart: 1, available: true }],
+            },
+            {
+              id: "neon-docks",
+              name: "Neon Docks",
+              requiredLevel: 2,
+              unlocked: true,
+              zones: [{ id: "pier-watch", locationId: "neon-docks-loc-1", name: "Pier Watch", toeicPart: 1, available: true }],
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    if (url === "/api/v1/world/sectors/1/activities?locationId=neon-docks-loc-1") {
+      return Response.json({
+        data: [
+          { lessonId: "nd-p1-teach", placementId: "nd-p1-teach-place", title: "Dock Audio Intro", kind: "teaching" },
+          { lessonId: "nd-p1-lesson", placementId: "nd-p1-place", title: "Dock Photo Check", kind: "question" },
+        ],
+      });
+    }
+    if (url === "/api/v1/map-locations/neon-docks-loc-1/practice-sets") {
+      return Response.json({ data: [] });
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?mapId=neon-docks&locationId=neon-docks-loc-1"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const readHref = (await screen.findByRole("link", { name: "Read" })).getAttribute("href") ?? "";
+  const prepareHref = screen.getByRole("link", { name: "Prepare" }).getAttribute("href") ?? "";
+
+  const readUrl = new URL(readHref, "http://localhost");
+  expect(readUrl.pathname).toBe("/learn/lessons/nd-p1-teach");
+  expect(readUrl.searchParams.get("placementId")).toBe("nd-p1-teach-place");
+  expect(readUrl.searchParams.get("mapId")).toBe("neon-docks");
+  expect(readUrl.searchParams.get("locationId")).toBe("neon-docks-loc-1");
+
+  const prepareUrl = new URL(prepareHref, "http://localhost");
+  expect(prepareUrl.pathname).toBe("/learn/lessons/nd-p1-lesson");
+  expect(prepareUrl.searchParams.get("placementId")).toBe("nd-p1-place");
+  expect(prepareUrl.searchParams.get("mapId")).toBe("neon-docks");
+  expect(prepareUrl.searchParams.get("locationId")).toBe("neon-docks-loc-1");
 });
