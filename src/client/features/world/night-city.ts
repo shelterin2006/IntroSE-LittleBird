@@ -21,14 +21,24 @@ export interface CityDoor {
   part?: number;
 }
 
+/** Saved building or art-pixel position used to respawn the player outside the building they exited. */
+export interface WorldSpawn {
+  kind?: string;
+  part?: number;
+  at?: [number, number];
+}
+
 export interface NightCityApi {
   tagLayer: HTMLElement;
   width: number;
   height: number;
   extras: false;
+  spawnAt?: WorldSpawn;
+  /** Called once Phaser finishes drawing the map scene and spawning the player. */
+  onReady?: () => void;
   npcs: (tools: { talk: Talk }) => WorldNpc[];
   birdie: (tools: { talk: Talk }) => Promise<void>;
-  sectorAction: (name: string, door: CityDoor) => void;
+  sectorAction: (name: string, door: CityDoor, at?: [number, number]) => void;
   /** Prompt text for a door on the current map. */
   doorLabel: (door: CityDoor) => string;
   show: (screen: string) => void;

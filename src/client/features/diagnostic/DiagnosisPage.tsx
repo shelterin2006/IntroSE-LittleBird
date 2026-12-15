@@ -9,6 +9,7 @@ import { listLessons, prepareNexus, startPreparedNexus, startSampleDiagnostic } 
 
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "../lessons/media-readiness";
 import { handOffMedia } from "../lessons/prepared-attempt-media";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; profile: ProfileOverview };
 
@@ -100,7 +101,7 @@ export function DiagnosisPage() {
     }
   }, [navigate]);
 
-  if (state.status === "loading") return <StatusBanner kind="info">Connecting to the City Gate…</StatusBanner>;
+  if (state.status === "loading") return <WorldLoadingScreen label="Entering NEXUS Tower…" />;
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="cb sm" onClick={() => void load()}>Retry</button></StatusBanner>;
   const result = state.profile.nexusDiagnostic;
   return (

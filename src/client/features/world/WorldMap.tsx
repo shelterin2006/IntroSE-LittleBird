@@ -9,8 +9,38 @@ import type { LessonSummary } from "../lessons/types";
 import { usePrototypeArt } from "../prototype/use-prototype-art";
 import { readProgress, type LearnerProgress } from "./progress-api";
 import { readWorldState, selectMap, type WorldState, type WorldZone } from "./world-api";
-import { loadNightCity, speak, type CityDoor, type NightCityApi, type NightCityWorld, type Talk, type WorldNpc } from "./night-city";
+import { loadNightCity, speak, type CityDoor, type NightCityApi, type NightCityWorld, type Talk, type WorldNpc, type WorldSpawn } from "./night-city";
 import { MAP_HEIGHT, MAP_WIDTH, NEXUS_TOWER, SECTORS, TILE, sectorForPart, sectorPath, type Sector } from "./sectors";
+import { WorldLoadingScreen } from "./WorldLoadingScreen";
+
+const RETURN_SPAWN_KEY = "littlebird:world-spawn";
+
+function readReturnSpawn(): WorldSpawn | undefined {
+  try {
+    const raw = sessionStorage.getItem(RETURN_SPAWN_KEY);
+    if (!raw) return undefined;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return undefined;
+    const { kind, part, at } = parsed as Record<string, unknown>;
+    const spawn: WorldSpawn = {};
+    if (typeof kind === "string" && kind) spawn.kind = kind;
+    if (typeof part === "number" && Number.isInteger(part)) spawn.part = part;
+    if (Array.isArray(at) && at.length === 2 && typeof at[0] === "number" && typeof at[1] === "number" && Number.isFinite(at[0]) && Number.isFinite(at[1])) {
+      spawn.at = [at[0], at[1]];
+    }
+    return spawn.kind || spawn.part || spawn.at ? spawn : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeReturnSpawn(spawn: WorldSpawn): void {
+  try {
+    sessionStorage.setItem(RETURN_SPAWN_KEY, JSON.stringify(spawn));
+  } catch {
+    // Ignore storage unavailability in restricted contexts.
+  }
+}
 
 /** A gig in one training zone of the shown map: a placed lesson or a practice set. */
 type ZoneGig = Pick<LessonSummary, "id" | "title" | "toeicPart"> & { locationId: string };
@@ -57,13 +87,13 @@ function tagStyle(x: number, y: number, w: number, neon: string): CSSProperties 
 }
 
 /** A building tag. The slot (position, colour) comes from the Part; name and link from the map's zone. */
-function SectorTag({ sector, zone, status, current, unknown }: { sector: Sector; zone: WorldZone; status: SectorStatus; current: boolean; unknown: boolean }) {
+function SectorTag({ sector, zone, status, current, unknown, onEnter }: { sector: Sector; zone: WorldZone; status: SectorStatus; current: boolean; unknown: boolean; onEnter: () => void }) {
   const done = status.total > 0 && status.completed === status.total;
   const label = `${zone.name}, Part ${sector.part} ${sector.focus}: ${unknown ? "gig status unavailable" : status.total === 0 ? "no gigs yet" : `${status.completed} of ${status.total} gigs completed`}`;
   return (
     <>
       {current && <canvas className="marker" data-art="marker" aria-hidden="true" style={{ left: (sector.x + sector.w / 2) * TILE, top: sector.y * TILE - 40 }} />}
-      <Link className={`zone-tag sector-link${status.total === 0 && !unknown ? " is-empty" : ""}`} to={sectorPath(sector.part, zone.locationId)} aria-label={label} style={tagStyle(sector.x, sector.y, sector.w, sector.neon)}>
+      <Link className={`zone-tag sector-link${status.total === 0 && !unknown ? " is-empty" : ""}`} to={sectorPath(sector.part, zone.locationId)} aria-label={label} style={tagStyle(sector.x, sector.y, sector.w, sector.neon)} onClick={onEnter}>
         <span className="sector-tag">
           {zone.name}
           <span className="chip lv">P{sector.part}</span>
@@ -296,17 +326,25 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
       if (cancelled || !window.startNightCity) return;
       world = window.startNightCity(stage, {
         tagLayer, width: stage.clientWidth, height: stage.clientHeight, extras: false,
+        spawnAt: readReturnSpawn(),
+        onReady() {
+          if (!cancelled) setMode("walk");
+        },
         npcs: ({ talk }) => cityPeople(talk, () => factsRef.current, (path) => {
           const part = Number(path.match(/^\/learn\/sectors\/(\d+)(?:\?|$)/)?.[1]);
           if (part && !zonesRef.current.has(part)) toast("This sector is not available.", "lock");
-          else navigate(path);
+          else {
+            if (part) writeReturnSpawn({ part });
+            navigate(path);
+          }
         }, toast),
         async birdie() { openBirdie(); },
-        sectorAction(_name, door) {
+        sectorAction(_name, door, at) {
           const zone = doorZone(door);
-          if (door.kind === "simroom") navigate("/vocabulary");
-          else if (door.kind === "tower") navigate("/learn/diagnosis");
-          else if (zone) navigate(sectorPath(zone.toeicPart, zone.locationId));
+          const saved: WorldSpawn = { kind: door.kind, ...(door.part ? { part: door.part } : {}), ...(at ? { at } : {}) };
+          if (door.kind === "simroom") { writeReturnSpawn(saved); navigate("/vocabulary"); }
+          else if (door.kind === "tower") { writeReturnSpawn(saved); navigate("/learn/diagnosis"); }
+          else if (zone) { writeReturnSpawn(saved); navigate(sectorPath(zone.toeicPart, zone.locationId)); }
           else toast(`Part ${door.part ?? "?"} training is not available on this map.`, "lock");
         },
         doorLabel(door) {
@@ -321,7 +359,6 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
       });
       worldRef.current = world;
       if (birdieVisible.current) world.pause();
-      setMode("walk");
     }, () => {
       if (!cancelled) setMode("static");
     });
@@ -334,13 +371,14 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
 
   const tags = (
     <>
-      <Link className="zone-tag sector-link" to="/learn/diagnosis" aria-label="NEXUS Tower, diagnostic scan" style={tagStyle(NEXUS_TOWER.x, NEXUS_TOWER.y, NEXUS_TOWER.w, NEXUS_TOWER.neon)}>
+      <Link className="zone-tag sector-link" to="/learn/diagnosis" aria-label="NEXUS Tower, diagnostic scan" style={tagStyle(NEXUS_TOWER.x, NEXUS_TOWER.y, NEXUS_TOWER.w, NEXUS_TOWER.neon)} onClick={() => writeReturnSpawn({ kind: "tower" })}>
         <span className="sector-tag">{NEXUS_TOWER.name}<span className="chip lv">SCAN</span></span>
       </Link>
       {statuses && SECTORS.flatMap((sector) => {
         const zone = zoneByPart.get(sector.part);
         return zone ? [<SectorTag key={sector.part} sector={sector} zone={zone} status={statuses.get(sector.part)!}
-          current={gig?.lesson.locationId === zone.locationId} unknown={ready?.gigsUnknown.includes(sector.part) ?? false} />] : [];
+          current={gig?.lesson.locationId === zone.locationId} unknown={ready?.gigsUnknown.includes(sector.part) ?? false}
+          onEnter={() => writeReturnSpawn({ part: sector.part })} />] : [];
       })}
     </>
   );
@@ -358,9 +396,9 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
       ) : (
         <div className="world-map-stage" ref={stageRef}>
           <div className="layer" ref={tagLayerRef}>{tags}</div>
-          {mode === "loading" && <p className="world-map-loading">Loading {mapName}…</p>}
         </div>
       )}
+      {(mode === "loading" || state.status === "loading") && <WorldLoadingScreen label={`Loading ${mapName}…`} />}
       <div className="toasts" aria-live="polite">{toasts.map((item) => <div key={item.id} className={`toast${item.kind ? ` ${item.kind}` : ""}`}>{item.text}</div>)}</div>
       {birdieOpen && (
         <dialog ref={birdieDialog} aria-label="Chat with Birdie" className="birdie-map-dialog"
@@ -384,7 +422,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
                   <p className="sm mute">{gigZone.name} · {gigSector.focus}</p>
                   {gig.attemptId
                     ? <Link className="cb gold wide mt-2" to={`/learn/attempts/${gig.attemptId}`}>Continue</Link>
-                    : <Link className="cb gold wide mt-2" to={sectorPath(gigSector.part, gigZone.locationId)}>Go to {gigZone.name}</Link>}
+                    : <Link className="cb gold wide mt-2" to={sectorPath(gigSector.part, gigZone.locationId)} onClick={() => writeReturnSpawn({ part: gigSector.part })}>Go to {gigZone.name}</Link>}
                 </>
               ) : (
                 <>
@@ -414,13 +452,13 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
               <div className="meter green mt-1 mb-2"><i style={{ width: totalGigs ? `${(completedGigs / totalGigs) * 100}%` : "0%" }} /></div>
               <p className="sm">
                 {weakest && weakestZone
-                  ? <>Weakest part so far: <b>Part {weakest.toeicPart}</b> ({weakest.accuracy}% over {weakest.totalCount} answers). Train in <Link to={sectorPath(weakest.toeicPart, weakestZone.locationId)}>{weakestZone.name}</Link>.</>
+                  ? <>Weakest part so far: <b>Part {weakest.toeicPart}</b> ({weakest.accuracy}% over {weakest.totalCount} answers). Train in <Link to={sectorPath(weakest.toeicPart, weakestZone.locationId)} onClick={() => writeReturnSpawn({ part: weakest.toeicPart })}>{weakestZone.name}</Link>.</>
                   : "Finish a gig and I will tell you where to train next."}
               </p>
             </div>
             <div className="card">
               <div className="hstack"><canvas data-art="tower" data-scale="3" aria-hidden="true" /><div><h2 className="d d-sm">NEXUS Tower</h2><p className="sm mute">Diagnostic scan and placement</p></div></div>
-              <Link className="cb wide mt-2" to="/learn/diagnosis">Open NEXUS Scan</Link>
+              <Link className="cb wide mt-2" to="/learn/diagnosis" onClick={() => writeReturnSpawn({ kind: "tower" })}>Open NEXUS Scan</Link>
             </div>
           </>
         )}
