@@ -15,7 +15,7 @@ const (
 	TotalTimeout        = 15 * time.Second
 	PrimaryTimeout      = 7 * time.Second
 	ResponseBudget      = time.Second
-	MaxOutputTokens     = 500
+	MaxOutputTokens     = 1000
 )
 
 var ErrInvalidConfiguration = errors.New("invalid Birdie configuration")
@@ -81,7 +81,7 @@ func loadExperientialConfig(env func(string) string) (ExperientialConfig, error)
 	default:
 		return ExperientialConfig{}, fmt.Errorf("%w: LLM_REASONING_EFFORT must be none, low, high or max", ErrInvalidConfiguration)
 	}
-	return ExperientialConfig{APIKey: key, BaseURL: experientialBaseURL, MaxTokens: maxTokens, ReasoningEffort: effort}, nil
+	return ExperientialConfig{APIKey: key, BaseURL: experientialBaseURL, MaxTokens: min(maxTokens, MaxOutputTokens), ReasoningEffort: effort}, nil
 }
 
 func settingBool(value string) (bool, error) {

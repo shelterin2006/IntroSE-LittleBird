@@ -57,7 +57,7 @@ func TestDurableQuotaRestart(t *testing.T) {
 	clock := func() time.Time { return now }
 	makeQuota := func(p *pgxpool.Pool, confirmedClear bool) *Quota {
 		t.Helper()
-		q, err := newPostgresQuota(ctx, p, clock, 12, testBudgets(2000), confirmedClear)
+		q, err := newPostgresQuota(ctx, p, clock, 13, testBudgets(12000), confirmedClear)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -96,13 +96,13 @@ func TestDurableQuotaRestart(t *testing.T) {
 	assertRemaining := func(q *Quota, actor string, remaining int, reset time.Time) {
 		t.Helper()
 		status, err := q.learnerQuota(ctx, actor)
-		if err != nil || status.RemainingTokens != remaining || status.LimitTokens != 1000 || !status.ResetsAt.Equal(reset) {
+		if err != nil || status.RemainingTokens != remaining || status.LimitTokens != 10000 || !status.ResetsAt.Equal(reset) {
 			t.Fatalf("quota status: %+v %v (want %d remaining and reset %v)", status, err, remaining, reset)
 		}
 	}
 	reset := utcMidnight.Add(24 * time.Hour)
-	assertRemaining(second, owner, 990, reset)
-	assertRemaining(second, other, 1000, reset)
+	assertRemaining(second, owner, 9990, reset)
+	assertRemaining(second, other, 10000, reset)
 
 	var reserved, capped atomic.Int32
 	var group sync.WaitGroup
@@ -112,9 +112,9 @@ func TestDurableQuotaRestart(t *testing.T) {
 			q = second
 		}
 		group.Go(func() {
-			if call, err := q.reserve(ctx, owner, FallbackModel, 0, 115); err == nil {
+			if call, err := q.reserve(ctx, owner, FallbackModel, 0, 1000); err == nil {
 				reserved.Add(1)
-				if call.outputTokens == 70 {
+				if call.outputTokens == 990 {
 					capped.Add(1)
 				}
 			} else if !errors.Is(err, ErrLearnerTokenLimit) {
@@ -123,14 +123,14 @@ func TestDurableQuotaRestart(t *testing.T) {
 		})
 	}
 	group.Wait()
-	if reserved.Load() != 9 {
-		t.Fatalf("concurrent instances allowed %d calls, want 9", reserved.Load())
+	if reserved.Load() != 10 {
+		t.Fatalf("concurrent instances allowed %d calls, want 10", reserved.Load())
 	}
 	if capped.Load() != 1 {
-		t.Fatalf("expected one reservation capped at 70 output tokens, got %d", capped.Load())
+		t.Fatalf("expected one reservation capped at 990 output tokens, got %d", capped.Load())
 	}
 	assertRemaining(quota, owner, 0, reset)
-	assertRemaining(quota, other, 1000, reset)
+	assertRemaining(quota, other, 10000, reset)
 	for range 2 {
 		if _, err := second.reserve(ctx, other, PrimaryModel, 0, 1); err != nil {
 			t.Fatal(err)
@@ -143,7 +143,7 @@ func TestDurableQuotaRestart(t *testing.T) {
 	now = reset.Add(-time.Second).In(now.Location())
 	assertRemaining(quota, owner, 0, reset)
 	now = reset.In(now.Location())
-	assertRemaining(second, owner, 1000, reset.Add(24*time.Hour))
+	assertRemaining(second, owner, 10000, reset.Add(24*time.Hour))
 	if err := quota.storeCooldown(ctx, PrimaryModel, now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
