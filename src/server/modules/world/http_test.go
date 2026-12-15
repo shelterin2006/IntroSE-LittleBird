@@ -25,6 +25,10 @@ func (failingWorldReader) Zone(context.Context, string, string, string) (world.Z
 	return world.Zone{}, errors.New("private zone query must never be exposed")
 }
 
+func (failingWorldReader) MapGigs(context.Context, string, string) ([]world.MapGig, error) {
+	return nil, errors.New("private gigs query must never be exposed")
+}
+
 func (worldReader) Maps(_ context.Context, _ string) (world.State, error) {
 	return world.State{Level: 1, Maps: []world.Map{{ID: "night-city", Name: "Night City", RequiredLevel: 1, Unlocked: true,
 		Zones: []world.Zone{{ID: "media-tower", Name: "Media Tower", ToeicPart: 7, Available: true}}}}}, nil
@@ -35,6 +39,26 @@ func (worldReader) Zone(_ context.Context, _ string, mapID, zoneID string) (worl
 		return world.Zone{}, world.ErrNotFound
 	}
 	return world.Zone{MapID: mapID, ID: zoneID, Name: "Media Tower", ToeicPart: 7, Available: true}, nil
+}
+
+func (worldReader) MapGigs(_ context.Context, _ string, mapID string) ([]world.MapGig, error) {
+	switch mapID {
+	case "night-city":
+		return []world.MapGig{{
+			LocationID:  "72000000-0000-4000-8000-000000000017",
+			LessonID:    "10000000-0000-4000-8000-000000000001",
+			PlacementID: "20000000-0000-4000-8000-000000000001",
+			Title:       "Signal Intercept",
+			ToeicPart:   7,
+			Kind:        "practice",
+		}}, nil
+	case "empty-open":
+		return nil, nil
+	case "neon-docks":
+		return nil, world.ErrMapLocked
+	default:
+		return nil, world.ErrNotFound
+	}
 }
 
 func TestMapAndZoneRoutesAuthorizeLearnerWithoutPartGate(t *testing.T) {
@@ -62,9 +86,61 @@ func TestMapAndZoneRoutesAuthorizeLearnerWithoutPartGate(t *testing.T) {
 	}
 }
 
+func TestMapGigsRouteAuthorizesLearnerAndMapsErrors(t *testing.T) {
+	handler := testsupport.IdentityMiddleware(world.NewHandler(worldReader{}).Routes())
+	for _, tc := range []struct {
+		persona, path string
+		status        int
+		want          string
+	}{
+		{"", "/world/maps/night-city/gigs", 401, "UNAUTHENTICATED"},
+		{"admin", "/world/maps/night-city/gigs", 403, "FORBIDDEN"},
+		{"learnerA", "/world/maps/neon-docks/gigs", 403, "MAP_LOCKED"},
+		{"learnerA", "/world/maps/unknown/gigs", 404, "NOT_FOUND"},
+		{"learnerA", "/world/maps/empty-open/gigs", 200, `"data":[]`},
+		{"learnerA", "/world/maps/night-city/gigs", 200, `"kind":"practice"`},
+	} {
+		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+		if tc.persona != "" {
+			req.Header.Set(testsupport.PersonaHeader, tc.persona)
+		}
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		if res.Code != tc.status || !strings.Contains(res.Body.String(), tc.want) {
+			t.Errorf("%s %s: status=%d body=%s", tc.persona, tc.path, res.Code, res.Body.String())
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/world/maps/night-city/gigs", nil)
+	req.Header.Set(testsupport.PersonaHeader, "learnerA")
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if res.Code != http.StatusOK {
+		t.Fatalf("night-city gigs status=%d body=%s", res.Code, res.Body.String())
+	}
+	var payload struct {
+		Data []map[string]any `json:"data"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("unmarshal gigs: %v (%s)", err, res.Body.String())
+	}
+	if len(payload.Data) != 1 {
+		t.Fatalf("gigs count=%d want 1 (%s)", len(payload.Data), res.Body.String())
+	}
+	gig := payload.Data[0]
+	for _, key := range []string{"locationId", "lessonId", "placementId", "title", "toeicPart", "kind"} {
+		if _, ok := gig[key]; !ok {
+			t.Fatalf("missing gig JSON key %q in %v", key, gig)
+		}
+	}
+	if len(gig) != 6 {
+		t.Fatalf("unexpected gig JSON keys: %v", gig)
+	}
+}
+
 func TestWorldRoutesFailClosedWithoutLeakingStorageErrors(t *testing.T) {
 	handler := testsupport.IdentityMiddleware(world.NewHandler(failingWorldReader{}).Routes())
-	for _, path := range []string{"/world/maps", "/world/maps/night-city/zones/media-tower"} {
+	for _, path := range []string{"/world/maps", "/world/maps/night-city/zones/media-tower", "/world/maps/night-city/gigs"} {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.Header.Set(testsupport.PersonaHeader, "learnerA")
 		res := httptest.NewRecorder()

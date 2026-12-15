@@ -51,19 +51,23 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	provider, cancelProvider := context.WithDeadline(ctx, providerDeadline)
 	defer cancelProvider()
 	requiresImage := learning.Review != nil && learning.Review.RequiresImage
+	firstModel, retryModel := PrimaryModel, FallbackModel
+	if learning.Review != nil && (requiresImage || len(learning.Review.Images) > 0) {
+		firstModel, retryModel = FallbackModel, PrimaryModel
+	}
 	primaryDeadline := time.Now().Add(PrimaryTimeout)
 	if requiresImage {
 		// Image-essential reviews cannot fall back to text, so use the remaining provider budget.
 		primaryDeadline = providerDeadline
 	}
 	primary, cancelPrimary := context.WithDeadline(provider, primaryDeadline)
-	result, err := s.generate(primary, actor, PrimaryModel, request, learning, false)
+	result, err := s.generate(primary, actor, firstModel, request, learning, false)
 	cancelPrimary()
 	if eligibleFallback(err) && provider.Err() == nil && s.DispatchFallback != nil && !requiresImage {
 		if err := s.recheck(provider, actor, request, learning); err != nil {
 			return ChatResponse{}, err
 		}
-		result, err = s.generate(provider, actor, FallbackModel, request, learning, true)
+		result, err = s.generate(provider, actor, retryModel, request, learning, true)
 	}
 	cancelProvider()
 	if err != nil {
@@ -73,7 +77,7 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 			if failure == ProviderRateLimit || failure == ProviderModelLimit || failure == ProviderInvalidCredentials {
 				return ChatResponse{}, failure
 			}
-		} else if errors.Is(err, ErrRateLimited) || errors.Is(err, ErrProviderCooldown) || errors.Is(err, ErrQuotaStorage) {
+		} else if errors.Is(err, ErrRateLimited) || errors.Is(err, ErrLearnerTokenLimit) || errors.Is(err, ErrProviderCooldown) || errors.Is(err, ErrQuotaStorage) {
 			slog.Info("birdie quota denied", "reason", err.Error())
 		}
 		if errors.As(err, &failure) || errors.Is(err, ErrInvalidConfiguration) || errors.Is(err, ErrInvalidCandidate) {
@@ -98,10 +102,11 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 	if ctx.Err() != nil {
 		return ChatResponse{}, ProviderDeadline
 	}
-	reservation, err := s.Quota.reserve(ctx, actor, model, prompt.Tokens)
+	reservation, err := s.Quota.reserve(ctx, actor, model, prompt.inputTokens, prompt.request.MaxTokens)
 	if err != nil {
 		return ChatResponse{}, err
 	}
+	prompt.request.MaxTokens = reservation.outputTokens
 	var result ModelResult
 	if fallback {
 		result, err = s.DispatchFallback(ctx, actor, request, learning, func(sendCtx context.Context, wrote func(error)) (ModelResult, error) {
@@ -121,7 +126,7 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 			return ChatResponse{}, storeErr
 		}
 	}
-	if storeErr := s.Quota.reconcile(accounting, reservation, result.TotalTokens); storeErr != nil {
+	if storeErr := s.Quota.reconcile(accounting, reservation, result); storeErr != nil {
 		return ChatResponse{}, storeErr
 	}
 	if err != nil {

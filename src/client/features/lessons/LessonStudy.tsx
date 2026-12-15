@@ -10,6 +10,7 @@ import { handOffMedia } from "./prepared-attempt-media";
 import type { Lesson } from "./types";
 import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
 import { canSaveVocabularyInContext } from "../vocabulary/validation";
+import { getMapDefinition } from "../world/maps/registry";
 import { sectorForPart, sectorPath } from "../world/sectors";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; lesson: Lesson };
@@ -24,6 +25,8 @@ function LessonBriefing() {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const placementId = query.get("placementId") ?? undefined;
+  const backMapId = query.get("mapId") ?? undefined;
+  const backLocationId = locationId ?? query.get("locationId") ?? undefined;
   const cache = useRef(new Map<string, ReadyMedia>());
   const startScope = useRef<RequestScope>(null);
   useLayoutEffect(() => {
@@ -131,9 +134,13 @@ function LessonBriefing() {
 
   if (state.status === "loading") return <StatusBanner kind="info">Loading lesson…</StatusBanner>;
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>;
+  const districtZoneTitle = backMapId
+    ? getMapDefinition(backMapId)?.zones.find((zone) => zone.part === state.lesson.toeicPart)?.title
+    : undefined;
+  const backLabel = districtZoneTitle ?? sectorForPart(state.lesson.toeicPart)?.name ?? "the map";
   return (
     <section>
-      <Link to={sectorPath(state.lesson.toeicPart, locationId)}>Back to {sectorForPart(state.lesson.toeicPart)?.name ?? "the map"}</Link>
+      <Link to={sectorPath(state.lesson.toeicPart, backLocationId, backMapId)}>Back to {backLabel}</Link>
       <div className="lesson-study-header">
         <div><p className="xs gold">Gig briefing · Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1 className="d d-lg">{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
         {(allowSaveVocab || state.lesson.groups.length > 0) && (

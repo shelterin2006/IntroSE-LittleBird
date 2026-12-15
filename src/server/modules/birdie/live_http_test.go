@@ -16,15 +16,19 @@ import (
 	"littlebird/server/shared/auth"
 )
 
-// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Gemini
+// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Experiential Labs
 // gateway with synthetic text. It deliberately does not log conversation data.
 func TestBirdieLiveHTTP(t *testing.T) {
 	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
 		t.Skip("opt-in Free Tier HTTP smoke")
 	}
-	url, key := os.Getenv("TEST_DATABASE_URL"), os.Getenv("GEMINI_API_KEY")
-	if url == "" || key == "" {
-		t.Fatal("database and backend key required")
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Fatal("database required")
+	}
+	experiential, err := loadExperientialConfig(os.Getenv)
+	if err != nil {
+		t.Fatal(err)
 	}
 	ctx := t.Context()
 	admin, err := pgxpool.New(ctx, url)
@@ -47,18 +51,20 @@ func TestBirdieLiveHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	migration, err := os.ReadFile("../../../database/migrations/0022_birdie_quota.up.sql")
+	for _, name := range []string{"0022_birdie_quota", "0023_birdie_output_tokens"} {
+		migration, err := os.ReadFile("../../../database/migrations/" + name + ".up.sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, string(migration)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	quota, err := newPostgresQuota(ctx, pool, time.Now, 100, testBudgets(200000), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = pool.Exec(ctx, string(migration)); err != nil {
-		t.Fatal(err)
-	}
-	quota, err := newPostgresQuota(ctx, pool, time.Now, 10, 100, testBudgets(200000), true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := &Service{Generator: NewGeminiClient(key, nil), Quota: quota}
+	service := &Service{Generator: NewExperientialClient(experiential, nil), Quota: quota}
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -80,11 +86,11 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if response.Header.Get("Cache-Control") != "no-store" {
 		t.Fatal("missing no-store")
 	}
-	restarted, err := newPostgresQuota(ctx, pool, time.Now, 10, 100, testBudgets(200000), false)
+	restarted, err := newPostgresQuota(ctx, pool, time.Now, 100, testBudgets(200000), false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = restarted.reserve(ctx, "00000000-0000-4000-8000-000000000001", PrimaryModel, 1); err != nil {
+	if _, err = restarted.reserve(ctx, "00000000-0000-4000-8000-000000000001", PrimaryModel, 0, 1); err != nil {
 		t.Fatalf("restart denied: %v", err)
 	}
 	var count int

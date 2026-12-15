@@ -38,11 +38,11 @@ func TestBirdieRoutesEnforceLearnerAndContext(t *testing.T) {
 }
 
 func TestAvailabilityShowsOnlyAuthenticatedLearnerQuota(t *testing.T) {
-	quota, err := NewQuota(time.Now, time.Now().Add(-time.Hour), 10, 100, testBudgets(10000))
+	quota, err := NewQuota(time.Now, time.Now().Add(-time.Hour), 100, testBudgets(10000))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = quota.Reserve("other", PrimaryModel, 10); err != nil {
+	if _, err = quota.Reserve("other", PrimaryModel, 0, 10); err != nil {
 		t.Fatal(err)
 	}
 	router := chi.NewRouter()
@@ -60,7 +60,7 @@ func TestAvailabilityShowsOnlyAuthenticatedLearnerQuota(t *testing.T) {
 	if err = json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 200 || body.Data.Quota.Remaining != 10 || body.Data.Quota.Limit != 10 || w.Header().Get("Cache-Control") != "no-store" {
+	if w.Code != 200 || body.Data.Quota.RemainingTokens != 10000 || body.Data.Quota.LimitTokens != 10000 || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("wrong quota status: %d", w.Code)
 	}
 }
