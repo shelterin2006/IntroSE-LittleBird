@@ -1,9 +1,5 @@
 import { useEffect, useRef } from "react";
-
-interface PrototypeArtWindow extends Window {
-  person?: (key: string) => { grid: string[]; pal: Record<string, string> };
-  drawGrid?: (ctx: CanvasRenderingContext2D, grid: string[], pal: Record<string, string>, x: number, y: number, s: number) => void;
-}
+import { buildPerson, drawGrid } from "./art/sprites";
 
 const SPRITE_SCALE = 5;
 const STRIDE_FRAMES = [
@@ -16,12 +12,10 @@ export function WorldLoadingScreen({ label }: { label: string }) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const art = window as PrototypeArtWindow;
-    if (!canvas || !art.person || !art.drawGrid) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
 
-    const { grid, pal } = art.person("dung");
+    const { grid, pal } = buildPerson("dung");
     const size = 16 * SPRITE_SCALE;
     canvas.width = size;
     canvas.height = size;
@@ -31,7 +25,7 @@ export function WorldLoadingScreen({ label }: { label: string }) {
       const next = grid.slice();
       for (const [row, pixels] of STRIDE_FRAMES[frameIndex]) next[row] = pixels;
       ctx.clearRect(0, 0, size, size);
-      art.drawGrid!(ctx, next, pal, 0, 0, SPRITE_SCALE);
+      drawGrid(ctx, next, pal, 0, 0, SPRITE_SCALE);
     };
 
     let frame: 0 | 1 = 0;

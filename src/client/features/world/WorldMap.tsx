@@ -1,193 +1,248 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { describeError, request, type RequestScope } from "../../shared/api";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { useAuth } from "../auth/auth-context";
 import { BirdieWidget } from "../birdie/BirdieWidget";
-import { listPracticeSets } from "../lessons/lesson-api";
-import type { LessonSummary } from "../lessons/types";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { CharacterPortrait, MapBackdrop, PixelIcon } from "./art/PixelCanvas";
+import { MapSwitcherBar } from "./components/MapSwitcherBar";
+import { SectorTagLayer, type SectorStatus } from "./components/SectorTagLayer";
+import { WorldAtlasModal } from "./components/WorldAtlasModal";
+import type { Talk, WorldEngineApi, WorldEngineInstance, WorldNpc } from "./engine/WorldGameEngine";
+import { getMapDefinition } from "./maps/registry";
+import type { MapDefinition, MapZoneDef } from "./maps/types";
 import { readProgress, type LearnerProgress } from "./progress-api";
-import { readWorldState, selectMap, type WorldState, type WorldZone } from "./world-api";
-import { loadNightCity, speak, type CityDoor, type NightCityApi, type NightCityWorld, type Talk, type WorldNpc, type WorldSpawn } from "./night-city";
-import { MAP_HEIGHT, MAP_WIDTH, NEXUS_TOWER, SECTORS, TILE, sectorForPart, sectorPath, type Sector } from "./sectors";
+import { MAP_HEIGHT, MAP_WIDTH, findServerZone, formatNexusLockMessage, sectorPath } from "./sectors";
+import { readMapGigs, readWorldState, type MapGig, type WorldMapState, type WorldState, type WorldZone } from "./world-api";
 import { WorldLoadingScreen } from "./WorldLoadingScreen";
 
-const RETURN_SPAWN_KEY = "littlebird:world-spawn";
+const ACTIVE_MAP_STORAGE_KEY = "littlebird:active-map";
+const EXIT_DOOR_STORAGE_KEY = "littlebird:world-exit";
 
-function readReturnSpawn(): WorldSpawn | undefined {
+/** The door the learner last walked through, so they reappear outside it when they come back. */
+function readExitDoor(mapId: string): string | undefined {
   try {
-    const raw = sessionStorage.getItem(RETURN_SPAWN_KEY);
-    if (!raw) return undefined;
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return undefined;
-    const { kind, part, at } = parsed as Record<string, unknown>;
-    const spawn: WorldSpawn = {};
-    if (typeof kind === "string" && kind) spawn.kind = kind;
-    if (typeof part === "number" && Number.isInteger(part)) spawn.part = part;
-    if (Array.isArray(at) && at.length === 2 && typeof at[0] === "number" && typeof at[1] === "number" && Number.isFinite(at[0]) && Number.isFinite(at[1])) {
-      spawn.at = [at[0], at[1]];
-    }
-    return spawn.kind || spawn.part || spawn.at ? spawn : undefined;
+    const raw = sessionStorage.getItem(EXIT_DOOR_STORAGE_KEY);
+    const saved: unknown = raw ? JSON.parse(raw) : null;
+    if (!saved || typeof saved !== "object") return undefined;
+    const { map, door } = saved as Record<string, unknown>;
+    return map === mapId && typeof door === "string" ? door : undefined;
   } catch {
     return undefined;
   }
 }
 
-function writeReturnSpawn(spawn: WorldSpawn): void {
+function writeExitDoor(mapId: string, door: string): void {
   try {
-    sessionStorage.setItem(RETURN_SPAWN_KEY, JSON.stringify(spawn));
+    sessionStorage.setItem(EXIT_DOOR_STORAGE_KEY, JSON.stringify({ map: mapId, door }));
   } catch {
     // Ignore storage unavailability in restricted contexts.
   }
 }
 
-/** A gig in one training zone of the shown map: a placed lesson or a practice set. */
-type ZoneGig = Pick<LessonSummary, "id" | "title" | "toeicPart"> & { locationId: string };
-type PlacedActivity = { lessonId: string; placementId?: string; title: string };
-
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; lessons: ZoneGig[]; progress: LearnerProgress; world: WorldState;
-      gigsError: boolean; gigsLoading: boolean; gigsUnknown: number[] };
+  | { status: "unknown"; mapId: string; world: WorldState }
+  | {
+      status: "locked";
+      mapDef: MapDefinition;
+      serverMap: WorldMapState;
+      progress: LearnerProgress;
+      world: WorldState;
+    }
+  | {
+      status: "ready";
+      activeMap: MapDefinition;
+      serverMap: WorldMapState;
+      gigs: MapGig[];
+      progress: LearnerProgress;
+      world: WorldState;
+      gigsError: boolean;
+      gigsLoading: boolean;
+      gigsUnknown: number[];
+    };
 
-interface SectorStatus {
-  total: number;
-  completed: number;
-}
-
-export function sectorStatuses(lessons: Pick<LessonSummary, "id" | "toeicPart">[], progress: LearnerProgress): Map<number, SectorStatus> {
+export function sectorStatuses(gigs: MapGig[], progress: LearnerProgress, mapDef: MapDefinition): Map<number, SectorStatus> {
   const submitted = new Set(progress.lessons.filter((item) => item.submittedCount > 0).map((item) => item.lessonId));
-  const statuses = new Map<number, SectorStatus>(SECTORS.map((sector) => [sector.part, { total: 0, completed: 0 }]));
-  for (const lesson of lessons) {
-    const status = statuses.get(lesson.toeicPart);
+  const statuses = new Map<number, SectorStatus>(mapDef.zones.map((zone) => [zone.part, { total: 0, completed: 0 }]));
+  for (const gig of gigs) {
+    const status = statuses.get(gig.toeicPart);
     if (!status) continue;
     status.total += 1;
-    if (submitted.has(lesson.id)) status.completed += 1;
+    if (submitted.has(gig.lessonId)) status.completed += 1;
   }
   return statuses;
 }
 
 /** The gig to show in the HUD: an unfinished attempt first, otherwise the first gig never submitted. */
-export function currentGig<T extends Pick<LessonSummary, "id" | "toeicPart">>(lessons: T[], progress: LearnerProgress):
-  { lesson: T; attemptId: string | null } | null {
-  const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
+export function currentGig(gigs: MapGig[], progress: LearnerProgress): { gig: MapGig; attemptId: string | null } | null {
+  const byLessonId = new Map<string, MapGig>();
+  for (const gig of gigs) {
+    if (!byLessonId.has(gig.lessonId)) byLessonId.set(gig.lessonId, gig);
+  }
   for (const item of progress.lessons) {
-    const lesson = byId.get(item.lessonId);
-    if (lesson && item.activeAttemptId) return { lesson, attemptId: item.activeAttemptId };
+    const gig = byLessonId.get(item.lessonId);
+    if (gig && item.activeAttemptId) return { gig, attemptId: item.activeAttemptId };
   }
   const submitted = new Set(progress.lessons.filter((item) => item.submittedCount > 0).map((item) => item.lessonId));
-  const next = [...lessons].sort((a, b) => a.toeicPart - b.toeicPart).find((lesson) => !submitted.has(lesson.id));
-  return next ? { lesson: next, attemptId: null } : null;
-}
-
-function tagStyle(x: number, y: number, w: number, neon: string): CSSProperties {
-  return { left: (x + w / 2) * TILE, top: y * TILE + 4, ["--neon" as string]: neon };
-}
-
-/** A building tag. The slot (position, colour) comes from the Part; name and link from the map's zone. */
-function SectorTag({ sector, zone, status, current, unknown, onEnter }: { sector: Sector; zone: WorldZone; status: SectorStatus; current: boolean; unknown: boolean; onEnter: () => void }) {
-  const done = status.total > 0 && status.completed === status.total;
-  const label = `${zone.name}, Part ${sector.part} ${sector.focus}: ${unknown ? "gig status unavailable" : status.total === 0 ? "no gigs yet" : `${status.completed} of ${status.total} gigs completed`}`;
-  return (
-    <>
-      {current && <canvas className="marker" data-art="marker" aria-hidden="true" style={{ left: (sector.x + sector.w / 2) * TILE, top: sector.y * TILE - 40 }} />}
-      <Link className={`zone-tag sector-link${status.total === 0 && !unknown ? " is-empty" : ""}`} to={sectorPath(sector.part, zone.locationId)} aria-label={label} style={tagStyle(sector.x, sector.y, sector.w, sector.neon)} onClick={onEnter}>
-        <span className="sector-tag">
-          {zone.name}
-          <span className="chip lv">P{sector.part}</span>
-          {done && <span className="chip done">DONE</span>}
-          {!done && status.total > 0 && <span className="chip count">{status.completed}/{status.total}</span>}
-          {unknown && <span className="chip off">GIGS ?</span>}
-          {!unknown && status.total === 0 && <span className="chip off">NO GIGS</span>}
-        </span>
-      </Link>
-    </>
-  );
+  const next = [...gigs].sort((a, b) => a.toeicPart - b.toeicPart).find((gig) => !submitted.has(gig.lessonId));
+  return next ? { gig: next, attemptId: null } : null;
 }
 
 interface MapFacts {
-  gig: { lesson: ZoneGig; attemptId: string | null } | null;
+  gig: { gig: MapGig; attemptId: string | null } | null;
   weakestPart: number | null;
-  /** The shown map's training zone for a Part. */
-  zone: (part: number) => WorldZone | undefined;
 }
 
-/** People in the walkable city. They only talk about real gigs and progress. */
-function cityPeople(talk: Talk, facts: () => MapFacts, go: (path: string) => void,
-  toast: NightCityApi["toast"]): WorldNpc[] {
-  const answered = new Set<string>();
-  return [
-    { key: "grace", name: "Grace Lee", at: [236, 111], async act() {
-      const zone = facts().zone(6);
-      if (!zone) { await talk("Grace Lee", "grace", ["Part 6 training is closed on this map for now."]); return; }
-      const k = await talk("Grace Lee", "grace", [`Welcome to ${zone.name}. Skyline Corp runs Part 6 here: memos and e-mails with missing words.`],
-        [`Open ${zone.name}`, "Not now"]);
-      if (k === 0) go(sectorPath(6, zone.locationId));
-    } },
-    { key: "rook", name: "Rook", at: [272, 111], async act() {
-      const { gig, weakestPart, zone } = facts();
-      const weakZone = weakestPart ? zone(weakestPart) : undefined;
-      const k = await talk("Rook", "rook", ["Evening, runner. My board shows every gig the content team has published.", "What do you need?"],
-        [gig ? (gig.attemptId ? `Continue "${gig.lesson.title}"` : `Start "${gig.lesson.title}"`) : "What's on the board?", "Where should I train?", "See you later"]);
-      if (k === 0) {
-        if (!gig) await talk("Rook", "rook", ["Board's empty – every published gig is cleared, or none is published yet."]);
-        else go(gig.attemptId ? `/learn/attempts/${gig.attemptId}` : sectorPath(gig.lesson.toeicPart, gig.lesson.locationId));
+/** Builds map-appropriate NPCs: Night City keeps Grace/Rook/Kira/Jax/Leo; Lv 2..10 use mapDef.npcs with dynamic Rook. */
+function buildMapNpcs(
+  mapDef: MapDefinition,
+  talk: Talk,
+  facts: () => MapFacts,
+  go: (path: string) => void,
+  toast: WorldEngineApi["toast"],
+  speakLines: WorldEngineApi["say"],
+): WorldNpc[] {
+  const completedQuizzes = new Set<string>();
+  const mapQueryId = mapDef.id === "night-city" ? undefined : mapDef.id;
+
+  return mapDef.npcs.map((npc) => ({
+    key: npc.key,
+    name: npc.name,
+    at: [npc.at[0], npc.at[1]],
+    async act() {
+      if (npc.role === "rook") {
+        const { gig, weakestPart } = facts();
+        const weakZone = weakestPart ? mapDef.zones.find((z) => z.part === weakestPart) : undefined;
+        const choice = await talk(
+          npc.name,
+          "rook",
+          [...npc.lines],
+          [
+            gig
+              ? gig.attemptId
+                ? `Continue "${gig.gig.title}"`
+                : `Start "${gig.gig.title}"`
+              : "What's on the board?",
+            "Where should I train?",
+            "Open the Sim Room (Words)",
+            "See you later",
+          ],
+        );
+        if (choice === 0) {
+          if (!gig) {
+            await talk(npc.name, "rook", ["Board's empty – every published gig is cleared, or none is published yet."]);
+          } else {
+            go(
+              gig.attemptId
+                ? `/learn/attempts/${gig.attemptId}`
+                : sectorPath(gig.gig.toeicPart, gig.gig.locationId, mapQueryId),
+            );
+          }
+        } else if (choice === 1) {
+          await talk(npc.name, "rook", [
+            weakZone
+              ? `Your weakest part so far is Part ${weakestPart}. Train at <b>${weakZone.title}</b>.`
+              : "Finish a gig first. Then I can tell you which part needs work.",
+          ]);
+        } else if (choice === 2) {
+          go("/vocabulary");
+        }
+        return;
       }
-      if (k === 1) {
-        await talk("Rook", "rook", [weakZone
-          ? `Your weakest part so far is Part ${weakestPart}. Train at <b>${weakZone.name}</b>.`
-          : "Finish a gig first. Then I can tell you which part needs work."]);
+
+      if (npc.miniQuiz) {
+        const quiz = npc.miniQuiz;
+        if (completedQuizzes.has(npc.id)) {
+          await talk(npc.name, npc.key, [quiz.correctReply]);
+          return;
+        }
+        if (quiz.speak && quiz.speak.length > 0) {
+          speakLines(quiz.speak.map(([line, rate]) => (rate === undefined ? [line] : [line, rate])));
+        }
+        const chosen = await talk(npc.name, npc.key, [...npc.lines], [...quiz.choices]);
+        if (chosen < 0) return;
+        completedQuizzes.add(npc.id);
+        if (chosen === quiz.correctIndex) {
+          toast(quiz.toastMessage);
+          await talk(npc.name, npc.key, [quiz.correctReply]);
+        } else {
+          await talk("Birdie", null, [quiz.wrongReply]);
+        }
+        return;
       }
-    } },
-    { key: "p2", name: "Kira", at: [118, 111], async act() {
-      if (answered.has("kira")) { await talk("Kira", "p2", ["Platform three, right? Thanks again!"]); return; }
-      speak([["Where can I catch the night train?", 1.1]]);
-      const k = await talk("Kira", "p2", ["Hey, quick question before my shift…", "<b>\"Where can I catch the night train?\"</b> <span class=\"mute\">(Part 2 · choose the best reply)</span>"],
-        ["On platform three, across the avenue.", "Yes, I trained all night.", "At eleven forty-five."]);
-      answered.add("kira");
-      if (k === 0) { toast("Correct · Part 2 reply"); await talk("Kira", "p2", ["Perfect, thanks! You'd make a great dispatcher."]); }
-      else await talk("Birdie", null, ["Not quite. The question starts with <b>WHERE</b>, so the answer must be a <b>place</b>. (B) repeats a similar sound – \"train / trained\" – a classic Part 2 trap."]);
-    } },
-    { key: "p3", name: "Jax", at: [128, 205], async act() {
-      if (answered.has("jax")) { await talk("Jax", "p3", ["This drone flies better than my last one. Thanks to you!"]); return; }
-      const k = await talk("Jax", "p3", ["Hold on, I've almost got this old drone working again.", "<b>Which sentence best describes him?</b> <span class=\"mute\">(Part 1 style)</span>"],
-        ["He's repairing a machine.", "He's flying over the market.", "He's buying a new drone."]);
-      answered.add("jax");
-      if (k === 0) toast("Correct · Part 1 description");
-      else await talk("Birdie", null, ["Look at what he is doing <b>now</b>: his hands are on the drone and he is fixing it – \"repairing a machine\"."]);
-    } },
-    { key: "p5", name: "Leo Martins", at: [60, 111], async act() {
-      const k = await talk("Leo Martins", "p5", ["G'day! Noodles are <b>on special</b> tonight – half price after ten."], ["What does \"on special\" mean?", "No thanks, mate"]);
-      if (k === 0) await talk("Leo Martins", "p5", ["\"On special\" means the price is lower than usual for a short time. You'll see it in TOEIC ads all the time!"]);
-    } },
-  ];
+
+      if (npc.choices && npc.choices.length > 0) {
+        const chosen = await talk(npc.name, npc.key, [...npc.lines], [...npc.choices]);
+        if (chosen !== 0) return;
+        if (npc.linkedPart) {
+          const linkedZone = mapDef.zones.find((z) => z.part === npc.linkedPart);
+          if (linkedZone) {
+            go(sectorPath(linkedZone.part, undefined, mapQueryId));
+            return;
+          }
+        }
+        if (npc.reply) {
+          await talk(npc.name, npc.key, [npc.reply]);
+        }
+        return;
+      }
+
+      await talk(npc.name, npc.key, [...npc.lines]);
+    },
+  }));
+}
+
+function readStoredMapId(): string | null {
+  try {
+    return sessionStorage.getItem(ACTIVE_MAP_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredMapId(mapId: string): void {
+  try {
+    sessionStorage.setItem(ACTIVE_MAP_STORAGE_KEY, mapId);
+  } catch {
+    // Ignore storage unavailability in restricted contexts.
+  }
 }
 
 type CityMode = "loading" | "walk" | "static";
 
 export function WorldMap({ enableDevQuests = false }: { enableDevQuests?: boolean } = {}) {
   const { sessionGeneration, isCurrentSession } = useAuth();
-  return <WorldMapSession key={sessionGeneration} enableDevQuests={enableDevQuests}
-    sessionGeneration={sessionGeneration} isCurrentSession={isCurrentSession} />;
+  return (
+    <WorldMapSession
+      key={sessionGeneration}
+      enableDevQuests={enableDevQuests}
+      sessionGeneration={sessionGeneration}
+      isCurrentSession={isCurrentSession}
+    />
+  );
 }
 
-function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession }: {
+function WorldMapSession({
+  enableDevQuests,
+  sessionGeneration,
+  isCurrentSession,
+}: {
   enableDevQuests: boolean;
   sessionGeneration: number;
   isCurrentSession: (generation: number) => boolean;
 }) {
-  usePrototypeArt();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const requestedMap = params.get("map");
+  const { mapId: routeMapId } = useParams<{ mapId?: string }>();
   const [state, setState] = useState<State>({ status: "loading" });
+  const [atlasOpen, setAtlasOpen] = useState(false);
+  const atlasOpenRef = useRef(false);
   const [birdieOpen, setBirdieOpen] = useState(false);
   const birdieDialog = useRef<HTMLDialogElement>(null);
   const birdieOpener = useRef<HTMLButtonElement>(null);
   const birdieVisible = useRef(false);
-  const worldRef = useRef<NightCityWorld | null>(null);
+  const worldRef = useRef<WorldEngineInstance | null>(null);
   const openBirdie = useCallback(() => {
     if (birdieVisible.current) return;
     birdieVisible.current = true;
@@ -199,270 +254,779 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
     birdieVisible.current = false;
     if (birdieDialog.current?.open) birdieDialog.current.close();
     setBirdieOpen(false);
-    if (worldRef.current) worldRef.current.resume();
-    else birdieOpener.current?.focus();
+    if (worldRef.current) {
+      if (!atlasOpenRef.current) worldRef.current.resume();
+    } else {
+      birdieOpener.current?.focus();
+    }
   };
+  const openAtlas = useCallback(() => {
+    if (atlasOpenRef.current) return;
+    atlasOpenRef.current = true;
+    worldRef.current?.pause();
+    setAtlasOpen(true);
+  }, []);
+  const closeAtlas = useCallback((resume = true) => {
+    if (!atlasOpenRef.current) return;
+    atlasOpenRef.current = false;
+    setAtlasOpen(false);
+    if (resume && !birdieVisible.current) {
+      worldRef.current?.resume();
+    }
+  }, []);
   useLayoutEffect(() => {
     if (birdieOpen && !birdieDialog.current?.open) birdieDialog.current?.showModal();
   }, [birdieOpen]);
-  const [mode, setMode] = useState<CityMode>("loading");
+
+  const [engineState, setEngineState] = useState<{ mapId: string | null; mode: CityMode }>({
+    mapId: null,
+    mode: "loading",
+  });
   const [toasts, setToasts] = useState<{ id: number; text: string; kind?: string }[]>([]);
+  const toastCounter = useRef(0);
+  const toastTimers = useRef<number[]>([]);
+  useEffect(() => {
+    const timers = toastTimers.current;
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, []);
+
+  const pushToast = useCallback((text: string, kind?: string) => {
+    const id = ++toastCounter.current;
+    setToasts((current) => [...current, { id, text, kind }]);
+    const timer = window.setTimeout(() => {
+      setToasts((current) => current.filter((item) => item.id !== id));
+    }, 3200);
+    toastTimers.current.push(timer);
+  }, []);
+
   const stageRef = useRef<HTMLDivElement>(null);
   const tagLayerRef = useRef<HTMLDivElement>(null);
-  const factsRef = useRef<MapFacts>({ gig: null, weakestPart: null, zone: () => undefined });
+  const factsRef = useRef<MapFacts>({ gig: null, weakestPart: null });
   const activeRead = useRef<AbortController | null>(null);
-  const zonesRef = useRef<Map<number, WorldZone>>(new Map());
-  /** Placed lessons and practice sets of every open zone on the shown map. */
-  const loadGigs = useCallback(async (zones: WorldZone[], scope: RequestScope) => {
-    const open = zones.filter((zone) => zone.available);
-    setState((current) => current.status === "ready"
-      ? { ...current, lessons: [], gigsLoading: true, gigsError: false, gigsUnknown: open.map((zone) => zone.toeicPart) }
-      : current);
-    const results = await Promise.all(open.map(async (zone) => {
-      try {
-        const query = new URLSearchParams({ locationId: zone.locationId });
-        const [activities, practice] = await Promise.all([
-          request<PlacedActivity[]>("GET", `/world/sectors/${zone.toeicPart}/activities?${query}`, undefined, scope),
-          listPracticeSets(zone.locationId, scope),
-        ]);
-        const sets = practice.data.filter((lesson) => lesson.toeicPart === zone.toeicPart);
-        const setIds = new Set(sets.map((lesson) => lesson.id));
-        const placed = activities.data.filter((item) => item.placementId && !setIds.has(item.lessonId))
-          .map((item) => ({ id: item.lessonId, title: item.title, toeicPart: zone.toeicPart }));
-        const lessons: ZoneGig[] = [...placed, ...sets].map((lesson) => ({
-          id: lesson.id, title: lesson.title, toeicPart: lesson.toeicPart, locationId: zone.locationId,
-        }));
-        return { part: zone.toeicPart, lessons, failed: false };
-      } catch {
-        return { part: zone.toeicPart, lessons: [] as ZoneGig[], failed: true };
-      }
-    }));
-    if (!scope.isCurrent()) return;
-    const failedParts = results.filter((result) => result.failed).map((result) => result.part);
-    setState((current) => current.status === "ready"
-      ? { ...current, lessons: results.flatMap((result) => result.lessons),
-          gigsError: failedParts.length > 0, gigsLoading: false, gigsUnknown: failedParts }
-      : current);
-  }, []);
-  // The world read and the shown map's gig reads are separate scopes: switching maps replaces only
-  // the gig reads, while a new world read (retry, learner switch) replaces both.
-  const gigRead = useRef<AbortController | null>(null);
-  const beginScope = useCallback((slot: { current: AbortController | null }): RequestScope | undefined => {
+  const publishedPartsRef = useRef<Set<number>>(new Set());
+  const serverZonesRef = useRef<WorldZone[]>([]);
+  const cachedDataRef = useRef<{ world: WorldState; progress: LearnerProgress } | null>(null);
+
+  const beginRead = useCallback((): RequestScope | undefined => {
     if (!isCurrentSession(sessionGeneration)) return;
-    slot.current?.abort();
+    activeRead.current?.abort();
     const controller = new AbortController();
-    slot.current = controller;
+    activeRead.current = controller;
     return {
       signal: controller.signal,
-      isCurrent: () => slot.current === controller && !controller.signal.aborted && isCurrentSession(sessionGeneration),
+      isCurrent: () =>
+        activeRead.current === controller &&
+        !controller.signal.aborted &&
+        isCurrentSession(sessionGeneration),
     };
   }, [isCurrentSession, sessionGeneration]);
-  const load = useCallback(async () => {
-    const scope = beginScope(activeRead);
-    if (!scope) return;
-    gigRead.current?.abort();
-    setState({ status: "loading" });
-    try {
-      const [progress, world] = await Promise.all([readProgress(scope), readWorldState(scope)]);
-      if (!scope.isCurrent()) return;
-      if (!world.maps.some((map) => map.unlocked)) throw new Error("No world map is available for this learner.");
-      setState({ status: "ready", lessons: [], progress, world, gigsError: false, gigsLoading: true, gigsUnknown: [] });
-    } catch (error) {
-      if (scope.isCurrent()) setState({ status: "error", message: describeError(error) });
+
+  const loadGigs = useCallback(async (mapId: string, serverMap: WorldMapState, scope: RequestScope) => {
+    const availableParts = (serverMap.zones ?? [])
+      .filter((zone) => zone.available)
+      .map((zone) => zone.toeicPart);
+    if (availableParts.length === 0) {
+      setState((current) =>
+        current.status === "ready" && current.activeMap.id === mapId
+          ? { ...current, gigs: [], gigsError: false, gigsLoading: false, gigsUnknown: [] }
+          : current,
+      );
+      return;
     }
-  }, [beginScope]);
-  // Invalidate the reads as soon as Map leaves the committed route.
-  useLayoutEffect(() => () => {
-    activeRead.current?.abort();
-    activeRead.current = null;
-    gigRead.current?.abort();
-    gigRead.current = null;
+    setState((current) =>
+      current.status === "ready" && current.activeMap.id === mapId
+        ? { ...current, gigsLoading: true }
+        : current,
+    );
+    try {
+      const gigs = await readMapGigs(mapId, scope);
+      if (!scope.isCurrent()) return;
+      setState((current) =>
+        current.status === "ready" && current.activeMap.id === mapId
+          ? { ...current, gigs, gigsError: false, gigsLoading: false, gigsUnknown: [] }
+          : current,
+      );
+    } catch {
+      if (!scope.isCurrent()) return;
+      setState((current) =>
+        current.status === "ready" && current.activeMap.id === mapId
+          ? {
+              ...current,
+              gigsError: true,
+              gigsLoading: false,
+              gigsUnknown: availableParts,
+            }
+          : current,
+      );
+    }
   }, []);
-  useEffect(() => void load(), [load]);
+
+  const activateTargetMap = useCallback(
+    async (
+      targetRouteMapId: string | undefined,
+      world: WorldState,
+      progress: LearnerProgress,
+      scope: RequestScope,
+    ) => {
+      if (!scope.isCurrent()) return;
+
+      let resolvedDef: MapDefinition;
+      let resolvedServer: WorldMapState;
+
+      if (targetRouteMapId !== undefined) {
+        const mapDef = getMapDefinition(targetRouteMapId);
+        const serverMap = world.maps.find((m) => m.id === targetRouteMapId);
+        if (!mapDef || !serverMap) {
+          setState({ status: "unknown", mapId: targetRouteMapId, world });
+          return;
+        }
+        if (!serverMap.unlocked) {
+          setState({ status: "locked", mapDef, serverMap, progress, world });
+          return;
+        }
+        resolvedDef = mapDef;
+        resolvedServer = serverMap;
+      } else {
+        const storedId = readStoredMapId();
+        const storedDef = storedId ? getMapDefinition(storedId) : undefined;
+        const storedServer = storedId
+          ? world.maps.find((m) => m.id === storedId && m.unlocked)
+          : undefined;
+        const nightCityDef = getMapDefinition("night-city")!;
+        const nightCityServer = world.maps.find((m) => m.id === "night-city");
+        if (storedDef && storedServer) {
+          resolvedDef = storedDef;
+          resolvedServer = storedServer;
+        } else {
+          if (!nightCityServer?.unlocked) {
+            throw new Error("Night City is not available for this learner.");
+          }
+          resolvedDef = nightCityDef;
+          resolvedServer = nightCityServer;
+        }
+      }
+
+      writeStoredMapId(resolvedDef.id);
+
+      const availableParts = (resolvedServer.zones ?? [])
+        .filter((zone) => zone.available)
+        .map((zone) => zone.toeicPart);
+      setState({
+        status: "ready",
+        activeMap: resolvedDef,
+        serverMap: resolvedServer,
+        gigs: [],
+        progress,
+        world,
+        gigsError: false,
+        gigsLoading: availableParts.length > 0,
+        gigsUnknown: availableParts,
+      });
+      void loadGigs(resolvedDef.id, resolvedServer, scope);
+    },
+    [loadGigs],
+  );
+
+  const load = useCallback(
+    async (targetMapId: string | undefined) => {
+      const scope = beginRead();
+      if (!scope) return;
+
+      if (cachedDataRef.current) {
+        const { world, progress } = cachedDataRef.current;
+        try {
+          await activateTargetMap(targetMapId, world, progress, scope);
+        } catch (error) {
+          if (scope.isCurrent()) setState({ status: "error", message: describeError(error) });
+        }
+        return;
+      }
+
+      setState({ status: "loading" });
+      try {
+        if (targetMapId !== undefined && !getMapDefinition(targetMapId)) {
+          const world = await readWorldState(scope);
+          if (!scope.isCurrent()) return;
+          setState({ status: "unknown", mapId: targetMapId, world });
+          return;
+        }
+
+        const [progress, world] = await Promise.all([readProgress(scope), readWorldState(scope)]);
+        if (!scope.isCurrent()) return;
+
+        cachedDataRef.current = { world, progress };
+        await activateTargetMap(targetMapId, world, progress, scope);
+      } catch (error) {
+        if (scope.isCurrent()) setState({ status: "error", message: describeError(error) });
+      }
+    },
+    [activateTargetMap, beginRead],
+  );
+
+  // Invalidate the read as soon as Map leaves the committed route.
+  useLayoutEffect(
+    () => () => {
+      activeRead.current?.abort();
+      activeRead.current = null;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    atlasOpenRef.current = false;
+    setAtlasOpen(false);
+    void load(routeMapId);
+  }, [load, routeMapId]);
+
+  const retryLoad = useCallback(() => {
+    cachedDataRef.current = null;
+    void load(routeMapId);
+  }, [load, routeMapId]);
 
   const ready = state.status === "ready" ? state : null;
-  const shownMap = ready ? selectMap(ready.world, requestedMap) : undefined;
-  const zones = shownMap?.zones;
-  // Switching maps keeps the learner's progress; only the shown map's gig lists are read again.
-  useEffect(() => {
-    if (!zones) return;
-    const scope = beginScope(gigRead);
-    if (scope) void loadGigs(zones, scope);
-  }, [zones, beginScope, loadGigs]);
-  function retryGigs() {
-    const scope = beginScope(gigRead);
-    if (scope && zones) void loadGigs(zones, scope);
+  function retryGigs(activeMap: MapDefinition, serverMap: WorldMapState) {
+    const scope = beginRead();
+    if (scope) void loadGigs(activeMap.id, serverMap, scope);
   }
-  const zoneByPart = new Map<number, WorldZone>();
-  for (const zone of zones ?? []) if (!zoneByPart.has(zone.toeicPart)) zoneByPart.set(zone.toeicPart, zone);
-  zonesRef.current = zoneByPart;
-  const mapName = shownMap?.name ?? "Night City";
-  const statuses = ready ? sectorStatuses(ready.lessons, ready.progress) : null;
-  const gig = ready ? currentGig(ready.lessons, ready.progress) : null;
-  const gigSector = gig ? sectorForPart(gig.lesson.toeicPart) : undefined;
-  const gigZone = gig ? zones?.find((zone) => zone.locationId === gig.lesson.locationId) : undefined;
-  const assessed = ready ? ready.progress.parts.filter((part) => part.accuracy !== null && zoneByPart.has(part.toeicPart)) : [];
-  const weakest = [...assessed].sort((a, b) => (a.accuracy ?? 0) - (b.accuracy ?? 0))[0];
-  const weakestZone = weakest ? zoneByPart.get(weakest.toeicPart) : undefined;
-  const totalGigs = ready?.lessons.length ?? 0;
-  const completedGigs = statuses ? [...statuses.values()].reduce((sum, item) => sum + item.completed, 0) : 0;
-  factsRef.current = { gig, weakestPart: weakest?.toeicPart ?? null, zone: (part) => zonesRef.current.get(part) };
 
-  // The walkable world (prototype game.js) owns the stage element; React owns the tags inside it.
+  const serverZones = ready?.serverMap.zones ?? [];
+  const publishedParts = new Set(serverZones.map((zone) => zone.toeicPart));
+  publishedPartsRef.current = publishedParts;
+  serverZonesRef.current = serverZones;
+
+  const statuses = ready ? sectorStatuses(ready.gigs, ready.progress, ready.activeMap) : null;
+  const gig = ready ? currentGig(ready.gigs, ready.progress) : null;
+  const gigZone: MapZoneDef | undefined =
+    ready && gig ? ready.activeMap.zones.find((z) => z.part === gig.gig.toeicPart) : undefined;
+  const assessed = ready
+    ? ready.progress.parts.filter((part) => part.accuracy !== null && publishedParts.has(part.toeicPart))
+    : [];
+  const weakest = [...assessed].sort((a, b) => (a.accuracy ?? 0) - (b.accuracy ?? 0))[0];
+  const weakestZone: MapZoneDef | undefined =
+    ready && weakest ? ready.activeMap.zones.find((z) => z.part === weakest.toeicPart) : undefined;
+  const totalGigs = ready?.gigs.length ?? 0;
+  const completedGigs = statuses ? [...statuses.values()].reduce((sum, item) => sum + item.completed, 0) : 0;
+  factsRef.current = { gig, weakestPart: weakest?.toeicPart ?? null };
+
+  const activeUnlockedMapId = ready?.activeMap.id ?? null;
+  const mode: CityMode =
+    activeUnlockedMapId && engineState.mapId === activeUnlockedMapId ? engineState.mode : "loading";
+
+  // Mount Phaser 4 WorldGameEngine ONLY when the requested map is verified unlocked.
   useEffect(() => {
-    const stage = stageRef.current, tagLayer = tagLayerRef.current;
+    if (!activeUnlockedMapId) {
+      setEngineState((current) =>
+        current.mapId === null && current.mode === "loading" ? current : { mapId: null, mode: "loading" },
+      );
+      return;
+    }
+    const stage = stageRef.current;
+    const tagLayer = tagLayerRef.current;
     if (!stage || !tagLayer) return;
-    let world: NightCityWorld | null = null;
+
+    const mapDef = getMapDefinition(activeUnlockedMapId);
+    if (!mapDef) {
+      setEngineState({ mapId: activeUnlockedMapId, mode: "static" });
+      return;
+    }
+
+    let world: WorldEngineInstance | null = null;
     let cancelled = false;
-    let toastId = 0;
-    const toast = (text: string, kind?: string) => {
-      const id = ++toastId;
-      setToasts((current) => [...current, { id, text, kind }]);
-      window.setTimeout(() => setToasts((current) => current.filter((item) => item.id !== id)), 3200);
-    };
-    // Doors and NPCs resolve a building by its Part on the shown map, never by a fixed building name.
-    const doorZone = (door: CityDoor) => door.part ? zonesRef.current.get(door.part) : undefined;
-    loadNightCity().then(() => {
-      if (cancelled || !window.startNightCity) return;
-      world = window.startNightCity(stage, {
-        tagLayer, width: stage.clientWidth, height: stage.clientHeight, extras: false,
-        spawnAt: readReturnSpawn(),
-        onReady() {
-          if (!cancelled) setMode("walk");
-        },
-        npcs: ({ talk }) => cityPeople(talk, () => factsRef.current, (path) => {
-          const part = Number(path.match(/^\/learn\/sectors\/(\d+)(?:\?|$)/)?.[1]);
-          if (part && !zonesRef.current.has(part)) toast("This sector is not available.", "lock");
-          else {
-            if (part) writeReturnSpawn({ part });
-            navigate(path);
-          }
-        }, toast),
-        async birdie() { openBirdie(); },
-        sectorAction(_name, door, at) {
-          const zone = doorZone(door);
-          const saved: WorldSpawn = { kind: door.kind, ...(door.part ? { part: door.part } : {}), ...(at ? { at } : {}) };
-          if (door.kind === "simroom") { writeReturnSpawn(saved); navigate("/vocabulary"); }
-          else if (door.kind === "tower") { writeReturnSpawn(saved); navigate("/learn/diagnosis"); }
-          else if (zone) { writeReturnSpawn(saved); navigate(sectorPath(zone.toeicPart, zone.locationId)); }
-          else toast(`Part ${door.part ?? "?"} training is not available on this map.`, "lock");
-        },
-        doorLabel(door) {
-          if (door.kind === "simroom") return "Enter the Sim Room (Words)";
-          if (door.kind === "tower") return NEXUS_TOWER.name;
-          const zone = doorZone(door);
-          return zone ? `Enter ${zone.name}` : `Part ${door.part ?? "?"} is unavailable`;
-        },
-        show: () => undefined,
-        toast,
-        say: speak,
+    setEngineState((current) =>
+      current.mapId === activeUnlockedMapId && current.mode === "loading"
+        ? current
+        : { mapId: activeUnlockedMapId, mode: "loading" },
+    );
+
+    const mapQueryId = mapDef.id === "night-city" ? undefined : mapDef.id;
+    import("./engine/WorldGameEngine")
+      .then(({ startWorldGame, speak }) => {
+        if (cancelled) return;
+        world = startWorldGame(stage, mapDef, {
+          tagLayer,
+          width: stage.clientWidth,
+          height: stage.clientHeight,
+          spawnAtDoor: readExitDoor(mapDef.id),
+          npcs: ({ talk }) =>
+            buildMapNpcs(
+              mapDef,
+              talk,
+              () => factsRef.current,
+              (path) => {
+                const part = Number(path.match(/^\/learn\/sectors\/(\d+)(?:\?|$)/)?.[1]);
+                if (part && !publishedPartsRef.current.has(part)) {
+                  pushToast("This sector is not available.", "lock");
+                } else {
+                  navigate(path);
+                }
+              },
+              pushToast,
+              speak,
+            ),
+          async birdie() {
+            openBirdie();
+          },
+          zoneAction(zoneSlug) {
+            const zone = mapDef.zones.find((item) => item.slug === zoneSlug);
+            if (zone && publishedPartsRef.current.has(zone.part)) {
+              writeExitDoor(mapDef.id, zone.slug);
+              const serverZone = findServerZone(serverZonesRef.current, zone.slug, zone.part);
+              navigate(
+                sectorPath(
+                  zone.part,
+                  mapDef.id === "night-city" ? undefined : serverZone?.locationId,
+                  mapQueryId,
+                ),
+              );
+            } else if (zone) {
+              pushToast(`${zone.title} is not available.`, "lock");
+            } else {
+              pushToast("This sector is not open yet.", "lock");
+            }
+          },
+          nexusAction() {
+            writeExitDoor(mapDef.id, mapDef.nexusLandmark.id);
+            navigate("/learn/diagnosis");
+          },
+          isZoneAvailable(zoneSlug) {
+            const zone = mapDef.zones.find((item) => item.slug === zoneSlug);
+            return !zone || publishedPartsRef.current.has(zone.part);
+          },
+          toast: pushToast,
+          say: speak,
+        });
+        worldRef.current = world;
+        if (birdieVisible.current || atlasOpenRef.current) world.pause();
+        setEngineState({ mapId: activeUnlockedMapId, mode: "walk" });
+      })
+      .catch(() => {
+        if (!cancelled) setEngineState({ mapId: activeUnlockedMapId, mode: "static" });
       });
-      worldRef.current = world;
-      if (birdieVisible.current) world.pause();
-    }, () => {
-      if (!cancelled) setMode("static");
-    });
+
     return () => {
       cancelled = true;
       worldRef.current = null;
       world?.destroy();
     };
-  }, [navigate, openBirdie]);
+  }, [activeUnlockedMapId, navigate, openBirdie, pushToast]);
 
-  const tags = (
-    <>
-      <Link className="zone-tag sector-link" to="/learn/diagnosis" aria-label="NEXUS Tower, diagnostic scan" style={tagStyle(NEXUS_TOWER.x, NEXUS_TOWER.y, NEXUS_TOWER.w, NEXUS_TOWER.neon)} onClick={() => writeReturnSpawn({ kind: "tower" })}>
-        <span className="sector-tag">{NEXUS_TOWER.name}<span className="chip lv">SCAN</span></span>
-      </Link>
-      {statuses && SECTORS.flatMap((sector) => {
-        const zone = zoneByPart.get(sector.part);
-        return zone ? [<SectorTag key={sector.part} sector={sector} zone={zone} status={statuses.get(sector.part)!}
-          current={gig?.lesson.locationId === zone.locationId} unknown={ready?.gigsUnknown.includes(sector.part) ?? false}
-          onEnter={() => writeReturnSpawn({ part: sector.part })} />] : [];
-      })}
-    </>
+  const selectMap = useCallback(
+    (targetMapId: string) => {
+      const sameMap = targetMapId === activeUnlockedMapId;
+      closeAtlas(sameMap);
+      if (!sameMap) {
+        navigate(`/learn/map/${encodeURIComponent(targetMapId)}`);
+      }
+    },
+    [activeUnlockedMapId, closeAtlas, navigate],
   );
 
+  const showLockedToast = useCallback(
+    (
+      mapName: string,
+      requiredLevel: number,
+      requiredExp: number | null | undefined,
+      learnerLevel: number,
+      totalExp: number,
+    ) => {
+      pushToast(formatNexusLockMessage(mapName, requiredLevel, requiredExp, learnerLevel, totalExp), "lock");
+    },
+    [pushToast],
+  );
+
+  if (state.status === "unknown") {
+    return (
+      <section className="world-map world-map-guard" aria-labelledby="world-map-heading">
+        <h1 className="visually-hidden" id="world-map-heading">
+          Unknown district
+        </h1>
+        <div className="world-guard-panel">
+          <StatusBanner kind="error">
+            District "{state.mapId}" was not found. <Link to="/learn/map">Return to Night City</Link>
+          </StatusBanner>
+        </div>
+      </section>
+    );
+  }
+
+  if (state.status === "locked") {
+    const firstUnlocked =
+      state.world.maps.find((m) => m.unlocked && getMapDefinition(m.id)) ??
+      state.world.maps.find((m) => m.unlocked);
+    const fallbackId = firstUnlocked?.id ?? "night-city";
+    const fallbackName = firstUnlocked?.name ?? "Night City";
+    const totalExp = state.progress.totalExp ?? 0;
+    const minExp = state.mapDef.minExp;
+    const pct = minExp > 0 ? Math.min(100, Math.max(0, Math.round((totalExp / minExp) * 100))) : 0;
+
+    return (
+      <section className="world-map world-lock-screen" aria-labelledby="world-map-heading">
+        <h1 className="visually-hidden" id="world-map-heading">
+          {state.mapDef.name} training map
+        </h1>
+        <MapBackdrop
+          mapId={state.mapDef.id}
+          mode="map"
+          aria-hidden="true"
+          className="world-lock-backdrop"
+          data-map-id={state.mapDef.id}
+        />
+        <div className="world-lock-scrim" aria-hidden="true" />
+        <MapSwitcherBar
+          world={state.world}
+          activeMap={state.mapDef}
+          totalExp={totalExp}
+          onSelectMap={selectMap}
+          onOpenAtlas={openAtlas}
+        />
+        <div className="world-lock-card hud-glass" role="region" aria-label="Locked district">
+          <div className="lock-ribbon">
+            <span>NEXUS LOCK · LV {state.mapDef.requiredLevel} REQUIRED</span>
+          </div>
+          <h2 className="d d-lg">{state.mapDef.name}</h2>
+          <p className="sm mute">
+            {state.mapDef.rankName} · {state.mapDef.subtitle}
+          </p>
+          <div
+            className="meter mt-2 mb-1"
+            role="progressbar"
+            aria-label="Unlock EXP progress"
+            aria-valuemin={0}
+            aria-valuemax={minExp}
+            aria-valuenow={Math.min(totalExp, minExp)}
+          >
+            <i style={{ width: `${pct}%` }} />
+          </div>
+          <p className="sm">
+            <b>
+              {totalExp} / {minExp} EXP
+            </b>{" "}
+            <span className="mute">
+              · You are Lv {state.progress.level} (need {Math.max(0, minExp - totalExp)} more EXP)
+            </span>
+          </p>
+          <div className="world-lock-actions">
+            <Link className="cb gold" to={`/learn/map/${encodeURIComponent(fallbackId)}`}>
+              Return to {fallbackName}
+            </Link>
+            <button type="button" className="cb" onClick={openAtlas}>
+              World Atlas (10 Maps)
+            </button>
+          </div>
+        </div>
+        <div className="toasts" aria-live="polite">
+          {toasts.map((item) => (
+            <div key={item.id} className={`toast${item.kind ? ` ${item.kind}` : ""}`}>
+              {item.text}
+            </div>
+          ))}
+        </div>
+        <WorldAtlasModal
+          open={atlasOpen}
+          world={state.world}
+          activeMapId={state.mapDef.id}
+          learnerLevel={state.progress.level}
+          levelName={state.progress.levelName ?? "Runner"}
+          totalExp={totalExp}
+          activeMapCompletedGigs={0}
+          activeMapTotalGigs={0}
+          onEnterMap={selectMap}
+          onLockedAttempt={(map) =>
+            showLockedToast(map.name, map.requiredLevel, map.minExp, state.progress.level, totalExp)
+          }
+          onClose={() => closeAtlas(true)}
+        />
+      </section>
+    );
+  }
+
+  const candidateId = routeMapId ?? readStoredMapId() ?? "night-city";
+  const candidateDef = getMapDefinition(candidateId) ?? getMapDefinition("night-city")!;
+  const headingMapName = ready ? ready.activeMap.name : candidateDef.name;
+  const activeQueryMapId = ready && ready.activeMap.id !== "night-city" ? ready.activeMap.id : undefined;
+
+  const tags = ready ? (
+    <SectorTagLayer
+      mapDef={ready.activeMap}
+      serverZones={serverZones}
+      statuses={statuses}
+      currentPart={gigZone?.part ?? null}
+      gigsUnknown={ready.gigsUnknown}
+    />
+  ) : null;
+
+  const weakestServerZone =
+    ready && weakestZone
+      ? findServerZone(serverZones, weakestZone.slug, weakestZone.part)
+      : undefined;
+
   return (
-    <section className="world-map" aria-labelledby="world-map-heading" data-map={shownMap?.id}>
-      <h1 className="visually-hidden" id="world-map-heading">{mapName} training map</h1>
-      {mode === "static" ? (
+    <section className="world-map" aria-labelledby="world-map-heading">
+      <h1 className="visually-hidden" id="world-map-heading">
+        {headingMapName} training map
+      </h1>
+
+      {mode === "static" && ready ? (
         <div className="world-map-viewport">
           <div className="world-map-world" style={{ width: MAP_WIDTH, height: MAP_HEIGHT }}>
-            <canvas data-world="map" aria-hidden="true" />
+            <MapBackdrop mapId={ready.activeMap.id} mode="map" aria-hidden="true" data-map-id={ready.activeMap.id} />
             {tags}
           </div>
         </div>
       ) : (
         <div className="world-map-stage" ref={stageRef}>
-          <div className="layer" ref={tagLayerRef}>{tags}</div>
+          <div className="layer" ref={tagLayerRef}>
+            {tags}
+          </div>
         </div>
       )}
-      {(mode === "loading" || state.status === "loading") && <WorldLoadingScreen label={`Loading ${mapName}…`} />}
-      <div className="toasts" aria-live="polite">{toasts.map((item) => <div key={item.id} className={`toast${item.kind ? ` ${item.kind}` : ""}`}>{item.text}</div>)}</div>
+      {(state.status === "loading" || (ready && mode === "loading")) && (
+        <WorldLoadingScreen label={`Loading ${headingMapName}…`} />
+      )}
+
+      <div className="toasts" aria-live="polite">
+        {toasts.map((item) => (
+          <div key={item.id} className={`toast${item.kind ? ` ${item.kind}` : ""}`}>
+            {item.text}
+          </div>
+        ))}
+      </div>
+
       {birdieOpen && (
-        <dialog ref={birdieDialog} aria-label="Chat with Birdie" className="birdie-map-dialog"
-          onCancel={(event) => { event.preventDefault(); closeBirdie(); }} onClose={closeBirdie}>
+        <dialog
+          ref={birdieDialog}
+          aria-label="Chat with Birdie"
+          className="birdie-map-dialog"
+          onCancel={(event) => {
+            event.preventDefault();
+            closeBirdie();
+          }}
+          onClose={closeBirdie}
+        >
           <BirdieWidget context={{ type: "FREE_CHAT" }} initiallyOpen onClose={closeBirdie} />
         </dialog>
       )}
+
       <aside className="world-map-hud" aria-label="Mission status">
-        <button ref={birdieOpener} className="cb gold" type="button" onClick={openBirdie}>Ask Birdie{mode === "walk" ? " (B)" : ""}</button>
-        {enableDevQuests && <div className="card"><Link className="cb gold wide" to="/learn/quests">Open quests</Link></div>}
-        {state.status === "loading" && <StatusBanner kind="info">Scanning the city…</StatusBanner>}
-        {state.status === "error" && <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>}
-        {ready?.gigsError && <StatusBanner kind="error">Some gig lists could not be loaded. <button className="btn btn-small" onClick={retryGigs}>Retry gigs</button></StatusBanner>}
-        {ready && shownMap && (
+        <button ref={birdieOpener} className="cb gold" type="button" onClick={openBirdie}>
+          Ask Birdie{mode === "walk" ? " (B)" : ""}
+        </button>
+        {enableDevQuests && (
+          <div className="card">
+            <Link className="cb gold wide" to="/learn/quests">
+              Open quests
+            </Link>
+          </div>
+        )}
+        {state.status === "loading" && <StatusBanner kind="info">Scanning {candidateDef.name}…</StatusBanner>}
+        {state.status === "error" && (
+          <StatusBanner kind="error">
+            {state.message}{" "}
+            <button className="btn btn-small" onClick={retryLoad}>
+              Retry
+            </button>
+          </StatusBanner>
+        )}
+        {ready?.gigsError && (
+          <StatusBanner kind="error">
+            Some gig lists could not be loaded.{" "}
+            <button className="btn btn-small" onClick={() => retryGigs(ready.activeMap, ready.serverMap)}>
+              Retry gigs
+            </button>
+          </StatusBanner>
+        )}
+        {ready && (
           <>
             <div className="card">
-              {gig && gigSector && gigZone ? (
+              {gig && gigZone ? (
                 <>
-                  <div className="hstack"><span className="xs gold">{gig.attemptId ? "Current gig" : "Next gig"}</span><span className="spacer" /><span className={`pill ${gigSector.skill === "listening" ? "listen" : "read"}`}>Part {gigSector.part}</span></div>
-                  <h2 className="d d-md hud-title">{gig.lesson.title}</h2>
-                  <p className="sm mute">{gigZone.name} · {gigSector.focus}</p>
-                  {gig.attemptId
-                    ? <Link className="cb gold wide mt-2" to={`/learn/attempts/${gig.attemptId}`}>Continue</Link>
-                    : <Link className="cb gold wide mt-2" to={sectorPath(gigSector.part, gigZone.locationId)} onClick={() => writeReturnSpawn({ part: gigSector.part })}>Go to {gigZone.name}</Link>}
+                  <div className="hstack">
+                    <span className="xs gold">
+                      {gig.attemptId ? "Current gig" : `Next gig · ${ready.activeMap.name}`}
+                    </span>
+                    <span className="spacer" />
+                    <span className={`pill ${gigZone.skill === "listening" ? "listen" : "read"}`}>
+                      Part {gigZone.part}
+                    </span>
+                  </div>
+                  <h2 className="d d-md hud-title">{gig.gig.title}</h2>
+                  <p className="sm mute">
+                    {gigZone.title} · {gigZone.focus}
+                  </p>
+                  {gig.attemptId ? (
+                    <Link className="cb gold wide mt-2" to={`/learn/attempts/${gig.attemptId}`}>
+                      Continue
+                    </Link>
+                  ) : (
+                    <Link
+                      className="cb gold wide mt-2"
+                      to={sectorPath(gigZone.part, gig.gig.locationId, activeQueryMapId)}
+                    >
+                      Go to {gigZone.title}
+                    </Link>
+                  )}
                 </>
               ) : (
                 <>
-                  <span className="xs gold">Gig board</span>
-                  <h2 className="d d-md hud-title">{ready.gigsLoading ? "Loading gigs…" : ready.gigsError ? "Gig status unavailable" : totalGigs === 0 ? "No gigs available" : "Every gig cleared"}</h2>
-                  <p className="sm mute">{ready.gigsLoading ? "Open sectors are ready to enter." : ready.gigsError ? "Some practice lists could not be checked. Open any sector or retry gigs." : totalGigs === 0 ? "All published sectors are open; practice may be added later." : "Replay any sector to raise your accuracy."}</p>
+                  <span className="xs gold">Gig board · {ready.activeMap.name}</span>
+                  <h2 className="d d-md hud-title">
+                    {ready.gigsLoading
+                      ? "Loading gigs…"
+                      : ready.gigsError
+                        ? "Gig status unavailable"
+                        : totalGigs === 0
+                          ? "No gigs available"
+                          : "Every gig cleared"}
+                  </h2>
+                  <p className="sm mute">
+                    {ready.gigsLoading
+                      ? "Open sectors are ready to enter."
+                      : ready.gigsError
+                        ? "Some practice lists could not be checked. Open any sector or retry gigs."
+                        : totalGigs === 0
+                          ? "All published sectors are open; practice may be added later."
+                          : "Replay any sector to raise your accuracy."}
+                  </p>
                 </>
               )}
             </div>
-            <nav className="card world-map-switch" aria-label="World maps">
-              <div className="hstack"><h2 className="hud-h">{shownMap.name}</h2><span className="spacer" /><span className="pill">Your level: {ready.world.level}</span></div>
-              <ul>
-                {ready.world.maps.map((map) => (
-                  <li key={map.id}>
-                    {map.unlocked
-                      ? <button type="button" className="cb sm" aria-pressed={map.id === shownMap.id}
-                          onClick={() => setParams({ map: map.id }, { replace: true })}>{map.name}</button>
-                      : <span className="cb sm locked" aria-disabled="true">{map.name}</span>}
-                    <span className="xs mute">{map.unlocked ? `Lv${map.requiredLevel}+` : `Requires Lv${map.requiredLevel}`}</span>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+
             <div className="card">
-              <h2 className="hud-h"><canvas data-person="rook" className="pbg" aria-hidden="true" />Rook's report</h2>
-              <div className="hstack sm"><span>Gigs cleared</span><span className="spacer" /><b>{completedGigs}</b><span className="mute">/ {totalGigs}</span></div>
-              <div className="meter green mt-1 mb-2"><i style={{ width: totalGigs ? `${(completedGigs / totalGigs) * 100}%` : "0%" }} /></div>
+              <div className="hstack">
+                <h2 className="hud-h">World maps</h2>
+                <span className="spacer" />
+                <button type="button" className="cb sm" aria-label="World Atlas (10 Maps)" onClick={openAtlas}>
+                  Atlas
+                </button>
+              </div>
+              <p className="sm hstack"><span>Your level: {ready.world.level}</span><span className="spacer" /><Link to="/learn/profile">Hero sheet</Link></p>
+              <ul className="vstack world-maps-list" aria-label="World map access">
+                {ready.world.maps.map((map) => {
+                  const isCurrent = map.id === ready.activeMap.id;
+                  const mapDef = getMapDefinition(map.id);
+                  const totalExp = ready.progress.totalExp ?? 0;
+                  const learnerLv = ready.progress.level ?? ready.world.level;
+                  const requiredExp =
+                    mapDef?.minExp ??
+                    (map.requiredLevel === learnerLv + 1 ? ready.progress.nextLevelExp : undefined);
+
+                  return (
+                    <li
+                      key={map.id}
+                      className={`world-map-row${isCurrent ? " is-current" : !map.unlocked ? " is-locked" : ""}`}
+                    >
+                      {isCurrent ? (
+                        <div className="hstack sm world-map-row-inner">
+                          <span>{map.name}</span>
+                          <span className="spacer" />
+                          <span className="gold">Current · Lv{map.requiredLevel}</span>
+                        </div>
+                      ) : map.unlocked ? (
+                        <Link
+                          className="hstack sm world-map-row-btn"
+                          to={`/learn/map/${encodeURIComponent(map.id)}`}
+                        >
+                          <span>{map.name}</span>
+                          <span className="spacer" />
+                          <span className="green">Open · Lv{map.requiredLevel}</span>
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          className="hstack sm world-map-row-btn"
+                          onClick={() =>
+                            showLockedToast(map.name, map.requiredLevel, requiredExp, learnerLv, totalExp)
+                          }
+                        >
+                          <span>{map.name}</span>
+                          <span className="spacer" />
+                          <span className="mute">Locked · Requires Lv{map.requiredLevel}</span>
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="card">
+              <h2 className="hud-h">
+                <CharacterPortrait who="rook" className="pbg" aria-hidden="true" />
+                Rook's report
+              </h2>
+              <p className="xs mute mb-1">Scoped to {ready.activeMap.name}</p>
+              <div className="hstack sm">
+                <span>Gigs cleared</span>
+                <span className="spacer" />
+                <b>{completedGigs}</b>
+                <span className="mute">/ {totalGigs}</span>
+              </div>
+              <div className="meter green mt-1 mb-2">
+                <i style={{ width: totalGigs ? `${(completedGigs / totalGigs) * 100}%` : "0%" }} />
+              </div>
               <p className="sm">
-                {weakest && weakestZone
-                  ? <>Weakest part so far: <b>Part {weakest.toeicPart}</b> ({weakest.accuracy}% over {weakest.totalCount} answers). Train in <Link to={sectorPath(weakest.toeicPart, weakestZone.locationId)} onClick={() => writeReturnSpawn({ part: weakest.toeicPart })}>{weakestZone.name}</Link>.</>
-                  : "Finish a gig and I will tell you where to train next."}
+                {weakest && weakestZone ? (
+                  <>
+                    Weakest part so far: <b>Part {weakest.toeicPart}</b> ({weakest.accuracy}% over{" "}
+                    {weakest.totalCount} answers). Train in{" "}
+                    <Link
+                      to={sectorPath(
+                        weakestZone.part,
+                        ready.activeMap.id === "night-city" ? undefined : weakestServerZone?.locationId,
+                        activeQueryMapId,
+                      )}
+                    >
+                      {weakestZone.title}
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  "Finish a gig and I will tell you where to train next."
+                )}
               </p>
             </div>
+
             <div className="card">
-              <div className="hstack"><canvas data-art="tower" data-scale="3" aria-hidden="true" /><div><h2 className="d d-sm">NEXUS Tower</h2><p className="sm mute">Diagnostic scan and placement</p></div></div>
-              <Link className="cb wide mt-2" to="/learn/diagnosis" onClick={() => writeReturnSpawn({ kind: "tower" })}>Open NEXUS Scan</Link>
+              <div className="hstack">
+                <PixelIcon name="tower" scale={3} aria-hidden="true" />
+                <div>
+                  <h2 className="d d-sm">{ready.activeMap.nexusLandmark.name}</h2>
+                  <p className="sm mute">Diagnostic scan and placement</p>
+                </div>
+              </div>
+              <Link className="cb wide mt-2" to="/learn/diagnosis">
+                Open NEXUS Scan
+              </Link>
             </div>
           </>
         )}
       </aside>
+
+      {ready && (
+        <WorldAtlasModal
+          open={atlasOpen}
+          world={ready.world}
+          activeMapId={ready.activeMap.id}
+          learnerLevel={ready.progress.level ?? ready.world.level}
+          levelName={ready.progress.levelName ?? ready.activeMap.rankName}
+          totalExp={ready.progress.totalExp ?? 0}
+          activeMapCompletedGigs={completedGigs}
+          activeMapTotalGigs={totalGigs}
+          onEnterMap={selectMap}
+          onLockedAttempt={(map) =>
+            showLockedToast(
+              map.name,
+              map.requiredLevel,
+              map.minExp,
+              ready.progress.level ?? ready.world.level,
+              ready.progress.totalExp ?? 0,
+            )
+          }
+          onClose={() => closeAtlas(true)}
+        />
+      )}
     </section>
   );
 }
