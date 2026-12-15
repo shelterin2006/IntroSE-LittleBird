@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const LearnerDailyOutputTokens = 1000
+const LearnerDailyOutputTokens = 2000
 
 var (
 	ErrRateLimited       = errors.New("RATE_LIMITED")

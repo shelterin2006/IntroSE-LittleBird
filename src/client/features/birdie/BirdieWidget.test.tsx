@@ -14,7 +14,7 @@ const answer: BirdieResponse = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(readBirdieStatus).mockResolvedValue({available:true,quota:{remainingTokens:900,limitTokens:1000,resetsAt:"2026-12-04T00:00:00Z"}});
+  vi.mocked(readBirdieStatus).mockResolvedValue({available:true,quota:{remainingTokens:1800,limitTokens:2000,resetsAt:"2026-12-04T00:00:00Z"}});
   vi.mocked(askBirdie).mockResolvedValue(answer);
 });
 afterEach(() => {cleanup();vi.useRealTimers();});
@@ -45,7 +45,7 @@ describe("Birdie widget", () => {
   });
 
   it("sends free chat without page identifiers and resets history on reopen", async () => {
-    vi.mocked(readBirdieStatus).mockResolvedValue({available:true,knowledgeAvailable:true,quota:{remainingTokens:900,limitTokens:1000,resetsAt:"2026-12-04T00:00:00Z"}});
+    vi.mocked(readBirdieStatus).mockResolvedValue({available:true,knowledgeAvailable:true,quota:{remainingTokens:1800,limitTokens:2000,resetsAt:"2026-12-04T00:00:00Z"}});
     render(<BirdieWidget context={{type:"FREE_CHAT"}} />);
     fireEvent.click(screen.getByRole("button", {name:"Ask Birdie"}));
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
@@ -53,7 +53,9 @@ describe("Birdie widget", () => {
     send("Present perfect?", "Send question");
     await screen.findByText(answer.answer);
     expect(screen.getByText("90% remaining")).toBeTruthy();
-    expect((screen.getByRole("progressbar") as HTMLProgressElement).value).toBe(900);
+    const progress = screen.getByRole("progressbar") as HTMLProgressElement;
+    expect(progress.value).toBe(1800);
+    expect(progress.max).toBe(2000);
     expect(askBirdie).toHaveBeenLastCalledWith({
       action:"EXPLAIN_CONTENT", context:{type:"FREE_CHAT"}, message:"Present perfect?", history:[],
     }, expect.any(AbortSignal));

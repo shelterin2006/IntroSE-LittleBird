@@ -31,7 +31,7 @@ Yêu cầu PASS từng subtest, ghi tổng token nếu có. Tắt live cả khi 
 
 ## 3. Ma trận trên từng domain
 
-Áp dụng migration 0023 trước khi khởi động bản mới. Thanh Birdie hiển thị phần trăm còn lại của ngân sách 1.000 token đầu ra cho mỗi người trong ngày UTC. Giới hạn dùng chung tiếp tục tính token đầu vào và đầu ra, kể cả các lượt đã ghi trước migration.
+Áp dụng migration 0023 trước khi khởi động bản mới. Thanh Birdie hiển thị phần trăm còn lại của ngân sách 2.000 token đầu ra cho mỗi người trong ngày UTC. Giới hạn dùng chung tiếp tục tính token đầu vào và đầu ra, kể cả các lượt đã ghi trước migration.
 
 Lặp theo thứ tự local, staging, production. Dùng DevTools Network và log đã lọc của đúng app. Ghi giờ UTC trước mỗi ca, chờ quota khi cần. Chuẩn bị tối thiểu một lượt primary cho mỗi chat và dự phòng thêm một cho mỗi ca text đủ điều kiện fallback.
 

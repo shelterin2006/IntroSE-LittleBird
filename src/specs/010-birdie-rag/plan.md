@@ -9,7 +9,7 @@ Replace the embedded demo corpus in the runtime with retrieval scoped to the aut
 ## Technical context
 
 - Go 1.27 with the Go 1.27.3 toolchain, React and Vite with strict TypeScript, and the application's PostgreSQL pool. The repository baseline defines the frontend and toolchain versions. [Technology requirements](../../../requirements.txt)
-- Use the existing `/api/birdie/availability` and `/api/birdie/chat` endpoints, Cloudflare Workers AI primary and text fallback, provider deadlines, the 1,000 daily output-token budget and shared input/output limits.
+- Use the existing `/api/birdie/availability` and `/api/birdie/chat` endpoints, Cloudflare Workers AI primary and text fallback, provider deadlines, the 2,000 daily output-token budget and shared input/output limits.
 - Retrieve from one authorized lesson or one question in a submitted lesson. Rank a bounded set of excerpts in Go by normalizing Vietnamese and English terms and preferring exact phrase matches. This design uses the existing schema and dependencies.
 
 ## Constitution check

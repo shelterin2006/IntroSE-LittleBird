@@ -60,7 +60,7 @@ func TestAvailabilityShowsOnlyAuthenticatedLearnerQuota(t *testing.T) {
 	if err = json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 200 || body.Data.Quota.RemainingTokens != 1000 || body.Data.Quota.LimitTokens != 1000 || w.Header().Get("Cache-Control") != "no-store" {
+	if w.Code != 200 || body.Data.Quota.RemainingTokens != 2000 || body.Data.Quota.LimitTokens != 2000 || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("wrong quota status: %d", w.Code)
 	}
 }
