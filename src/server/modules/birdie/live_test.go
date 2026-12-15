@@ -27,7 +27,7 @@ func TestWorkersAILiveSmoke(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 1, 1, testBudgets(20000))
+		quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 1, testBudgets(20000))
 		if err != nil {
 			t.Fatal(err)
 		}

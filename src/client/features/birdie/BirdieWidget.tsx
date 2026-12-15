@@ -13,6 +13,7 @@ function notice(error: unknown, withSources = false) {
   if (error instanceof ApiError) {
     if (error.code === "ASSESSMENT_ACTIVE") return "Birdie is unavailable during an active attempt.";
     if (error.status === 401) return "Sign in again to use Birdie.";
+    if (error.code === "LEARNER_TOKEN_LIMIT") return "Your daily Birdie token budget is used up.";
     if (error.status === 429) return "Birdie has reached its usage limit. Try again later.";
     if (error.code === "INSUFFICIENT_CONTEXT") return withSources
       ? "Birdie found no matching source. Try a more specific TOEIC topic or send a regular question."
@@ -48,6 +49,8 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
   const [status, setStatus] = useState("");
   const panelId = useId();
   const draftId = useId();
+  const quotaId = useId();
+  const quotaExhausted = quota?.remainingTokens === 0;
   const active = useRef<AbortController | null>(null);
   const freshAt = useRef<number | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -156,7 +159,7 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = draft.trim();
-    if (!message || Array.from(message).length > 2000 || active.current || !ready ||
+    if (!message || Array.from(message).length > 2000 || active.current || !ready || quotaExhausted ||
       freshAt.current === null || performance.now() - freshAt.current >= FRESH_MS) return;
     const history = turns.flatMap(({ message, response }): BirdieMessage[] => response ? [
       { role: "user", content: message },
@@ -223,7 +226,11 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
           <div><h3>Birdie</h3><span>{review ? "Submitted answer review" : "TOEIC tutor"}</span></div>
           <button type="button" className="cb sm" onClick={close}>Close</button>
         </header>
-        {quota && <p className={styles.quota}>AI calls remaining today: <strong>{quota.remaining} / {quota.limit}</strong><br /><small>Resets at midnight UTC. Fallback uses an additional call. Provider limits may apply sooner.</small></p>}
+        {quota && quota.limitTokens > 0 && <div className={styles.quota}>
+          <label htmlFor={quotaId}>Daily AI budget <strong>{(quota.remainingTokens * 100 / quota.limitTokens).toFixed(1).replace(/\.0$/, "")}% remaining</strong></label>
+          <progress id={quotaId} value={quota.remainingTokens} max={quota.limitTokens} />
+          <small>{quota.remainingTokens} of {quota.limitTokens} output tokens left. Resets at midnight UTC. Shared limits may apply sooner.</small>
+        </div>}
         <div className={styles.history} role="log" aria-label="Birdie conversation">
           {turns.map(({ message, response }, index) => <div key={index} className={styles.turn}>
             <p className={styles.question}>{message}</p>
@@ -246,8 +253,8 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
             placeholder={review ? "Example: Why is this answer correct?" : "Type or paste a TOEIC word, sentence, or question"}
             onChange={(event) => setDraft(Array.from(event.target.value).slice(0, 2000).join(""))} />
           <div className={styles.actions}>
-            <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
-            {knowledgeAvailable && sourcesContext && <button className="cb sm" type="submit" value="sources" disabled={!ready || pending || !draft.trim()}>Ask with sources</button>}
+            <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || quotaExhausted || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
+            {knowledgeAvailable && sourcesContext && <button className="cb sm" type="submit" value="sources" disabled={!ready || pending || quotaExhausted || !draft.trim()}>Ask with sources</button>}
           </div>
         </form>
       </section>}

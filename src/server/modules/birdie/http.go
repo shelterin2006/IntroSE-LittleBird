@@ -109,6 +109,8 @@ func writeBirdieError(w http.ResponseWriter, r *http.Request, err error) {
 		code = "INVALID_CREDENTIALS"
 	case errors.Is(err, ErrQuotaStorage):
 		code = "QUOTA_STORAGE_UNAVAILABLE"
+	case errors.Is(err, ErrLearnerTokenLimit):
+		status, code, message = http.StatusTooManyRequests, "LEARNER_TOKEN_LIMIT", "Your daily Birdie token budget is used up."
 	case errors.Is(err, ErrRateLimited):
 		status, code, message = http.StatusTooManyRequests, "RATE_LIMITED", "Birdie has reached its usage limit. Try again later."
 	case errors.Is(err, ErrPolicyUnavailable):

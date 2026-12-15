@@ -29,7 +29,7 @@ export interface BirdieResponse {
   followUpQuestions: string[];
 }
 
-export interface BirdieQuota { limit: number; remaining: number; resetsAt: string }
+export interface BirdieQuota { limitTokens: number; remainingTokens: number; resetsAt: string }
 export interface BirdieAvailability { available: boolean; quota?: BirdieQuota; knowledgeAvailable?: boolean }
 
 export async function readBirdieStatus(signal?: AbortSignal): Promise<BirdieAvailability> {

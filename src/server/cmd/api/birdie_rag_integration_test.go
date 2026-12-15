@@ -94,7 +94,7 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	}
 	response = apiRequest(handler, http.MethodGet, "/api/birdie/availability", "", origin, cookie)
 	requireStatus(t, response, 200)
-	if !strings.Contains(response.Body.String(), `"remaining":8`) {
-		t.Fatal("two grounded explanations must consume two Birdie calls")
+	if !strings.Contains(response.Body.String(), `"remainingTokens":960`) {
+		t.Fatal("two grounded explanations must consume 40 output tokens")
 	}
 }

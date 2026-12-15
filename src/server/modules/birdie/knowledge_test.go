@@ -2,7 +2,6 @@ package birdie
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -78,13 +77,16 @@ func TestRAGPromptUsesOnlyRetrievedPassages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var payload struct{ Messages []struct{ Content string } }
-	if err := json.Unmarshal(prompt.body, &payload); err != nil || len(payload.Messages) != 2 {
-		t.Fatalf("invalid prompt: %v", err)
+	if len(prompt.request.Messages) != 2 {
+		t.Fatal("expected instructions and a user payload")
 	}
-	if !strings.Contains(payload.Messages[1].Content, "passive-voice") ||
-		strings.Contains(payload.Messages[1].Content, "since-and-for") ||
-		strings.Contains(payload.Messages[1].Content, "topics") {
+	content, ok := prompt.request.Messages[1].Content.(string)
+	if !ok {
+		t.Fatal("expected a text user payload")
+	}
+	if !strings.Contains(content, "passive-voice") ||
+		strings.Contains(content, "since-and-for") ||
+		strings.Contains(content, "topics") {
 		t.Fatal("prompt did not isolate the retrieved passage from the rest of the corpus")
 	}
 	req.Context = Context{Type: FreeChat}

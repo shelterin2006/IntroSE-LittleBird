@@ -23,7 +23,6 @@ var ErrInvalidConfiguration = errors.New("invalid Birdie configuration")
 type Config struct {
 	Enabled          bool
 	WorkersAI        WorkersAIConfig
-	UserDailyLimit   int
 	GlobalDailyLimit int
 }
 
@@ -44,18 +43,11 @@ func LoadConfig(env func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	user, err := dailyLimit(env("BIRDIE_USER_DAILY_LIMIT"), 10)
-	if err != nil {
-		return Config{}, fmt.Errorf("%w: BIRDIE_USER_DAILY_LIMIT must be a positive integer", ErrInvalidConfiguration)
-	}
 	global, err := dailyLimit(env("BIRDIE_GLOBAL_DAILY_LIMIT"), 100)
 	if err != nil {
 		return Config{}, fmt.Errorf("%w: BIRDIE_GLOBAL_DAILY_LIMIT must be a positive integer", ErrInvalidConfiguration)
 	}
-	if user > global {
-		return Config{}, fmt.Errorf("%w: BIRDIE_USER_DAILY_LIMIT exceeds BIRDIE_GLOBAL_DAILY_LIMIT", ErrInvalidConfiguration)
-	}
-	return Config{Enabled: true, WorkersAI: workersAI, UserDailyLimit: user, GlobalDailyLimit: global}, nil
+	return Config{Enabled: true, WorkersAI: workersAI, GlobalDailyLimit: global}, nil
 }
 
 type WorkersAIConfig struct {
