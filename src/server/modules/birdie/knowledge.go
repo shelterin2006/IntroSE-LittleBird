@@ -1,8 +1,7 @@
 package birdie
 
 import (
-	_ "embed"
-	"regexp"
+	"fmt"
 	"sort"
 	"strings"
 	"unicode"
@@ -12,14 +11,10 @@ import (
 )
 
 const (
-	maxKnowledgeResults = 2
-	maxKnowledgeText    = 500
+	maxKnowledgeResults    = 2
+	maxKnowledgeText       = 500
+	maxKnowledgeCandidates = 128
 )
-
-//go:embed knowledge_demo.json
-var demoKnowledge []byte
-
-var knowledgeID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
 
 type KnowledgeSource struct {
 	ID    string `json:"id"`
@@ -31,38 +26,43 @@ type knowledgePassage struct {
 	Text string `json:"text"`
 }
 
-type knowledgeEntry struct {
-	knowledgePassage
-	Topics []string `json:"topics"`
-}
-
-type knowledgeBase struct {
-	entries []knowledgeEntry
-}
-
-func loadKnowledge(raw []byte) (*knowledgeBase, error) {
-	var entries []knowledgeEntry
-	if !utf8.Valid(raw) || decodeStrict(raw, &entries) != nil || len(entries) == 0 {
-		return nil, ErrInvalidConfiguration
+func appendKnowledge(passages []knowledgePassage, id, title, body string) []knowledgePassage {
+	title, body = strings.TrimSpace(title), strings.TrimSpace(body)
+	if id == "" || title == "" || body == "" || !utf8.ValidString(title+body) ||
+		checkOutboundText(title+" "+body, "") != nil {
+		return passages
 	}
-	ids := make(map[string]bool, len(entries))
-	for i := range entries {
-		entry := &entries[i]
-		if !knowledgeID.MatchString(entry.ID) || ids[entry.ID] ||
-			!validText(entry.Title, 100) || !validText(entry.Text, maxKnowledgeText) ||
-			len(entry.Topics) == 0 || checkOutboundText(entry.Title+" "+entry.Text, "") != nil {
-			return nil, ErrInvalidConfiguration
-		}
-		ids[entry.ID] = true
-		for j, topic := range entry.Topics {
-			normalized := normalizeTopic(topic)
-			if normalized == "" {
-				return nil, ErrInvalidConfiguration
+	titleRunes := []rune(title)
+	title = string(titleRunes[:min(len(titleRunes), 100)])
+	position := 0
+	for _, paragraph := range strings.Split(body, "\n\n") {
+		text := []rune(strings.Join(strings.Fields(paragraph), " "))
+		for len(text) > 0 && len(passages) < maxKnowledgeCandidates {
+			end := min(len(text), maxKnowledgeText)
+			if end < len(text) {
+				if i := strings.LastIndex(string(text[:end]), ". "); i >= 0 {
+					end = utf8.RuneCountInString(string(text[:end])[:i+1])
+				} else {
+					for i := end - 1; i > 0; i-- {
+						if unicode.IsSpace(text[i]) {
+							end = i
+							break
+						}
+					}
+				}
 			}
-			entry.Topics[j] = normalized
+			excerpt := strings.TrimSpace(string(text[:end]))
+			text = text[end:]
+			if excerpt != "" {
+				position++
+				passages = append(passages, knowledgePassage{
+					KnowledgeSource: KnowledgeSource{ID: fmt.Sprintf("%s:%d", id, position), Title: title},
+					Text:            excerpt,
+				})
+			}
 		}
 	}
-	return &knowledgeBase{entries: entries}, nil
+	return passages
 }
 
 func normalizeTopic(text string) string {
@@ -71,7 +71,7 @@ func normalizeTopic(text string) string {
 		switch {
 		case unicode.Is(unicode.Mn, r):
 			return -1
-		case r == 'đ':
+		case r == '\u0111':
 			return 'd'
 		case unicode.IsLetter(r) || unicode.IsDigit(r):
 			return r
@@ -82,29 +82,67 @@ func normalizeTopic(text string) string {
 	return strings.Join(strings.Fields(plain), " ")
 }
 
-func (k *knowledgeBase) retrieve(message string) []knowledgePassage {
+func knowledgeKeyword(word string) bool {
+	switch word {
+	case "a", "an", "and", "how", "i", "in", "is", "it", "the", "to", "of", "or", "when", "what",
+		"which", "with", "why", "do", "does", "use", "using", "explain", "please", "me",
+		"va", "la", "gi", "cho", "giai", "thich", "cach", "dung", "tai", "sao", "nhu", "nao", "tu", "nghia":
+		return false
+	default:
+		return utf8.RuneCountInString(word) > 1
+	}
+}
+
+func containsTopic(normalized, topic string) bool {
+	return strings.Contains(" "+normalized+" ", " "+topic+" ")
+}
+
+func retrieveKnowledge(message string, candidates []knowledgePassage) []knowledgePassage {
 	query := normalizeTopic(message)
-	padded := " " + query + " "
+	words := strings.Fields(query)
+	terms := map[string]bool{}
+	phrases := map[string]int{}
+	for i, word := range words {
+		if knowledgeKeyword(word) {
+			terms[word] = true
+		}
+		for size := 2; size <= 4 && i+size <= len(words); size++ {
+			phrase := words[i : i+size]
+			contentWords := 0
+			for _, term := range phrase {
+				if knowledgeKeyword(term) {
+					contentWords++
+				}
+			}
+			if contentWords >= 2 {
+				phrases[strings.Join(phrase, " ")] = size
+			}
+		}
+	}
 	type match struct {
 		passage knowledgePassage
 		score   int
 	}
 	var hits []match
-	for _, entry := range k.entries {
-		score := 0
-		for _, topic := range entry.Topics {
-			words := 1 + strings.Count(topic, " ")
-			// Single-word topics only match a direct lookup. Common words such
-			// as "since" otherwise match many questions outside the corpus.
-			switch {
-			case query == topic:
-				score = max(score, 2+words)
-			case words > 1 && strings.Contains(padded, " "+topic+" "):
-				score = max(score, words)
+	for _, passage := range candidates {
+		title, body := normalizeTopic(passage.Title), normalizeTopic(passage.Text)
+		count, bodyCount, phraseScore := 0, 0, 0
+		for term := range terms {
+			inBody := containsTopic(body, term)
+			if inBody || containsTopic(title, term) {
+				count++
+			}
+			if inBody {
+				bodyCount++
 			}
 		}
-		if score > 0 {
-			hits = append(hits, match{entry.knowledgePassage, score})
+		for phrase, size := range phrases {
+			if containsTopic(title, phrase) || containsTopic(body, phrase) {
+				phraseScore = max(phraseScore, size)
+			}
+		}
+		if count >= 2 || (len(terms) == 1 && count == 1) {
+			hits = append(hits, match{passage, 20*phraseScore + 2*count + bodyCount})
 		}
 	}
 	sort.Slice(hits, func(i, j int) bool {
@@ -114,7 +152,7 @@ func (k *knowledgeBase) retrieve(message string) []knowledgePassage {
 		return hits[i].passage.ID < hits[j].passage.ID
 	})
 	passages := make([]knowledgePassage, 0, min(len(hits), maxKnowledgeResults))
-	for _, hit := range hits[:min(len(hits), maxKnowledgeResults)] {
+	for _, hit := range hits[:cap(passages)] {
 		passages = append(passages, hit.passage)
 	}
 	return passages

@@ -7,12 +7,37 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"littlebird/server/app"
 	"littlebird/server/modules/birdie"
 	"littlebird/server/modules/content"
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/persistence"
 )
+
+const ragTeachingID = "b3300000-0000-4000-8000-000000000001"
+
+func seedBirdieReviewText(t *testing.T, pool *pgxpool.Pool, lesson *attempts.Lesson) {
+	t.Helper()
+	q := &lesson.Groups[0].Questions[0]
+	q.Explanation = "Invoice due dates specify when payment is due."
+	if _, err := pool.Exec(t.Context(), "UPDATE questions SET explanation=$2 WHERE id=$1", q.ID, q.Explanation); err != nil {
+		t.Fatal(err)
+	}
+	writeBirdieLessonFixture(t, pool, *lesson)
+}
+
+func writeBirdieLessonFixture(t *testing.T, pool *pgxpool.Pool, lesson attempts.Lesson) {
+	t.Helper()
+	payload, err := persistence.EncodeLesson(lesson)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(), "UPDATE fg04_lesson_manifests SET payload=$2,content_version=$3 WHERE lesson_id=$1", lesson.ID, payload, lesson.Version); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestBirdieRAGWithMockProvider(t *testing.T) {
 	calls := configureBirdieTestProvider(t)
@@ -32,6 +57,8 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	foreign := registerAndLogin(t, disabled, "birdie-rag-foreign@example.test", "Foreign learner")
 	registerAndLogin(t, disabled, "quest-admin@example.test", "Fixture creator")
 	lesson := seedQuestRouterLessons(t, pool)
+	seedBirdieReviewText(t, pool, &lesson)
+	question := lesson.Groups[0].Questions[0]
 	request := fmt.Sprintf(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"LESSON_TEACHING","id":%q},"message":"When do I use since and for?"}`, lesson.ID)
 	response := apiRequest(disabled, http.MethodPost, "/api/birdie/chat", request, origin, cookie)
 	requireStatus(t, response, 422)
@@ -39,6 +66,9 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 		t.Fatal("disabled RAG must return CONTEXT_NOT_ENABLED")
 	}
 	t.Setenv("BIRDIE_RAG_ENABLED", "true")
+	const otherLessonID = "50000000-0000-4000-8000-000000000002"
+	t.Setenv("BIRDIE_APPROVED_LESSONS", fmt.Sprintf("%s@%d,%s@%d,%s@1", lesson.ID, lesson.Version, lesson.ID, lesson.Version+1, otherLessonID))
+	t.Setenv("BIRDIE_APPROVED_QUESTIONS", fmt.Sprintf("%s@%d", question.ID, question.Version))
 	handler := buildRouter()
 	response = apiRequest(handler, http.MethodGet, "/api/birdie/availability", "", origin, cookie)
 	requireStatus(t, response, 200)
@@ -57,24 +87,32 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	if err := json.Unmarshal(started.Body.Bytes(), &attempt); err != nil || attempt.Data.ID == "" {
 		t.Fatalf("missing started attempt: %v", err)
 	}
-	question := lesson.Groups[0].Questions[0]
-	review := fmt.Sprintf(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"QUESTION_REVIEW","attemptId":%q,"id":%q},"message":"When do I use since and for?"}`, attempt.Data.ID, question.ID)
+	review := fmt.Sprintf(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"QUESTION_REVIEW","attemptId":%q,"id":%q},"message":"Explain invoice due dates"}`, attempt.Data.ID, question.ID)
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, cookie), 404)
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+attempt.Data.ID+"/submit", "", origin, cookie), 200)
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, foreign), 404)
-	lesson.Teachings = []attempts.Teaching{{ID: "teaching-1", Title: "Grammar", Kind: "grammar", Body: "A grammar note.", Position: 1, DisplayPhase: "before"}}
-	payload, err := persistence.EncodeLesson(lesson)
-	if err != nil {
+	lesson.Teachings = []attempts.Teaching{{ID: ragTeachingID, Title: "Since and for", Kind: "grammar", Body: "The shop has been open since Monday. Use since and for to describe time.", Position: 1, DisplayPhase: "before"}}
+	if _, err := pool.Exec(t.Context(), `INSERT INTO teachings (id,lesson_id,kind,title,body_md,position,display_phase)
+		VALUES ($1,$2,'grammar',$3,$4,1,'before')`, ragTeachingID, lesson.ID, lesson.Teachings[0].Title, lesson.Teachings[0].Body); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(t.Context(), "UPDATE fg04_lesson_manifests SET payload=$2 WHERE lesson_id=$1", lesson.ID, payload); err != nil {
-		t.Fatal(err)
+	writeBirdieLessonFixture(t, pool, lesson)
+	other := attempts.Lesson{
+		VersionRef: attempts.VersionRef{ID: otherLessonID, Version: 1},
+		Title:      "Another lesson", Published: true,
+		Teachings: []attempts.Teaching{{ID: "another-teaching", Title: "Since and for",
+			Body: "Since and for in a different lesson.", DisplayPhase: "before"}},
 	}
+	writeBirdieLessonFixture(t, pool, other)
 	response = apiRequest(handler, http.MethodPost, "/api/birdie/chat",
 		strings.Replace(request, "When do I use since and for?", "What is the surface temperature of Mercury?", 1), origin, cookie)
 	requireStatus(t, response, 422)
 	if !strings.Contains(response.Body.String(), "INSUFFICIENT_CONTEXT") || calls.Load() != 0 {
 		t.Fatal("disabled, unauthorized or unmatched requests reached the model")
+	}
+	var count int
+	if err := pool.QueryRow(t.Context(), "SELECT count(*) FROM birdie_quota_reservations").Scan(&count); err != nil || count != 0 {
+		t.Fatalf("rejected request reserved quota: count=%d error=%v", count, err)
 	}
 	response = apiRequest(handler, http.MethodPost, "/api/birdie/chat", request, origin, cookie)
 	requireStatus(t, response, 200)
@@ -83,14 +121,25 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(result.Data.Answer, "The shop has been open since Monday.") ||
-		len(result.Data.Sources) != 1 || result.Data.Sources[0].ID != "since-and-for" ||
+		len(result.Data.Sources) != 1 || result.Data.Sources[0].ID != fmt.Sprintf("teaching:%s@%d:1", ragTeachingID, lesson.Version) ||
 		result.Data.Sources[0].Title == "" || calls.Load() != 1 {
 		t.Fatalf("the mock answer must use the retrieved passage and cite its source: %+v", result.Data)
 	}
+	lesson.Version++
+	lesson.Teachings[0].Title, lesson.Teachings[0].Body = "Invoice due dates", "Invoice due dates are a new teaching in this edition."
+	lesson.Teachings[0].DisplayPhase = "both"
+	lesson.Groups[0].Questions[0].Explanation = "Invoice due dates have a new explanation in this edition."
+	writeBirdieLessonFixture(t, pool, lesson)
 	response = apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, cookie)
 	requireStatus(t, response, 200)
-	if !strings.Contains(response.Body.String(), `"id":"since-and-for"`) || calls.Load() != 2 {
-		t.Fatal("submitted lesson review did not return its grounded source")
+	result.Data = birdie.ChatResponse{}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	wantID := fmt.Sprintf("question:%s@%d:explanation:1", question.ID, question.Version)
+	if result.Data.Answer != question.Explanation || len(result.Data.Sources) != 1 ||
+		result.Data.Sources[0].ID != wantID || calls.Load() != 2 {
+		t.Fatalf("review did not use the submitted edition: %+v", result.Data)
 	}
 	response = apiRequest(handler, http.MethodGet, "/api/birdie/availability", "", origin, cookie)
 	requireStatus(t, response, 200)

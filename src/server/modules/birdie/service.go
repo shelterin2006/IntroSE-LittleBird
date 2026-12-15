@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 )
 
@@ -148,7 +149,14 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 
 func (s Service) recheck(ctx context.Context, actor string, request ChatRequest, learning LearningContext) error {
 	if request.Action == ExplainWithSources {
-		return s.Resolver.checkSourceContext(ctx, actor, request.Context)
+		current, err := s.Resolver.Resolve(ctx, actor, request)
+		if err != nil {
+			return err
+		}
+		if !slices.Equal(current.Knowledge, learning.Knowledge) {
+			return ErrInsufficientContext
+		}
+		return nil
 	}
 	if learning.Review != nil {
 		if err := s.Resolver.Review.RecheckReview(ctx, actor, request.Context); err != nil {

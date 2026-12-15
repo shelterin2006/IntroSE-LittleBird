@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"littlebird/server/modules/lessons/attempts"
 )
 
 func TestWorkersAILiveSmoke(t *testing.T) {
@@ -23,22 +25,21 @@ func TestWorkersAILiveSmoke(t *testing.T) {
 	}
 	client := NewWorkersAIClient(cfg, nil)
 	t.Run("grounded", func(t *testing.T) {
-		index, err := loadKnowledge(demoKnowledge)
-		if err != nil {
-			t.Fatal(err)
-		}
 		quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 1, testBudgets(20000))
 		if err != nil {
 			t.Fatal(err)
 		}
-		service := Service{Resolver: ContextResolver{knowledge: index, sourceLesson: sourceTeachingFixture}, Generator: client, Quota: quota}
+		service := Service{Resolver: ContextResolver{sources: &lessonSources{
+			lesson:      sourceTeachingFixture,
+			allowLesson: func(ref attempts.VersionRef) bool { return ref == fixtureLessonVersion },
+		}}, Generator: client, Quota: quota}
 		reply, err := service.Chat(t.Context(), "fixture-learner", ChatRequest{
 			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for?",
 		})
 		if err != nil {
 			t.Fatalf("grounded Workers AI request failed: %v", err)
 		}
-		if len(reply.Sources) != 1 || reply.Sources[0].ID != "since-and-for" || reply.Sources[0].Title == "" {
+		if len(reply.Sources) != 1 || reply.Sources[0].ID != "teaching:t1@1:1" || reply.Sources[0].Title == "" {
 			t.Fatal("grounded response did not identify the expected source")
 		}
 	})

@@ -42,7 +42,7 @@ func Register(router chi.Router, service *Service) {
 				Available          bool          `json:"available"`
 				Quota              *LearnerQuota `json:"quota,omitempty"`
 				KnowledgeAvailable bool          `json:"knowledgeAvailable,omitempty"`
-			}{true, quota, service.Resolver.knowledge != nil})
+			}{true, quota, service.Resolver.sources != nil})
 		})
 		r.Post("/chat", func(w http.ResponseWriter, r *http.Request) {
 			deadline := time.Now().Add(TotalTimeout)

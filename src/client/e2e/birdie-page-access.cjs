@@ -69,6 +69,18 @@ async function main() {
     assert.deepEqual(preparedChat.context, { type: "FREE_CHAT" });
     assert.equal(await prepare.getByRole("button", { name: "Ask with sources" }).count(), 0);
 
+    await map.goto(`${base}/learn/lessons/${process.env.BIRDIE_TEACHING_LESSON}`);
+    await map.getByRole("button", { name: "Ask Birdie", exact: true }).click();
+    const teaching = map.getByRole("region", { name: "Birdie" });
+    await teaching.getByRole("textbox", { name: "Question for Birdie" }).fill("When do I use since and for?");
+    const [teachingReply] = await Promise.all([
+      map.waitForResponse(reply => new URL(reply.url()).pathname === "/api/birdie/chat" && reply.request().method() === "POST"),
+      teaching.getByRole("button", { name: "Ask with sources", exact: true }).click(),
+    ]);
+    assert.equal(teachingReply.status(), 200);
+    assert.equal(teachingReply.request().postDataJSON().context.type, "LESSON_TEACHING");
+    await teaching.getByRole("list", { name: "Sources" }).getByText("Since and for").waitFor();
+
     await map.goto(`${base}/learn/attempts/${submitted}`);
     await map.getByRole("heading", { name: "Answer review", exact: true }).waitFor();
     const item = map.locator("details.review-item").first();
@@ -79,7 +91,7 @@ async function main() {
     const explained = await ask(map, review, "Explain answer", "EXPLAIN_MISTAKE");
     assert.equal(explained.context.attemptId, submitted);
 
-    await review.getByRole("textbox", { name: "Question for Birdie" }).fill("When do I use since and for?");
+    await review.getByRole("textbox", { name: "Question for Birdie" }).fill("Explain invoice due dates");
     const [grounded] = await Promise.all([
       map.waitForResponse(reply => new URL(reply.url()).pathname === "/api/birdie/chat" && reply.request().method() === "POST"),
       review.getByRole("button", { name: "Ask with sources", exact: true }).click(),
@@ -87,8 +99,8 @@ async function main() {
     const groundedBody = await grounded.json();
     assert.equal(grounded.status(), 200, groundedBody.error?.code);
     assert.equal(grounded.request().postDataJSON().action, "EXPLAIN_WITH_SOURCES");
-    assert.equal(groundedBody.data.sources[0].id, "since-and-for");
-    await review.getByRole("list", { name: "Sources" }).getByText("Since và for chỉ thời gian").waitFor();
+    assert.match(groundedBody.data.sources[0].id, /^question:.*:explanation:1$/);
+    await review.getByRole("list", { name: "Sources" }).getByText("Question explanation").waitFor();
 
     const denied = await context.request.post(`${base}/api/birdie/chat`, {
       headers: { Origin: base },

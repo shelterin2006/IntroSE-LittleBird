@@ -56,13 +56,6 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	if err != nil {
 		return nil, err
 	}
-	var knowledge *knowledgeBase
-	if ragEnabled {
-		knowledge, err = loadKnowledge(demoKnowledge)
-		if err != nil {
-			return nil, err
-		}
-	}
 	var limits []struct {
 		Model    string `json:"model"`
 		Seconds  int    `json:"seconds"`
@@ -100,12 +93,19 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
 	}}
+	resolver := ContextResolver{Review: review}
+	if ragEnabled {
+		approvedLessons := versionList(os.Getenv("BIRDIE_APPROVED_LESSONS"))
+		resolver.sources = &lessonSources{
+			lesson: delivery.NewSQLContentReader(pool).PublishedLessonReadOnly,
+			review: review.ResolveSourceReview,
+			allowLesson: func(ref attempts.VersionRef) bool {
+				return approvedLessons[ref.ID+"@"+strconv.Itoa(ref.Version)]
+			},
+		}
+	}
 	return &Service{
-		Resolver: ContextResolver{
-			Review: review, knowledge: knowledge,
-			sourceLesson: delivery.NewSQLContentReader(pool).PublishedLessonReadOnly,
-			sourceReview: review.CheckLessonSourceReview,
-		},
+		Resolver:  resolver,
 		Generator: NewWorkersAIClient(cfg.WorkersAI, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil

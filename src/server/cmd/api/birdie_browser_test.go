@@ -43,8 +43,18 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 	api := newAPIHandler(pool, config, passThrough, nil, audio, nil, nil, nil)
 	registerAndLogin(t, api, "quest-admin@example.test", "Fixture author")
 	lesson := seedQuestRouterLessons(t, pool)
+	seedBirdieReviewText(t, pool, &lesson)
 	question := lesson.Groups[0].Questions[0]
 	t.Setenv("BIRDIE_APPROVED_QUESTIONS", fmt.Sprintf("%s@%d", question.ID, question.Version))
+	const teachingLessonID = "50000000-0000-4000-8000-000000000002"
+	teachingLesson := attempts.Lesson{
+		VersionRef: attempts.VersionRef{ID: teachingLessonID, Version: 1},
+		Title:      "Grammar", Published: true, Kind: "teaching", ToeicPart: 5, Skill: attempts.SkillReading,
+		Teachings: []attempts.Teaching{{ID: ragTeachingID, Kind: "grammar", Title: "Since and for",
+			Body: "Use since and for to describe time.", Position: 1, DisplayPhase: "before"}},
+	}
+	writeBirdieLessonFixture(t, pool, teachingLesson)
+	t.Setenv("BIRDIE_APPROVED_LESSONS", teachingLessonID+"@1")
 	api = newAPIHandler(pool, config, passThrough, nil, audio, nil, nil, nil)
 
 	const email = "birdie-page-access@example.test"
@@ -102,6 +112,7 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 		"BIRDIE_BASE_URL="+server.URL,
 		"BIRDIE_TEST_EMAIL="+email,
 		"BIRDIE_PREPARE_LESSON="+lesson.ID,
+		"BIRDIE_TEACHING_LESSON="+teachingLessonID,
 		"BIRDIE_SUBMITTED_ATTEMPT="+submitted,
 		"BIRDIE_UNFINISHED_ATTEMPT="+unfinished,
 		"BIRDIE_TEST_PASSWORD="+password,

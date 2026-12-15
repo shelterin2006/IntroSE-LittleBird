@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"littlebird/server/modules/lessons/attempts"
 )
 
 type plannedGeneration struct {
@@ -90,5 +92,45 @@ func TestServiceFallbackPolicy(t *testing.T) {
 				t.Fatal("unexpected answer on failure")
 			}
 		})
+	}
+}
+
+type sourceGeneration struct {
+	plannedGeneration
+	generate func() (ModelResult, error)
+}
+
+func (g sourceGeneration) Generate(context.Context, PreparedPrompt, func(error)) (ModelResult, error) {
+	return g.generate()
+}
+
+func TestGroundedReplyRechecksSourceApproval(t *testing.T) {
+	for _, primaryErr := range []error{nil, ProviderDeadline} {
+		allowed := true
+		g := sourceGeneration{generate: func() (ModelResult, error) {
+			allowed = false
+			return ModelResult{Content: []byte(`{"answer":"Example","examples":[],"keyTakeaway":"","relatedConcepts":[],"recommendedLessonIds":[],"evidenceRefs":["teaching:t1@1:1"],"followUpQuestions":[]}`)}, primaryErr
+		}}
+		q, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(2000))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := Service{
+			Resolver: ContextResolver{sources: &lessonSources{
+				lesson: sourceTeachingFixture, allowLesson: func(attempts.VersionRef) bool { return allowed },
+			}},
+			Generator: &g,
+			Quota:     q,
+			DispatchFallback: func(context.Context, string, ChatRequest, LearningContext, func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error) {
+				t.Fatal("revoked material reached fallback")
+				return ModelResult{}, nil
+			},
+		}
+		reply, err := s.Chat(t.Context(), "learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "Explain since and for",
+		})
+		if !errors.Is(err, ErrInsufficientContext) || reply.Answer != "" {
+			t.Fatalf("revoked source reached learner with primary error %v: %v", primaryErr, err)
+		}
 	}
 }

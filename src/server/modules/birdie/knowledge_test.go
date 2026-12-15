@@ -2,126 +2,116 @@ package birdie
 
 import (
 	"context"
-	"slices"
+	"errors"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"littlebird/server/modules/lessons/attempts"
 )
 
+var fixtureLessonVersion = attempts.VersionRef{ID: "lesson", Version: 1}
+
 func sourceTeachingFixture(context.Context, string, string) (attempts.Lesson, error) {
-	return attempts.Lesson{Teachings: []attempts.Teaching{{Title: "Grammar", Body: "Teaching fixture."}}}, nil
+	return attempts.Lesson{
+		VersionRef: fixtureLessonVersion, Published: true, Title: "Grammar",
+		Teachings: []attempts.Teaching{
+			{ID: "t1", Title: "Since and for", Body: "Use since for a starting point and for a duration.", DisplayPhase: "before"},
+			{ID: "t2", Title: "Cau bi dong", Body: "Cau bi dong uses be followed by a past participle.", DisplayPhase: "both"},
+			{ID: "t3", Title: "Review answer", Body: "Protected explanation", DisplayPhase: "after"},
+		},
+		Groups: []attempts.Group{{}},
+	}, nil
 }
 
-func TestKnowledgeRetrieval(t *testing.T) {
-	index, err := loadKnowledge(demoKnowledge)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, tc := range []struct {
-		query string
-		ids   []string
-	}{
-		{"When do I use since and for?", []string{"since-and-for"}},
-		{"Giải thích CÂU BỊ ĐỘNG!", []string{"passive-voice"}},
-		{"giai thich thi hien tai hoan thanh", []string{"present-perfect"}},
-		{"since", []string{"since-and-for"}},
-		{"Compare since and for with the present perfect and passive voice", []string{"since-and-for", "passive-voice"}},
-		{"part 70", nil},
-		{"What happened since Mars was discovered?", nil},
-		{"What file format should I use for a spreadsheet?", nil},
-		{"  ?!  ", nil},
+func TestKnowledgeRankingAndBounds(t *testing.T) {
+	base := appendKnowledge(nil, "teaching:t1@1", "Since and for", "Use since for a starting point.")
+	base = appendKnowledge(base, "teaching:t2@1", "Cau bi dong", "Use a past participle.")
+	base = appendKnowledge(base, "teaching:t3@1", "Present perfect", "Use have or has with a past participle.")
+	for _, tc := range []struct{ query, first string }{
+		{"When do I use since and for?", "teaching:t1@1:1"},
+		{"Gi\u1ea3i th\u00edch C\u00c2U B\u1eca \u0110\u1ed8NG!", "teaching:t2@1:1"},
+		{"since", "teaching:t1@1:1"},
+		{"Compare since and for with the present perfect", "teaching:t1@1:1"},
+		{"What happened since Mars was discovered?", ""},
+		{"What's the surface temperature of Mercury?", ""},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
-			var ids []string
-			for _, passage := range index.retrieve(tc.query) {
-				ids = append(ids, passage.ID)
+			hits := retrieveKnowledge(tc.query, base)
+			if tc.first == "" {
+				if len(hits) != 0 {
+					t.Fatalf("unexpected matches: %+v", hits)
+				}
+				return
 			}
-			if !slices.Equal(ids, tc.ids) {
-				t.Fatalf("got %v, want %v", ids, tc.ids)
-			}
-		})
-	}
-}
-
-func TestKnowledgeRejectsInvalidCorpus(t *testing.T) {
-	const valid = `{"id":"guide","title":"Guide","text":"Sample paragraph.","topics":["sample topic"]}`
-	for _, tc := range []struct{ name, raw string }{
-		{"malformed", `[{`},
-		{"empty", `[]`},
-		{"duplicate ID", "[" + valid + "," + valid + "]"},
-		{"empty normalized topic", "[" + strings.Replace(valid, "sample topic", "?!", 1) + "]"},
-		{"private data", "[" + strings.Replace(valid, "Sample paragraph.", "example@example.test", 1) + "]"},
-		{"passage too long", "[" + strings.Replace(valid, "Sample paragraph.", strings.Repeat("á", maxKnowledgeText+1), 1) + "]"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			if _, err := loadKnowledge([]byte(tc.raw)); err == nil {
-				t.Fatal("invalid corpus was accepted")
+			if len(hits) == 0 || len(hits) > maxKnowledgeResults || hits[0].ID != tc.first {
+				t.Fatalf("unexpected matches: %+v", hits)
 			}
 		})
 	}
-}
-
-func TestRAGPromptUsesOnlyRetrievedPassages(t *testing.T) {
-	index, err := loadKnowledge(demoKnowledge)
-	if err != nil {
-		t.Fatal(err)
+	long := appendKnowledge(nil, "teaching:long@1", "Grammar", strings.Repeat("Grammar rules and examples. ", 100))
+	if len(long) < 2 {
+		t.Fatal("long text was not split into excerpts")
 	}
-	req := ChatRequest{Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "Explain passive voice."}
-	resolver := ContextResolver{knowledge: index, sourceLesson: sourceTeachingFixture}
-	learning, err := resolver.Resolve(t.Context(), "learner", req)
-	if err != nil {
-		t.Fatal(err)
+	for _, excerpt := range long {
+		if !utf8.ValidString(excerpt.Text) || utf8.RuneCountInString(excerpt.Text) > maxKnowledgeText {
+			t.Fatal("excerpt exceeds its character budget")
+		}
 	}
-	prompt, err := NewWorkersAIClient(WorkersAIConfig{APIKey: "fixture-key", MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, nil).Prepare(PrimaryModel, req, learning, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(prompt.request.Messages) != 2 {
-		t.Fatal("expected instructions and a user payload")
-	}
-	content, ok := prompt.request.Messages[1].Content.(string)
-	if !ok {
-		t.Fatal("expected a text user payload")
-	}
-	if !strings.Contains(content, "passive-voice") ||
-		strings.Contains(content, "since-and-for") ||
-		strings.Contains(content, "topics") {
-		t.Fatal("prompt did not isolate the retrieved passage from the rest of the corpus")
-	}
-	req.Context = Context{Type: FreeChat}
-	if _, err := resolver.Resolve(t.Context(), "learner", req); err != ErrInvalidContext {
-		t.Fatalf("free chat can use RAG: %v", err)
+	if got := appendKnowledge(nil, "teaching:private@1", "Private", "Mail learner@example.test"); len(got) != 0 {
+		t.Fatal("private text was eligible for retrieval")
 	}
 }
 
-func TestSourcesRequireTeachingOrAuthorizedLessonReview(t *testing.T) {
-	index, err := loadKnowledge(demoKnowledge)
-	if err != nil {
-		t.Fatal(err)
+func TestTeachingSourcesUseAuthorizedEditionAndPhase(t *testing.T) {
+	allow := false
+	read := func(ctx context.Context, actor, id string) (attempts.Lesson, error) {
+		if actor != "learner" || id != "lesson" {
+			return attempts.Lesson{}, attempts.ErrMapLocked
+		}
+		return sourceTeachingFixture(ctx, actor, id)
 	}
-	for _, tc := range []struct {
-		name      string
-		resource  Context
-		lesson    attempts.Lesson
-		reviewErr error
-		want      error
-	}{
-		{name: "question-only lesson", resource: Context{Type: LessonTeaching, ID: "lesson"}, want: ErrInvalidContext},
-		{name: "after-only teaching", resource: Context{Type: LessonTeaching, ID: "lesson"}, lesson: attempts.Lesson{Groups: []attempts.Group{{}}, Teachings: []attempts.Teaching{{DisplayPhase: "after"}}}, want: ErrInvalidContext},
-		{name: "submitted lesson review", resource: Context{Type: QuestionReview, ID: "question", AttemptID: "attempt"}},
-		{name: "unavailable review", resource: Context{Type: QuestionReview, ID: "question", AttemptID: "attempt"}, reviewErr: ErrContextNotFound, want: ErrContextNotFound},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			resolver := ContextResolver{
-				knowledge:    index,
-				sourceLesson: func(context.Context, string, string) (attempts.Lesson, error) { return tc.lesson, nil },
-				sourceReview: func(context.Context, string, Context) error { return tc.reviewErr },
-			}
-			learning, err := resolver.Resolve(t.Context(), "learner", ChatRequest{Action: ExplainWithSources, Context: tc.resource, Message: "Explain passive voice."})
-			if err != tc.want || (err == nil && (len(learning.Knowledge) == 0 || learning.Review != nil)) {
-				t.Fatalf("unexpected grounded context or error: %v", err)
-			}
-		})
+	resolver := ContextResolver{sources: &lessonSources{lesson: read, allowLesson: func(ref attempts.VersionRef) bool {
+		return allow && ref == fixtureLessonVersion
+	}}}
+	req := ChatRequest{Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "Explain since and for"}
+	if _, err := resolver.Resolve(t.Context(), "learner", req); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("unapproved lesson: %v", err)
+	}
+	allow = true
+	context, err := resolver.Resolve(t.Context(), "learner", req)
+	if err != nil || len(context.Knowledge) != 1 || context.Knowledge[0].ID != "teaching:t1@1:1" || context.Review != nil {
+		t.Fatalf("invalid teaching sources: %+v %v", context.Knowledge, err)
+	}
+	req.Message = "Protected explanation"
+	if _, err := resolver.Resolve(t.Context(), "learner", req); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("after-only teaching was searchable: %v", err)
+	}
+	if _, err := resolver.Resolve(t.Context(), "foreign", req); !errors.Is(err, ErrContextNotFound) {
+		t.Fatalf("locked lesson: %v", err)
+	}
+}
+
+func TestReviewTeachingUsesMatchingLessonEdition(t *testing.T) {
+	var version = fixtureLessonVersion
+	sources := lessonSources{
+		review: func(context.Context, string, Context) (reviewSources, error) {
+			return reviewSources{lesson: fixtureLessonVersion}, nil
+		},
+		lesson: func(ctx context.Context, actor, id string) (attempts.Lesson, error) {
+			lesson, err := sourceTeachingFixture(ctx, actor, id)
+			lesson.VersionRef = version
+			return lesson, err
+		},
+		allowLesson: func(attempts.VersionRef) bool { return true },
+	}
+	req := ChatRequest{Action: ExplainWithSources, Context: Context{Type: QuestionReview, ID: "question", AttemptID: "attempt"}, Message: "Protected explanation"}
+	passages, err := sources.retrieve(t.Context(), "learner", req)
+	if err != nil || len(passages) != 1 || passages[0].ID != "teaching:t3@1:1" {
+		t.Fatalf("review-only teaching was not available: %v, %v", passages, err)
+	}
+	version.Version++
+	if _, err := sources.retrieve(t.Context(), "learner", req); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("review used teaching from a newer version: %v", err)
 	}
 }
