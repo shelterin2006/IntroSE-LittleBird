@@ -99,8 +99,8 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+lesson.ID+"/attempts", "", origin, owner), http.StatusCreated)
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusOK, "Fixture answer")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", `{"action":"EXPLAIN_CONTENT","context":{"type":"FREE_CHAT"},"message":"Explain since and for."}`, owner, http.StatusOK, "Fixture answer")
-	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remainingTokens":960`)
-	checkBirdie(http.MethodGet, "/api/birdie/availability", "", foreign, http.StatusOK, `"remainingTokens":1000`)
+	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remainingTokens":9960`)
+	checkBirdie(http.MethodGet, "/api/birdie/availability", "", foreign, http.StatusOK, `"remainingTokens":10000`)
 	if got := providerCalls.Load(); got != 2 {
 		t.Fatalf("review and free chat used %d provider calls, want two", got)
 	}
@@ -159,8 +159,7 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 	t.Helper()
 	t.Setenv("BIRDIE_ENABLED", "true")
 	t.Setenv("BIRDIE_FREE_TIER_VERIFIED", "true")
-	t.Setenv("CLOUDFLARE_ACCOUNT_ID", "0123456789abcdef0123456789abcdef")
-	t.Setenv("CLOUDFLARE_API_TOKEN", "fixture-key")
+	t.Setenv("EXPLABS_API_KEY", "fixture-key")
 	t.Setenv("BIRDIE_IMAGE_TOKEN_COST", "512")
 	t.Setenv("BIRDIE_QUOTA_BOOTSTRAP", "confirmed-clear")
 	t.Setenv("BIRDIE_GLOBAL_DAILY_LIMIT", "100")

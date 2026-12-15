@@ -1,7 +1,6 @@
 package birdie
 
 import (
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
@@ -10,19 +9,20 @@ import (
 )
 
 const (
-	PrimaryModel    = "@cf/qwen/qwen3.8-27b"
-	FallbackModel   = "@cf/openai/gpt-oss-20b"
-	TotalTimeout    = 15 * time.Second
-	PrimaryTimeout  = 7 * time.Second
-	ResponseBudget  = time.Second
-	MaxOutputTokens = 500
+	experientialBaseURL = "https://api.experientiallabs.ai/v1"
+	PrimaryModel        = "deepseek-v4.1-flash-1214-uncensored:free"
+	FallbackModel       = "gpt-6-luna:free"
+	TotalTimeout        = 15 * time.Second
+	PrimaryTimeout      = 7 * time.Second
+	ResponseBudget      = time.Second
+	MaxOutputTokens     = 1000
 )
 
 var ErrInvalidConfiguration = errors.New("invalid Birdie configuration")
 
 type Config struct {
 	Enabled          bool
-	WorkersAI        WorkersAIConfig
+	Experiential     ExperientialConfig
 	GlobalDailyLimit int
 }
 
@@ -39,7 +39,7 @@ func LoadConfig(env func(string) string) (Config, error) {
 	if err != nil || !verified {
 		return Config{}, fmt.Errorf("%w: BIRDIE_FREE_TIER_VERIFIED must be true", ErrInvalidConfiguration)
 	}
-	workersAI, err := loadWorkersAIConfig(env)
+	experiential, err := loadExperientialConfig(env)
 	if err != nil {
 		return Config{}, err
 	}
@@ -47,46 +47,41 @@ func LoadConfig(env func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("%w: BIRDIE_GLOBAL_DAILY_LIMIT must be a positive integer", ErrInvalidConfiguration)
 	}
-	return Config{Enabled: true, WorkersAI: workersAI, GlobalDailyLimit: global}, nil
+	return Config{Enabled: true, Experiential: experiential, GlobalDailyLimit: global}, nil
 }
 
-type WorkersAIConfig struct {
+type ExperientialConfig struct {
 	APIKey          string
 	BaseURL         string
 	MaxTokens       int
 	ReasoningEffort string
 }
 
-func loadWorkersAIConfig(env func(string) string) (WorkersAIConfig, error) {
-	key := strings.TrimSpace(env("CLOUDFLARE_API_TOKEN"))
+func loadExperientialConfig(env func(string) string) (ExperientialConfig, error) {
+	key := strings.TrimSpace(env("EXPLABS_API_KEY"))
 	if key == "" {
-		return WorkersAIConfig{}, fmt.Errorf("%w: CLOUDFLARE_API_TOKEN is required", ErrInvalidConfiguration)
+		return ExperientialConfig{}, fmt.Errorf("%w: EXPLABS_API_KEY is required", ErrInvalidConfiguration)
 	}
-	accountID := strings.TrimSpace(env("CLOUDFLARE_ACCOUNT_ID"))
-	if _, err := hex.DecodeString(accountID); len(accountID) != 32 || err != nil {
-		return WorkersAIConfig{}, fmt.Errorf("%w: CLOUDFLARE_ACCOUNT_ID must be a 32-digit hexadecimal account ID", ErrInvalidConfiguration)
-	}
-	baseURL := "https://api.cloudflare.com/client/v4/accounts/" + accountID + "/ai/v1"
-	if configured := strings.TrimRight(strings.TrimSpace(env("LLM_BASE_URL")), "/"); configured != "" && configured != baseURL {
-		return WorkersAIConfig{}, fmt.Errorf("%w: LLM_BASE_URL must match the Cloudflare account endpoint", ErrInvalidConfiguration)
+	if configured := strings.TrimRight(strings.TrimSpace(env("LLM_BASE_URL")), "/"); configured != "" && configured != experientialBaseURL {
+		return ExperientialConfig{}, fmt.Errorf("%w: LLM_BASE_URL must be %s", ErrInvalidConfiguration, experientialBaseURL)
 	}
 	if model := strings.TrimSpace(env("LLM_MODEL")); model != "" && model != PrimaryModel {
-		return WorkersAIConfig{}, fmt.Errorf("%w: LLM_MODEL must be %s", ErrInvalidConfiguration, PrimaryModel)
+		return ExperientialConfig{}, fmt.Errorf("%w: LLM_MODEL must be %s", ErrInvalidConfiguration, PrimaryModel)
 	}
 	maxTokens, err := dailyLimit(strings.TrimSpace(env("LLM_MAX_TOKENS")), MaxOutputTokens)
 	if err != nil {
-		return WorkersAIConfig{}, fmt.Errorf("%w: LLM_MAX_TOKENS must be a positive integer", ErrInvalidConfiguration)
+		return ExperientialConfig{}, fmt.Errorf("%w: LLM_MAX_TOKENS must be a positive integer", ErrInvalidConfiguration)
 	}
 	effort := strings.TrimSpace(env("LLM_REASONING_EFFORT"))
 	if effort == "" {
 		effort = "low"
 	}
 	switch effort {
-	case "low", "medium", "xhigh":
+	case "none", "low", "high", "max":
 	default:
-		return WorkersAIConfig{}, fmt.Errorf("%w: LLM_REASONING_EFFORT must be low, medium or xhigh", ErrInvalidConfiguration)
+		return ExperientialConfig{}, fmt.Errorf("%w: LLM_REASONING_EFFORT must be none, low, high or max", ErrInvalidConfiguration)
 	}
-	return WorkersAIConfig{APIKey: key, BaseURL: baseURL, MaxTokens: maxTokens, ReasoningEffort: effort}, nil
+	return ExperientialConfig{APIKey: key, BaseURL: experientialBaseURL, MaxTokens: min(maxTokens, MaxOutputTokens), ReasoningEffort: effort}, nil
 }
 
 func settingBool(value string) (bool, error) {

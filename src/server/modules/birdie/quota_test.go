@@ -103,12 +103,12 @@ func TestLearnerQuotaUsesOwnOutputTokensAndUTCReset(t *testing.T) {
 		}
 	}
 	status, err := q.learnerQuota(t.Context(), "alice")
-	if err != nil || status.RemainingTokens != 980 || status.LimitTokens != 1000 || status.ResetsAt != now.Truncate(24*time.Hour).Add(24*time.Hour) {
+	if err != nil || status.RemainingTokens != 9980 || status.LimitTokens != 10000 || status.ResetsAt != now.Truncate(24*time.Hour).Add(24*time.Hour) {
 		t.Fatalf("wrong quota: %+v %v", status, err)
 	}
 	now = now.Add(2 * time.Minute)
 	status, err = q.learnerQuota(t.Context(), "alice")
-	if err != nil || status.RemainingTokens != 1000 {
+	if err != nil || status.RemainingTokens != 10000 {
 		t.Fatalf("quota did not reset: %+v %v", status, err)
 	}
 }

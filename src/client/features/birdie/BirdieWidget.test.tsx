@@ -14,7 +14,7 @@ const answer: BirdieResponse = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(readBirdieStatus).mockResolvedValue({available:true,quota:{remainingTokens:900,limitTokens:1000,resetsAt:"2026-12-04T00:00:00Z"}});
+  vi.mocked(readBirdieStatus).mockResolvedValue({available:true,quota:{remainingTokens:9000,limitTokens:10000,resetsAt:"2026-12-04T00:00:00Z"}});
   vi.mocked(askBirdie).mockResolvedValue(answer);
 });
 afterEach(() => {cleanup();vi.useRealTimers();});
@@ -32,7 +32,9 @@ describe("Birdie widget", () => {
     send("Present perfect?", "Send question");
     await screen.findByText(answer.answer);
     expect(screen.getByText("90% remaining")).toBeTruthy();
-    expect((screen.getByRole("progressbar") as HTMLProgressElement).value).toBe(900);
+    const progress = screen.getByRole("progressbar") as HTMLProgressElement;
+    expect(progress.value).toBe(9000);
+    expect(progress.max).toBe(10000);
     expect(askBirdie).toHaveBeenLastCalledWith({
       action:"EXPLAIN_CONTENT", context:{type:"FREE_CHAT"}, message:"Present perfect?", history:[],
     }, expect.any(AbortSignal));

@@ -26,8 +26,7 @@ func TestNewRuntimeIdentifiesInvalidSettings(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("BIRDIE_ENABLED", "true")
 			t.Setenv("BIRDIE_FREE_TIER_VERIFIED", "true")
-			t.Setenv("CLOUDFLARE_ACCOUNT_ID", "0123456789abcdef0123456789abcdef")
-			t.Setenv("CLOUDFLARE_API_TOKEN", "fixture-secret")
+			t.Setenv("EXPLABS_API_KEY", "fixture-secret")
 			t.Setenv("BIRDIE_PROVIDER_WINDOWS", tc.windows)
 			t.Setenv("BIRDIE_IMAGE_TOKEN_COST", tc.imageCost)
 
