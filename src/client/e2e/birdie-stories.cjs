@@ -55,7 +55,7 @@ async function send(page, action, question) {
   const body = await result.json();
   assert.equal(result.status(), 200, `${action}: ${body.error?.code || "unexpected status"}`);
   assert.equal(result.headers()["cache-control"], "no-store");
-  assert.ok(body.data.answer, "validated answer");
+  assert.ok(body.data.answer && body.data.sources?.length, "grounded answer");
   await page.waitForFunction(answer =>
     Array.from(document.querySelectorAll('[aria-label="Birdie conversation"] p'))
       .some(paragraph => paragraph.textContent === answer), body.data.answer);
@@ -71,18 +71,18 @@ async function main() {
     const page = await context.newPage();
     if (process.env.BIRDIE_E2E_PART7_ONLY === "1") {
       await submit(page, part7);
-      await send(page, "Explain answer", "Explain the stored answer using the reading evidence, in two sentences.");
+      await send(page, "Ask Birdie", "Explain the stored answer using the reading evidence, in two sentences.");
       console.log("US02 Part 7 document review: HTTP 200");
       return;
     }
 
     await page.goto(base + "/learn/lessons/" + part5);
     await page.getByRole("button", { name: "Ask Birdie", exact: true }).click();
-    const freeChat = await send(page, "Send question", "Explain when to use since and for.");
-    assert.equal(freeChat.request.action, "EXPLAIN_CONTENT");
-    assert.equal(freeChat.request.context.type, "FREE_CHAT");
+    const freeChat = await send(page, "Ask Birdie", "Explain when to use since and for.");
+    assert.equal(freeChat.request.action, "EXPLAIN_WITH_SOURCES");
+    assert.equal(freeChat.request.context.type, "LESSON_TEACHING");
     assert.deepEqual(freeChat.data.recommendedLessonIds, []);
-    console.log("US01 fresh learner: free chat HTTP 200");
+    console.log("US01 fresh learner: lesson RAG HTTP 200");
 
     const attemptPage = await context.newPage();
     await submit(attemptPage, part5, async () => {
@@ -93,8 +93,8 @@ async function main() {
       console.log("Page restriction: no Birdie on the attempt; preparation in another tab stays enabled");
       await attemptPage.bringToFront();
     });
-    const review = await send(attemptPage, "Explain answer", "Explain my stored choice and the correct answer briefly.");
-    assert.equal(review.request.action, "EXPLAIN_MISTAKE");
+    const review = await send(attemptPage, "Ask Birdie", "Explain my stored choice and the correct answer briefly.");
+    assert.equal(review.request.action, "EXPLAIN_WITH_SOURCES");
     assert.equal(review.request.context.type, "QUESTION_REVIEW");
     assert.deepEqual(review.data.recommendedLessonIds, []);
     console.log("US02 Part 5: owned submitted answer review HTTP 200");
@@ -107,7 +107,7 @@ async function main() {
     console.log("US02 foreign owner: HTTP 404");
 
     await submit(attemptPage, part7);
-    await send(attemptPage, "Explain answer", "Explain the stored answer using the reading evidence, in two sentences.");
+    await send(attemptPage, "Ask Birdie", "Explain the stored answer using the reading evidence, in two sentences.");
     console.log("US02 Part 7 document review: HTTP 200");
   } finally {
     await browser.close();

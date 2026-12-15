@@ -25,7 +25,7 @@ func TestBirdieRoutesEnforceLearnerAndContext(t *testing.T) {
 		{"GET", "/api/birdie/availability", true, 200, "available"},
 		{"POST", "/api/birdie/chat", true, 422, "CONTEXT_NOT_ENABLED"},
 	} {
-		r := httptest.NewRequest(tc.method, tc.path, strings.NewReader(`{"action":"EXPLAIN_CONTENT","context":{"type":"NOTEBOOK_WORD","id":"fixture"},"message":"help"}`))
+		r := httptest.NewRequest(tc.method, tc.path, strings.NewReader(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"NOTEBOOK_WORD","id":"fixture"},"message":"help"}`))
 		if tc.principal {
 			r = r.WithContext(auth.WithPrincipal(r.Context(), auth.Principal{UserID: "learner", Role: auth.RoleLearner}))
 		}

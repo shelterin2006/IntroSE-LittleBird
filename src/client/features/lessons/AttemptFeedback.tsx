@@ -144,8 +144,7 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
   usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
   const [selected, setSelected] = useState<{ attemptId: string; questionId: string; opener: HTMLButtonElement } | null>(null);
-  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined &&
-    (attempt.kind === "lesson" || attempt.kind === "diagnostic");
+  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined && attempt.kind === "lesson";
   const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
   const result = attempt.result;
@@ -220,7 +219,6 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
               key={`${attempt.id}:${selected.questionId}`}
               initiallyOpen
               context={{ type: "QUESTION_REVIEW", attemptId: attempt.id, id: selected.questionId }}
-              sourcesContext={attempt.kind === "lesson" ? { type: "QUESTION_REVIEW", attemptId: attempt.id, id: selected.questionId } : undefined}
               onClose={() => {
                 setSelected(null);
                 const details = selected.opener.closest("details");

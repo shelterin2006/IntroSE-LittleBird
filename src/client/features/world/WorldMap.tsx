@@ -337,7 +337,7 @@ function WorldMapSession({ enableDevQuests, sessionGeneration, isCurrentSession 
       {birdieOpen && (
         <dialog ref={birdieDialog} aria-label="Chat with Birdie" className="birdie-map-dialog"
           onCancel={(event) => { event.preventDefault(); closeBirdie(); }} onClose={closeBirdie}>
-          <BirdieWidget context={{ type: "FREE_CHAT" }} initiallyOpen onClose={closeBirdie} />
+          <BirdieWidget context={{ type: "WORLD_MAP" }} initiallyOpen onClose={closeBirdie} />
         </dialog>
       )}
       <aside className="world-map-hud" aria-label="Mission status">

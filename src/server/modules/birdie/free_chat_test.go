@@ -13,7 +13,7 @@ import (
 	"littlebird/server/shared/auth"
 )
 
-func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
+func TestRetiredFreeChatEndpointDoesNotCallProvider(t *testing.T) {
 	var calls atomic.Int32
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
@@ -49,11 +49,11 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 		req = req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: "learner", Role: auth.RoleLearner}))
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
-		if w.Code != 200 {
+		if w.Code != 400 {
 			t.Fatalf("free chat: %d %s", w.Code, w.Body.String())
 		}
 	}
-	if calls.Load() != 4 || readers.reviewCalls != 0 {
+	if calls.Load() != 0 || readers.reviewCalls != 0 {
 		t.Fatalf("provider calls=%d review reads=%d", calls.Load(), readers.reviewCalls)
 	}
 }

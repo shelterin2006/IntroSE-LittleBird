@@ -40,6 +40,9 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	if err := request.ValidateActionContext(); err != nil {
 		return ChatResponse{}, err
 	}
+	if err := validatePrompt(request); err != nil {
+		return ChatResponse{}, err
+	}
 	if s.Generator == nil || s.Quota == nil {
 		return ChatResponse{}, ErrAIUnavailable
 	}

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError, AUTH_UNAUTHORIZED_EVENT } from "../../shared/api";
-import { askBirdie, readBirdieStatus, type BirdieQuota, type BirdieContext, type BirdieSourceContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
+import { askBirdie, readBirdieStatus, type BirdieQuota, type BirdieContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
 import styles from "./BirdieWidget.module.css";
 
 const POLL_MS = 2000;
@@ -9,39 +9,35 @@ const FRESH_MS = 3000;
 const FALLBACK_NOTICE = "Birdie is unavailable right now. You can still study or review your answers.";
 type Turn = { message: string; response?: BirdieResponse };
 
-function notice(error: unknown, withSources = false) {
+function notice(error: unknown) {
   if (error instanceof ApiError) {
     if (error.code === "ASSESSMENT_ACTIVE") return "Birdie is unavailable during an active attempt.";
     if (error.status === 401) return "Sign in again to use Birdie.";
     if (error.code === "LEARNER_TOKEN_LIMIT") return "Your daily Birdie token budget is used up.";
     if (error.status === 429) return "Birdie has reached its usage limit. Try again later.";
-    if (error.code === "INSUFFICIENT_CONTEXT") return withSources
-      ? "Birdie found no matching source. Try a more specific TOEIC topic or send a regular question."
-      : "Birdie needs more evidence to explain this question.";
+    if (error.code === "INSUFFICIENT_CONTEXT") return "Birdie found no matching source. Try a more specific TOEIC topic.";
+    if (error.code === "INVALID_PROMPT") return "Nội dung câu hỏi không hợp lệ.";
     if (error.code === "INVALID_REQUEST") return "Check your question and remove any private information.";
   }
   return FALLBACK_NOTICE;
 }
 
-export function BirdieWidget({ context, sourcesContext, initiallyOpen = false, onClose }: {
+export function BirdieWidget({ context, initiallyOpen = false, onClose }: {
   context: BirdieContext;
-  sourcesContext?: BirdieSourceContext;
   initiallyOpen?: boolean;
   onClose?: () => void;
 }) {
-  const key = context.type === "FREE_CHAT" ? context.type : `${context.attemptId}/${context.id}`;
-  return <Conversation key={`${key}:${sourcesContext?.type ?? ""}:${sourcesContext?.id ?? ""}`} context={context} sourcesContext={sourcesContext} initiallyOpen={initiallyOpen} onClose={onClose} />;
+  const key = JSON.stringify(context);
+  return <Conversation key={key} context={context} initiallyOpen={initiallyOpen} onClose={onClose} />;
 }
 
-function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
+function Conversation({ context, initiallyOpen, onClose }: {
   context: BirdieContext;
-  sourcesContext?: BirdieSourceContext;
   initiallyOpen: boolean;
   onClose?: () => void;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [quota, setQuota] = useState<BirdieQuota>();
-  const [knowledgeAvailable, setKnowledgeAvailable] = useState(false);
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -72,7 +68,6 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
       setPending(false);
       setTurns([]);
       setQuota(undefined);
-      setKnowledgeAvailable(false);
       setDraft("");
       setStatus(nextStatus);
     };
@@ -90,7 +85,7 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
       timeout = setTimeout(() => controller.abort(), POLICY_TIMEOUT_MS);
       try {
         const availability = await readBirdieStatus(controller.signal);
-        const available = availability.available;
+        const available = availability.available && availability.knowledgeAvailable === true;
         if (disposed || check !== controller) return;
         if (!available || controller.signal.aborted) {
           clear(FALLBACK_NOTICE);
@@ -99,7 +94,6 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
         const recovered = freshAt.current === null;
         freshAt.current = started;
         setQuota(availability.quota);
-        setKnowledgeAvailable(availability.knowledgeAvailable === true);
         setReady(true);
         if (recovered) setStatus("");
         clearTimeout(expiry);
@@ -150,7 +144,6 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
     setStatus("");
     setPending(false);
     setReady(false);
-    setKnowledgeAvailable(false);
     setOpen(false);
     opener.current?.focus();
     onClose?.();
@@ -165,16 +158,7 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
       { role: "user", content: message },
       { role: "assistant", content: response.answer },
     ] : []).slice(-6);
-    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-    let req: BirdieRequest;
-    if (action === "sources") {
-      if (!knowledgeAvailable || !sourcesContext) return;
-      req = { action: "EXPLAIN_WITH_SOURCES", context: sourcesContext, message, history };
-    } else {
-      req = context.type === "QUESTION_REVIEW"
-        ? { action: "EXPLAIN_MISTAKE", context, message, history }
-        : { action: "EXPLAIN_CONTENT", context, message, history };
-    }
+    const req: BirdieRequest = { action: "EXPLAIN_WITH_SOURCES", context, message, history };
     const controller = new AbortController();
     active.current = controller;
     setTurns((previous) => [...previous.slice(-3), { message }]);
@@ -194,7 +178,7 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
           setTurns([]);
           setDraft("");
         }
-        setStatus(notice(error, req.action === "EXPLAIN_WITH_SOURCES"));
+        setStatus(notice(error));
       }
     } finally {
       if (active.current === controller) {
@@ -214,7 +198,7 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
   return (
     <div className={styles.widget}>
       {!initiallyOpen && <button ref={opener} type="button" className="cb gold sm" aria-controls={open ? panelId : undefined}
-        aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>Ask Birdie</button>}
+        aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>{open ? "Close Birdie" : "Ask Birdie"}</button>}
       {open && <section ref={panel} id={panelId} className={styles.panel} aria-label="Birdie" tabIndex={-1}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -253,8 +237,7 @@ function Conversation({ context, sourcesContext, initiallyOpen, onClose }: {
             placeholder={review ? "Example: Why is this answer correct?" : "Type or paste a TOEIC word, sentence, or question"}
             onChange={(event) => setDraft(Array.from(event.target.value).slice(0, 2000).join(""))} />
           <div className={styles.actions}>
-            <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || quotaExhausted || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
-            {knowledgeAvailable && sourcesContext && <button className="cb sm" type="submit" value="sources" disabled={!ready || pending || quotaExhausted || !draft.trim()}>Ask with sources</button>}
+            <button className="cb gold sm" type="submit" disabled={!ready || pending || quotaExhausted || !draft.trim()}>Ask Birdie</button>
           </div>
         </form>
       </section>}

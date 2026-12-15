@@ -152,8 +152,16 @@ func retrieveKnowledge(message string, candidates []knowledgePassage) []knowledg
 		return hits[i].passage.ID < hits[j].passage.ID
 	})
 	passages := make([]knowledgePassage, 0, min(len(hits), maxKnowledgeResults))
-	for _, hit := range hits[:cap(passages)] {
+	seen := make(map[string]bool, maxKnowledgeResults)
+	for _, hit := range hits {
+		if seen[hit.passage.ID] {
+			continue
+		}
+		seen[hit.passage.ID] = true
 		passages = append(passages, hit.passage)
+		if len(passages) == maxKnowledgeResults {
+			break
+		}
 	}
 	return passages
 }

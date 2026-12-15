@@ -1,23 +1,18 @@
 import { request } from "../../shared/api";
 
 export type BirdieContext =
-  | { type: "FREE_CHAT" }
-  | { type: "QUESTION_REVIEW"; id: string; attemptId: string };
-
-export type BirdieSourceContext =
+  | { type: "WORLD_MAP" }
   | { type: "LESSON_TEACHING"; id: string }
-  | Extract<BirdieContext, { type: "QUESTION_REVIEW" }>;
+  | { type: "QUESTION_REVIEW"; id: string; attemptId: string };
 
 export type BirdieMessage = { role: "user" | "assistant"; content: string };
 
 export type BirdieRequest = {
   message: string;
   history?: BirdieMessage[];
-} & (
-  | { action: "EXPLAIN_CONTENT"; context: Extract<BirdieContext, { type: "FREE_CHAT" }> }
-  | { action: "EXPLAIN_WITH_SOURCES"; context: BirdieSourceContext }
-  | { action: "EXPLAIN_MISTAKE"; context: Extract<BirdieContext, { type: "QUESTION_REVIEW" }> }
-);
+  action: "EXPLAIN_WITH_SOURCES";
+  context: BirdieContext;
+};
 
 export interface BirdieResponse {
   answer: string;

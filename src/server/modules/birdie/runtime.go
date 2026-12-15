@@ -96,9 +96,12 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	resolver := ContextResolver{Review: review}
 	if ragEnabled {
 		approvedLessons := versionList(os.Getenv("BIRDIE_APPROVED_LESSONS"))
+		reader := delivery.NewSQLContentReader(pool)
 		resolver.sources = &lessonSources{
-			lesson: delivery.NewSQLContentReader(pool).PublishedLessonReadOnly,
-			review: review.ResolveSourceReview,
+			lesson:        reader.PublishedLessonReadOnly,
+			catalogue:     reader.ListPublishedReadOnly,
+			review:        review.ResolveSourceReview,
+			allowQuestion: review.Approval.AllowQuestion,
 			allowLesson: func(ref attempts.VersionRef) bool {
 				return approvedLessons[ref.ID+"@"+strconv.Itoa(ref.Version)]
 			},

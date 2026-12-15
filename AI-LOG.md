@@ -9,6 +9,16 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-15 · Unify Ask Birdie with grounded retrieval
+
+- **Tool** — Codex with Spec Kit implementation.
+- **Scope** — Added deterministic prompt checks, catalogue-wide Map retrieval and a single
+  grounded action scoped to the Map, lesson or submitted lesson review.
+- **Evidence** — The Birdie, API and PostgreSQL persistence Go suites passed with a local
+  PostgreSQL database and the Chrome mock-provider fixture. The client build and 41 targeted
+  Vitest tests passed.
+- **Review** — Independent review and a live Experiential Labs run are pending.
+
 ## 2026-12-15 · Address Birdie RAG review on PR #42
 
 - **Tool** — Codex with Spec Kit implementation.

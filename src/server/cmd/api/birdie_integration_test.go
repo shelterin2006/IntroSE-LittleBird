@@ -49,6 +49,7 @@ func TestBirdieProductionRouterUsesNoStoreAndSessionAuthentication(t *testing.T)
 
 func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 	providerCalls := configureBirdieTestProvider(t)
+	t.Setenv("BIRDIE_RAG_ENABLED", "true")
 	pool := apiDatabase(t)
 	audio, err := content.NewAudioPolicy("")
 	if err != nil {
@@ -61,6 +62,7 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 	foreign := registerAndLogin(t, handler, "birdie-foreign@example.test", "Birdie foreign learner")
 	registerAndLogin(t, handler, "quest-admin@example.test", "Fixture creator")
 	lesson := seedQuestRouterLessons(t, pool)
+	seedBirdieReviewText(t, pool, &lesson)
 	question := lesson.Groups[0].Questions[0]
 	t.Setenv("BIRDIE_APPROVED_QUESTIONS", fmt.Sprintf("%s@%d", question.ID, question.Version))
 	handler = newAPIHandler(pool, config, passThrough, nil, audio, nil, nil, nil)
@@ -72,7 +74,7 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 	if err := json.Unmarshal(start.Body.Bytes(), &active); err != nil || active.Data.ID == "" {
 		t.Fatalf("missing started attempt: %v", err)
 	}
-	reviewBody := fmt.Sprintf(`{"action":"EXPLAIN_MISTAKE","context":{"type":"QUESTION_REVIEW","attemptId":%q,"id":%q},"message":"Please explain the answer."}`, active.Data.ID, question.ID)
+	reviewBody := fmt.Sprintf(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"QUESTION_REVIEW","attemptId":%q,"id":%q},"message":"Explain invoice due dates."}`, active.Data.ID, question.ID)
 	checkBirdie := func(method, path, body string, cookie *http.Cookie, status int, code string) {
 		t.Helper()
 		var cookies []*http.Cookie
@@ -90,16 +92,16 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusNotFound, "CONTEXT_NOT_FOUND")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, nil, http.StatusUnauthorized, "UNAUTHENTICATED")
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+active.Data.ID+"/submit", "", origin, owner), http.StatusOK)
-	checkBirdie(http.MethodPost, "/api/birdie/chat", strings.Replace(reviewBody, "EXPLAIN_MISTAKE", "SUGGEST_PRACTICE", 1), owner, http.StatusBadRequest, "INVALID_CONTEXT")
+	checkBirdie(http.MethodPost, "/api/birdie/chat", strings.Replace(reviewBody, "EXPLAIN_WITH_SOURCES", "SUGGEST_PRACTICE", 1), owner, http.StatusBadRequest, "INVALID_CONTEXT")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, foreign, http.StatusNotFound, "CONTEXT_NOT_FOUND")
 	if got := providerCalls.Load(); got != 0 {
 		t.Fatalf("denied requests used %d provider calls", got)
 	}
 
-	// A new unfinished attempt must not block the previous result or free chat.
+	// A new unfinished attempt must not block the previous result or grounded Map chat.
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+lesson.ID+"/attempts", "", origin, owner), http.StatusCreated)
-	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusOK, "Fixture answer")
-	checkBirdie(http.MethodPost, "/api/birdie/chat", `{"action":"EXPLAIN_CONTENT","context":{"type":"FREE_CHAT"},"message":"Explain since and for."}`, owner, http.StatusOK, "Fixture answer")
+	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusOK, "sources")
+	checkBirdie(http.MethodPost, "/api/birdie/chat", fmt.Sprintf(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"WORLD_MAP"},"message":%q}`, question.Prompt), owner, http.StatusOK, "sources")
 	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remainingTokens":9960`)
 	checkBirdie(http.MethodGet, "/api/birdie/availability", "", foreign, http.StatusOK, `"remainingTokens":10000`)
 	if got := providerCalls.Load(); got != 2 {

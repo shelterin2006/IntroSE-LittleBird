@@ -31,4 +31,11 @@ T001 precedes the retrieval tests and implementation. Teaching and review reuse 
 - [X] T013 Correct the `LLM_BASE_URL` comment in `.env.example`.
 - [X] T014 Run the Birdie unit tests and the PostgreSQL regression tests for router and fallback behavior.
 
+## Unified grounded Ask Birdie
+
+- [X] T015 Add and test deterministic bilingual prompt validation before retrieval and provider dispatch.
+- [X] T016 Add and test authorized Map-wide and lesson-scoped retrieval for published lessons, questions and teaching.
+- [X] T017 Unify the Birdie API and widget action across Map, lesson and submitted review. Update the browser fixture and quickstart.
+- [X] T018 Verify the backend, client and browser behavior with PostgreSQL and a mock provider.
+
 Add the regression tests before changing the fallback implementation. Run the verification after T010–T013.

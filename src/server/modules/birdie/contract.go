@@ -25,6 +25,7 @@ const (
 	ExplainMistake     Action = "EXPLAIN_MISTAKE"
 
 	FreeChat           ContextType = "FREE_CHAT"
+	WorldMap           ContextType = "WORLD_MAP"
 	LessonTeaching     ContextType = "LESSON_TEACHING"
 	QuestionReview     ContextType = "QUESTION_REVIEW"
 	NotebookWord       ContextType = "NOTEBOOK_WORD"
@@ -99,7 +100,7 @@ func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
 	req := ChatRequest{Action: wire.Action, Message: wire.Message, History: wire.History}
 	req.Context.Type = wire.Context.Type
 	switch req.Context.Type {
-	case FreeChat:
+	case FreeChat, WorldMap:
 		if wire.Context.ID != nil || wire.Context.AttemptID != nil {
 			return ChatRequest{}, ErrInvalidContext
 		}
@@ -131,7 +132,7 @@ func (r ChatRequest) ValidateActionContext() error {
 		if r.Action == ExplainContent {
 			return nil
 		}
-	case LessonTeaching:
+	case LessonTeaching, WorldMap:
 		if r.Action == ExplainWithSources {
 			return nil
 		}

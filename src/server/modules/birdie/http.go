@@ -65,6 +65,10 @@ func Register(router chi.Router, service *Service) {
 				writeBirdieError(w, r, err)
 				return
 			}
+			if req.Action != ExplainWithSources {
+				writeBirdieError(w, r, ErrInvalidContext)
+				return
+			}
 			answer, err := service.Chat(ctx, actor, req)
 			if err != nil {
 				writeBirdieError(w, r, err)
@@ -91,6 +95,8 @@ func learner(w http.ResponseWriter, r *http.Request) (string, bool) {
 func writeBirdieError(w http.ResponseWriter, r *http.Request, err error) {
 	status, code, message := http.StatusServiceUnavailable, "AI_UNAVAILABLE", "Birdie is temporarily unavailable."
 	switch {
+	case errors.Is(err, ErrInvalidPrompt):
+		status, code, message = http.StatusBadRequest, "INVALID_PROMPT", "Nội dung câu hỏi không hợp lệ."
 	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrProhibitedData):
 		status, code, message = http.StatusBadRequest, "INVALID_REQUEST", "Check your request and remove any private information."
 	case errors.Is(err, ErrInvalidContext):

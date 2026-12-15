@@ -164,8 +164,7 @@ function LessonBriefing() {
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
       {!starting && <BirdieWidget
         key={state.lesson.id}
-        context={{ type: "FREE_CHAT" }}
-        sourcesContext={lessonId && state.lesson.teachings?.length ? { type: "LESSON_TEACHING", id: state.lesson.id } : undefined}
+        context={{ type: "LESSON_TEACHING", id: state.lesson.id }}
       />}
       {state.lesson.teachings?.map((section) => (
         <article key={section.id}>

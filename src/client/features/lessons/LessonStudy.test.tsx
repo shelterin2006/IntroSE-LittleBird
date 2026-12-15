@@ -178,11 +178,11 @@ it("renders teaching-only content through LessonStudy without a Start control", 
   expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
   expect(screen.getByRole("button", { name: "Ask Birdie" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Ask Birdie" }));
-  expect(await screen.findByRole("button", { name: "Ask with sources" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Ask Birdie" })).toBeTruthy();
 });
 
 
-it("uses free chat during preparation and clears an in-flight chat when the attempt starts", async () => {
+it("uses lesson-scoped RAG during preparation and clears an in-flight chat when the attempt starts", async () => {
   let chat: RequestInit | undefined;
   const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
     switch (url) {
@@ -218,9 +218,9 @@ it("uses free chat during preparation and clears an in-flight chat when the atte
   await waitFor(() => expect(textbox.disabled).toBe(false));
   expect(screen.queryByRole("button", { name: "Ask with sources" })).toBeNull();
   fireEvent.change(textbox, { target: { value: "What does review mean?" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ask Birdie" }));
   expect(JSON.parse(String(chat?.body))).toEqual({
-    action: "EXPLAIN_CONTENT", context: { type: "FREE_CHAT" }, message: "What does review mean?", history: [],
+    action: "EXPLAIN_WITH_SOURCES", context: { type: "LESSON_TEACHING", id: "lesson" }, message: "What does review mean?", history: [],
   });
   fireEvent.click(screen.getByRole("button", { name: "Accept gig" }));
   expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();

@@ -14,7 +14,7 @@ const answer: BirdieResponse = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(readBirdieStatus).mockResolvedValue({available:true,quota:{remainingTokens:9000,limitTokens:10000,resetsAt:"2026-12-04T00:00:00Z"}});
+  vi.mocked(readBirdieStatus).mockResolvedValue({available:true,knowledgeAvailable:true,quota:{remainingTokens:9000,limitTokens:10000,resetsAt:"2026-12-04T00:00:00Z"}});
   vi.mocked(askBirdie).mockResolvedValue(answer);
 });
 afterEach(() => {cleanup();vi.useRealTimers();});
@@ -32,9 +32,9 @@ describe("Birdie widget", () => {
       evidenceRefs: ["since-and-for"],
       sources: [{ id: "since-and-for", title: "Since and for" }],
     });
-    render(<BirdieWidget context={{ type: "FREE_CHAT" }} sourcesContext={{ type: "LESSON_TEACHING", id: "lesson-1" }} initiallyOpen />);
-    await screen.findByRole("button", { name: "Ask with sources" });
-    send("When do I use since and for?", "Ask with sources");
+    render(<BirdieWidget context={{ type: "LESSON_TEACHING", id: "lesson-1" }} initiallyOpen />);
+    await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
+    send("When do I use since and for?", "Ask Birdie");
     expect(askBirdie).toHaveBeenCalledWith({
       action: "EXPLAIN_WITH_SOURCES",
       context: { type: "LESSON_TEACHING", id: "lesson-1" },
@@ -44,31 +44,31 @@ describe("Birdie widget", () => {
     expect((await screen.findByRole("list", { name: "Sources" })).textContent).toContain("Since and for");
   });
 
-  it("sends free chat without page identifiers and resets history on reopen", async () => {
+  it("sends grounded Map chat without page identifiers and resets history on reopen", async () => {
     vi.mocked(readBirdieStatus).mockResolvedValue({available:true,knowledgeAvailable:true,quota:{remainingTokens:9000,limitTokens:10000,resetsAt:"2026-12-04T00:00:00Z"}});
-    render(<BirdieWidget context={{type:"FREE_CHAT"}} />);
+    render(<BirdieWidget context={{type:"WORLD_MAP"}} />);
     fireEvent.click(screen.getByRole("button", {name:"Ask Birdie"}));
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
     expect(screen.queryByRole("button", { name: "Ask with sources" })).toBeNull();
-    send("Present perfect?", "Send question");
+    send("Present perfect?", "Ask Birdie");
     await screen.findByText(answer.answer);
     expect(screen.getByText("90% remaining")).toBeTruthy();
     const progress = screen.getByRole("progressbar") as HTMLProgressElement;
     expect(progress.value).toBe(9000);
     expect(progress.max).toBe(10000);
     expect(askBirdie).toHaveBeenLastCalledWith({
-      action:"EXPLAIN_CONTENT", context:{type:"FREE_CHAT"}, message:"Present perfect?", history:[],
+      action:"EXPLAIN_WITH_SOURCES", context:{type:"WORLD_MAP"}, message:"Present perfect?", history:[],
     }, expect.any(AbortSignal));
     expect(screen.queryByRole("button", {name:"Suggest practice"})).toBeNull();
-    send("Can you give another example?", "Send question");
+    send("Can you give another example?", "Ask Birdie");
     await waitFor(() => expect(askBirdie).toHaveBeenLastCalledWith({
-      action:"EXPLAIN_CONTENT", context:{type:"FREE_CHAT"}, message:"Can you give another example?",
+      action:"EXPLAIN_WITH_SOURCES", context:{type:"WORLD_MAP"}, message:"Can you give another example?",
       history:[{role:"user",content:"Present perfect?"},{role:"assistant",content:answer.answer}],
     }, expect.any(AbortSignal)));
     fireEvent.click(screen.getByRole("button",{name:"Close"}));
     fireEvent.click(screen.getByRole("button",{name:"Ask Birdie"}));
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    send("New question", "Send question");
+    send("New question", "Ask Birdie");
     expect(askBirdie).toHaveBeenLastCalledWith(expect.objectContaining({history:[]}), expect.any(AbortSignal));
   });
 
@@ -79,9 +79,9 @@ describe("Birdie widget", () => {
     const second = {type:"QUESTION_REVIEW", id:"q2", attemptId:"a1"} as const;
     const {rerender} = render(<BirdieWidget context={first} initiallyOpen />);
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    send("Why?", "Explain answer");
+    send("Why?", "Ask Birdie");
     const signal = vi.mocked(askBirdie).mock.calls[0]?.[1];
-    expect(askBirdie).toHaveBeenCalledWith(expect.objectContaining({action:"EXPLAIN_MISTAKE",context:first}), signal);
+    expect(askBirdie).toHaveBeenCalledWith(expect.objectContaining({action:"EXPLAIN_WITH_SOURCES",context:first}), signal);
     rerender(<BirdieWidget context={second} initiallyOpen />);
     expect(signal?.aborted).toBe(true);
     await act(async () => finish(answer));
@@ -91,11 +91,11 @@ describe("Birdie widget", () => {
 
   it("clears visible chat when a foreground poll observes a cross-tab assessment", async () => {
     vi.useFakeTimers();
-    vi.mocked(readBirdieStatus).mockResolvedValueOnce({available:true})
+    vi.mocked(readBirdieStatus).mockResolvedValueOnce({available:true,knowledgeAvailable:true})
       .mockRejectedValue(new ApiError(403,"ASSESSMENT_ACTIVE","restricted"));
-    render(<BirdieWidget context={{type:"FREE_CHAT"}} initiallyOpen />);
+    render(<BirdieWidget context={{type:"WORLD_MAP"}} initiallyOpen />);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    send("Help", "Send question");
+    send("Help", "Ask Birdie");
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(screen.getByText(answer.answer)).toBeTruthy();
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });

@@ -131,7 +131,7 @@ it("pauses the walkable map for Birdie and resumes it after either close control
     return world;
   }));
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-    if (url === "/api/birdie/availability") return Response.json({ data: { available: true } });
+    if (url === "/api/birdie/availability") return Response.json({ data: { available: true, knowledgeAvailable: true } });
     throw new Error(`unexpected request ${url}`);
   }));
   // jsdom does not implement the two native dialog methods.

@@ -39,9 +39,11 @@ type ContextResolver struct {
 }
 
 type lessonSources struct {
-	lesson      func(context.Context, string, string) (attempts.Lesson, error)
-	review      func(context.Context, string, Context) (reviewSources, error)
-	allowLesson func(attempts.VersionRef) bool
+	lesson        func(context.Context, string, string) (attempts.Lesson, error)
+	catalogue     func(context.Context, string, delivery.ListFilter) (delivery.LessonPage, error)
+	review        func(context.Context, string, Context) (reviewSources, error)
+	allowLesson   func(attempts.VersionRef) bool
+	allowQuestion func(attempts.VersionRef) bool
 }
 
 func (s lessonSources) fromReview(ctx context.Context, actor string, resource Context) ([]knowledgePassage, error) {
@@ -76,28 +78,60 @@ func (s lessonSources) fromTeaching(ctx context.Context, actor, lessonID string)
 	if err != nil {
 		return nil, ErrPolicyUnavailable
 	}
+	return s.projectPublished(lesson), nil
+}
+
+func (s lessonSources) projectPublished(lesson attempts.Lesson) []knowledgePassage {
 	public := delivery.ProjectLesson(lesson)
-	if len(public.Teachings) == 0 {
-		return nil, ErrInvalidContext
-	}
-	if !s.allowLesson(lesson.VersionRef) {
-		return nil, ErrInsufficientContext
-	}
 	var passages []knowledgePassage
-	for _, teaching := range public.Teachings {
-		passages = appendKnowledge(passages,
-			fmt.Sprintf("teaching:%s@%d", teaching.ID, lesson.Version), teaching.Title, teaching.Body)
+	if s.allowLesson(lesson.VersionRef) {
+		for _, teaching := range public.Teachings {
+			passages = appendKnowledge(passages,
+				fmt.Sprintf("teaching:%s@%d", teaching.ID, lesson.Version), teaching.Title, teaching.Body)
+		}
+		passages = appendKnowledge(passages, fmt.Sprintf("lesson:%s@%d", public.ID, public.Version), public.Title, public.Description)
 	}
-	passages = appendKnowledge(passages, fmt.Sprintf("lesson:%s@%d", public.ID, public.Version), public.Title, public.Description)
-	return passages, nil
+	for _, group := range public.Groups {
+		for _, question := range group.Questions {
+			ref := attempts.VersionRef{ID: question.ID, Version: question.Version}
+			if question.Prompt != nil && s.allowQuestion != nil && s.allowQuestion(ref) {
+				passages = appendKnowledge(passages,
+					fmt.Sprintf("question:%s@%d:prompt", ref.ID, ref.Version), "Question prompt", *question.Prompt)
+			}
+		}
+	}
+	return passages
+}
+
+func (s lessonSources) fromMap(ctx context.Context, actor, message string) ([]knowledgePassage, error) {
+	const pageSize = 32
+	if s.catalogue == nil {
+		return nil, ErrPolicyUnavailable
+	}
+	var best []knowledgePassage
+	for page := 1; ; page++ {
+		result, err := s.catalogue(ctx, actor, delivery.ListFilter{Page: page, PageSize: pageSize})
+		if err != nil || ctx.Err() != nil {
+			return nil, ErrPolicyUnavailable
+		}
+		for _, lesson := range result.Lessons {
+			best = retrieveKnowledge(message, append(best, s.projectPublished(lesson)...))
+		}
+		if len(result.Lessons) < pageSize || page*pageSize >= result.Total {
+			return best, nil
+		}
+	}
 }
 
 func (s lessonSources) retrieve(ctx context.Context, actor string, request ChatRequest) ([]knowledgePassage, error) {
 	var candidates []knowledgePassage
 	var err error
-	if request.Context.Type == QuestionReview {
+	switch request.Context.Type {
+	case WorldMap:
+		candidates, err = s.fromMap(ctx, actor, request.Message)
+	case QuestionReview:
 		candidates, err = s.fromReview(ctx, actor, request.Context)
-	} else {
+	default:
 		candidates, err = s.fromTeaching(ctx, actor, request.Context.ID)
 	}
 	if err != nil {
