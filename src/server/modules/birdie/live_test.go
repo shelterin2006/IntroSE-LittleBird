@@ -12,15 +12,15 @@ import (
 	"testing"
 )
 
-func TestWorkersAILiveSmoke(t *testing.T) {
+func TestExperientialLiveSmoke(t *testing.T) {
 	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
 		t.Skip("opt-in Free Tier smoke")
 	}
-	cfg, err := loadWorkersAIConfig(os.Getenv)
+	cfg, err := loadExperientialConfig(os.Getenv)
 	if err != nil {
 		t.Fatal(err)
 	}
-	client := NewWorkersAIClient(cfg, nil)
+	client := NewExperientialClient(cfg, nil)
 	for _, model := range []string{PrimaryModel, FallbackModel} {
 		t.Run(model, func(t *testing.T) {
 			request := ChatRequest{Action: ExplainContent, Message: "Give one short example using since."}
@@ -40,7 +40,7 @@ func TestWorkersAILiveSmoke(t *testing.T) {
 			t.Logf("validated live response, total tokens=%d", result.TotalTokens)
 		})
 	}
-	t.Run("primary-image", func(t *testing.T) {
+	t.Run("image-review-model", func(t *testing.T) {
 		var picture bytes.Buffer
 		img := image.NewRGBA(image.Rect(0, 0, 32, 32))
 		red := image.NewUniform(color.RGBA{R: 255, A: 255})
@@ -50,7 +50,7 @@ func TestWorkersAILiveSmoke(t *testing.T) {
 		}
 		request := ChatRequest{Action: ExplainContent, Message: "Name the color in the attached picture. Include its English name in the answer."}
 		learning := LearningContext{Review: &ReviewEvidence{RequiresImage: true, Images: [][]byte{picture.Bytes()}}}
-		prompt, err := client.Prepare(PrimaryModel, request, learning, 1024)
+		prompt, err := client.Prepare(FallbackModel, request, learning, 1024)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -34,7 +34,7 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gateway := NewWorkersAIClient(WorkersAIConfig{APIKey: "fixture-key", BaseURL: model.URL, MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, model.Client())
+	gateway := NewExperientialClient(ExperientialConfig{APIKey: "fixture-key", BaseURL: model.URL, MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, model.Client())
 	r := chi.NewRouter()
 	Register(r, &Service{Resolver: ContextResolver{Review: readers, Practice: readers}, Generator: gateway, Quota: quota})
 	for _, message := range []string{"What does promptly mean?", "Explain the pasted words: offer and order", "When do I use the present perfect?", "How should I manage Part 2?"} {
