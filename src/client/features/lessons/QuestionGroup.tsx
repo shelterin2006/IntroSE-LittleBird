@@ -36,13 +36,16 @@ export function ResourceView({ resource, attemptId, groupId, playbackPolicy, pre
 }) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ status: "loading" } | { status: "error" } | { status: "ready"; content: string }>({ status: "loading" });
+  const url = resourceURL(resource, attemptId);
+  const { id: resourceId, version } = resource;
+  const fallback = resource.description ?? `${resource.kind} is available after the attempt starts.`;
   useEffect(() => {
     if (preparedURL) {
       setState({ status: "ready", content: preparedURL });
       return;
     }
     if (!attemptId) {
-      setState({ status: "ready", content: resource.description ?? `${resource.kind} is available after the attempt starts.` });
+      setState({ status: "ready", content: fallback });
       return;
     }
     const controller = new AbortController();
@@ -50,7 +53,7 @@ export function ResourceView({ resource, attemptId, groupId, playbackPolicy, pre
     if (createScope) {
       const parent = createScope();
       const scope = { signal: controller.signal, isCurrent: () => !controller.signal.aborted && parent.isCurrent() };
-      const path = `/attempts/${encodeURIComponent(attemptId)}/resources/${encodeURIComponent(resource.id)}?version=${resource.version}`;
+      const path = `/attempts/${encodeURIComponent(attemptId)}/resources/${encodeURIComponent(resourceId)}?version=${version}`;
       void request<ResourcePayload["data"]>("GET", path, undefined, scope).then((payload) => {
         if (scope.isCurrent()) setState({ status: "ready", content: payload.data.content });
       }, () => {
@@ -58,7 +61,7 @@ export function ResourceView({ resource, attemptId, groupId, playbackPolicy, pre
       });
       return () => controller.abort();
     }
-    void fetch(resourceURL(resource, attemptId), { credentials: "include", headers: { Accept: "application/json" }, signal: controller.signal })
+    void fetch(url, { credentials: "include", headers: { Accept: "application/json" }, signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<ResourcePayload>;
@@ -68,7 +71,7 @@ export function ResourceView({ resource, attemptId, groupId, playbackPolicy, pre
         if (!controller.signal.aborted && !(error instanceof DOMException && error.name === "AbortError")) setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [attemptId, resource, revision, preparedURL, createScope]);
+  }, [attemptId, createScope, fallback, preparedURL, resourceId, revision, url, version]);
 
   if (state.status === "loading") return <div className="resource-state" role="status">Loading {resource.role}…</div>;
   if (state.status === "error") return <div className="resource-state resource-error" role="alert">Could not load {resource.role}. <button className="text-button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>;

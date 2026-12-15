@@ -3,6 +3,7 @@ package grading
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"littlebird/server/modules/lessons/attempts"
 )
@@ -154,3 +155,12 @@ func findSkillResult(result attempts.Result, skill attempts.Skill) attempts.Cate
 }
 
 func intPtr(value int) *int { return &value }
+
+// EstimateMock uses only the approved conversion bundled in a published form.
+func EstimateMock(result attempts.Result, manifest attempts.Manifest, policy attempts.MockPolicy) attempts.PracticeScoreEstimate {
+	if policy.ScoringVersion == "" || len(policy.ScoringVersion) > 100 || strings.TrimSpace(policy.ScoringVersion) != policy.ScoringVersion || policy.Scores == nil {
+		return EstimatePracticeScore(result, manifest, EstimateConfig{})
+	}
+	id := manifest.Target.ID
+	return EstimatePracticeScore(result, manifest, EstimateConfig{AssessmentFormID: id, Table: &ConversionTable{TestFormID: id, Version: policy.ScoringVersion, Scores: policy.Scores}})
+}
