@@ -99,8 +99,8 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+lesson.ID+"/attempts", "", origin, owner), http.StatusCreated)
 	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusOK, "Fixture answer")
 	checkBirdie(http.MethodPost, "/api/birdie/chat", `{"action":"EXPLAIN_CONTENT","context":{"type":"FREE_CHAT"},"message":"Explain since and for."}`, owner, http.StatusOK, "Fixture answer")
-	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remaining":8`)
-	checkBirdie(http.MethodGet, "/api/birdie/availability", "", foreign, http.StatusOK, `"remaining":10`)
+	checkBirdie(http.MethodGet, "/api/birdie/availability", "", owner, http.StatusOK, `"remainingTokens":9960`)
+	checkBirdie(http.MethodGet, "/api/birdie/availability", "", foreign, http.StatusOK, `"remainingTokens":10000`)
 	if got := providerCalls.Load(); got != 2 {
 		t.Fatalf("review and free chat used %d provider calls, want two", got)
 	}
@@ -159,10 +159,9 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 	t.Helper()
 	t.Setenv("BIRDIE_ENABLED", "true")
 	t.Setenv("BIRDIE_FREE_TIER_VERIFIED", "true")
-	t.Setenv("GROQ_API_KEY", "fixture-key")
+	t.Setenv("EXPLABS_API_KEY", "fixture-key")
 	t.Setenv("BIRDIE_IMAGE_TOKEN_COST", "512")
 	t.Setenv("BIRDIE_QUOTA_BOOTSTRAP", "confirmed-clear")
-	t.Setenv("BIRDIE_USER_DAILY_LIMIT", "10")
 	t.Setenv("BIRDIE_GLOBAL_DAILY_LIMIT", "100")
 	t.Setenv("BIRDIE_PROVIDER_WINDOWS", fmt.Sprintf(`[
 		{"seconds":60,"requests":10,"tokens":20000},
@@ -173,7 +172,7 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 	http.DefaultClient = &http.Client{Transport: birdieFixtureTransport(func(*http.Request) (*http.Response, error) {
 		calls.Add(1)
 		const fixture = `{"answer":"Fixture answer","examples":[],"keyTakeaway":"","relatedConcepts":[],"recommendedLessonIds":[],"evidenceRefs":[],"followUpQuestions":[]}`
-		body := fmt.Sprintf(`{"choices":[{"message":{"content":%q}}],"usage":{"total_tokens":50}}`, fixture)
+		body := fmt.Sprintf(`{"choices":[{"message":{"content":%q}}],"usage":{"total_tokens":50,"completion_tokens":20}}`, fixture)
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
 	t.Cleanup(func() { http.DefaultClient = original })
