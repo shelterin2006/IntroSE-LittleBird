@@ -1,0 +1,135 @@
+{
+  "lesson": {
+    "slug": "s5-vocab-part6-customer-service",
+    "title": "TOEIC Part 6 Vocabulary: Customer Service & Orders",
+    "description": "Từ vựng chủ đề bảo hành, đơn hàng và chăm sóc khách hàng trong TOEIC Part 6, kèm bài giảng cụm từ chuyên dụng, mẹo nhận diện ngữ cảnh và 5 câu điền từ.",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Từ vựng chủ đề Bảo hành & Chăm sóc khách hàng",
+      "body": "1. warranty (n) — giấy/chế độ bảo hành\n   • Collocation: covered by a two-year warranty / under warranty\n\n2. within (prep) — trong vòng (khoảng thời gian giới hạn)\n   • Ví dụ: contact support within seven days of delivery\n\n3. arrange (v) — sắp xếp, bố trí (lịch hẹn, nhận hàng)\n   • Collocation: arrange a pickup / delivery / refund\n\n4. original (adj) — bản gốc, ban đầu (original invoice / receipt)\n\n5. patience (n) — sự kiên nhẫn (We appreciate your patience)",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo chọn từ vựng thương mại chính xác ở Part 6",
+      "body": "• Mẹo 1 — Phân biệt 'warranty' (bảo hành sản phẩm) với 'receipt' (biên lai) và 'invoice' (hóa đơn).\n• Mẹo 2 — Với cụm '____ + số ngày + of delivery', đáp án chuẩn TOEIC luôn là 'within'.\n• Mẹo 3 — Câu kết thư khách hàng hay dùng các cụm cố định: 'appreciate your patience / cooperation / understanding'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [1] in the customer notice.",
+      "passage": "CUSTOMER NOTICE — BRIGHTLINE APPLIANCES\n\nThank you for choosing Brightline Appliances. Every kitchen mixer purchased from an authorized dealer is covered by a two-year [1] against manufacturing defects. If an item arrives damaged, please contact our support center [2] seven days of delivery.\n\nOur service representatives will [3] a free pickup and send a replacement unit promptly. To speed up verification, customers should attach a clear photo of the [4] order invoice.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "warranty"
+        },
+        {
+          "label": "B",
+          "text": "inventory"
+        },
+        {
+          "label": "C",
+          "text": "itinerary"
+        },
+        {
+          "label": "D",
+          "text": "directory"
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Tại [1], cụm 'covered by a two-year warranty against manufacturing defects' nghĩa là được bảo hành 2 năm đối với lỗi sản xuất."
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [2] in the customer notice.",
+      "passage": "CUSTOMER NOTICE — BRIGHTLINE APPLIANCES\n\nThank you for choosing Brightline Appliances. Every kitchen mixer purchased from an authorized dealer is covered by a two-year [1] against manufacturing defects. If an item arrives damaged, please contact our support center [2] seven days of delivery.\n\nOur service representatives will [3] a free pickup and send a replacement unit promptly. To speed up verification, customers should attach a clear photo of the [4] order invoice.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "among"
+        },
+        {
+          "label": "B",
+          "text": "between"
+        },
+        {
+          "label": "C",
+          "text": "within"
+        },
+        {
+          "label": "D",
+          "text": "beside"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Tại [2], 'within seven days of delivery' chỉ khung thời gian cho phép (trong vòng 7 ngày kể từ khi giao hàng)."
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [3] in the customer notice.",
+      "passage": "CUSTOMER NOTICE — BRIGHTLINE APPLIANCES\n\nThank you for choosing Brightline Appliances. Every kitchen mixer purchased from an authorized dealer is covered by a two-year [1] against manufacturing defects. If an item arrives damaged, please contact our support center [2] seven days of delivery.\n\nOur service representatives will [3] a free pickup and send a replacement unit promptly. To speed up verification, customers should attach a clear photo of the [4] order invoice.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "hesitate"
+        },
+        {
+          "label": "B",
+          "text": "arrange"
+        },
+        {
+          "label": "C",
+          "text": "depart"
+        },
+        {
+          "label": "D",
+          "text": "resign"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Tại [3], 'arrange a free pickup' nghĩa là sắp xếp việc đến nhận lại hàng miễn phí."
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [4] in the customer notice.",
+      "passage": "CUSTOMER NOTICE — BRIGHTLINE APPLIANCES\n\nThank you for choosing Brightline Appliances. Every kitchen mixer purchased from an authorized dealer is covered by a two-year [1] against manufacturing defects. If an item arrives damaged, please contact our support center [2] seven days of delivery.\n\nOur service representatives will [3] a free pickup and send a replacement unit promptly. To speed up verification, customers should attach a clear photo of the [4] order invoice.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "origin"
+        },
+        {
+          "label": "B",
+          "text": "originally"
+        },
+        {
+          "label": "C",
+          "text": "originate"
+        },
+        {
+          "label": "D",
+          "text": "original"
+        }
+      ],
+      "correctOptionLabel": "D",
+      "explanation": "Tại [4], đứng giữa mạo từ 'the' và cụm danh từ 'order invoice' cần tính từ → 'original' (hóa đơn đặt hàng gốc)."
+    }
+  ]
+}

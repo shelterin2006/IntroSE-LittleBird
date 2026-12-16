@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p7-t09-vocab-in-context-insertion",
+    "title": "TOEIC Part 7 (Test 09): Vocabulary-in-Context & Sentence Insertion in Part 7",
+    "description": "Giải 2 dạng câu hỏi nâng cao của Part 7: Từ đồng nghĩa theo ngữ cảnh & Chèn câu vào [1]–[4] (Test 09).",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Vocabulary-in-Context & Sentence Insertion in Part 7",
+      "body": "• Từ đồng nghĩa theo ngữ cảnh ('The word \"run\" in paragraph 2 is closest in meaning to...'): thay từng đáp án A-B-C-D trực tiếp vào câu gốc để chọn từ giữ nguyên nghĩa ('operate / manage', KHÔNG chọn nghĩa thông dụng nhất một cách máy móc).\n• Chèn câu vào [1]–[4]: kiểm tra đại từ (this, they, it), từ nối (However, In addition) và thứ tự logic trước–sau.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 7 (Test 09)",
+      "body": "• Mẹo 1: Với câu từ vựng theo ngữ cảnh, nghĩa phổ biến nhất hàng ngày thường là bẫy.\n• Mẹo 2: Với câu chèn [1]–[4], đọc câu ngay trước và ngay sau từng vị trí để kiểm tra độ khớp mạch.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

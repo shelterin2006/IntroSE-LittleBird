@@ -11,13 +11,15 @@ import { AttemptStudy } from "./features/lessons/AttemptStudy";
 import { LessonStudy } from "./features/lessons/LessonStudy";
 import { AppShell } from "./features/shell/AppShell";
 import { ProfilePage } from "./features/profile/ProfilePage";
-import { DiagnosisPage } from "./features/diagnostic/DiagnosisPage";
+import { NexusScanPage } from "./features/diagnostic/NexusScanPage";
+import { MockExam, MockLobby, MockResultPage } from "./features/mockexam/pages";
 import { NexusFormsPage } from "./features/diagnostic/NexusFormsPage";
-import { PrototypeLanding } from "./features/prototype/PrototypeLanding";
+import { LandingPage } from "./features/auth/LandingPage";
 import { QuestDevRoute, questDevelopmentEnabled } from "./features/quests/quest-dev-route";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebookPage";
 import { VocabularyReviewPage } from "./features/vocabulary/VocabularyReviewPage";
+import { TowerPage } from "./features/tower/TowerPage";
 import { SectorPage } from "./features/world/SectorPage";
 import { WorldMap } from "./features/world/WorldMap";
 import { PublicOnly, RequireRole } from "./shared/route-guards";
@@ -37,7 +39,7 @@ function HomeRoute() {
     );
   }
   if (auth.status === "authenticated" && auth.user) return <Navigate to={defaultPathForRole(auth.user.role)} replace />;
-  return <PrototypeLanding />;
+  return <LandingPage />;
 }
 
 function NotFoundPage() {
@@ -61,18 +63,23 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
       </Route>
       <Route element={<RequireRole role="learner" />}>
         <Route element={<AppShell />}>
+          <Route path="/learn/mock-exams" element={<MockLobby />} />
+          <Route path="/learn/mock-exams/attempts/:attemptId/result" element={<MockResultPage />} />
           <Route path="/learn/map" element={<WorldMap enableDevQuests={enableDevQuests} />} />
+          <Route path="/learn/map/:mapId" element={<WorldMap enableDevQuests={enableDevQuests} />} />
           {enableDevQuests && <Route path="/learn/quests" element={<QuestDevRoute />} />}
           <Route path="/learn/sectors/:part" element={<SectorPage />} />
           <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
           <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<LessonStudy />} />
           <Route path="/learn/profile" element={<ProfilePage />} />
-          <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
+          <Route path="/learn/diagnosis" element={<NexusScanPage />} />
+          <Route path="/learn/tower" element={<TowerPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
           <Route path="/vocabulary" element={<VocabularyNotebookPage />} />
           <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
         </Route>
         {/* The gig scene is immersive: it brings its own top bar instead of the app shell. */}
+        <Route path="/learn/mock-exams/attempts/:attemptId" element={<MockExam />} />
         <Route path="/learn/attempts/:attemptId" element={<AttemptStudy enableDevQuests={enableDevQuests} />} />
       </Route>
       <Route element={<RequireRole role="admin" />}>

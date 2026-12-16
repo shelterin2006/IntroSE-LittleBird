@@ -268,3 +268,42 @@ it("waits for scoped preparation, retries an outage, and starts with the prepare
   expect(await screen.findByText("Practice attempt opened")).toBeTruthy();
   expect(startBodies.map((body) => JSON.parse(body))).toEqual([{ targetId: "grammar", version: 4 }]);
 });
+
+it("preserves Lv 2+ district mapId, locationId, and zone title on the LessonStudy back link", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/lessons/lesson-1?placementId=p1") {
+      return Response.json({
+        data: {
+          id: "lesson-1",
+          title: "Dockside Photo Drill",
+          description: "Inspect the pier.",
+          toeicPart: 1,
+          skill: "listening",
+          version: 1,
+          groups: [],
+          teachings: [
+            { id: "t1", kind: "grammar", title: "Dock Focus", body: "Notice harbor details.", position: 1, displayPhase: "before" },
+          ],
+        },
+      });
+    }
+    if (url === "/api/birdie/availability") {
+      return Response.json({ data: { available: false } });
+    }
+    throw new Error(`Unexpected request ${url}`);
+  }));
+
+  render(
+    <MemoryRouter initialEntries={["/learn/lessons/lesson-1?placementId=p1&mapId=neon-docks&locationId=neon-docks-loc-1"]}>
+      <Routes>
+        <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const backLink = await screen.findByRole("link", { name: /Back to Pier Watch/i });
+  const backUrl = new URL(backLink.getAttribute("href") ?? "", "http://localhost");
+  expect(backUrl.pathname).toBe("/learn/sectors/1");
+  expect(backUrl.searchParams.get("mapId")).toBe("neon-docks");
+  expect(backUrl.searchParams.get("locationId")).toBe("neon-docks-loc-1");
+});

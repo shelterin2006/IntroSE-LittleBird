@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"littlebird/server/modules/lessons/attempts"
 )
 
@@ -34,7 +35,7 @@ func Maps(ctx context.Context, db Queryer, part int) ([]TrainingMap, error) {
 	rows, err := db.Query(ctx, `SELECT gm.id,gm.slug,gm.title,ml.id,ml.slug,ml.title,ml.toeic_part,ml.position
  FROM game_maps gm JOIN map_locations ml ON ml.map_id=gm.id
  WHERE gm.status='published' AND ml.status='published' AND ml.kind='training' AND ml.toeic_part=$1
- ORDER BY gm.slug, ml.position, ml.id`, part)
+ ORDER BY gm.required_level, gm.slug, ml.position, ml.id`, part)
 	if err != nil {
 		return nil, err
 	}
@@ -73,11 +74,13 @@ func PlacePublishedLesson(ctx context.Context, tx pgx.Tx, lessonID, mapID, locat
 	return err
 }
 
-const eligiblePlacement = `
+const eligibleUnlockedPlacement = `
  lp.status='published' AND l.status='published' AND ml.status='published' AND gm.status='published'
  AND ml.kind='training' AND ml.toeic_part=l.toeic_part AND
  ((l.toeic_part<=4 AND l.skill='listening') OR (l.toeic_part>=5 AND l.skill='reading'))
- AND gm.required_level=1 AND ml.required_level=1 AND lp.required_level=1`
+ AND ml.required_level=1 AND lp.required_level=1`
+
+const eligiblePlacement = eligibleUnlockedPlacement + ` AND gm.required_level=1`
 
 const placementJoin = `lesson_placements lp JOIN lessons l ON l.id=lp.lesson_id
  JOIN map_locations ml ON ml.id=lp.location_id JOIN game_maps gm ON gm.id=ml.map_id`
@@ -136,14 +139,23 @@ type Activity struct {
 	Composition string `json:"composition"`
 }
 
+const selectActivitiesFromEligible = `
+ SELECT l.id::text,coalesce(e.placement_id::text,''),l.title,
+   EXISTS(SELECT 1 FROM questions q WHERE q.lesson_id=l.id),
+   EXISTS(SELECT 1 FROM teachings t WHERE t.lesson_id=l.id)
+ FROM eligible e JOIN lessons l ON l.id=e.lesson_id
+ JOIN fg04_lesson_manifests f ON f.lesson_id=l.id
+ WHERE NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
+ ORDER BY e.map_required_level,e.map_slug,e.zone_position,e.position,e.placement_id,l.title,l.id`
+
 func SectorActivities(ctx context.Context, db Queryer, part int, locationID string) ([]Activity, error) {
 	rows, err := db.Query(ctx, `WITH eligible AS (
-  SELECT l.id AS lesson_id,lp.id AS placement_id,gm.slug AS map_slug,ml.position AS zone_position,lp.position
+  SELECT l.id AS lesson_id,lp.id AS placement_id,gm.required_level AS map_required_level,gm.slug AS map_slug,ml.position AS zone_position,lp.position
   FROM `+placementJoin+`
   WHERE l.toeic_part=$1 AND `+eligiblePlacement+`
     AND (nullif($2,'')::uuid IS NULL OR ml.id=nullif($2,'')::uuid)
   UNION ALL
-  SELECT l.id,NULL,NULL,NULL,NULL FROM lessons l
+  SELECT l.id,NULL,NULL,NULL,NULL,NULL FROM lessons l
   WHERE l.status='published' AND l.toeic_part=$1
     AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)
     AND EXISTS (
@@ -151,18 +163,100 @@ func SectorActivities(ctx context.Context, db Queryer, part int, locationID stri
       WHERE loc.id=nullif($2,'')::uuid AND loc.toeic_part=$1 AND loc.kind='training'
         AND loc.status='published' AND m.status='published' AND m.required_level=1
     )
- )
- SELECT l.id::text,coalesce(e.placement_id::text,''),l.title,
-   EXISTS(SELECT 1 FROM questions q WHERE q.lesson_id=l.id),
-   EXISTS(SELECT 1 FROM teachings t WHERE t.lesson_id=l.id)
- FROM eligible e JOIN lessons l ON l.id=e.lesson_id
- JOIN fg04_lesson_manifests f ON f.lesson_id=l.id
- WHERE NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
- ORDER BY e.map_slug,e.zone_position,e.position,e.placement_id,l.title,l.id`, part, locationID)
+ )`+selectActivitiesFromEligible, part, locationID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	return scanActivities(rows)
+}
+
+// SectorActivitiesForLearner returns regular training activities visible to ownerID.
+// When locationID is provided, it enforces map publication and unlock state in a
+// single snapshot and limits legacy unplaced lessons to Lv 1 maps.
+func SectorActivitiesForLearner(ctx context.Context, pool *pgxpool.Pool, ownerID string, part int, locationID string) ([]Activity, error) {
+	var locUUID pgtype.UUID
+	if locationID != "" {
+		var ok bool
+		locUUID, ok = uuid(locationID)
+		if !ok {
+			return nil, ErrNotFound
+		}
+	}
+	if err := NewStore(pool).Reconcile(ctx, ownerID); err != nil {
+		return nil, err
+	}
+	tx, err := pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+
+	var rows pgx.Rows
+	if locationID != "" {
+		var unlocked bool
+		err = tx.QueryRow(ctx, `SELECT (u.map_id IS NOT NULL)
+			FROM map_locations loc
+			JOIN game_maps m ON m.id=loc.map_id
+			LEFT JOIN learner_map_unlocks u ON u.map_id=m.id AND u.owner_id=$1
+			WHERE loc.id=$2 AND loc.kind='training' AND loc.status='published' AND m.status='published'`,
+			ownerID, locUUID).Scan(&unlocked)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !unlocked {
+			return nil, ErrMapLocked
+		}
+		rows, err = tx.Query(ctx, `WITH eligible AS (
+			SELECT l.id AS lesson_id,lp.id AS placement_id,gm.required_level AS map_required_level,gm.slug AS map_slug,ml.position AS zone_position,lp.position
+			FROM `+placementJoin+`
+			WHERE l.toeic_part=$1 AND `+eligibleUnlockedPlacement+`
+				AND ml.id=$2
+			UNION ALL
+			SELECT l.id,NULL,NULL,NULL,NULL,NULL FROM lessons l
+			WHERE l.status='published' AND l.toeic_part=$1
+				AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)
+				AND EXISTS (
+					SELECT 1 FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
+					WHERE loc.id=$2 AND loc.toeic_part=$1 AND loc.kind='training'
+						AND loc.status='published' AND m.status='published' AND m.required_level=1
+				)
+		)`+selectActivitiesFromEligible, part, locUUID)
+	} else {
+		rows, err = tx.Query(ctx, `WITH eligible AS (
+			SELECT l.id AS lesson_id,lp.id AS placement_id,gm.required_level AS map_required_level,gm.slug AS map_slug,ml.position AS zone_position,lp.position
+			FROM `+placementJoin+`
+			JOIN learner_map_unlocks u ON u.map_id=gm.id AND u.owner_id=$2
+			WHERE l.toeic_part=$1 AND `+eligibleUnlockedPlacement+`
+			UNION ALL
+			SELECT l.id,NULL,NULL,NULL,NULL,NULL FROM lessons l
+			WHERE l.status='published' AND l.toeic_part=$1
+				AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)
+				AND EXISTS (
+					SELECT 1 FROM game_maps m
+					JOIN learner_map_unlocks u ON u.map_id=m.id AND u.owner_id=$2
+					WHERE m.status='published' AND m.required_level=1
+				)
+		)`+selectActivitiesFromEligible, part, ownerID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	results, err := scanActivities(rows)
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
+func scanActivities(rows pgx.Rows) ([]Activity, error) {
 	results := []Activity{}
 	seen := map[string]bool{}
 	for rows.Next() {

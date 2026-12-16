@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p5-t09-prepositions-vs-conjunctions",
+    "title": "TOEIC Part 5 (Test 09): Prepositions vs. Conjunctions Speed Matrix",
+    "description": "Bảng đối chiếu nhanh Giới từ (+ N/V-ing) vs. Liên từ (+ S+V) cho TOEIC Part 5 (Test 09).",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "grammar",
+      "title": "Kiến thức & Chiến lược trọng tâm — Prepositions vs. Conjunctions Speed Matrix",
+      "body": "• Nguyên nhân: Because / Since / As (+ S+V) vs. Because of / Due to / Owing to (+ N).\n• Nhượng bộ: Although / Even though / While (+ S+V) vs. Despite / In spite of (+ N).\n• Thời gian: While (+ S+V) vs. During (+ N — 'during the seminar').\n• Điều kiện: Unless / Provided that (+ S+V) vs. Without (+ N).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 5 (Test 09)",
+      "body": "• Mẹo 1: Chỉ cần đếm xem cụm sau chỗ trống có động từ chia thì hay không là chốt được 80% câu dạng này trong 5 giây.\n• Mẹo 2: 'During' KHÔNG bao giờ đi với mệnh đề S+V.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

@@ -9,6 +9,9 @@ func (s *Service) SaveAnswer(ctx context.Context, ownerID, attemptID, questionID
 		if err != nil {
 			return err
 		}
+		if attempt.Manifest.Kind == AttemptTest {
+			return ErrNotFound
+		}
 		if attempt.Status != StatusInProgress {
 			return ErrConflict
 		}

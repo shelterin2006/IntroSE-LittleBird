@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p7-t08-not-true-verification",
+    "title": "TOEIC Part 7 (Test 08): NOT / TRUE & Detail Verification Techniques",
+    "description": "Kỹ thuật xử lý nhanh câu hỏi 'What is NOT mentioned / NOT true?' trong Part 7 (Test 08).",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — NOT / TRUE & Detail Verification Techniques",
+      "body": "• Quy trình 3 bước:\n  1. Đọc 4 phương án A-B-C-D trước, chọn từ khóa dễ quét nhất (tên riêng, con số, danh từ cụ thể).\n  2. Quét trong bài để gạch bỏ 3 phương án ĐƯỢC nhắc tới đúng sự thật.\n  3. Phương án còn lại (không có trong bài hoặc bị nói ngược sự thật) chính là đáp án.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 7 (Test 08)",
+      "body": "• Mẹo 1: Không đọc lại cả bài từ đầu — chỉ quét đúng đoạn chứa nhóm thông tin liệt kê.\n• Mẹo 2: Câu hỏi NOT thường gom 3 ý đúng nằm liền kề nhau trong cùng 1 đoạn hoặc danh sách gạch đầu dòng.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

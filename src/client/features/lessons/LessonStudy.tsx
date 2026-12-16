@@ -10,6 +10,7 @@ import { handOffMedia } from "./prepared-attempt-media";
 import type { Lesson } from "./types";
 import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
 import { canSaveVocabularyInContext } from "../vocabulary/validation";
+import { getMapDefinition } from "../world/maps/registry";
 import { sectorForPart, sectorPath } from "../world/sectors";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; lesson: Lesson };
@@ -24,6 +25,8 @@ function LessonBriefing() {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const placementId = query.get("placementId") ?? undefined;
+  const backMapId = query.get("mapId") ?? undefined;
+  const backLocationId = locationId ?? query.get("locationId") ?? undefined;
   const cache = useRef(new Map<string, ReadyMedia>());
   const startScope = useRef<RequestScope>(null);
   useLayoutEffect(() => {
@@ -131,9 +134,13 @@ function LessonBriefing() {
 
   if (state.status === "loading") return <StatusBanner kind="info">Loading lesson…</StatusBanner>;
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>;
+  const districtZoneTitle = backMapId
+    ? getMapDefinition(backMapId)?.zones.find((zone) => zone.part === state.lesson.toeicPart)?.title
+    : undefined;
+  const backLabel = districtZoneTitle ?? sectorForPart(state.lesson.toeicPart)?.name ?? "the map";
   return (
     <section>
-      <Link to={sectorPath(state.lesson.toeicPart, locationId)}>Back to {sectorForPart(state.lesson.toeicPart)?.name ?? "the map"}</Link>
+      <Link to={sectorPath(state.lesson.toeicPart, backLocationId, backMapId)}>Back to {backLabel}</Link>
       <div className="lesson-study-header">
         <div><p className="xs gold">Gig briefing · Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1 className="d d-lg">{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
         {(allowSaveVocab || state.lesson.groups.length > 0) && (
@@ -162,16 +169,26 @@ function LessonBriefing() {
           </div>
         </div>}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
-      {!starting && <BirdieWidget
-        key={state.lesson.id}
-        context={{ type: "LESSON_TEACHING", id: state.lesson.id }}
-      />}
-      {state.lesson.teachings?.map((section) => (
-        <article key={section.id}>
-          <h2>{section.title}</h2>
-          <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
-        </article>
-      ))}
+      {!starting && <BirdieWidget key={state.lesson.id} context={{ type: "LESSON_TEACHING", id: state.lesson.id }} />}
+      {state.lesson.teachings && state.lesson.teachings.length > 0 && (
+        <div className="teaching-stack">
+          {state.lesson.teachings.map((section) => {
+            const label = section.kind === "tips_tricks" ? "TOEIC Tips & Tricks"
+              : section.kind === "grammar" ? "Grammar Guide"
+              : section.kind === "vocabulary" ? "Vocabulary & Collocations"
+              : section.kind === "strategy" ? "Test Strategy"
+              : section.kind === "examples" ? "Worked Examples"
+              : "Teaching Note";
+            return (
+              <article key={section.id} className={`card teaching-card${section.kind === "tips_tricks" ? " is-tips" : ""}`}>
+                <span className={`pill ${section.kind === "tips_tricks" ? "gold" : "listen"}`}>{label}</span>
+                <h2>{section.title}</h2>
+                <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
+              </article>
+            );
+          })}
+        </div>
+      )}
       {state.lesson.groups.length > 0 && <div className="preview-notice" role="note">Preview only. Start the attempt to load protected resources and save answers.</div>}
       {state.lesson.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} disabled />)}
       {allowSaveVocab && (

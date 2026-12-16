@@ -48,6 +48,7 @@ describe("DiagnosisPage", () => {
     expect(screen.getByText("0 / 10 correct")).toBeTruthy();
     expect(screen.queryByText("0 / 5 correct")).toBeNull();
     expect(screen.getByText(/foundation-v1/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Enter NEXUS Tower" }).getAttribute("href")).toBe("/learn/tower");
   });
   it("skips Teaching-only lesson cards when preparing a graded diagnostic", async () => {
     vi.mocked(readProfile).mockResolvedValue(base);

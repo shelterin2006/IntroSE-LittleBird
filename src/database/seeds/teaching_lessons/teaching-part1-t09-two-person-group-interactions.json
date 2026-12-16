@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p1-t09-two-person-group-interactions",
+    "title": "TOEIC Part 1 (Test 09): Two-Person & Group Interactions",
+    "description": "Chiến lược mô tả tranh nhiều người: hành động chung vs. hành động riêng lẻ cho TOEIC Part 1 (Test 09).",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Two-Person & Group Interactions",
+      "body": "• Hành động chung của cả nhóm: 'They are facing each other', 'Some people are seated in an auditorium', 'Several shoppers are waiting in line'.\n• Hành động 1 người trong nhóm: 'One of the women is handing a brochure to a colleague'.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 1 (Test 09)",
+      "body": "• Mẹo 1: Tránh bẫy 'all of them / everyone' nếu chỉ có 1–2 người đang làm hành động đó.\n• Mẹo 2: 'One of the men / A woman' thường an toàn hơn khi mô tả chi tiết nhỏ.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

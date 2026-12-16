@@ -11,7 +11,7 @@
 | EXPLABS_API_KEY | Key Experiential Labs. Lưu ở Coolify với Runtime bật và Build time tắt |
 | LLM_BASE_URL | Để trống hoặc dùng `https://api.experientiallabs.ai/v1` |
 | LLM_MODEL | `deepseek-v4.1-flash-1214-uncensored:free` (điều phối Agentic RAG: lập kế hoạch query, đánh giá bằng chứng/tinh chỉnh và tổng hợp câu trả lời có nguồn) |
-| LLM_MAX_TOKENS, LLM_REASONING_EFFORT | Bước lập kế hoạch tối đa 256 token đầu ra; bước tổng hợp tối đa 1.000 token đầu ra. DeepSeek mặc định dùng `low`. Luna dùng mức reasoning mặc định của nhà cung cấp |
+| LLM_MAX_TOKENS, LLM_REASONING_EFFORT | Bước lập kế hoạch/đánh giá trên DeepSeek tối đa 384 token đầu ra; bước tổng hợp tối đa 1.000 token đầu ra. DeepSeek mặc định dùng `low`. Luna dùng mức reasoning mặc định của nhà cung cấp |
 | BIRDIE_FREE_TIER_VERIFIED | true sau khi chủ tài khoản xác nhận gói miễn phí, quyền model và chính sách dữ liệu |
 | BIRDIE_GLOBAL_DAILY_LIMIT | Mặc định 100 lượt gọi toàn ứng dụng mỗi ngày UTC. Quota token cá nhân do backend áp dụng |
 | BIRDIE_PROVIDER_WINDOWS | Mảng JSON một dòng, đủ ba scope bên dưới, có thể lặp scope cho từng kỳ. Kiểm tra sau khi Coolify xử lý dấu nháy |

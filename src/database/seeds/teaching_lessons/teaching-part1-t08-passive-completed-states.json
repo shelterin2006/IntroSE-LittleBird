@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p1-t08-passive-completed-states",
+    "title": "TOEIC Part 1 (Test 08): Passive Voice & Completed States",
+    "description": "Phân biệt hiện tại tiếp diễn bị động (is being + V3) và trạng thái hoàn tất (has been + V3 / is + V3) ở Part 1 (Test 08).",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "grammar",
+      "title": "Kiến thức & Chiến lược trọng tâm — Passive Voice & Completed States",
+      "body": "• 'is/are being + V3/ed': BẮT BUỘC phải có người đang thực hiện hành động trong tranh (ví dụ: 'A box is being carried').\n• 'has/have been + V3/ed' hoặc 'is/are + V3/ed': mô tả trạng thái đã xong sẵn (ví dụ: 'Bikes have been parked in a row', 'The door is propped open').",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 1 (Test 08)",
+      "body": "• Mẹo 1: Không thấy người trong tranh → gạch ngay mọi câu chứa 'being'.\n• Mẹo 2: Nghe kỹ trợ động từ 'is being' vs. 'has been' vì phát âm khá gần nhau.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

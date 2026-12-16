@@ -4,16 +4,16 @@ import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
 import { readProfile, type ProfileOverview } from "../profile/profile-api";
 import { formatAccuracy } from "../profile/profile-validation";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { CharacterPortrait } from "../world/art/PixelCanvas";
 import { listLessons, prepareNexus, startPreparedNexus, startSampleDiagnostic } from "../lessons/lesson-api";
 
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "../lessons/media-readiness";
 import { handOffMedia } from "../lessons/prepared-attempt-media";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; profile: ProfileOverview };
 
 export function DiagnosisPage() {
-  usePrototypeArt();
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
   const [startState, setStartState] = useState<{ pending: boolean; error: string | null }>({ pending: false, error: null });
@@ -100,7 +100,7 @@ export function DiagnosisPage() {
     }
   }, [navigate]);
 
-  if (state.status === "loading") return <StatusBanner kind="info">Connecting to the City Gate…</StatusBanner>;
+  if (state.status === "loading") return <WorldLoadingScreen label="Entering NEXUS Tower…" />;
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="cb sm" onClick={() => void load()}>Retry</button></StatusBanner>;
   const result = state.profile.nexusDiagnostic;
   return (
@@ -111,7 +111,7 @@ export function DiagnosisPage() {
         </div>
       </div>}
       <div className="diagnosis-officer card">
-        <div className="panel-ornate diagnosis-portrait"><canvas data-person="ben" data-scale="7" /></div>
+        <div className="panel-ornate diagnosis-portrait"><CharacterPortrait who="ben" scale={7} aria-hidden="true" /></div>
         <p className="xs gold">City Gate · NEXUS intake</p><h1 className="d d-lg">Diagnosis Scan</h1>
         <p>Take the Listening and Reading assessment to find your starting stage. Each listening group can be played once.</p>
       </div>
@@ -120,7 +120,8 @@ export function DiagnosisPage() {
           <p className="xs green">SCAN COMPLETE</p><h2 className="d d-md">NEXUS evidence verified</h2>
           <div className="diagnosis-score"><strong>{formatAccuracy(result.accuracy)}</strong><span>{result.correctCount} / {result.totalCount} correct</span></div>
           <div className="result-section"><h3>Starting stage</h3><p className="d d-sm gold">{result.startingStage?.replaceAll("_", " ")}</p><p>Focus: {result.weakSkills.length ? result.weakSkills.join(", ") : "no weak skill identified"}</p><p className="mono muted">Scoring rule {result.scoringVersion}</p></div>
-          <Link className="cb gold" to="/learn/profile">Open Hero sheet</Link>
+          <Link className="cb gold" to="/learn/tower">Enter NEXUS Tower</Link>
+          <Link className="cb" to="/learn/profile">Open Hero sheet</Link>
           <Link className="cb" to="/learn/map">Open training map</Link>
         </> : <>
           <p className="xs gold">SCAN REQUIRED</p><h2 className="d d-md">Your first NEXUS rating</h2>

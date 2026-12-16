@@ -41,6 +41,48 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			})
 		}
 	}
+	if len(groups) == 0 && (draft.ToeicPart == 6 || draft.ToeicPart == 7) && len(questions) > 0 && questions[0].Passage != nil && strings.TrimSpace(*questions[0].Passage) != "" {
+		format := attempts.FormatSinglePassage
+		if draft.ToeicPart == 6 {
+			format = attempts.FormatTextCompletion
+		}
+		resID := draft.ID + "-passage-1"
+		group := attempts.Group{
+			VersionRef: attempts.VersionRef{ID: draft.ID + "-group-1", Version: 1},
+			ToeicPart:  draft.ToeicPart,
+			Format:     format,
+			Convention: attempts.ConventionStandard,
+			Position:   1,
+			Resources: []attempts.Resource{{
+				VersionRef: attempts.VersionRef{ID: resID, Version: 1},
+				Kind:       attempts.ResourcePassage,
+				Role:       "passage",
+				Position:   1,
+				AccessRef:   "/api/v1/resources/" + resID,
+				Description: *questions[0].Passage,
+				Body:        *questions[0].Passage,
+				Available:   true,
+				Review: attempts.ReviewRecord{
+					Source:         "IntroSE-LittleBird original team content",
+					RightsBasis:    "Original project-authored material",
+					EducationalRef: "docs/test/TASK-79-teaching-lessons-review-checklist.md",
+				},
+			}},
+		}
+		for i, q := range questions {
+			blankRef := ""
+			if draft.ToeicPart == 6 {
+				blankRef = fmt.Sprintf("[%d]", i+1)
+			}
+			group.Questions = append(group.Questions, attempts.Question{
+				VersionRef: attempts.VersionRef{ID: q.ID, Version: 1},
+				Position:   i + 1,
+				Level:      attempts.LevelNewArrival,
+				BlankRef:   blankRef,
+			})
+		}
+		groups = []attempts.Group{group}
+	}
 	if len(groups) == 0 && len(questions) > 0 {
 		return nil, fmt.Errorf("compile publication: ordered group membership and versioned resources are required")
 	}
