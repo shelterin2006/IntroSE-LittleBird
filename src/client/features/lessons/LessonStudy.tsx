@@ -132,7 +132,7 @@ function LessonBriefing() {
     }
   }
 
-  if (state.status === "loading") return <StatusBanner kind="info">Loading lesson…</StatusBanner>;
+  if (state.status === "loading") return <StatusBanner kind="info">Loading gig briefing…</StatusBanner>;
   if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>;
   const districtZoneTitle = backMapId
     ? getMapDefinition(backMapId)?.zones.find((zone) => zone.part === state.lesson.toeicPart)?.title

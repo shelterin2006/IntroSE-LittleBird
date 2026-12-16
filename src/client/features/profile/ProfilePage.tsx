@@ -129,7 +129,7 @@ export function ProfilePage() {
   return (
     <section className="hero-sheet" aria-labelledby="hero-heading">
       {failure && <StatusBanner kind="error">{failure}</StatusBanner>}
-      {saved && <StatusBanner kind="success">Profile saved.</StatusBanner>}
+      {saved && <StatusBanner kind="success">Dossier synced.</StatusBanner>}
       <div className="hero-grid">
         <article className="card hero-identity">
           <div className="hero-portrait"><CharacterPortrait who="dung" scale={7} aria-hidden="true" /></div>
@@ -174,11 +174,11 @@ export function ProfilePage() {
               : <><p className="muted">No completed diagnostic test yet.</p><Link className="cb sm" to="/learn/diagnosis">Open NEXUS Scan</Link></>}
           </section>
           <form className="card form" onSubmit={(event) => void save(event)} aria-labelledby="profile-form-heading">
-            <h2 className="hud-h" id="profile-form-heading">Profile details</h2>
+            <h2 className="hud-h" id="profile-form-heading">Hero Dossier</h2>
             <div className="field"><label htmlFor="display-name">Display name</label><input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} aria-invalid={Boolean(errors.displayName)} />{errors.displayName && <p className="field-error">{errors.displayName}</p>}</div>
             <div className="field"><label htmlFor="occupation">Occupation</label><input id="occupation" value={occupation} onChange={(e) => setOccupation(e.target.value)} aria-invalid={Boolean(errors.occupation)} />{errors.occupation && <p className="field-error">{errors.occupation}</p>}</div>
             <CharacterPicker assets={characters} selectedId={characterID} onSelect={setCharacterID} />
-            <button className="cb gold" type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
+            <button className="cb gold" type="submit" disabled={saving}>{saving ? "Syncing…" : "Sync Dossier"}</button>
           </form>
         </div>
       </div>

@@ -31,7 +31,7 @@ export function AppShell() {
       <header className="topnav shell-topnav">
         <NavLink className="logo" to={user?.role === "admin" ? "/admin/lessons" : "/learn/map"}><PixelIcon name="bird" aria-hidden="true" />Little Bird</NavLink>
         <nav className="nav" aria-label="Main">
-          {user?.role === "learner" && <NavLink to="/learn/map">Map</NavLink>}
+          {user?.role === "learner" && <NavLink to="/learn/map">Night City</NavLink>}
           {user?.role === "learner" && <NavLink to="/learn/diagnosis">NEXUS Scan</NavLink>}
           {user?.role === "learner" && <NavLink to="/learn/profile">Hero</NavLink>}
           {user?.role === "learner" && <NavLink to="/vocabulary">Words</NavLink>}

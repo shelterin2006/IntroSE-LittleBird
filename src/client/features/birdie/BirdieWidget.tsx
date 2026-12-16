@@ -207,11 +207,11 @@ function Conversation({ context, initiallyOpen, onClose }: {
           }
         }}>
         <header className={styles.header}>
-          <div><h3>Birdie</h3><span>{review ? "Submitted answer review" : "TOEIC tutor"}</span></div>
+          <div><h3>Birdie</h3><span>{review ? "Submitted answer review" : "Scout Drone · TOEIC Tutor"}</span></div>
           <button type="button" className="cb sm" onClick={close}>Close</button>
         </header>
         {quota && quota.limitTokens > 0 && <div className={styles.quota}>
-          <label htmlFor={quotaId}>Daily AI budget <strong>{(quota.remainingTokens * 100 / quota.limitTokens).toFixed(1).replace(/\.0$/, "")}% remaining</strong></label>
+          <label htmlFor={quotaId}>Birdie Battery <strong>{(quota.remainingTokens * 100 / quota.limitTokens).toFixed(1).replace(/\.0$/, "")}% remaining</strong></label>
           <progress id={quotaId} value={quota.remainingTokens} max={quota.limitTokens} />
           <small>{quota.remainingTokens} of {quota.limitTokens} output tokens left. Resets at midnight UTC. Shared limits may apply sooner.</small>
         </div>}

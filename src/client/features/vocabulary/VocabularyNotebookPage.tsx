@@ -167,7 +167,7 @@ export function VocabularyNotebookPage() {
       <header className="vocab-header card">
         <div>
           <p className="xs gold">MEMORY CHIP · PERSONAL VOCABULARY</p>
-          <h1 className="d d-lg" id="vocab-notebook-heading">Vocabulary Notebook</h1>
+          <h1 className="d d-lg" id="vocab-notebook-heading">Memory Chip · Word Vault</h1>
           <p className="sm mute">
             Review words saved from your practice gigs and answer reviews, complete with Vietnamese meanings, personal notes, and original lesson context.
           </p>
@@ -226,7 +226,7 @@ export function VocabularyNotebookPage() {
           </p>
           <div className="vocab-empty-actions">
             {activeQuery && <button className="cb sm" type="button" onClick={clearSearch}>Show all words</button>}
-            <Link className="cb gold" to="/learn/map">Explore Map &amp; Lessons</Link>
+            <Link className="cb gold" to="/learn/map">Explore Night City</Link>
           </div>
         </div>
       )}

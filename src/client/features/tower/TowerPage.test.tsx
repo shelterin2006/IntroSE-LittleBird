@@ -57,7 +57,7 @@ describe("TowerPage", () => {
     expect(await screen.findByRole("heading", { name: "Attempt Active" })).toBeTruthy();
   });
 
-  it("displays persistent In Progress and Cleared states with best score and handles start errors", async () => {
+  it("displays persistent Active Run and Floor Cleared states with best score and handles start errors", async () => {
     const tower: TowerState = {
       level: 3,
       exp: 600,

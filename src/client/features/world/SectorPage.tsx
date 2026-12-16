@@ -505,7 +505,7 @@ export function SectorPage() {
                         </p>
                       </div>
                       <Link className={`cb sm${isTeaching ? "" : " gold"}`} to={href}>
-                        {isTeaching ? "Read Guide" : "Start Practice"}
+                        {isTeaching ? "Read Briefing" : "Launch Gig"}
                       </Link>
                     </li>
                   );
@@ -518,15 +518,15 @@ export function SectorPage() {
               <p className="mute">
                 {zoneName} is open. No practice sets are available here right now.
               </p>
-              <Link className="cb" to={mapBackPath} aria-label="Back to sectors">
-                Back to sectors
+              <Link className="cb" to={mapBackPath} aria-label="Back to Night City">
+                Back to Night City
               </Link>
             </div>
           )}
         </div>
         <aside className="vstack sector-side">
           <div className="card">
-            <h2 className="hud-h">Sector progress</h2>
+            <h2 className="hud-h">Sector Clearance</h2>
             <div className="hstack sm">
               <span>Gigs cleared</span>
               <span className="spacer" />

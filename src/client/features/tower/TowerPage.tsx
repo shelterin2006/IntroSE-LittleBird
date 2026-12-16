@@ -12,11 +12,11 @@ type State =
 function statusLabel(floor: TowerFloor): string {
   switch (floor.status) {
     case "cleared":
-      return "Cleared";
+      return "Floor Cleared";
     case "in_progress":
-      return "In Progress";
+      return "Active Run";
     case "available":
-      return "Unlocked";
+      return "Access Granted";
     default:
       return `Locked · Requires Lv ${floor.requiredLevel}`;
   }
@@ -62,7 +62,7 @@ export function TowerPage() {
     <section className="tower-page" aria-labelledby="tower-heading">
       <div className="tower-header card">
         <div className="hstack">
-          <Link className="pill" to="/learn/map">← Map</Link>
+          <Link className="pill" to="/learn/map">← Night City</Link>
           <span className="pill read">NEXUS Tower</span>
           {state.status === "ready" && (
             <span className="pill listen">Your Level: Lv {state.tower.level} ({state.tower.exp} EXP)</span>

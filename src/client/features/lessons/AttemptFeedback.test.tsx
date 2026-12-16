@@ -60,7 +60,7 @@ describe("submitted attempt feedback", () => {
     expect(screen.queryByText("+0 EXP")).toBeNull();
     fireEvent.click(retry);
     expect(await screen.findByText("+0 EXP")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View profile" }).getAttribute("href")).toBe("/learn/profile");
+    expect(screen.getByRole("link", { name: "Open Hero Sheet" }).getAttribute("href")).toBe("/learn/profile");
   });
   it("renders immutable counts, not-assessed categories and diagnostic placement", () => {
     render(<AttemptFeedback attempt={submittedAttempt()} />);
@@ -207,7 +207,7 @@ it("puts explanations first and keeps a lesson's score breakdown available on de
   vi.mocked(readAttemptReward).mockResolvedValueOnce({ data: { attemptId: attempt.id, expAwarded: 10 } });
   render(<MemoryRouter><AttemptFeedback attempt={attempt} /></MemoryRouter>);
 
-  const review = screen.getByRole("heading", { name: "Answer review" });
+  const review = screen.getByRole("heading", { name: "Debrief · Answer Review" });
   const summary = screen.getByText("Score breakdown");
   expect(review.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const breakdown = summary.closest("details");

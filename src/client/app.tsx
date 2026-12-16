@@ -27,7 +27,7 @@ import { StatusBanner } from "./shared/status-banner";
 
 function HomeRoute() {
   const auth = useAuth();
-  if (auth.status === "loading") return <main className="auth-page" id="main"><StatusBanner kind="info">Restoring your session…</StatusBanner></main>;
+  if (auth.status === "loading") return <main className="auth-page" id="main"><StatusBanner kind="info">Syncing neural link…</StatusBanner></main>;
   if (auth.status === "error") {
     return (
       <main className="auth-page" id="main">
@@ -47,8 +47,8 @@ function NotFoundPage() {
   const destination = auth.user ? defaultPathForRole(auth.user.role) : "/";
   return (
     <section>
-      <h1>Page not found</h1>
-      <p><Link to={destination}>Return to Little Bird</Link></p>
+      <h1>Signal Lost · Sector Not Found</h1>
+      <p><Link to={destination}>Return to Night City</Link></p>
     </section>
   );
 }

@@ -131,7 +131,7 @@ describe("proposed FG07 development routes", () => {
     expect(screen.queryByRole("link", { name: "Open quests" })).toBeNull();
     map.unmount();
     renderRoute("/learn/quests", false);
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Signal Lost · Sector Not Found" })).toBeTruthy();
     expect(calls.some(({ url }) => url.pathname === questsApi)).toBe(false);
   });
 
