@@ -107,7 +107,7 @@ export function TowerPage() {
                     </div>
                     <h2 className="d d-md">{floor.title}</h2>
                     <p className="sm mute">{floor.description}</p>
-                    {floor.lessonTitle && <p className="xs mute">Test: {floor.lessonTitle}</p>}
+                    {floor.lessonTitle && <p className="xs mute">Floor Challenge: {floor.lessonTitle}</p>}
                     {bestText && <p className="sm green">{bestText}</p>}
                   </div>
                   <div className="tower-floor-actions">

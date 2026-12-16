@@ -1,7 +1,7 @@
 {
   "lesson": {
     "slug": "s5-p7-t08-not-true-verification",
-    "title": "TOEIC Part 7 (Test 08): NOT / TRUE & Detail Verification Techniques",
+    "title": "TOEIC Part 7: NOT / TRUE & Detail Verification Techniques",
     "description": "Kỹ thuật xử lý nhanh câu hỏi 'What is NOT mentioned / NOT true?' trong Part 7 (Test 08).",
     "toeicPart": 7,
     "skill": "reading"
@@ -16,7 +16,7 @@
     },
     {
       "kind": "tips_tricks",
-      "title": "Mẹo làm bài nhanh Part 7 (Test 08)",
+      "title": "Mẹo làm bài nhanh Part 7: Quét đoạn liệt kê để kiểm chứng chi tiết",
       "body": "• Mẹo 1: Không đọc lại cả bài từ đầu — chỉ quét đúng đoạn chứa nhóm thông tin liệt kê.\n• Mẹo 2: Câu hỏi NOT thường gom 3 ý đúng nằm liền kề nhau trong cùng 1 đoạn hoặc danh sách gạch đầu dòng.",
       "displayPhase": "both",
       "position": 2

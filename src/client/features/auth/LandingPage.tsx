@@ -54,7 +54,7 @@ export function LandingPage() {
           <span className="pill gold">Owner only</span>
         </article>
         <article className="card">
-          <p className="xs mute">Area 3 · Test</p>
+          <p className="xs mute">Area 3 · NEXUS Scan</p>
           <h2 className="d d-sm">NEXUS Diagnosis</h2>
           <p>Placement answers are graded by the backend and projected into your Hero sheet.</p>
           <span className="pill boss">Diagnosis</span>

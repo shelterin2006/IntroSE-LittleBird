@@ -176,7 +176,7 @@ function LessonBriefing() {
             const label = section.kind === "tips_tricks" ? "TOEIC Tips & Tricks"
               : section.kind === "grammar" ? "Grammar Guide"
               : section.kind === "vocabulary" ? "Vocabulary & Collocations"
-              : section.kind === "strategy" ? "Test Strategy"
+              : section.kind === "strategy" ? "Exam Strategy"
               : section.kind === "examples" ? "Worked Examples"
               : "Teaching Note";
             return (
