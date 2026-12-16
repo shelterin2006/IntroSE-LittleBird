@@ -222,7 +222,7 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
     <section className="quest-page" aria-labelledby="quest-page-title">
       <header className="page-header">
         <h1 id="quest-page-title">Quests</h1>
-        <Link className="btn" to="/learn/map">Return to Night City</Link>
+        <Link className="btn" to="/learn/map">Return to District Map</Link>
       </header>
 
       {view.status === "loading" && <StatusBanner kind="info">Loading quests…</StatusBanner>}

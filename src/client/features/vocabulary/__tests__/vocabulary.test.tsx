@@ -299,7 +299,7 @@ describe("VocabularyNotebookPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText("No saved words yet")).toBeTruthy();
-    const mapCta = screen.getByRole("link", { name: "Explore Night City" }) as HTMLAnchorElement;
+    const mapCta = screen.getByRole("link", { name: "Explore District Map" }) as HTMLAnchorElement;
     expect(mapCta.getAttribute("href")).toBe("/learn/map");
   });
 

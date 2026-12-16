@@ -106,7 +106,7 @@ describe("Late Quest outcomes from normalized fixture reads", () => {
     expect(within(unlocked).getByText(zone.title)).toBeTruthy();
     expect(within(unlocked).queryByRole("link")).toBeNull();
     expect(screen.queryByRole("region", { name: "Pending unlocks" })).toBeNull();
-    await user.click(screen.getByRole("link", { name: "Return to Night City" }));
+    await user.click(screen.getByRole("link", { name: "Return to District Map" }));
     expect(await screen.findByRole("heading", { name: "Learner map" })).toBeTruthy();
   });
 });

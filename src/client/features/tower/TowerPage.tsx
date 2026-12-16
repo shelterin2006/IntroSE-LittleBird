@@ -62,7 +62,7 @@ export function TowerPage() {
     <section className="tower-page" aria-labelledby="tower-heading">
       <div className="tower-header card">
         <div className="hstack">
-          <Link className="pill" to="/learn/map">← Night City</Link>
+          <Link className="pill" to="/learn/map">← District Map</Link>
           <span className="pill read">NEXUS Tower</span>
           {state.status === "ready" && (
             <span className="pill listen">Your Level: Lv {state.tower.level} ({state.tower.exp} EXP)</span>

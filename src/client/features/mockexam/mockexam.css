@@ -8,7 +8,9 @@
   overflow-wrap: anywhere;
 }
 .mock-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
-.mock-exam-header, .mock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.mock-cards .mock-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.mock-cards .mock-panel > .cb { margin-top: var(--space-row-gap); }
+.mock-exam-header, .mock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-control-gap); row-gap: var(--space-row-gap); column-gap: var(--space-control-gap); }
 .mock-exam-header { justify-content: space-between; }
 .mock-clock { color: var(--sh-gold); font-variant-numeric: tabular-nums; font-size: 2rem; }
 .mock-page progress { accent-color: var(--sh-cyan); width: 100%; margin-bottom: 1rem; }

@@ -48,7 +48,7 @@ function NotFoundPage() {
   return (
     <section>
       <h1>Signal Lost · Sector Not Found</h1>
-      <p><Link to={destination}>Return to Night City</Link></p>
+      <p><Link to={destination}>Return to District Map</Link></p>
     </section>
   );
 }

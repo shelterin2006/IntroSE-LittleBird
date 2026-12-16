@@ -32,6 +32,7 @@ type State =
       status: "ready";
       key: string;
       mapId: string;
+      mapName: string;
       locationId: string;
       zones: WorldZone[];
       practice: Catalog<SectorLesson>;
@@ -206,6 +207,7 @@ export function SectorPage() {
             status: "ready",
             key: requestKey,
             mapId: resolved.map.id,
+            mapName: resolved.map.name,
             locationId: resolved.selected.locationId,
             zones: resolved.zones,
             progress,
@@ -329,6 +331,12 @@ export function SectorPage() {
   }
 
   const containingMapId = ready?.mapId ?? requestedMapId ?? "night-city";
+  const resolvedMapDef = ready?.mapId
+    ? getMapDefinition(ready.mapId)
+    : requestedMapId
+      ? getMapDefinition(requestedMapId)
+      : undefined;
+  const districtName = ready?.mapName?.trim() || resolvedMapDef?.name?.trim() || "District Map";
   const mapDef = getMapDefinition(containingMapId) ?? getMapDefinition("night-city")!;
   const zoneDef = mapDef.zones.find((item) => item.part === canonical.part)!;
   const selectedZone = ready?.zones.find((zone) => zone.locationId === ready.locationId);
@@ -380,7 +388,7 @@ export function SectorPage() {
         <div className="sector-banner-copy">
           <div className="hstack">
             <Link className="pill sector-map-link" to={mapBackPath}>
-              ← Map
+              ← {districtName}
             </Link>
             <span className="pill">Part {canonical.part}</span>
             <span className={`pill ${skillClass}`}>{canonical.skill}</span>
@@ -518,8 +526,8 @@ export function SectorPage() {
               <p className="mute">
                 {zoneName} is open. No practice sets are available here right now.
               </p>
-              <Link className="cb" to={mapBackPath} aria-label="Back to Night City">
-                Back to Night City
+              <Link className="cb" to={mapBackPath} aria-label={`Back to ${districtName}`}>
+                Back to {districtName}
               </Link>
             </div>
           )}

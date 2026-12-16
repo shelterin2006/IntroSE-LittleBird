@@ -226,7 +226,7 @@ export function VocabularyNotebookPage() {
           </p>
           <div className="vocab-empty-actions">
             {activeQuery && <button className="cb sm" type="button" onClick={clearSearch}>Show all words</button>}
-            <Link className="cb gold" to="/learn/map">Explore Night City</Link>
+            <Link className="cb gold" to="/learn/map">Explore District Map</Link>
           </div>
         </div>
       )}

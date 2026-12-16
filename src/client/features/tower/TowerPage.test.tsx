@@ -48,6 +48,7 @@ describe("TowerPage", () => {
     renderTower();
 
     expect(await screen.findByText("Your Level: Lv 1 (50 EXP)")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "← District Map" }).getAttribute("href")).toBe("/learn/map");
     expect(screen.getByRole("link", { name: "Complete NEXUS Diagnosis Scan" }).getAttribute("href")).toBe("/learn/diagnosis");
     expect((screen.getByRole("button", { name: "Locked (Lv 3)" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Locked (Lv 5)" }) as HTMLButtonElement).disabled).toBe(true);

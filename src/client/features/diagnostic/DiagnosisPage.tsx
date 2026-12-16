@@ -126,7 +126,7 @@ export function DiagnosisPage() {
           <div className="inline-actions">
             <Link className="cb gold" to="/learn/tower">Enter NEXUS Tower</Link>
             <Link className="cb" to="/learn/profile">Open Hero sheet</Link>
-            <Link className="cb" to="/learn/map">Open training map</Link>
+            <Link className="cb" to="/learn/map">Open District Map</Link>
           </div>
         </> : <>
           <p className="xs gold">SCAN REQUIRED</p><h2 className="d d-md">Your first NEXUS rating</h2>
@@ -137,15 +137,15 @@ export function DiagnosisPage() {
             </button>
             <button className="cb" type="button" disabled={!prepared || preparing || startState.pending} onClick={() => void startDefault()}>Start NEXUS</button>
           </div>
-          {preparing && mediaProgress.total > 0 && <p role="status">{mediaProgress.loaded} of {mediaProgress.total} media ready</p>}
-          {prepared && <p role="status">{prepared.questionCount !== undefined && `${prepared.questionCount} questions · `}Ready to start</p>}
+          {preparing && mediaProgress.total > 0 && <p className="diagnosis-status" role="status">{mediaProgress.loaded} of {mediaProgress.total} media ready</p>}
+          {prepared && <p className="diagnosis-status" role="status">{prepared.questionCount !== undefined && `${prepared.questionCount} questions · `}Ready to start</p>}
           {preparationError && <StatusBanner kind="error">{preparationError}</StatusBanner>}
           {startState.error && <StatusBanner kind="error">{startState.error}</StatusBanner>}
           <div className="inline-actions">
             <button className="cb" type="button" disabled={preparing || startState.pending} onClick={() => void startScan()}>
               Open legacy sample
             </button>
-            <Link className="cb" to="/learn/map">Return to map</Link>
+            <Link className="cb" to="/learn/map">Return to District Map</Link>
           </div>
         </>}
       </div>

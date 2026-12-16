@@ -209,7 +209,7 @@ it("keeps ordinary published lessons reachable when the practice list fails, the
   expect(calls.filter((call) => call === "GET /api/v1/progress/me")).toHaveLength(1);
 });
 
-it("resolves Lv 2 Neon Docks zone with Pier Watch heading, canonical Part 1 host leo, Optic Scan chip, and ← Map back to /learn/map/neon-docks", async () => {
+it("resolves Lv 2 Neon Docks zone with Pier Watch heading, canonical Part 1 host leo, Optic Scan chip, and ← Neon Docks back to /learn/map/neon-docks", async () => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url === "/api/v1/world/maps") {
       return Response.json({
@@ -259,7 +259,7 @@ it("resolves Lv 2 Neon Docks zone with Pier Watch heading, canonical Part 1 host
   expect(await screen.findByRole("heading", { name: "Pier Watch" })).toBeTruthy();
   expect(await screen.findByText("Dock Photo Check")).toBeTruthy();
   expect(screen.getAllByText("Optic Scan").length).toBeGreaterThanOrEqual(1);
-  expect(screen.getByRole("link", { name: "← Map" }).getAttribute("href")).toBe("/learn/map/neon-docks");
+  expect(screen.getByRole("link", { name: "← Neon Docks" }).getAttribute("href")).toBe("/learn/map/neon-docks");
   expect(container.querySelector('.sector-host canvas[data-host="leo"]')).toBeTruthy();
   expect(container.querySelector('.sector-banner canvas[data-map-id="neon-docks"]')).toBeTruthy();
 });
@@ -363,7 +363,7 @@ it("defaults /learn/sectors/5 without mapId cleanly to Night City with canonical
   const calls = renderSector([placedLesson], { part: 5 });
   expect(await screen.findByText("Scoped grammar")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Net Café" })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "← Map" }).getAttribute("href")).toBe("/learn/map");
+  expect(screen.getByRole("link", { name: "← Night City" }).getAttribute("href")).toBe("/learn/map");
   expect(document.querySelector('.sector-host canvas[data-host="rosa"]')).toBeTruthy();
   expect(document.querySelector('.sector-banner canvas[data-map-id="night-city"]')).toBeTruthy();
   expect(calls).toContain("GET /api/v1/world/sectors/5/activities?locationId=zone-5");
@@ -433,4 +433,88 @@ it("preserves mapId and locationId query params on regular placed lessons opened
   expect(prepareUrl.searchParams.get("placementId")).toBe("nd-p1-place");
   expect(prepareUrl.searchParams.get("mapId")).toBe("neon-docks");
   expect(prepareUrl.searchParams.get("locationId")).toBe("neon-docks-loc-1");
+});
+
+it("uses dynamic district name on empty Lv 2+ sector back link and falls back to District Map when unnamed", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 2,
+          maps: [
+            {
+              id: "neon-docks",
+              name: "Neon Docks",
+              requiredLevel: 2,
+              unlocked: true,
+              zones: [{ id: "pier-watch", locationId: "nd-loc-1", name: "Pier Watch", toeicPart: 1, available: true }],
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    if (url === "/api/v1/world/sectors/1/activities?locationId=nd-loc-1") {
+      return Response.json({ data: [] });
+    }
+    if (url === "/api/v1/map-locations/nd-loc-1/practice-sets") {
+      return Response.json({ data: [] });
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  const first = render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?mapId=neon-docks&locationId=nd-loc-1"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByText("Pier Watch is open. No practice sets are available here right now.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "← Neon Docks" }).getAttribute("href")).toBe("/learn/map/neon-docks");
+  expect(screen.getByRole("link", { name: "Back to Neon Docks" }).getAttribute("href")).toBe("/learn/map/neon-docks");
+  first.unmount();
+
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/world/maps") {
+      return Response.json({
+        data: {
+          level: 1,
+          maps: [
+            {
+              id: "custom-district",
+              name: "",
+              requiredLevel: 1,
+              unlocked: true,
+              zones: [{ id: "custom-zone", locationId: "custom-loc-1", name: "Custom Zone", toeicPart: 1, available: true }],
+            },
+          ],
+        },
+      });
+    }
+    if (url === "/api/v1/progress/me") {
+      return Response.json({ data: { lessons: [], parts: [] } });
+    }
+    if (url === "/api/v1/world/sectors/1/activities?locationId=custom-loc-1") {
+      return Response.json({ data: [] });
+    }
+    if (url === "/api/v1/map-locations/custom-loc-1/practice-sets") {
+      return Response.json({ data: [] });
+    }
+    return Response.json({ error: { message: `Unexpected ${url}` } }, { status: 500 });
+  }));
+
+  render(
+    <MemoryRouter initialEntries={["/learn/sectors/1?mapId=custom-district&locationId=custom-loc-1"]}>
+      <Routes>
+        <Route path="/learn/sectors/:part" element={<SectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByRole("link", { name: "Back to District Map" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "← District Map" })).toBeTruthy();
 });

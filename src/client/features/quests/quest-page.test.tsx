@@ -69,7 +69,7 @@ describe("QuestPage with an authenticated test-only read", () => {
     ]);
     expect(requests().slice(requestCount).map(([path, init]) => [path, init?.method, init?.body]))
       .toEqual([[`/api/v1${fixturePath}`, "GET", undefined]]);
-    await user.click(screen.getByRole("link", { name: "Return to Night City" }));
+    await user.click(screen.getByRole("link", { name: "Return to District Map" }));
     expect(await screen.findByRole("heading", { name: "Learner map" })).toBeTruthy();
   });
 
@@ -252,7 +252,7 @@ describe("QuestPage with an authenticated test-only read", () => {
   it.each([
     { result: "reward only", grant: true, zone: false, action: "Continue to next activity", path: "/learn/lessons/bonus-exercise", destination: "Linked lesson" },
     { result: "unlock only", grant: false, zone: true, action: "Continue to Side station", path: "/learn/sectors/2", destination: "Next sector" },
-    { result: "both outcomes", grant: true, zone: true, action: "Return to Night City", path: "/learn/map", destination: "Learner map" },
+    { result: "both outcomes", grant: true, zone: true, action: "Return to District Map", path: "/learn/map", destination: "Learner map" },
   ])("shows the confirmed $result and follows its allowed next step", async ({ grant, zone, action, path, destination }) => {
     const result: QuestSnapshot = {
       ...completeQuestSnapshot,
@@ -272,7 +272,7 @@ describe("QuestPage with an authenticated test-only read", () => {
 
     expect(screen.queryAllByText("Station badge")).toHaveLength(grant ? 1 : 0);
     expect(screen.queryAllByText("Side station")).toHaveLength(zone ? 1 : 0);
-    if (action === "Return to Night City") {
+    if (action === "Return to District Map") {
       expect(screen.queryByRole("link", { name: /Continue to (Side station|next activity)/ })).toBeNull();
     }
     const next = screen.getByRole("link", { name: action });
@@ -360,7 +360,7 @@ describe("QuestPage with an authenticated test-only read", () => {
     await screen.findByText("Station badge");
     await user.click(screen.getByRole("button", { name: "Activity returned" }));
     expect(await screen.findByText("Quest information is unavailable.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Return to Night City" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Return to District Map" })).toBeTruthy();
     expect(screen.queryByText("Private transport details")).toBeNull();
     expect(screen.queryByText("Station badge")).toBeNull();
     expect(screen.queryByRole("link", { name: "Replay Practice the call" })).toBeNull();
