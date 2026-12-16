@@ -169,7 +169,7 @@ function LessonBriefing() {
           </div>
         </div>}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
-      {!starting && <BirdieWidget key={state.lesson.id} context={{ type: "FREE_CHAT" }} />}
+      {!starting && <BirdieWidget key={state.lesson.id} context={{ type: "LESSON_TEACHING", id: state.lesson.id }} />}
       {state.lesson.teachings && state.lesson.teachings.length > 0 && (
         <div className="teaching-stack">
           {state.lesson.teachings.map((section) => {

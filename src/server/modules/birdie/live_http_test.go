@@ -13,6 +13,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/shared/auth"
 )
 
@@ -64,7 +66,19 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := &Service{Generator: NewExperientialClient(experiential, nil), Quota: quota}
+	const lessonID = "fixture-lesson"
+	sources := &lessonSources{
+		lesson: func(context.Context, string, string) (attempts.Lesson, error) {
+			return attempts.Lesson{
+				VersionRef: attempts.VersionRef{ID: lessonID, Version: 1},
+				Teachings: []attempts.Teaching{{
+					ID: "fixture-teaching", Title: "Time markers", Body: "Use since for a starting point.", DisplayPhase: "before",
+				}},
+			}, nil
+		},
+		allowLesson: func(ref attempts.VersionRef) bool { return ref.ID == lessonID && ref.Version == 1 },
+	}
+	service := &Service{Generator: NewExperientialClient(experiential, nil), Quota: quota, Resolver: ContextResolver{sources: sources}}
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -74,7 +88,7 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	Register(router, service)
 	server := httptest.NewServer(router)
 	defer server.Close()
-	response, err := http.Post(server.URL+"/api/birdie/chat", "application/json", strings.NewReader(`{"action":"EXPLAIN_CONTENT","context":{"type":"FREE_CHAT"},"message":"Give one short example using since."}`))
+	response, err := http.Post(server.URL+"/api/birdie/chat", "application/json", strings.NewReader(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"LESSON_TEACHING","id":"fixture-lesson"},"message":"Explain the starting point."}`))
 	if err != nil {
 		t.Fatal(err)
 	}

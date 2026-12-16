@@ -178,7 +178,7 @@ it("pauses the walkable map for Birdie and resumes it after either close control
     return world;
   });
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-    if (url === "/api/birdie/availability") return Response.json({ data: { available: true } });
+    if (url === "/api/birdie/availability") return Response.json({ data: { available: true, knowledgeAvailable: true } });
     if (url.startsWith("/api/v1/lessons?")) return Response.json({ data: [], meta: { page: 1, pageSize: 100, total: 0 } });
     if (url === "/api/v1/progress/me") return Response.json({ data: {
       lessons: [], parts: [], totalExp: 0, level: 1, levelName: "New Arrival", levelMinExp: 0, nextLevelExp: 200, skills: [],

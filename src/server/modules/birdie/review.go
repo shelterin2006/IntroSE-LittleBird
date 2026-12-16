@@ -35,12 +35,16 @@ const ownedReview = `
 		AND a.status='submitted' AND a.submitted_at IS NOT NULL
 		AND a.kind IN ('lesson','diagnostic')`
 
-func (r SubmittedReviewReader) ownedReview() string {
+func (r SubmittedReviewReader) ownedReview(lessonOnly bool) string {
+	query := ownedReview
+	if lessonOnly {
+		query += " AND a.kind='lesson'"
+	}
 	if r.QuestAttempts {
-		return ownedReview + ` AND NOT EXISTS (
+		query += ` AND NOT EXISTS (
 			SELECT 1 FROM fg07_dev.bindings b WHERE b.attempt_id=a.id)`
 	}
-	return ownedReview
+	return query
 }
 
 type reviewQuery interface {
@@ -48,11 +52,11 @@ type reviewQuery interface {
 }
 
 func (r SubmittedReviewReader) RecheckReview(ctx context.Context, actor string, resource Context) error {
-	return r.recheck(ctx, r.Pool, actor, resource, false)
+	return r.recheck(ctx, r.Pool, actor, resource, false, false)
 }
 
-func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context, lockRows bool) error {
-	query := "SELECT i.question_version " + r.ownedReview()
+func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context, lockRows, lessonOnly bool) error {
+	query := "SELECT i.question_version " + r.ownedReview(lessonOnly)
 	if lockRows {
 		// Keep ownership, submission, and the pinned review rows stable until the write ends.
 		query += " FOR SHARE OF a, i, r"
@@ -75,36 +79,85 @@ func (r SubmittedReviewReader) ResolveReview(ctx context.Context, actor string, 
 	if err := r.RecheckReview(ctx, actor, resource); err != nil {
 		return ReviewEvidence{}, err
 	}
+	pinned, err := r.readPinnedReview(ctx, actor, resource, false)
+	if err != nil {
+		return ReviewEvidence{}, err
+	}
+	return r.project(ctx, pinned.group, pinned.question, pinned.feedback)
+}
+
+type pinnedReview struct {
+	lesson   attempts.VersionRef
+	group    attempts.Group
+	question attempts.Question
+	feedback attempts.ItemFeedback
+}
+
+func (r SubmittedReviewReader) readPinnedReview(ctx context.Context, actor string, resource Context, lessonOnly bool) (pinnedReview, error) {
 	var manifestBytes, resultBytes []byte
-	err := r.Pool.QueryRow(ctx, "SELECT a.manifest,r.payload "+r.ownedReview(), resource.AttemptID, actor, resource.ID).Scan(&manifestBytes, &resultBytes)
+	var version int
+	query := "SELECT a.manifest,r.payload,i.question_version " + r.ownedReview(lessonOnly)
+	err := r.Pool.QueryRow(ctx, query, resource.AttemptID, actor, resource.ID).Scan(&manifestBytes, &resultBytes, &version)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ReviewEvidence{}, ErrContextNotFound
+		return pinnedReview{}, ErrContextNotFound
 	}
 	if err != nil {
-		return ReviewEvidence{}, ErrPolicyUnavailable
+		return pinnedReview{}, ErrPolicyUnavailable
 	}
 	manifest, err := persistence.DecodeManifest(manifestBytes)
 	if err != nil {
-		return ReviewEvidence{}, ErrInsufficientContext
+		return pinnedReview{}, ErrInsufficientContext
 	}
 	var result attempts.Result
 	if json.Unmarshal(resultBytes, &result) != nil {
-		return ReviewEvidence{}, ErrInsufficientContext
+		return pinnedReview{}, ErrInsufficientContext
 	}
 	for _, group := range manifest.Groups {
 		for _, question := range group.Questions {
-			if question.ID != resource.ID {
+			if question.ID != resource.ID || question.Version != version {
 				continue
 			}
 			for _, feedback := range result.Feedback {
 				if feedback.QuestionID == question.ID && feedback.QuestionVersion == question.Version &&
 					feedback.GroupID == group.ID && feedback.GroupVersion == group.Version {
-					return r.project(ctx, group, question, feedback)
+					return pinnedReview{manifest.Target, group, question, feedback}, nil
 				}
 			}
 		}
 	}
-	return ReviewEvidence{}, ErrInsufficientContext
+	return pinnedReview{}, ErrInsufficientContext
+}
+
+type reviewSources struct {
+	lesson   attempts.VersionRef
+	passages []knowledgePassage
+}
+
+func (r SubmittedReviewReader) ResolveSourceReview(ctx context.Context, actor string, resource Context) (reviewSources, error) {
+	pinned, err := r.readPinnedReview(ctx, actor, resource, true)
+	if err != nil {
+		return reviewSources{}, err
+	}
+	q := pinned.question
+	if r.Approval == nil || !r.Approval.AllowQuestion(q.VersionRef) {
+		return reviewSources{}, ErrInsufficientContext
+	}
+	id := fmt.Sprintf("question:%s@%d", q.ID, q.Version)
+	prompt := q.Prompt
+	if prompt == "" {
+		prompt = q.SpokenPrompt
+	}
+	passages := appendKnowledge(nil, id+":prompt", "Question prompt", prompt)
+	passages = appendKnowledge(passages, id+":explanation", "Question explanation", pinned.feedback.Explanation)
+	for _, resource := range pinned.group.Resources {
+		if (resource.Kind == attempts.ResourcePassage || resource.Kind == attempts.ResourceDocument) &&
+			resource.Available && r.Approval.AllowResource(resource.VersionRef) &&
+			(containsRef(q.ResourceRefs, resource.VersionRef) || containsRef(pinned.feedback.ReviewResourceRefs, resource.VersionRef)) {
+			passageID := fmt.Sprintf("%s:passage:%s@%d", id, resource.ID, resource.Version)
+			passages = appendKnowledge(passages, passageID, "Question passage", resource.Body)
+		}
+	}
+	return reviewSources{lesson: pinned.lesson, passages: passages}, nil
 }
 
 func (r SubmittedReviewReader) project(ctx context.Context, group attempts.Group, question attempts.Question, feedback attempts.ItemFeedback) (ReviewEvidence, error) {

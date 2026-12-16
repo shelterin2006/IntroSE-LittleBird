@@ -162,6 +162,7 @@ it("renders teaching-only content through LessonStudy without a Start control", 
     ok: true,
     status: 200,
     json: async () => ({ data: {
+      available: true, knowledgeAvailable: true,
       id: "lesson", title: "Study notes", toeicPart: 5, skill: "reading", version: 1,
       groups: [], teachings: [
         { id: "t1", kind: "grammar", title: "First rule", body: "Learn this rule.", position: 1, displayPhase: "before" },
@@ -176,10 +177,12 @@ it("renders teaching-only content through LessonStudy without a Start control", 
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First rule", "Second rule"]);
   expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
   expect(screen.getByRole("button", { name: "Ask Birdie" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Ask Birdie" }));
+  expect(await screen.findByRole("button", { name: "Ask Birdie" })).toBeTruthy();
 });
 
 
-it("uses free chat during preparation and clears an in-flight chat when the attempt starts", async () => {
+it("uses lesson-scoped RAG during preparation and clears an in-flight chat when the attempt starts", async () => {
   let chat: RequestInit | undefined;
   const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
     switch (url) {
@@ -194,7 +197,7 @@ it("uses free chat during preparation and clears an in-flight chat when the atte
           resources: [], limits: defaultMediaLimits,
         } });
       case "/api/birdie/availability":
-        return Response.json({ data: { available: true } });
+        return Response.json({ data: { available: true, knowledgeAvailable: true } });
       case "/api/birdie/chat":
         chat = options;
         return new Promise<Response>((_, reject) => {
@@ -213,10 +216,11 @@ it("uses free chat during preparation and clears an in-flight chat when the atte
   fireEvent.click(await screen.findByRole("button", { name: "Ask Birdie" }));
   const textbox = screen.getByRole("textbox") as HTMLTextAreaElement;
   await waitFor(() => expect(textbox.disabled).toBe(false));
+  expect(screen.queryByRole("button", { name: "Ask with sources" })).toBeNull();
   fireEvent.change(textbox, { target: { value: "What does review mean?" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ask Birdie" }));
   expect(JSON.parse(String(chat?.body))).toEqual({
-    action: "EXPLAIN_CONTENT", context: { type: "FREE_CHAT" }, message: "What does review mean?", history: [],
+    action: "EXPLAIN_WITH_SOURCES", context: { type: "LESSON_TEACHING", id: "lesson" }, message: "What does review mean?", history: [],
   });
   fireEvent.click(screen.getByRole("button", { name: "Accept gig" }));
   expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();

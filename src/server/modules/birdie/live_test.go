@@ -10,6 +10,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
+
+	"littlebird/server/modules/lessons/attempts"
 )
 
 func TestExperientialLiveSmoke(t *testing.T) {
@@ -21,6 +24,25 @@ func TestExperientialLiveSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	client := NewExperientialClient(cfg, nil)
+	t.Run("grounded", func(t *testing.T) {
+		quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), MaxAgentLLMCalls, testBudgets(20000))
+		if err != nil {
+			t.Fatal(err)
+		}
+		service := Service{Resolver: ContextResolver{sources: &lessonSources{
+			lesson:      sourceTeachingFixture,
+			allowLesson: func(ref attempts.VersionRef) bool { return ref == fixtureLessonVersion },
+		}}, Generator: client, Quota: quota}
+		reply, err := service.Chat(t.Context(), "fixture-learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for?",
+		})
+		if err != nil {
+			t.Fatalf("grounded Experiential Labs request failed: %v", err)
+		}
+		if len(reply.Sources) != 1 || reply.Sources[0].ID != "teaching:t1@1:1" || reply.Sources[0].Title == "" {
+			t.Fatal("grounded response did not identify the expected source")
+		}
+	})
 	for _, model := range []string{PrimaryModel, FallbackModel} {
 		t.Run(model, func(t *testing.T) {
 			request := ChatRequest{Action: ExplainContent, Message: "Give one short example using since."}

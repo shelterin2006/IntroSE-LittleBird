@@ -4,7 +4,7 @@
 
 ## Summary
 
-Khôi phục ba thao tác Birdie trên từng domain bằng credential Gemini hiện hành. Ưu tiên đối chiếu cấu hình runtime với Giang, kiểm chứng bằng cùng một ca chat chữ, sau đó kiểm thử review và gợi ý. Chỉ sửa code tại tầng đã tái hiện lỗi. Kết quả khảo sát hiện tại nằm trong [research.md](research.md). Trạng thái triển khai và live test đều đang chờ.
+Khôi phục Birdie trên từng domain bằng credential Gemini. Đối chiếu cấu hình runtime với Giang, kiểm chứng bằng cùng một ca chat chữ, sau đó kiểm thử review và trả lời có nguồn khi bật RAG. Kết quả khảo sát nằm trong [research.md](research.md). Kiểm thử trên staging và production còn chờ.
 
 ## Technical Context
 

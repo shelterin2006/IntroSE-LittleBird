@@ -809,7 +809,7 @@ function WorldMapSession({
           }}
           onClose={closeBirdie}
         >
-          <BirdieWidget context={{ type: "FREE_CHAT" }} initiallyOpen onClose={closeBirdie} />
+          <BirdieWidget context={{ type: "WORLD_MAP" }} initiallyOpen onClose={closeBirdie} />
         </dialog>
       )}
 

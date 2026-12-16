@@ -39,9 +39,10 @@ func Register(router chi.Router, service *Service) {
 				quota = &value
 			}
 			httpx.WriteData(w, http.StatusOK, struct {
-				Available bool          `json:"available"`
-				Quota     *LearnerQuota `json:"quota,omitempty"`
-			}{true, quota})
+				Available          bool          `json:"available"`
+				Quota              *LearnerQuota `json:"quota,omitempty"`
+				KnowledgeAvailable bool          `json:"knowledgeAvailable,omitempty"`
+			}{true, quota, service.Resolver.sources != nil})
 		})
 		r.Post("/chat", func(w http.ResponseWriter, r *http.Request) {
 			deadline := time.Now().Add(TotalTimeout)
@@ -61,6 +62,18 @@ func Register(router chi.Router, service *Service) {
 			}
 			req, err := DecodeChatRequest(r.Body)
 			if err != nil {
+				writeBirdieError(w, r, err)
+				return
+			}
+			if req.Action != ExplainWithSources {
+				writeBirdieError(w, r, ErrInvalidContext)
+				return
+			}
+			if err := req.ValidateActionContext(); err != nil {
+				writeBirdieError(w, r, err)
+				return
+			}
+			if err := CheckPrompt(req); err != nil {
 				writeBirdieError(w, r, err)
 				return
 			}
@@ -90,6 +103,8 @@ func learner(w http.ResponseWriter, r *http.Request) (string, bool) {
 func writeBirdieError(w http.ResponseWriter, r *http.Request, err error) {
 	status, code, message := http.StatusServiceUnavailable, "AI_UNAVAILABLE", "Birdie is temporarily unavailable."
 	switch {
+	case errors.Is(err, ErrInvalidPrompt):
+		status, code, message = http.StatusBadRequest, "INVALID_PROMPT", "Nội dung câu hỏi không hợp lệ."
 	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrProhibitedData):
 		status, code, message = http.StatusBadRequest, "INVALID_REQUEST", "Check your request and remove any private information."
 	case errors.Is(err, ErrInvalidContext):

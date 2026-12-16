@@ -15,7 +15,8 @@ function notice(error: unknown) {
     if (error.status === 401) return "Sign in again to use Birdie.";
     if (error.code === "LEARNER_TOKEN_LIMIT") return "Your daily Birdie token budget is used up.";
     if (error.status === 429) return "Birdie has reached its usage limit. Try again later.";
-    if (error.code === "INSUFFICIENT_CONTEXT") return "Birdie needs more evidence to explain this question.";
+    if (error.code === "INSUFFICIENT_CONTEXT") return "Birdie found no matching source. Try a more specific TOEIC topic.";
+    if (error.code === "INVALID_PROMPT") return "Nội dung câu hỏi không hợp lệ.";
     if (error.code === "INVALID_REQUEST") return "Check your question and remove any private information.";
   }
   return FALLBACK_NOTICE;
@@ -26,7 +27,7 @@ export function BirdieWidget({ context, initiallyOpen = false, onClose }: {
   initiallyOpen?: boolean;
   onClose?: () => void;
 }) {
-  const key = context.type === "FREE_CHAT" ? context.type : `${context.attemptId}/${context.id}`;
+  const key = JSON.stringify(context);
   return <Conversation key={key} context={context} initiallyOpen={initiallyOpen} onClose={onClose} />;
 }
 
@@ -84,7 +85,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
       timeout = setTimeout(() => controller.abort(), POLICY_TIMEOUT_MS);
       try {
         const availability = await readBirdieStatus(controller.signal);
-        const available = availability.available;
+        const available = availability.available && availability.knowledgeAvailable === true;
         if (disposed || check !== controller) return;
         if (!available || controller.signal.aborted) {
           clear(FALLBACK_NOTICE);
@@ -157,12 +158,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
       { role: "user", content: message },
       { role: "assistant", content: response.answer },
     ] : []).slice(-6);
-    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-    const req: BirdieRequest = action === "practice"
-      ? { action: "SUGGEST_PRACTICE", context, message, history }
-      : context.type === "QUESTION_REVIEW"
-        ? { action: "EXPLAIN_MISTAKE", context, message, history }
-        : { action: "EXPLAIN_CONTENT", context, message, history };
+    const req: BirdieRequest = { action: "EXPLAIN_WITH_SOURCES", context, message, history };
     const controller = new AbortController();
     active.current = controller;
     setTurns((previous) => [...previous.slice(-3), { message }]);
@@ -202,7 +198,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
   return (
     <div className={styles.widget}>
       {!initiallyOpen && <button ref={opener} type="button" className="cb gold sm" aria-controls={open ? panelId : undefined}
-        aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>Ask Birdie</button>}
+        aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>{open ? "Close Birdie" : "Ask Birdie"}</button>}
       {open && <section ref={panel} id={panelId} className={styles.panel} aria-label="Birdie" tabIndex={-1}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -223,11 +219,16 @@ function Conversation({ context, initiallyOpen, onClose }: {
           {turns.map(({ message, response }, index) => <div key={index} className={styles.turn}>
             <p className={styles.question}>{message}</p>
             {response && <div className={styles.answer}>
+              {response.mode === "llm" && <p className={`${styles.modeBadge} ${styles.modeLlm}`}>LLM mode · Ngoài nguồn bài học</p>}
+              {response.mode === "rag" && <p className={`${styles.modeBadge} ${styles.modeRag}`}>RAG · Từ nguồn bài học</p>}
               <p>{response.answer}</p>
               {response.examples.map(({ english, vietnamese }, i) => <p key={i}><span lang="en">{english}</span><br />{vietnamese}</p>)}
-              {response.recommendedLessonIds.length > 0 && <ul>
-                {response.recommendedLessonIds.map((id, i) => <li key={id}><a href={`/learn/lessons/${encodeURIComponent(id)}`}>Practice lesson {i + 1}</a></li>)}
-              </ul>}
+              {response.sources && response.sources.length > 0 && <>
+                <p>Sources</p>
+                <ul aria-label="Sources">
+                  {response.sources.map(({id, title}) => <li key={id}>{title}</li>)}
+                </ul>
+              </>}
             </div>}
           </div>)}
         </div>
@@ -238,8 +239,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
             placeholder={review ? "Example: Why is this answer correct?" : "Type or paste a TOEIC word, sentence, or question"}
             onChange={(event) => setDraft(Array.from(event.target.value).slice(0, 2000).join(""))} />
           <div className={styles.actions}>
-            <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || quotaExhausted || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
-            <button className="cb sm" type="submit" value="practice" disabled={!ready || pending || quotaExhausted || !draft.trim()}>Suggest practice</button>
+            <button className="cb gold sm" type="submit" disabled={!ready || pending || quotaExhausted || !draft.trim()}>Ask Birdie</button>
           </div>
         </form>
       </section>}

@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
  console.log('prepare: widget ready; '+prior+' tokens remaining');
  await input.fill('Explain the difference between since and for briefly.');
  const response=page.waitForResponse(r=>r.url().endsWith('/api/birdie/chat')&&r.request().method()==='POST');
- await page.getByRole('button',{name:'Send question',exact:true}).click();
+ await page.getByRole('button',{name:'Ask Birdie',exact:true}).click();
  const chat=await response; console.log('prepare chat HTTP:'+chat.status());
  if(chat.status()!==200)throw Error('Chat status '+chat.status());
  await page.locator('[aria-label="Birdie conversation"]').getByText('Explain the difference between since and for briefly.',{exact:true}).waitFor();

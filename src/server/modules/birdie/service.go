@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 )
 
@@ -39,8 +40,16 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	if err := request.ValidateActionContext(); err != nil {
 		return ChatResponse{}, err
 	}
+	if err := validatePrompt(request); err != nil {
+		return ChatResponse{}, err
+	}
 	if s.Generator == nil || s.Quota == nil {
 		return ChatResponse{}, ErrAIUnavailable
+	}
+	if request.Action == ExplainWithSources {
+		if agent, ok := s.Generator.(AgentGenerator); ok {
+			return s.chatAgentic(ctx, actor, request, agent)
+		}
 	}
 	learning, err := s.Resolver.Resolve(ctx, actor, request)
 	if err != nil {
@@ -71,19 +80,7 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	}
 	cancelProvider()
 	if err != nil {
-		var failure ProviderFailure
-		if errors.As(err, &failure) {
-			slog.Info("birdie provider request failed", "reason", string(failure))
-			if failure == ProviderRateLimit || failure == ProviderModelLimit || failure == ProviderInvalidCredentials {
-				return ChatResponse{}, failure
-			}
-		} else if errors.Is(err, ErrRateLimited) || errors.Is(err, ErrLearnerTokenLimit) || errors.Is(err, ErrProviderCooldown) || errors.Is(err, ErrQuotaStorage) {
-			slog.Info("birdie quota denied", "reason", err.Error())
-		}
-		if errors.As(err, &failure) || errors.Is(err, ErrInvalidConfiguration) || errors.Is(err, ErrInvalidCandidate) {
-			return ChatResponse{}, ErrAIUnavailable
-		}
-		return ChatResponse{}, err
+		return ChatResponse{}, mapServiceError(err)
 	}
 	if err := s.recheck(ctx, actor, request, learning); err != nil {
 		return ChatResponse{}, err
@@ -92,6 +89,22 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 		return ChatResponse{}, ErrPolicyUnavailable
 	}
 	return result, nil
+}
+
+func mapServiceError(err error) error {
+	var failure ProviderFailure
+	if errors.As(err, &failure) {
+		slog.Info("birdie provider request failed", "reason", string(failure))
+		if failure == ProviderRateLimit || failure == ProviderModelLimit || failure == ProviderInvalidCredentials {
+			return failure
+		}
+	} else if errors.Is(err, ErrRateLimited) || errors.Is(err, ErrLearnerTokenLimit) || errors.Is(err, ErrProviderCooldown) || errors.Is(err, ErrQuotaStorage) {
+		slog.Info("birdie quota denied", "reason", err.Error())
+	}
+	if errors.As(err, &failure) || errors.Is(err, ErrInvalidConfiguration) || errors.Is(err, ErrInvalidCandidate) {
+		return ErrAIUnavailable
+	}
+	return err
 }
 
 func (s Service) generate(ctx context.Context, actor, model string, request ChatRequest, learning LearningContext, fallback bool) (ChatResponse, error) {
@@ -135,17 +148,34 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 	if ctx.Err() != nil {
 		return ChatResponse{}, ProviderDeadline
 	}
-	return ValidateCandidate(result.Content, request.Action, referenceAllowlist(learning))
+	answer, err := ValidateCandidate(result.Content, request.Action, referenceAllowlist(learning))
+	if err != nil {
+		return ChatResponse{}, err
+	}
+	for _, ref := range answer.EvidenceRefs {
+		for _, passage := range learning.Knowledge {
+			if passage.ID == ref {
+				answer.Sources = append(answer.Sources, passage.KnowledgeSource)
+				break
+			}
+		}
+	}
+	return answer, nil
 }
 
 func (s Service) recheck(ctx context.Context, actor string, request ChatRequest, learning LearningContext) error {
-	if learning.Review != nil {
-		if err := s.Resolver.Review.RecheckReview(ctx, actor, request.Context); err != nil {
+	if request.Action == ExplainWithSources {
+		current, err := s.Resolver.Resolve(ctx, actor, request)
+		if err != nil {
 			return err
 		}
+		if !slices.Equal(current.Knowledge, learning.Knowledge) {
+			return ErrInsufficientContext
+		}
+		return nil
 	}
-	if learning.Practice != nil {
-		if err := s.Resolver.Practice.RecheckCandidates(ctx, actor, learning.Practice.Candidates); err != nil {
+	if learning.Review != nil {
+		if err := s.Resolver.Review.RecheckReview(ctx, actor, request.Context); err != nil {
 			return err
 		}
 	}
@@ -158,15 +188,13 @@ func eligibleFallback(err error) bool {
 }
 
 func referenceAllowlist(learning LearningContext) AllowedReferences {
-	allowed := AllowedReferences{Lessons: map[string]struct{}{}, Evidence: map[string]struct{}{}}
+	allowed := AllowedReferences{Evidence: map[string]struct{}{}}
+	for _, passage := range learning.Knowledge {
+		allowed.Evidence[passage.ID] = struct{}{}
+	}
 	if learning.Review != nil {
 		for _, ref := range learning.Review.References {
 			allowed.Evidence[ref] = struct{}{}
-		}
-	}
-	if learning.Practice != nil {
-		for _, lesson := range learning.Practice.Candidates {
-			allowed.Lessons[lesson.ID] = struct{}{}
 		}
 	}
 	return allowed

@@ -1,7 +1,8 @@
 import { request } from "../../shared/api";
 
 export type BirdieContext =
-  | { type: "FREE_CHAT" }
+  | { type: "WORLD_MAP" }
+  | { type: "LESSON_TEACHING"; id: string }
   | { type: "QUESTION_REVIEW"; id: string; attemptId: string };
 
 export type BirdieMessage = { role: "user" | "assistant"; content: string };
@@ -9,24 +10,23 @@ export type BirdieMessage = { role: "user" | "assistant"; content: string };
 export type BirdieRequest = {
   message: string;
   history?: BirdieMessage[];
-} & (
-  | { action: "EXPLAIN_CONTENT"; context: Extract<BirdieContext, { type: "FREE_CHAT" }> }
-  | { action: "EXPLAIN_MISTAKE"; context: Extract<BirdieContext, { type: "QUESTION_REVIEW" }> }
-  | { action: "SUGGEST_PRACTICE"; context: BirdieContext }
-);
+  action: "EXPLAIN_WITH_SOURCES";
+  context: BirdieContext;
+};
 
 export interface BirdieResponse {
   answer: string;
   examples: { english: string; vietnamese: string }[];
   keyTakeaway: string;
   relatedConcepts: string[];
-  recommendedLessonIds: string[];
   evidenceRefs: string[];
+  sources?: { id: string; title: string }[];
+  mode?: "rag" | "llm";
   followUpQuestions: string[];
 }
 
 export interface BirdieQuota { limitTokens: number; remainingTokens: number; resetsAt: string }
-export interface BirdieAvailability { available: boolean; quota?: BirdieQuota }
+export interface BirdieAvailability { available: boolean; quota?: BirdieQuota; knowledgeAvailable?: boolean }
 
 export async function readBirdieStatus(signal?: AbortSignal): Promise<BirdieAvailability> {
   const { data } = await request<BirdieAvailability>("GET", "/availability", undefined, { api: "birdie", signal });

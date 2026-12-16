@@ -15,8 +15,6 @@ import (
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/delivery"
-	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
-	"littlebird/server/modules/profile"
 )
 
 type approvedVersions struct {
@@ -54,6 +52,10 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	if pool == nil {
 		return nil, fmt.Errorf("%w: Birdie requires a PostgreSQL pool", ErrInvalidConfiguration)
 	}
+	ragEnabled, err := settingBool(os.Getenv("BIRDIE_RAG_ENABLED"))
+	if err != nil {
+		return nil, err
+	}
 	var limits []struct {
 		Model    string `json:"model"`
 		Seconds  int    `json:"seconds"`
@@ -86,15 +88,27 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		return nil, fmt.Errorf("initialize Birdie quota (check database access and migrations 0022 and 0023): %w", ErrQuotaStorage)
 	}
 
-	store := lessonpostgres.NewStore(pool)
 	review := SubmittedReviewReader{Pool: pool, Media: media, QuestAttempts: questAttempts, Approval: approvedVersions{
 		questions:        versionList(os.Getenv("BIRDIE_APPROVED_QUESTIONS")),
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
 	}}
-	practice := StoredPracticeReader{Profiles: profile.NewService(pool), Progress: store, Lessons: delivery.NewSQLContentReader(pool)}
+	resolver := ContextResolver{Review: review}
+	if ragEnabled {
+		approvedLessons := versionList(os.Getenv("BIRDIE_APPROVED_LESSONS"))
+		reader := delivery.NewSQLContentReader(pool)
+		resolver.sources = &lessonSources{
+			lesson:        reader.PublishedLessonReadOnly,
+			catalogue:     reader.ListPublishedReadOnly,
+			review:        review.ResolveSourceReview,
+			allowQuestion: review.Approval.AllowQuestion,
+			allowLesson: func(ref attempts.VersionRef) bool {
+				return approvedLessons[ref.ID+"@"+strconv.Itoa(ref.Version)]
+			},
+		}
+	}
 	return &Service{
-		Resolver:  ContextResolver{Review: review, Practice: practice},
+		Resolver:  resolver,
 		Generator: NewExperientialClient(cfg.Experiential, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil

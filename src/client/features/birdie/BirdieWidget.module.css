@@ -19,7 +19,17 @@
 .answer { background: #1a263c; }
 .answer p { margin: 0; }
 .answer p + p { margin-top: .65rem; }
-.answer a { color: #96deff; }
+.modeBadge {
+  display: inline-block;
+  margin-bottom: .45rem !important;
+  padding: .15rem .5rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.modeRag { background: #1c3a32; color: #7ef0c7; border: 1px solid #2e6b59; }
+.modeLlm { background: #2d2648; color: #c7b8ff; border: 1px solid #5d4ca3; }
 .panel label { display: block; margin-bottom: .35rem; }
 .panel textarea {
   width: 100%;

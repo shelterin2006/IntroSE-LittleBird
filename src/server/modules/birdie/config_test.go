@@ -67,3 +67,15 @@ func TestLoadExperientialConfig(t *testing.T) {
 		t.Fatalf("expected the per-request cap of 1000 output tokens, got %d: %v", cfg.MaxTokens, err)
 	}
 }
+
+func TestAgenticBoundsConstants(t *testing.T) {
+	if TotalTimeout <= PrimaryTimeout+AgentPlanTimeout {
+		t.Fatalf("TotalTimeout (%v) must exceed primary + plan budgets", TotalTimeout)
+	}
+	if PlannerMaxTokens <= 0 || PlannerMaxTokens > MaxOutputTokens {
+		t.Fatalf("invalid PlannerMaxTokens: %d", PlannerMaxTokens)
+	}
+	if MaxRetrievalRounds != 2 || MaxToolCallsPerRequest != 4 || MaxAgentLLMCalls != 3 || maxWorkingExcerpts != 4 {
+		t.Fatal("agentic bounds do not match contract")
+	}
+}

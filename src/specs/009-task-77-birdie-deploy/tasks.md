@@ -22,9 +22,9 @@ Kiểm thử độc lập bằng ca A–B. Domain đích trả lời trực ti�
 - [X] T008 [US1] Tái hiện lỗi bằng learner trên staging và khoanh tầng lỗi theo bảng trong src/specs/009-task-77-birdie-deploy/plan.md.
 - [ ] T009 [US1] Sửa nguyên nhân đã xác nhận và chạy ca A–B trên staging theo src/specs/009-task-77-birdie-deploy/quickstart.md. Áp dụng cấu hình tối thiểu hoặc regression tầng lỗi tương ứng.
 
-## Phase 4 · US2 · Review và gợi ý (AC1–AC3)
+## Phase 4 · US2 · Review và trả lời có nguồn (AC1–AC3)
 
-Kiểm thử độc lập bằng review đã nộp và gợi ý, đối chiếu phiên bản nội dung và quyền learner.
+Kiểm thử review đã nộp và câu hỏi có nguồn khi bật RAG. Đối chiếu phiên bản nội dung, nguồn trả về và quyền learner.
 
 - [ ] T010 [US2] Xác minh fixture đã duyệt ở từng môi trường và chạy ca C–E theo src/specs/009-task-77-birdie-deploy/quickstart.md.
 - [ ] T011 [US2] Chạy ca F–G và kiểm tra mock cho fallback, cooldown và quyền theo src/specs/009-task-77-birdie-deploy/quickstart.md.
@@ -38,4 +38,4 @@ Kiểm thử độc lập bằng review đã nộp và gợi ý, đối chiếu 
 
 ## Thứ tự và điểm kiểm tra
 
-T001 mở luồng. T002, T003 và việc lấy dữ liệu T006 có thể chuẩn bị độc lập. T004 trước T005. T006 trước T007. T008 có thể tái hiện trước khi có probe, T009 cần kết quả T007–T008. Sau khi xác minh chat chữ, dùng fixture riêng để kiểm tra review và gợi ý; phối hợp lịch để tránh tranh quota. Production theo sau staging và quy trình review/phát hành. MVP là chat staging có bằng chứng HTTP và quota, tài liệu ghi riêng các ca chưa xác minh.
+T001 mở luồng. T002, T003 và việc lấy dữ liệu T006 có thể chuẩn bị độc lập. T004 trước T005. T006 trước T007. T008 có thể tái hiện trước khi có probe, T009 cần kết quả T007–T008. Sau khi xác minh chat chữ, dùng fixture riêng để kiểm tra review và câu hỏi có nguồn. Phối hợp lịch để tránh tranh quota. Production theo sau staging và quy trình review/phát hành. MVP là chat staging có bằng chứng HTTP và quota, tài liệu ghi riêng các ca chưa xác minh.

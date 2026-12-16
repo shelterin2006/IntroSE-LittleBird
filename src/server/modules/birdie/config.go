@@ -9,13 +9,20 @@ import (
 )
 
 const (
-	experientialBaseURL = "https://api.experientiallabs.ai/v1"
-	PrimaryModel        = "deepseek-v4.1-flash-1214-uncensored:free"
-	FallbackModel       = "gpt-6-luna:free"
-	TotalTimeout        = 15 * time.Second
-	PrimaryTimeout      = 7 * time.Second
-	ResponseBudget      = time.Second
-	MaxOutputTokens     = 1000
+	experientialBaseURL    = "https://api.experientiallabs.ai/v1"
+	PrimaryModel           = "deepseek-v4.1-flash-1214-uncensored:free"
+	FallbackModel          = "gpt-6-luna:free"
+	TotalTimeout           = 60 * time.Second
+	PrimaryTimeout         = 25 * time.Second
+	AgentPlanTimeout       = 20 * time.Second
+	AgentStepTimeout       = 20 * time.Second
+	ResponseBudget         = time.Second
+	MaxOutputTokens        = 1000
+	PlannerMaxTokens       = 384
+	MaxRetrievalRounds     = 2
+	MaxToolCallsPerRequest = 4
+	MaxToolCallsPerRound   = 2
+	MaxAgentLLMCalls       = 3
 )
 
 var ErrInvalidConfiguration = errors.New("invalid Birdie configuration")
