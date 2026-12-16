@@ -1,4 +1,4 @@
-﻿# Kiểm thử TASK-77 khi triển khai
+# Kiểm thử TASK-77 khi triển khai
 
 Các bước dưới đây dành cho đợt thực hiện. Dùng phiên bản trong requirements.txt, PostgreSQL thử nghiệm riêng, hai learner tổng hợp, một tài khoản sai role và bài đã nộp với nội dung được phép gửi. Xác nhận [cấu hình](contracts/birdie.md) và ngân sách với Giang. Chỉ nạp secret vào tiến trình backend bằng cơ chế bảo mật hiện hành. Go đọc biến process, cần kiểm tra cách nạp .env khi khởi động.
 
@@ -33,7 +33,7 @@ Yêu cầu PASS từng subtest, ghi tổng token nếu có. Tắt live cả khi 
 
 Áp dụng migration 0023 trước khi khởi động bản mới. Thanh Birdie hiển thị phần trăm còn lại của ngân sách 10.000 token đầu ra cho mỗi người trong ngày UTC. Giới hạn dùng chung tiếp tục tính token đầu vào và đầu ra, kể cả các lượt đã ghi trước migration.
 
-Lặp theo thứ tự local, staging, production. Dùng DevTools Network và log đã lọc của đúng app. Ghi giờ UTC trước mỗi ca, chờ quota khi cần. Chuẩn bị tối thiểu một lượt primary cho mỗi chat và dự phòng thêm một cho mỗi ca text đủ điều kiện fallback.
+Lặp theo thứ tự local, staging, production. Dùng DevTools Network và log đã lọc của đúng app. Ghi giờ UTC trước mỗi ca, chờ quota khi cần. Với Agentic RAG dùng DeepSeek, mỗi request hợp lệ dùng 2–3 lượt gọi DeepSeek (lập kế hoạch, đánh giá/tinh chỉnh tùy chọn, tổng hợp) và dự phòng tối đa 1 lượt fallback Luna cho bước tổng hợp cuối trong deadline 25 giây.
 
 | Ca | Thao tác | Kết quả cần thấy |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Lặp theo thứ tự local, staging, production. Dùng DevTools Network và log
 | B · AC1–2 | Gửi câu mẫu FREE_CHAT | chat 200, trả lời đúng câu hỏi trên UI, thanh phần trăm giảm theo token đầu ra và vẫn đúng sau reload |
 | C · AC1–3 | Mở review Lesson và Placement đã nộp, thử câu sai Part 5 và Part 7 có tài liệu | EXPLAIN_MISTAKE 200, giải thích khớp phiên bản câu và dẫn chứng, không lộ bài khác |
 | D · AC1–2 | Mở câu đã duyệt cần ảnh Part 1 | Luna dùng ảnh đúng bản, 200, không fallback text khi ảnh bắt buộc |
-| E · AC1 | Bật RAG và chọn **Ask with sources** trong phần teaching hoặc bài review đã duyệt, rồi thử một câu ngoài nguồn | Câu có nguồn trả 200 và hiện nguồn đã truy xuất. Câu ngoài nguồn trả `INSUFFICIENT_CONTEXT` trước khi gọi model |
+| E · AC1 | Bật `BIRDIE_RAG_ENABLED=true`, dùng **Ask Birdie** (Agentic RAG với DeepSeek) ở Map, phần teaching hoặc bài lesson review đã duyệt (kể cả câu diễn đạt tiếng Việt cần viết lại query), rồi thử một câu ngoài nguồn và một prompt không hợp lệ | Câu có nguồn trả 200 và hiện 1–4 nguồn đã xác thực, quota giảm đúng theo tổng token các bước agent. Câu ngoài nguồn trả `422 INSUFFICIENT_CONTEXT` (0 lượt gọi model nếu phạm vi không có nguồn đã duyệt). Prompt không hợp lệ trả `400 INVALID_PROMPT` với 0 lượt gọi model |
 | F · AC3 | Phiên hết hạn, sai role, review của learner thử nghiệm thứ hai, nội dung thiếu phê duyệt, màn làm bài | 401, 403, 404 hoặc lỗi context phù hợp từng ca. Các yêu cầu bị từ chối dùng 0 lượt gọi model. Widget ẩn trên màn làm bài |
 | G · AC2 | Đọc quota sau redeploy theo lịch, đối chiếu với record hiện có trong cùng kỳ | Không reset lượt hoặc mất cooldown do restart, thời gian API trong deadline |
 

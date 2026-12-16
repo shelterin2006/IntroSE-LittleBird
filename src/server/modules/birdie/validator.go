@@ -11,6 +11,16 @@ type AllowedReferences struct {
 	Evidence map[string]struct{}
 }
 
+type AgentPlan struct {
+	Decision  string          `json:"decision"`
+	ToolCalls []AgentToolCall `json:"toolCalls"`
+}
+
+type AgentStep struct {
+	Decision  string          `json:"decision"`
+	ToolCalls []AgentToolCall `json:"toolCalls"`
+}
+
 func ValidateCandidate(raw []byte, action Action, allowed AllowedReferences) (ChatResponse, error) {
 	var wire struct {
 		Answer   *string `json:"answer"`
@@ -42,11 +52,15 @@ func ValidateCandidate(raw []byte, action Action, allowed AllowedReferences) (Ch
 		}
 	case ExplainMistake:
 	case ExplainWithSources:
-		if len(evidence) == 0 || len(evidence) > maxKnowledgeResults {
+		if len(evidence) == 0 || len(evidence) > maxWorkingExcerpts {
 			return ChatResponse{}, ErrInvalidCandidate
 		}
-		if len(evidence) == 2 && evidence[0] == evidence[1] {
-			return ChatResponse{}, ErrInvalidCandidate
+		seen := make(map[string]struct{}, len(evidence))
+		for _, id := range evidence {
+			if _, dup := seen[id]; dup {
+				return ChatResponse{}, ErrInvalidCandidate
+			}
+			seen[id] = struct{}{}
 		}
 	default:
 		return ChatResponse{}, ErrInvalidCandidate
@@ -68,6 +82,74 @@ func ValidateCandidate(raw []byte, action Action, allowed AllowedReferences) (Ch
 		RelatedConcepts: *wire.RelatedConcepts, RecommendedLessonIDs: []string{},
 		EvidenceRefs: evidence, FollowUpQuestions: *wire.FollowUpQuestions,
 	}, nil
+}
+
+func ValidateAgentPlan(raw []byte, allowedTools map[string]bool) (AgentPlan, error) {
+	var wire struct {
+		Decision  *string          `json:"decision"`
+		ToolCalls *[]AgentToolCall `json:"toolCalls"`
+	}
+	if !utf8.Valid(raw) || decodeStrict(raw, &wire) != nil || wire.Decision == nil || wire.ToolCalls == nil {
+		return AgentPlan{}, ErrInvalidCandidate
+	}
+	calls := *wire.ToolCalls
+	switch *wire.Decision {
+	case "abstain", "direct_llm":
+		if len(calls) != 0 {
+			return AgentPlan{}, ErrInvalidCandidate
+		}
+	case "retrieve":
+		if len(calls) == 0 || len(calls) > MaxToolCallsPerRound {
+			return AgentPlan{}, ErrInvalidCandidate
+		}
+		for _, call := range calls {
+			if err := validateToolCall(call, allowedTools); err != nil {
+				return AgentPlan{}, ErrInvalidCandidate
+			}
+		}
+	default:
+		return AgentPlan{}, ErrInvalidCandidate
+	}
+	return AgentPlan{Decision: *wire.Decision, ToolCalls: calls}, nil
+}
+
+func ValidateAgentStep(raw []byte, allowedTools map[string]bool, hasEvidence bool, remainingRounds int) (AgentStep, error) {
+	var wire struct {
+		Decision  *string          `json:"decision"`
+		ToolCalls *[]AgentToolCall `json:"toolCalls"`
+	}
+	if !utf8.Valid(raw) || decodeStrict(raw, &wire) != nil || wire.Decision == nil || wire.ToolCalls == nil {
+		return AgentStep{}, ErrInvalidCandidate
+	}
+	calls := *wire.ToolCalls
+	switch *wire.Decision {
+	case "abstain", "direct_llm":
+		if len(calls) != 0 {
+			return AgentStep{}, ErrInvalidCandidate
+		}
+		return AgentStep{Decision: *wire.Decision}, nil
+	case "answer":
+		if !hasEvidence || len(calls) != 0 {
+			return AgentStep{}, ErrInvalidCandidate
+		}
+		return AgentStep{Decision: "answer"}, nil
+	case "refine":
+		if remainingRounds <= 0 || len(calls) == 0 || len(calls) > MaxToolCallsPerRound {
+			return AgentStep{}, ErrInvalidCandidate
+		}
+		for _, call := range calls {
+			if err := validateToolCall(call, allowedTools); err != nil {
+				return AgentStep{}, ErrInvalidCandidate
+			}
+		}
+		return AgentStep{Decision: "refine", ToolCalls: calls}, nil
+	default:
+		return AgentStep{}, ErrInvalidCandidate
+	}
+}
+
+func ValidateAgentFinal(raw []byte, allowed AllowedReferences) (ChatResponse, error) {
+	return ValidateCandidate(raw, ExplainWithSources, allowed)
 }
 
 func validStrings(values *[]string, maxCount, maxRunes int) bool {

@@ -71,6 +71,7 @@ type ChatResponse struct {
 	EvidenceRefs         []string          `json:"evidenceRefs"`
 	FollowUpQuestions    []string          `json:"followUpQuestions"`
 	Sources              []KnowledgeSource `json:"sources,omitempty"`
+	Mode                 string            `json:"mode,omitempty"`
 }
 
 func DecodeChatRequest(body io.Reader) (ChatRequest, error) {

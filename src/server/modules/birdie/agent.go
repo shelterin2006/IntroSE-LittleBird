@@ -1,0 +1,354 @@
+package birdie
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"time"
+)
+
+const (
+	minRefineMargin = 3 * time.Second
+	ResponseModeRAG = "rag"
+	ResponseModeLLM = "llm"
+)
+
+// AgentGenerator extends Generator with strict JSON-schema prompt builders
+// for the server-orchestrated DeepSeek Adaptive Agentic RAG loop.
+type AgentGenerator interface {
+	Generator
+	PrepareAgentPlan(model string, request ChatRequest, tools []ToolDefinition) (PreparedPrompt, error)
+	PrepareAgentStep(model string, request ChatRequest, evidence []knowledgePassage, remainingRounds int, tools []ToolDefinition) (PreparedPrompt, error)
+	PrepareAgentFinal(model string, request ChatRequest, evidence []knowledgePassage) (PreparedPrompt, error)
+	PrepareAgentDirectLLM(model string, request ChatRequest) (PreparedPrompt, error)
+}
+
+func allowsDirectLLM(ctxType ContextType) bool {
+	return ctxType == WorldMap || ctxType == LessonTeaching
+}
+
+func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequest, agent AgentGenerator) (ChatResponse, error) {
+	if err := checkLearningText(request, LearningContext{}, ""); err != nil {
+		return ChatResponse{}, err
+	}
+	if s.Resolver.sources == nil {
+		return ChatResponse{}, ErrContextDisabled
+	}
+
+	deadline, _ := ctx.Deadline()
+	providerDeadline := deadline.Add(-ResponseBudget)
+	provider, cancelProvider := context.WithDeadline(ctx, providerDeadline)
+	defer cancelProvider()
+
+	var (
+		workingEvidence []knowledgePassage
+		llmCalls        int
+		toolCallsUsed   int
+		fallbackUsed    bool
+	)
+
+	preflightErr := s.Resolver.sources.preflight(ctx, actor, request.Context)
+	if preflightErr != nil {
+		// On authorized Map or Lesson contexts with zero approved sources, switch directly to LLM mode.
+		if errors.Is(preflightErr, ErrInsufficientContext) && allowsDirectLLM(request.Context.Type) {
+			return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
+		}
+		return ChatResponse{}, preflightErr
+	}
+
+	tools, err := newAgentToolSession(actor, request.Context, s.Resolver.sources)
+	if err != nil {
+		return ChatResponse{}, err
+	}
+
+	executeTools := func(calls []AgentToolCall) error {
+		for _, call := range calls {
+			if toolCallsUsed >= MaxToolCallsPerRequest {
+				return ErrInvalidCandidate
+			}
+			toolCallsUsed++
+			hits, execErr := tools.Execute(provider, call)
+			if execErr != nil {
+				return execErr
+			}
+			workingEvidence = mergeWorkingEvidence(workingEvidence, hits)
+		}
+		return nil
+	}
+
+	// Step A: Plan query & tool calls (or switch to Direct LLM / abstain) using DeepSeek.
+	planPrompt, err := agent.PrepareAgentPlan(PrimaryModel, request, tools.AllowedTools())
+	if err != nil {
+		return ChatResponse{}, mapServiceError(err)
+	}
+	planCtx, cancelPlan := stepDeadlineContext(provider, AgentPlanTimeout)
+	planRaw, err := s.invokeAgentModel(planCtx, actor, PrimaryModel, request, nil, planPrompt, false)
+	cancelPlan()
+	llmCalls++
+	if err != nil {
+		return ChatResponse{}, mapServiceError(err)
+	}
+	plan, err := ValidateAgentPlan(planRaw.Content, tools.AllowedToolNames())
+	if err != nil {
+		slog.Info("birdie agentic rag invalid candidate", "stage", "plan")
+		return ChatResponse{}, mapServiceError(err)
+	}
+	if plan.Decision == "direct_llm" || plan.Decision == "abstain" {
+		if allowsDirectLLM(request.Context.Type) {
+			return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
+		}
+		slog.Info("birdie agentic rag abstained", "context", request.Context.Type, "stage", "plan", "llm_calls", llmCalls, "tool_calls", toolCallsUsed)
+		return ChatResponse{}, ErrInsufficientContext
+	}
+	if err := executeTools(plan.ToolCalls); err != nil {
+		return ChatResponse{}, mapServiceError(err)
+	}
+
+	// Step B: Lightweight evidence grading/routing (flat schema, no nullable response).
+	remainingRounds := MaxRetrievalRounds - 1
+	if time.Until(providerDeadline) < minRefineMargin {
+		remainingRounds = 0
+	}
+	stepPrompt, err := agent.PrepareAgentStep(PrimaryModel, request, workingEvidence, remainingRounds, tools.AllowedTools())
+	if err != nil {
+		return ChatResponse{}, mapServiceError(err)
+	}
+	stepCtx, cancelStep := stepDeadlineContext(provider, AgentStepTimeout)
+	stepRaw, stepErr := s.invokeAgentModel(stepCtx, actor, PrimaryModel, request, workingEvidence, stepPrompt, false)
+	cancelStep()
+	llmCalls++
+
+	if stepErr != nil {
+		if len(workingEvidence) > 0 && eligibleFallback(stepErr) && provider.Err() == nil {
+			slog.Info("birdie agentic rag bypassing grader to synthesis", "reason", stepErr.Error())
+		} else {
+			return ChatResponse{}, mapServiceError(stepErr)
+		}
+	} else {
+		step, parseErr := ValidateAgentStep(stepRaw.Content, tools.AllowedToolNames(), len(workingEvidence) > 0, remainingRounds)
+		if parseErr != nil {
+			slog.Info("birdie agentic rag invalid candidate", "stage", "step")
+			if len(workingEvidence) == 0 {
+				return ChatResponse{}, mapServiceError(parseErr)
+			}
+		} else {
+			switch step.Decision {
+			case "direct_llm":
+				if allowsDirectLLM(request.Context.Type) {
+					return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
+				}
+				return ChatResponse{}, ErrInsufficientContext
+			case "abstain":
+				if allowsDirectLLM(request.Context.Type) {
+					return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
+				}
+				slog.Info("birdie agentic rag abstained", "context", request.Context.Type, "stage", "step", "llm_calls", llmCalls, "tool_calls", toolCallsUsed)
+				return ChatResponse{}, ErrInsufficientContext
+			case "refine":
+				if time.Until(providerDeadline) >= minRefineMargin {
+					if err := executeTools(step.ToolCalls); err != nil {
+						return ChatResponse{}, mapServiceError(err)
+					}
+				}
+				if len(workingEvidence) == 0 {
+					if allowsDirectLLM(request.Context.Type) {
+						return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
+					}
+					slog.Info("birdie agentic rag abstained", "context", request.Context.Type, "stage", "round2_empty", "llm_calls", llmCalls, "tool_calls", toolCallsUsed)
+					return ChatResponse{}, ErrInsufficientContext
+				}
+			case "answer":
+				// Proceed to Step C flat grounded synthesis.
+			}
+		}
+	}
+
+	// Step C: Flat grounded RAG synthesis (DeepSeek primary + optional Luna fallback).
+	if len(workingEvidence) == 0 {
+		if allowsDirectLLM(request.Context.Type) {
+			return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
+		}
+		return ChatResponse{}, ErrInsufficientContext
+	}
+	if llmCalls >= MaxAgentLLMCalls {
+		return ChatResponse{}, ErrAIUnavailable
+	}
+	finalPrompt, err := agent.PrepareAgentFinal(PrimaryModel, request, workingEvidence)
+	if err != nil {
+		return ChatResponse{}, mapServiceError(err)
+	}
+	finalCtx, cancelFinal := stepDeadlineContext(provider, PrimaryTimeout)
+	finalRaw, finalErr := s.invokeAgentModel(finalCtx, actor, PrimaryModel, request, workingEvidence, finalPrompt, false)
+	cancelFinal()
+	llmCalls++
+
+	var finalAnswer ChatResponse
+	allowedRefs := evidenceAllowlist(workingEvidence)
+	if finalErr == nil {
+		parsed, parseErr := ValidateAgentFinal(finalRaw.Content, allowedRefs)
+		if parseErr != nil {
+			slog.Info("birdie agentic rag invalid candidate", "stage", "final")
+			finalErr = parseErr
+		} else {
+			finalAnswer = parsed
+		}
+	}
+	if finalErr != nil {
+		if eligibleFallback(finalErr) && provider.Err() == nil && s.DispatchFallback != nil && !fallbackUsed {
+			fallbackUsed = true
+			answer, fbErr := s.synthesizeFallback(provider, actor, request, agent, workingEvidence)
+			if fbErr != nil {
+				return ChatResponse{}, mapServiceError(fbErr)
+			}
+			finalAnswer = answer
+		} else {
+			return ChatResponse{}, mapServiceError(finalErr)
+		}
+	}
+
+	cancelProvider()
+	if err := s.Resolver.sources.recheckPassages(ctx, actor, request.Context, workingEvidence); err != nil {
+		return ChatResponse{}, err
+	}
+	if ctx.Err() != nil {
+		return ChatResponse{}, ErrPolicyUnavailable
+	}
+	attachResolvedSources(&finalAnswer, workingEvidence)
+	finalAnswer.Mode = ResponseModeRAG
+	slog.Info("birdie agentic rag completed", "context", request.Context.Type, "mode", ResponseModeRAG, "llm_calls", llmCalls, "tool_calls", toolCallsUsed, "sources", len(finalAnswer.Sources), "fallback", fallbackUsed)
+	return finalAnswer, nil
+}
+
+func (s Service) finishDirectLLM(ctx, provider context.Context, cancelProvider context.CancelFunc, actor string, request ChatRequest, agent AgentGenerator, llmCalls *int, toolCallsUsed int, fallbackUsed *bool) (ChatResponse, error) {
+	if *llmCalls >= MaxAgentLLMCalls {
+		return ChatResponse{}, ErrAIUnavailable
+	}
+	prompt, err := agent.PrepareAgentDirectLLM(PrimaryModel, request)
+	if err != nil {
+		return ChatResponse{}, mapServiceError(err)
+	}
+	directCtx, cancelDirect := stepDeadlineContext(provider, PrimaryTimeout)
+	raw, directErr := s.invokeAgentModel(directCtx, actor, PrimaryModel, request, nil, prompt, false)
+	cancelDirect()
+	*llmCalls++
+
+	var answer ChatResponse
+	if directErr == nil {
+		answer, directErr = ValidateCandidate(raw.Content, ExplainContent, AllowedReferences{})
+	}
+	if directErr != nil {
+		if eligibleFallback(directErr) && provider.Err() == nil && s.DispatchFallback != nil && !*fallbackUsed {
+			*fallbackUsed = true
+			fbPrompt, err := agent.PrepareAgentDirectLLM(FallbackModel, request)
+			if err != nil {
+				return ChatResponse{}, mapServiceError(err)
+			}
+			fbRaw, fbErr := s.invokeAgentModel(provider, actor, FallbackModel, request, nil, fbPrompt, true)
+			if fbErr != nil {
+				return ChatResponse{}, mapServiceError(fbErr)
+			}
+			answer, fbErr = ValidateCandidate(fbRaw.Content, ExplainContent, AllowedReferences{})
+			if fbErr != nil {
+				return ChatResponse{}, mapServiceError(fbErr)
+			}
+		} else {
+			return ChatResponse{}, mapServiceError(directErr)
+		}
+	}
+	return s.finalizeDirectLLMResponse(ctx, cancelProvider, request, &answer, *llmCalls, toolCallsUsed, *fallbackUsed)
+}
+
+func (s Service) finalizeDirectLLMResponse(ctx context.Context, cancelProvider context.CancelFunc, request ChatRequest, answer *ChatResponse, llmCalls, toolCallsUsed int, fallbackUsed bool) (ChatResponse, error) {
+	cancelProvider()
+	if ctx.Err() != nil {
+		return ChatResponse{}, ErrPolicyUnavailable
+	}
+	answer.Sources = nil
+	answer.EvidenceRefs = []string{}
+	answer.Mode = ResponseModeLLM
+	slog.Info("birdie agentic rag completed", "context", request.Context.Type, "mode", ResponseModeLLM, "llm_calls", llmCalls, "tool_calls", toolCallsUsed, "sources", 0, "fallback", fallbackUsed)
+	return *answer, nil
+}
+
+func (s Service) synthesizeFallback(provider context.Context, actor string, request ChatRequest, agent AgentGenerator, workingEvidence []knowledgePassage) (ChatResponse, error) {
+	if err := s.Resolver.sources.recheckPassages(provider, actor, request.Context, workingEvidence); err != nil {
+		return ChatResponse{}, err
+	}
+	fallbackPrompt, err := agent.PrepareAgentFinal(FallbackModel, request, workingEvidence)
+	if err != nil {
+		return ChatResponse{}, err
+	}
+	raw, err := s.invokeAgentModel(provider, actor, FallbackModel, request, workingEvidence, fallbackPrompt, true)
+	if err != nil {
+		return ChatResponse{}, err
+	}
+	return ValidateAgentFinal(raw.Content, evidenceAllowlist(workingEvidence))
+}
+
+func (s Service) invokeAgentModel(ctx context.Context, actor, model string, request ChatRequest, evidence []knowledgePassage, prompt PreparedPrompt, fallback bool) (ModelResult, error) {
+	if ctx.Err() != nil {
+		return ModelResult{}, ProviderDeadline
+	}
+	reservation, err := s.Quota.reserve(ctx, actor, model, prompt.inputTokens, prompt.request.MaxTokens)
+	if err != nil {
+		return ModelResult{}, err
+	}
+	prompt.request.MaxTokens = reservation.outputTokens
+	var result ModelResult
+	if fallback {
+		result, err = s.DispatchFallback(ctx, actor, request, LearningContext{Knowledge: evidence}, func(sendCtx context.Context, wrote func(error)) (ModelResult, error) {
+			return s.Generator.Generate(sendCtx, prompt, wrote)
+		})
+	} else {
+		result, err = s.Generator.Generate(ctx, prompt, nil)
+	}
+	accounting, cancel := context.WithTimeout(context.WithoutCancel(ctx), ResponseBudget)
+	defer cancel()
+	if result.Cooldown > 0 {
+		scope := ""
+		if errors.Is(err, ProviderModelLimit) {
+			scope = model
+		}
+		if storeErr := s.Quota.storeCooldown(accounting, scope, time.Now().Add(result.Cooldown)); storeErr != nil {
+			return ModelResult{}, storeErr
+		}
+	}
+	if storeErr := s.Quota.reconcile(accounting, reservation, result); storeErr != nil {
+		return ModelResult{}, storeErr
+	}
+	if err != nil {
+		return ModelResult{}, err
+	}
+	if ctx.Err() != nil {
+		return ModelResult{}, ProviderDeadline
+	}
+	return result, nil
+}
+
+func stepDeadlineContext(parent context.Context, budget time.Duration) (context.Context, context.CancelFunc) {
+	target := time.Now().Add(budget)
+	if parentDeadline, ok := parent.Deadline(); ok && parentDeadline.Before(target) {
+		target = parentDeadline
+	}
+	return context.WithDeadline(parent, target)
+}
+
+func evidenceAllowlist(passages []knowledgePassage) AllowedReferences {
+	allowed := AllowedReferences{Evidence: make(map[string]struct{}, len(passages))}
+	for _, p := range passages {
+		allowed.Evidence[p.ID] = struct{}{}
+	}
+	return allowed
+}
+
+func attachResolvedSources(answer *ChatResponse, passages []knowledgePassage) {
+	answer.Sources = nil
+	for _, ref := range answer.EvidenceRefs {
+		for _, passage := range passages {
+			if passage.ID == ref {
+				answer.Sources = append(answer.Sources, passage.KnowledgeSource)
+				break
+			}
+		}
+	}
+}

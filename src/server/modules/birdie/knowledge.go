@@ -12,6 +12,7 @@ import (
 
 const (
 	maxKnowledgeResults    = 2
+	maxWorkingExcerpts     = 4
 	maxKnowledgeText       = 500
 	maxKnowledgeCandidates = 128
 )

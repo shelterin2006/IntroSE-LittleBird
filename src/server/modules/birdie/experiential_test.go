@@ -105,3 +105,51 @@ func TestRateLimitHeaderWindows(t *testing.T) {
 		t.Fatalf("Retry-After date: got %v", got)
 	}
 }
+
+func TestExperientialAgentPromptPreparationAndBounds(t *testing.T) {
+	client := NewExperientialClient(ExperientialConfig{APIKey: "fixture-secret", MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, nil)
+	req := ChatRequest{Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "secret-lesson-id"}, Message: "Khi nào dùng since và for?"}
+	tools := []ToolDefinition{{Name: ToolSearchLesson, Description: "search lesson", Parameters: "{}"}}
+
+	planPrompt, err := client.PrepareAgentPlan(PrimaryModel, req, tools)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if planPrompt.request.MaxTokens != PlannerMaxTokens || planPrompt.request.ReasoningEffort != "none" {
+		t.Fatalf("unexpected plan settings: maxTokens=%d effort=%q", planPrompt.request.MaxTokens, planPrompt.request.ReasoningEffort)
+	}
+	userJSON, ok := planPrompt.request.Messages[1].Content.(string)
+	if !ok || strings.Contains(userJSON, "secret-lesson-id") || strings.Contains(userJSON, "fixture-secret") {
+		t.Fatalf("plan payload must not leak resource IDs or secrets: %v", planPrompt.request.Messages[1].Content)
+	}
+	if _, err := client.PrepareAgentPlan(FallbackModel, req, tools); !errors.Is(err, ErrInvalidConfiguration) {
+		t.Fatalf("planner must reject fallback model, got %v", err)
+	}
+
+	evidence := []knowledgePassage{{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:1", Title: "Since and for"}, Text: "Use since for start time."}}
+	stepPrompt, err := client.PrepareAgentStep(PrimaryModel, req, evidence, 1, tools)
+	if err != nil || stepPrompt.request.MaxTokens != PlannerMaxTokens || stepPrompt.request.ReasoningEffort != "none" {
+		t.Fatalf("PrepareAgentStep failed: err=%v maxTokens=%d effort=%q", err, stepPrompt.request.MaxTokens, stepPrompt.request.ReasoningEffort)
+	}
+	if _, err := client.PrepareAgentStep(FallbackModel, req, evidence, 1, tools); !errors.Is(err, ErrInvalidConfiguration) {
+		t.Fatalf("step must reject fallback model, got %v", err)
+	}
+
+	finalLuna, err := client.PrepareAgentFinal(FallbackModel, req, evidence)
+	if err != nil || finalLuna.request.ReasoningEffort != "" {
+		t.Fatalf("final Luna prompt should clear reasoning effort: err=%v effort=%q", err, finalLuna.request.ReasoningEffort)
+	}
+
+	directPrompt, err := client.PrepareAgentDirectLLM(PrimaryModel, req)
+	if err != nil || directPrompt.request.MaxTokens != MaxOutputTokens {
+		t.Fatalf("PrepareAgentDirectLLM failed: %v", err)
+	}
+	if directJSON, ok := directPrompt.request.Messages[1].Content.(string); !ok || !strings.Contains(directJSON, `"stage":"direct_llm"`) || strings.Contains(directJSON, "secret-lesson-id") {
+		t.Fatalf("unexpected direct LLM payload: %v", directPrompt.request.Messages[1].Content)
+	}
+
+	privateReq := ChatRequest{Action: ExplainWithSources, Context: Context{Type: WorldMap}, Message: "Contact me at learner@example.test"}
+	if _, err := client.PrepareAgentPlan(PrimaryModel, privateReq, tools); !errors.Is(err, ErrProhibitedData) {
+		t.Fatalf("expected ErrProhibitedData on private input, got %v", err)
+	}
+}

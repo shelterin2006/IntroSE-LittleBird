@@ -25,7 +25,7 @@ func TestExperientialLiveSmoke(t *testing.T) {
 	}
 	client := NewExperientialClient(cfg, nil)
 	t.Run("grounded", func(t *testing.T) {
-		quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 1, testBudgets(20000))
+		quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), MaxAgentLLMCalls, testBudgets(20000))
 		if err != nil {
 			t.Fatal(err)
 		}

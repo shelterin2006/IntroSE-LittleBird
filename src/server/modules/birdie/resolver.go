@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/delivery"
@@ -51,6 +52,9 @@ func (s lessonSources) fromReview(ctx context.Context, actor string, resource Co
 	if err != nil {
 		return nil, err
 	}
+	if s.lesson == nil {
+		return pinned.passages, nil
+	}
 	lesson, err := s.lesson(ctx, actor, pinned.lesson.ID)
 	if errors.Is(err, attempts.ErrNotFound) || errors.Is(err, attempts.ErrMapLocked) {
 		return pinned.passages, nil
@@ -58,7 +62,7 @@ func (s lessonSources) fromReview(ctx context.Context, actor string, resource Co
 	if err != nil {
 		return nil, ErrPolicyUnavailable
 	}
-	if lesson.VersionRef != pinned.lesson || !s.allowLesson(lesson.VersionRef) {
+	if lesson.VersionRef != pinned.lesson || s.allowLesson == nil || !s.allowLesson(lesson.VersionRef) {
 		return pinned.passages, nil
 	}
 	for _, teaching := range lesson.Teachings {
@@ -71,6 +75,13 @@ func (s lessonSources) fromReview(ctx context.Context, actor string, resource Co
 }
 
 func (s lessonSources) fromTeaching(ctx context.Context, actor, lessonID string) ([]knowledgePassage, error) {
+	return s.fromTeachingFiltered(ctx, actor, lessonID, nil)
+}
+
+func (s lessonSources) fromTeachingFiltered(ctx context.Context, actor, lessonID string, allowedTypes map[string]bool) ([]knowledgePassage, error) {
+	if s.lesson == nil {
+		return nil, ErrPolicyUnavailable
+	}
 	lesson, err := s.lesson(ctx, actor, lessonID)
 	if errors.Is(err, attempts.ErrNotFound) || errors.Is(err, attempts.ErrMapLocked) {
 		return nil, ErrContextNotFound
@@ -78,25 +89,38 @@ func (s lessonSources) fromTeaching(ctx context.Context, actor, lessonID string)
 	if err != nil {
 		return nil, ErrPolicyUnavailable
 	}
-	return s.projectPublished(lesson), nil
+	return s.projectPublishedFiltered(lesson, allowedTypes), nil
 }
 
 func (s lessonSources) projectPublished(lesson attempts.Lesson) []knowledgePassage {
+	return s.projectPublishedFiltered(lesson, nil)
+}
+
+func (s lessonSources) projectPublishedFiltered(lesson attempts.Lesson, allowedTypes map[string]bool) []knowledgePassage {
 	public := delivery.ProjectLesson(lesson)
-	var passages []knowledgePassage
-	if s.allowLesson(lesson.VersionRef) {
-		for _, teaching := range public.Teachings {
-			passages = appendKnowledge(passages,
-				fmt.Sprintf("teaching:%s@%d", teaching.ID, lesson.Version), teaching.Title, teaching.Body)
-		}
-		passages = appendKnowledge(passages, fmt.Sprintf("lesson:%s@%d", public.ID, public.Version), public.Title, public.Description)
+	include := func(kind string) bool {
+		return len(allowedTypes) == 0 || allowedTypes[kind]
 	}
-	for _, group := range public.Groups {
-		for _, question := range group.Questions {
-			ref := attempts.VersionRef{ID: question.ID, Version: question.Version}
-			if question.Prompt != nil && s.allowQuestion != nil && s.allowQuestion(ref) {
+	var passages []knowledgePassage
+	if s.allowLesson != nil && s.allowLesson(lesson.VersionRef) {
+		if include("teaching") {
+			for _, teaching := range public.Teachings {
 				passages = appendKnowledge(passages,
-					fmt.Sprintf("question:%s@%d:prompt", ref.ID, ref.Version), "Question prompt", *question.Prompt)
+					fmt.Sprintf("teaching:%s@%d", teaching.ID, lesson.Version), teaching.Title, teaching.Body)
+			}
+		}
+		if include("lesson") {
+			passages = appendKnowledge(passages, fmt.Sprintf("lesson:%s@%d", public.ID, public.Version), public.Title, public.Description)
+		}
+	}
+	if include("question") && s.allowQuestion != nil {
+		for _, group := range public.Groups {
+			for _, question := range group.Questions {
+				ref := attempts.VersionRef{ID: question.ID, Version: question.Version}
+				if question.Prompt != nil && s.allowQuestion(ref) {
+					passages = appendKnowledge(passages,
+						fmt.Sprintf("question:%s@%d:prompt", ref.ID, ref.Version), "Question prompt", *question.Prompt)
+				}
 			}
 		}
 	}
@@ -104,6 +128,10 @@ func (s lessonSources) projectPublished(lesson attempts.Lesson) []knowledgePassa
 }
 
 func (s lessonSources) fromMap(ctx context.Context, actor, message string) ([]knowledgePassage, error) {
+	return s.searchMap(ctx, actor, message, nil)
+}
+
+func (s lessonSources) searchMap(ctx context.Context, actor, query string, allowedTypes map[string]bool) ([]knowledgePassage, error) {
 	const pageSize = 32
 	if s.catalogue == nil {
 		return nil, ErrPolicyUnavailable
@@ -115,11 +143,172 @@ func (s lessonSources) fromMap(ctx context.Context, actor, message string) ([]kn
 			return nil, ErrPolicyUnavailable
 		}
 		for _, lesson := range result.Lessons {
-			best = retrieveKnowledge(message, append(best, s.projectPublished(lesson)...))
+			projected := s.projectPublishedFiltered(lesson, allowedTypes)
+			if len(projected) > 0 {
+				best = retrieveKnowledge(query, append(best, projected...))
+			}
 		}
 		if len(result.Lessons) < pageSize || page*pageSize >= result.Total {
 			return best, nil
 		}
+	}
+}
+
+// preflight verifies context authorization and confirms at least one approved
+// excerpt exists in scope before starting the Agentic RAG loop (zero LLM calls).
+func (s lessonSources) preflight(ctx context.Context, actor string, resource Context) error {
+	switch resource.Type {
+	case WorldMap:
+		const pageSize = 32
+		if s.catalogue == nil {
+			return ErrPolicyUnavailable
+		}
+		for page := 1; ; page++ {
+			result, err := s.catalogue(ctx, actor, delivery.ListFilter{Page: page, PageSize: pageSize})
+			if err != nil || ctx.Err() != nil {
+				return ErrPolicyUnavailable
+			}
+			for _, lesson := range result.Lessons {
+				if len(s.projectPublished(lesson)) > 0 {
+					return nil
+				}
+			}
+			if len(result.Lessons) < pageSize || page*pageSize >= result.Total {
+				return ErrInsufficientContext
+			}
+		}
+	case QuestionReview:
+		passages, err := s.fromReview(ctx, actor, resource)
+		if err != nil {
+			return err
+		}
+		if len(passages) == 0 {
+			return ErrInsufficientContext
+		}
+		return nil
+	case LessonTeaching:
+		passages, err := s.fromTeaching(ctx, actor, resource.ID)
+		if err != nil {
+			return err
+		}
+		if len(passages) == 0 {
+			return ErrInsufficientContext
+		}
+		return nil
+	default:
+		return ErrInvalidContext
+	}
+}
+
+// recheckPassages confirms every retrieved excerpt remains authorized, approved,
+// and unchanged at its exact version before fallback or final delivery.
+func (s lessonSources) recheckPassages(ctx context.Context, actor string, resource Context, used []knowledgePassage) error {
+	if len(used) == 0 {
+		return ErrInsufficientContext
+	}
+	switch resource.Type {
+	case WorldMap:
+		const pageSize = 32
+		if s.catalogue == nil {
+			return ErrPolicyUnavailable
+		}
+		remaining := make(map[string]knowledgePassage, len(used))
+		for _, p := range used {
+			remaining[p.ID] = p
+		}
+		for page := 1; ; page++ {
+			result, err := s.catalogue(ctx, actor, delivery.ListFilter{Page: page, PageSize: pageSize})
+			if err != nil || ctx.Err() != nil {
+				return ErrPolicyUnavailable
+			}
+			for _, lesson := range result.Lessons {
+				for _, p := range s.projectPublished(lesson) {
+					if want, ok := remaining[p.ID]; ok && p == want {
+						delete(remaining, p.ID)
+					}
+				}
+				if len(remaining) == 0 {
+					return nil
+				}
+			}
+			if len(result.Lessons) < pageSize || page*pageSize >= result.Total {
+				return ErrInsufficientContext
+			}
+		}
+	case QuestionReview:
+		passages, err := s.fromReview(ctx, actor, resource)
+		if err != nil {
+			return err
+		}
+		for _, p := range used {
+			if !slices.Contains(passages, p) {
+				return ErrInsufficientContext
+			}
+		}
+		return nil
+	case LessonTeaching:
+		passages, err := s.fromTeaching(ctx, actor, resource.ID)
+		if err != nil {
+			return err
+		}
+		for _, p := range used {
+			if !slices.Contains(passages, p) {
+				return ErrInsufficientContext
+			}
+		}
+		return nil
+	default:
+		return ErrInvalidContext
+	}
+}
+
+func (s lessonSources) findSourceByID(ctx context.Context, actor string, resource Context, sourceID string) (knowledgePassage, bool, error) {
+	switch resource.Type {
+	case WorldMap:
+		const pageSize = 32
+		if s.catalogue == nil {
+			return knowledgePassage{}, false, ErrPolicyUnavailable
+		}
+		for page := 1; ; page++ {
+			result, err := s.catalogue(ctx, actor, delivery.ListFilter{Page: page, PageSize: pageSize})
+			if err != nil || ctx.Err() != nil {
+				return knowledgePassage{}, false, ErrPolicyUnavailable
+			}
+			for _, lesson := range result.Lessons {
+				for _, p := range s.projectPublished(lesson) {
+					if p.ID == sourceID {
+						return p, true, nil
+					}
+				}
+			}
+			if len(result.Lessons) < pageSize || page*pageSize >= result.Total {
+				return knowledgePassage{}, false, nil
+			}
+		}
+	case QuestionReview:
+		passages, err := s.fromReview(ctx, actor, resource)
+		if err != nil {
+			return knowledgePassage{}, false, err
+		}
+		for _, p := range passages {
+			if p.ID == sourceID {
+				return p, true, nil
+			}
+		}
+		return knowledgePassage{}, false, nil
+	case LessonTeaching:
+		passages, err := s.fromTeaching(ctx, actor, resource.ID)
+		if err != nil {
+			return knowledgePassage{}, false, err
+		}
+		for _, p := range passages {
+			if p.ID == sourceID {
+				return p, true, nil
+			}
+		}
+		return knowledgePassage{}, false, nil
+	default:
+		return knowledgePassage{}, false, ErrInvalidContext
 	}
 }
 

@@ -46,6 +46,11 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	if s.Generator == nil || s.Quota == nil {
 		return ChatResponse{}, ErrAIUnavailable
 	}
+	if request.Action == ExplainWithSources {
+		if agent, ok := s.Generator.(AgentGenerator); ok {
+			return s.chatAgentic(ctx, actor, request, agent)
+		}
+	}
 	learning, err := s.Resolver.Resolve(ctx, actor, request)
 	if err != nil {
 		return ChatResponse{}, err
@@ -75,19 +80,7 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	}
 	cancelProvider()
 	if err != nil {
-		var failure ProviderFailure
-		if errors.As(err, &failure) {
-			slog.Info("birdie provider request failed", "reason", string(failure))
-			if failure == ProviderRateLimit || failure == ProviderModelLimit || failure == ProviderInvalidCredentials {
-				return ChatResponse{}, failure
-			}
-		} else if errors.Is(err, ErrRateLimited) || errors.Is(err, ErrLearnerTokenLimit) || errors.Is(err, ErrProviderCooldown) || errors.Is(err, ErrQuotaStorage) {
-			slog.Info("birdie quota denied", "reason", err.Error())
-		}
-		if errors.As(err, &failure) || errors.Is(err, ErrInvalidConfiguration) || errors.Is(err, ErrInvalidCandidate) {
-			return ChatResponse{}, ErrAIUnavailable
-		}
-		return ChatResponse{}, err
+		return ChatResponse{}, mapServiceError(err)
 	}
 	if err := s.recheck(ctx, actor, request, learning); err != nil {
 		return ChatResponse{}, err
@@ -96,6 +89,22 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 		return ChatResponse{}, ErrPolicyUnavailable
 	}
 	return result, nil
+}
+
+func mapServiceError(err error) error {
+	var failure ProviderFailure
+	if errors.As(err, &failure) {
+		slog.Info("birdie provider request failed", "reason", string(failure))
+		if failure == ProviderRateLimit || failure == ProviderModelLimit || failure == ProviderInvalidCredentials {
+			return failure
+		}
+	} else if errors.Is(err, ErrRateLimited) || errors.Is(err, ErrLearnerTokenLimit) || errors.Is(err, ErrProviderCooldown) || errors.Is(err, ErrQuotaStorage) {
+		slog.Info("birdie quota denied", "reason", err.Error())
+	}
+	if errors.As(err, &failure) || errors.Is(err, ErrInvalidConfiguration) || errors.Is(err, ErrInvalidCandidate) {
+		return ErrAIUnavailable
+	}
+	return err
 }
 
 func (s Service) generate(ctx context.Context, actor, model string, request ChatRequest, learning LearningContext, fallback bool) (ChatResponse, error) {

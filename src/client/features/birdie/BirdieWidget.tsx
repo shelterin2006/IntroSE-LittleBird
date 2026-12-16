@@ -219,6 +219,8 @@ function Conversation({ context, initiallyOpen, onClose }: {
           {turns.map(({ message, response }, index) => <div key={index} className={styles.turn}>
             <p className={styles.question}>{message}</p>
             {response && <div className={styles.answer}>
+              {response.mode === "llm" && <p className={`${styles.modeBadge} ${styles.modeLlm}`}>LLM mode · Ngoài nguồn bài học</p>}
+              {response.mode === "rag" && <p className={`${styles.modeBadge} ${styles.modeRag}`}>RAG · Từ nguồn bài học</p>}
               <p>{response.answer}</p>
               {response.examples.map(({ english, vietnamese }, i) => <p key={i}><span lang="en">{english}</span><br />{vietnamese}</p>)}
               {response.sources && response.sources.length > 0 && <>

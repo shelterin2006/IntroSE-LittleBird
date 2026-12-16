@@ -69,6 +69,14 @@ func Register(router chi.Router, service *Service) {
 				writeBirdieError(w, r, ErrInvalidContext)
 				return
 			}
+			if err := req.ValidateActionContext(); err != nil {
+				writeBirdieError(w, r, err)
+				return
+			}
+			if err := CheckPrompt(req); err != nil {
+				writeBirdieError(w, r, err)
+				return
+			}
 			answer, err := service.Chat(ctx, actor, req)
 			if err != nil {
 				writeBirdieError(w, r, err)

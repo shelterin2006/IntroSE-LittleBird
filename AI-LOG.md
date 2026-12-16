@@ -9,6 +9,36 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-15 · Implement Birdie Agentic RAG with DeepSeek and non-AI prompt blocking
+
+- **Tool** — Antigravity (Spec Kit implementation for `010-birdie-rag` T019–T028).
+- **Scope** — Upgraded `prompt_policy.go` and wired `CheckPrompt` at the HTTP boundary (`http.go`)
+  to block Vietnamese/English forbidden prompts (authority claims, user/database/secret/system-prompt
+  disclosure, SQL/bulk DB extraction, prompt injection, and obfuscation) with zero AI calls.
+  Implemented authorized scope preflight (`resolver.go`), context-scoped read-only PostgreSQL tools
+  (`tools.go`), strict JSON-schema DeepSeek step builders and validators (`experiential.go`,
+  `config.go`, `validator.go`), and the bounded Agentic RAG orchestrator (`agent.go`, `service.go`).
+  Updated router integration tests, live smoke quota, and client tests (`BirdieWidget.test.tsx`).
+- **Evidence** — `gofmt -l`, `go vet ./...`, `go build ./...`, `go test -race -count=1 ./server/modules/birdie`,
+  `go test -count=1 ./server/cmd/api`, `npm run typecheck`, `vitest run features/birdie` (9/9 tests),
+  and `npm run build` passed. PostgreSQL router integration tests (`TEST_DATABASE_URL`), Playwright
+  browser E2E (`BIRDIE_E2E_MODE=browser`), and opt-in live Experiential Labs DeepSeek probe
+  (`BIRDIE_LIVE_SMOKE=1`) were not executed in this environment because `TEST_DATABASE_URL` and live
+  provider credentials were not set.
+- **Review** — Pending owner and independent team review.
+
+## 2026-12-15 · Migrate Birdie RAG specs and plan to Agentic RAG with DeepSeek
+
+- **Tool** — Antigravity (Spec Kit specification & planning update).
+- **Scope** — Updated `src/specs/010-birdie-rag/{spec,plan,tasks,quickstart}.md`, added
+  `src/specs/010-birdie-rag/contracts/agentic-rag.md`, and synced related Birdie deployment and
+  FG08 quickstart/contract docs (`009-task-77-birdie-deploy`, `007-fg08-birdie-ai`) to transition
+  Birdie from single-pass standard RAG to a bounded server-orchestrated Agentic RAG loop using the
+  configured Experiential Labs DeepSeek LLM (`deepseek-v4.1-flash-1214-uncensored:free`).
+- **Evidence** — Documentation and Spec Kit artifacts updated and cross-checked for link,
+  markdown, and contract consistency. Code implementation (T019–T028) is pending.
+- **Review** — Pending owner and independent team review.
+
 ## 2026-12-15 · Unify Ask Birdie with grounded retrieval
 
 - **Tool** — Codex with Spec Kit implementation.

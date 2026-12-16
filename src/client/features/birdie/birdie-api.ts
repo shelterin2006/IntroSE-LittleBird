@@ -21,6 +21,7 @@ export interface BirdieResponse {
   relatedConcepts: string[];
   evidenceRefs: string[];
   sources?: { id: string; title: string }[];
+  mode?: "rag" | "llm";
   followUpQuestions: string[];
 }
 

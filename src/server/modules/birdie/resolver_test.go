@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/modules/lessons/delivery"
 )
 
 type observedReaders struct {
@@ -40,5 +43,49 @@ func TestResolveAction(t *testing.T) {
 				t.Fatalf("review calls=%d error=%v", readers.reviewCalls, err)
 			}
 		})
+	}
+}
+
+func TestLessonSourcesPreflightAndRecheck(t *testing.T) {
+	approved := false
+	sources := lessonSources{
+		lesson: func(ctx context.Context, actor, id string) (attempts.Lesson, error) {
+			if actor != "learner" || id != "lesson" {
+				return attempts.Lesson{}, attempts.ErrMapLocked
+			}
+			return sourceTeachingFixture(ctx, actor, id)
+		},
+		catalogue: func(ctx context.Context, actor string, _ delivery.ListFilter) (delivery.LessonPage, error) {
+			l, _ := sourceTeachingFixture(ctx, actor, "lesson")
+			return delivery.LessonPage{Lessons: []attempts.Lesson{l}, Total: 1}, nil
+		},
+		allowLesson: func(ref attempts.VersionRef) bool { return approved && ref == fixtureLessonVersion },
+	}
+	if err := sources.preflight(t.Context(), "learner", Context{Type: WorldMap}); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("empty approved catalogue must fail preflight with ErrInsufficientContext, got %v", err)
+	}
+	if err := sources.preflight(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("unapproved lesson must fail preflight with ErrInsufficientContext, got %v", err)
+	}
+	if err := sources.preflight(t.Context(), "foreign", Context{Type: LessonTeaching, ID: "lesson"}); !errors.Is(err, ErrContextNotFound) {
+		t.Fatalf("locked lesson must fail preflight with ErrContextNotFound, got %v", err)
+	}
+	approved = true
+	if err := sources.preflight(t.Context(), "learner", Context{Type: WorldMap}); err != nil {
+		t.Fatalf("approved catalogue preflight failed: %v", err)
+	}
+	if err := sources.preflight(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}); err != nil {
+		t.Fatalf("approved lesson preflight failed: %v", err)
+	}
+	passages, err := sources.fromTeaching(t.Context(), "learner", "lesson")
+	if err != nil || len(passages) == 0 {
+		t.Fatalf("expected approved passages, got %v %v", passages, err)
+	}
+	if err := sources.recheckPassages(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}, passages[:1]); err != nil {
+		t.Fatalf("recheckPassages failed while approved: %v", err)
+	}
+	approved = false
+	if err := sources.recheckPassages(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}, passages[:1]); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("revoked approval must fail recheckPassages, got %v", err)
 	}
 }
