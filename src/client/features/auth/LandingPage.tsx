@@ -18,7 +18,7 @@ export function LandingPage() {
         <Link className="cb sm" to="/login">Log in</Link>
         <Link className="cb gold sm" to="/register">Sign up free</Link>
       </header>
-      <section className="landing-hero" aria-labelledby="landing-title">
+      <section className="landing-hero" id="story" aria-labelledby="landing-title">
         <MapBackdrop mapId="night-city" mode="map" aria-hidden="true" />
         <div className="landing-shade" />
         <div className="scanlines" />
@@ -40,7 +40,7 @@ export function LandingPage() {
         </div>
       </section>
       <section className="landing-feature-grid" id="how" aria-label="How Little Bird works">
-        <article className="card">
+        <article className="card" id="levels">
           <p className="xs mute">Area 1 · Training</p>
           <h2 className="d d-sm">Seven Sectors</h2>
           <p>Published FG04 lessons become server-backed gigs with saved answers and feedback.</p>

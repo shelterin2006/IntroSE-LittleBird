@@ -169,6 +169,9 @@ describe("FG10 screens", () => {
       expect(screen.queryByText(/Birdie|Save Word/)).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Submit Mock Test" }));
       expect(within(screen.getByRole("dialog")).getByText("Unanswered questions (1): 2")).toBeTruthy();
+      fireEvent.click(screen.getByRole("dialog"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Submit Mock Test" }));
       await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
       expect(api.submit).toHaveBeenCalledExactlyOnceWith("a", { expiry: true });
       expect(screen.getByText("Estimate unavailable for this form.")).toBeTruthy();

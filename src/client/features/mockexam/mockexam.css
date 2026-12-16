@@ -3,6 +3,10 @@
 .mock-panel { background: var(--sh-card); padding: 1rem; margin-block: .75rem; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
 .mock-layout, .mock-cards { display: grid; gap: 1rem; }
 .mock-layout { grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr); align-items: start; }
+.mock-layout > *, .mock-cards > *, .mock-exam-header > *, .mock-active-notice > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .mock-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .mock-exam-header, .mock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .mock-exam-header { justify-content: space-between; }
@@ -12,7 +16,7 @@
 .mock-page button[aria-pressed="true"] { color: var(--sh-gold); }
 .mock-dialog { margin: auto; color: inherit; max-width: min(35rem, calc(100vw - 2rem)); }
 .mock-dialog::backdrop { background: #07060fbf; }
-@media (max-width: 700px) { .mock-layout { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .mock-layout { grid-template-columns: minmax(0, 1fr); } }
 
 .mock-active-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; border-inline-start: 4px solid var(--sh-gold); }
 .mock-active-notice h2 { color: var(--sh-gold); margin: 0 0 .25rem; }

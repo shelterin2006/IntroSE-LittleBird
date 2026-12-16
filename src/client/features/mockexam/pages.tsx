@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
+import { isDialogBackdropClick } from "../../shared/dialog-backdrop";
 import { StatusBanner } from "../../shared/status-banner";
 import { Question } from "../lessons/Question";
 import { orderedGroupResources, ResourceView } from "../lessons/QuestionGroup";
@@ -208,7 +209,10 @@ function ExamSession({ id }: { id: string }) {
         if (previous) jump(items.findIndex(({ group }) => group.id === previous.group.id));
       }}>Previous</button><button className="cb" disabled={last >= items.length - 1 || busy || expired} onClick={() => jump(last + 1)}>Next</button><button className="cb gold" disabled={busy || expired} onClick={() => setWarning(missing)}>Submit Mock Test</button></div>
     </section>}</div>
-    <dialog ref={dialog} className="mock-panel mock-dialog" aria-labelledby="mock-submit-title" onCancel={() => setWarning(null)}>
+    <dialog ref={dialog} className="mock-panel mock-dialog" aria-labelledby="mock-submit-title"
+      onCancel={() => setWarning(null)}
+      onClick={(event) => { if (!running.current && isDialogBackdropClick(event)) setWarning(null); }}
+    >
       <h2 id="mock-submit-title">Submit Mock Test?</h2>
       {warning?.length ? <p>Unanswered questions ({warning.length}): {warning.join(", ")}</p> : <p>All questions have saved answers.</p>}
       {pending?.answer && <p>Unsaved changes will not count.</p>}

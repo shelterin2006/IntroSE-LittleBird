@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { describeError, type RequestScope } from "../../shared/api";
+import { isDialogBackdropClick } from "../../shared/dialog-backdrop";
 import { StatusBanner } from "../../shared/status-banner";
 import { useAuth } from "../auth/auth-context";
 import { BirdieWidget } from "../birdie/BirdieWidget";
@@ -807,6 +808,7 @@ function WorldMapSession({
             event.preventDefault();
             closeBirdie();
           }}
+          onClick={(event) => { if (isDialogBackdropClick(event)) closeBirdie(); }}
           onClose={closeBirdie}
         >
           <BirdieWidget context={{ type: "WORLD_MAP" }} initiallyOpen onClose={closeBirdie} />

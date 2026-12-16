@@ -360,8 +360,10 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
         </div>
       </div>
       <footer className="bottombar">
-        <div><div className="gig-bottom-title">{title}</div><div className="xs mute">{context.place} · Part {group.toeicPart}</div></div>
-        <span className="spacer" />
+        <div className="gig-bottom-context">
+          <div className="gig-bottom-title">{title}</div>
+          <div className="xs mute">{context.place} · Part {group.toeicPart}</div>
+        </div>
         <button className="cb sm" type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
         {!currentLocked && <button className="cb gold" type="button" disabled={interactionDisabled} onClick={lock}>Lock answer</button>}
         {!currentLocked && !selected && !isLast && <button className="cb" type="button" disabled={interactionDisabled} onClick={() => setIndex(index + 1)}>Skip question</button>}
@@ -466,5 +468,5 @@ function DevAttemptStudy({ attemptId }: { attemptId: string }) {
 
 export function AttemptStudy({ enableDevQuests = false }: { enableDevQuests?: boolean } = {}) {
   const { attemptId = "" } = useParams();
-  return enableDevQuests ? <DevAttemptStudy attemptId={attemptId} /> : <AttemptStudyScreen attemptId={attemptId} />;
+  return enableDevQuests ? <DevAttemptStudy attemptId={attemptId} /> : <AttemptStudyScreen key={attemptId} attemptId={attemptId} />;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, describeError } from "../../shared/api";
+import { isDialogBackdropClick } from "../../shared/dialog-backdrop";
 import { StatusBanner } from "../../shared/status-banner";
 import {
   createAccount, deleteAccount, listAccounts, revokeAccountSessions, updateAccount,
@@ -123,10 +124,13 @@ function AccountDialog({ action, onClose, onSaved }: { action: Action; onClose: 
     }
   }
 
-  return <dialog ref={ref} aria-labelledby="account-action-title" onCancel={(event) => {
-    event.preventDefault();
-    if (!pending) onClose();
-  }}>
+  return <dialog ref={ref} aria-labelledby="account-action-title"
+    onCancel={(event) => {
+      event.preventDefault();
+      if (!pending) onClose();
+    }}
+    onClick={(event) => { if (!pending && isDialogBackdropClick(event)) onClose(); }}
+  >
     <h2 id="account-action-title">{titles[action.kind]}</h2>
     {action.kind !== "create" && <p>{action.account.email}</p>}
     <form onSubmit={(event) => void submit(event)}>
