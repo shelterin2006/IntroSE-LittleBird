@@ -11,7 +11,7 @@ go test -count=1 -v ./server/cmd/api -run '^TestBirdieRAGWithMockProvider$'
 Pop-Location
 ```
 
-The package suite exercises the bounded DeepSeek Agentic RAG loop (`agent_plan` → allowlisted PostgreSQL tools → `agent_step` grade/answer/refine → optional Round 2 → `agent_final`), verifying tool allowlist enforcement, step/token caps, abstention, revocation rechecks, and trace-free logs.
+The package suite checks three paths. A standalone Map or Lesson question that exactly matches an approved teaching title uses one synthesis call. A short single-topic question whose planned search resolves to an exact teaching title uses planning and synthesis. Other requests use the bounded loop with grading and optional refinement. All grounded paths check citations and source access before delivery.
 
 The router integration test seeds published lesson content and an owned attempt in PostgreSQL, then republishes the lesson. The scripted mock DeepSeek provider inspects only the excerpts returned by Go's scoped tools across 1–2 retrieval rounds. Review must cite and explain the pinned question. The test also verifies Vietnamese-to-English query rewrite on Map/lesson retrieval, exact multi-step output-token deduction in PostgreSQL, and zero reservations for invalid-prompt, unauthorized, or empty-approved-scope preflight rejections.
 

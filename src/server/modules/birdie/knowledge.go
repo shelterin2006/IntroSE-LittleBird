@@ -98,6 +98,64 @@ func containsTopic(normalized, topic string) bool {
 	return strings.Contains(" "+normalized+" ", " "+topic+" ")
 }
 
+// shortLearningTopic extracts a literal topic only from a standalone, short question.
+func shortLearningTopic(request ChatRequest) string {
+	if len(request.History) != 0 || !allowsDirectLLM(request.Context.Type) {
+		return ""
+	}
+	message := strings.TrimRight(strings.TrimSpace(request.Message), "?!.")
+	if strings.ContainsAny(message, "?!.;\n\r") {
+		return ""
+	}
+	topic := normalizeTopic(message)
+	for _, prefix := range []string{"when do i use ", "how do i use ", "what does ", "explain ", "khi nao dung ", "cach dung ", "giai thich "} {
+		if rest, ok := strings.CutPrefix(topic, prefix); ok {
+			topic = rest
+			break
+		}
+	}
+	for _, suffix := range []string{" mean", " nghia la gi", " la gi"} {
+		if rest, ok := strings.CutSuffix(topic, suffix); ok {
+			topic = rest
+			break
+		}
+	}
+	words := strings.Fields(topic)
+	if len(words) == 0 || len(words) > 5 {
+		return ""
+	}
+	return topic
+}
+
+func singleTopic(topic string) bool {
+	if topic == "" {
+		return false
+	}
+	for _, connector := range []string{"and", "or", "plus", "versus", "vs", "compare", "between", "va", "hoac", "voi", "so sanh", "phan biet"} {
+		if containsTopic(topic, connector) {
+			return false
+		}
+	}
+	return true
+}
+
+// exactTopicEvidence only trusts whole approved teaching titles on the shorter path.
+func exactTopicEvidence(topic string, candidates []knowledgePassage) []knowledgePassage {
+	if topic == "" {
+		return nil
+	}
+	var matches []knowledgePassage
+	for _, passage := range candidates {
+		if strings.HasPrefix(passage.ID, "teaching:") && normalizeTopic(passage.Title) == topic {
+			matches = append(matches, passage)
+			if len(matches) == maxKnowledgeResults {
+				break
+			}
+		}
+	}
+	return matches
+}
+
 func retrieveKnowledge(message string, candidates []knowledgePassage) []knowledgePassage {
 	query := normalizeTopic(message)
 	words := strings.Fields(query)

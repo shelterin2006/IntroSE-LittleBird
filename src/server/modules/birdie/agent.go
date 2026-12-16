@@ -47,13 +47,17 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 		fallbackUsed    bool
 	)
 
-	preflightErr := s.Resolver.sources.preflight(ctx, actor, request.Context)
+	topic := shortLearningTopic(request)
+	initialEvidence, preflightErr := s.Resolver.sources.preflight(provider, actor, request.Context, topic)
 	if preflightErr != nil {
 		// On authorized Map or Lesson contexts with zero approved sources, switch directly to LLM mode.
 		if errors.Is(preflightErr, ErrInsufficientContext) && allowsDirectLLM(request.Context.Type) {
 			return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
 		}
 		return ChatResponse{}, preflightErr
+	}
+	if len(initialEvidence) > 0 {
+		return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, initialEvidence, llmCalls, toolCallsUsed)
 	}
 
 	tools, err := newAgentToolSession(actor, request.Context, s.Resolver.sources)
@@ -102,6 +106,15 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 	}
 	if err := executeTools(plan.ToolCalls); err != nil {
 		return ChatResponse{}, mapServiceError(err)
+	}
+	if singleTopic(topic) && len(plan.ToolCalls) == 1 {
+		// An exact teaching title after one query rewrite can go straight to synthesis.
+		call := plan.ToolCalls[0]
+		if call.Tool == ToolSearchCatalogue || call.Tool == ToolSearchLesson {
+			if matches := exactTopicEvidence(normalizeTopic(call.Query), workingEvidence); len(matches) > 0 {
+				return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, matches, llmCalls, toolCallsUsed)
+			}
+		}
 	}
 
 	// Step B: Lightweight evidence grading/routing (flat schema, no nullable response).
@@ -170,6 +183,10 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 		}
 		return ChatResponse{}, ErrInsufficientContext
 	}
+	return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, workingEvidence, llmCalls, toolCallsUsed)
+}
+
+func (s Service) finishGrounded(ctx, provider context.Context, cancelProvider context.CancelFunc, actor string, request ChatRequest, agent AgentGenerator, workingEvidence []knowledgePassage, llmCalls, toolCallsUsed int) (ChatResponse, error) {
 	if llmCalls >= MaxAgentLLMCalls {
 		return ChatResponse{}, ErrAIUnavailable
 	}
@@ -193,8 +210,9 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 			finalAnswer = parsed
 		}
 	}
+	var fallbackUsed bool
 	if finalErr != nil {
-		if eligibleFallback(finalErr) && provider.Err() == nil && s.DispatchFallback != nil && !fallbackUsed {
+		if eligibleFallback(finalErr) && provider.Err() == nil && s.DispatchFallback != nil {
 			fallbackUsed = true
 			answer, fbErr := s.synthesizeFallback(provider, actor, request, agent, workingEvidence)
 			if fbErr != nil {

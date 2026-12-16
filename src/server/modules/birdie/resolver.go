@@ -154,49 +154,58 @@ func (s lessonSources) searchMap(ctx context.Context, actor, query string, allow
 	}
 }
 
-// preflight verifies context authorization and confirms at least one approved
-// excerpt exists in scope before starting the Agentic RAG loop (zero LLM calls).
-func (s lessonSources) preflight(ctx context.Context, actor string, resource Context) error {
+// preflight authorizes the context and checks for approved sources. On Map it
+// checks exact titles on the first page with approved content before deferring
+// to the full catalogue search in the agent loop.
+func (s lessonSources) preflight(ctx context.Context, actor string, resource Context, topic string) ([]knowledgePassage, error) {
 	switch resource.Type {
 	case WorldMap:
 		const pageSize = 32
 		if s.catalogue == nil {
-			return ErrPolicyUnavailable
+			return nil, ErrPolicyUnavailable
 		}
 		for page := 1; ; page++ {
 			result, err := s.catalogue(ctx, actor, delivery.ListFilter{Page: page, PageSize: pageSize})
 			if err != nil || ctx.Err() != nil {
-				return ErrPolicyUnavailable
+				return nil, ErrPolicyUnavailable
 			}
+			var found bool
 			for _, lesson := range result.Lessons {
-				if len(s.projectPublished(lesson)) > 0 {
-					return nil
+				passages := s.projectPublished(lesson)
+				if len(passages) > 0 {
+					found = true
+					if matches := exactTopicEvidence(topic, passages); len(matches) > 0 || topic == "" {
+						return matches, nil
+					}
 				}
 			}
+			if found {
+				return nil, nil
+			}
 			if len(result.Lessons) < pageSize || page*pageSize >= result.Total {
-				return ErrInsufficientContext
+				return nil, ErrInsufficientContext
 			}
 		}
 	case QuestionReview:
 		passages, err := s.fromReview(ctx, actor, resource)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if len(passages) == 0 {
-			return ErrInsufficientContext
+			return nil, ErrInsufficientContext
 		}
-		return nil
+		return nil, nil
 	case LessonTeaching:
 		passages, err := s.fromTeaching(ctx, actor, resource.ID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if len(passages) == 0 {
-			return ErrInsufficientContext
+			return nil, ErrInsufficientContext
 		}
-		return nil
+		return exactTopicEvidence(topic, passages), nil
 	default:
-		return ErrInvalidContext
+		return nil, ErrInvalidContext
 	}
 }
 

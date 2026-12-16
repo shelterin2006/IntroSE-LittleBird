@@ -178,8 +178,8 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	}
 	if !strings.Contains(result.Data.Answer, "The shop has been open since Monday.") ||
 		len(result.Data.Sources) != 1 || result.Data.Sources[0].ID != fmt.Sprintf("teaching:%s@%d:1", ragTeachingID, lesson.Version) ||
-		result.Data.Sources[0].Title == "" || calls.Load()-beforeGroundedCalls != 3 {
-		t.Fatalf("the mock answer must use the agentic retrieved passage and cite its source: %+v (calls=%d)", result.Data, calls.Load()-beforeGroundedCalls)
+		result.Data.Sources[0].Title == "" || calls.Load()-beforeGroundedCalls != 1 {
+		t.Fatalf("the exact lesson match must cite its teaching after one model call: %+v (calls=%d)", result.Data, calls.Load()-beforeGroundedCalls)
 	}
 	lesson.Version++
 	lesson.Teachings[0].Title, lesson.Teachings[0].Body = "Invoice due dates", "Invoice due dates are a new teaching in this edition."
@@ -194,7 +194,7 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	}
 	wantID := fmt.Sprintf("question:%s@%d:explanation:1", question.ID, question.Version)
 	if result.Data.Answer != question.Explanation || len(result.Data.Sources) != 1 ||
-		result.Data.Sources[0].ID != wantID || calls.Load()-beforeGroundedCalls != 6 {
+		result.Data.Sources[0].ID != wantID || calls.Load()-beforeGroundedCalls != 4 {
 		t.Fatalf("review did not use the submitted edition: %+v", result.Data)
 	}
 	// Verify quota reflects every executed agent step (20 output tokens per call).
@@ -248,10 +248,11 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 		t.Fatalf("Map Vietnamese rewrite did not run 3-call agentic refinement and cite another-teaching: calls=%d body=%s", calls.Load()-beforeRewrite, response.Body.String())
 	}
 	mapRequest := `{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"WORLD_MAP"},"message":"Since and for"}`
+	beforeMap := calls.Load()
 	response = apiRequest(buildRouter(), http.MethodPost, "/api/birdie/chat", mapRequest, origin, cookie)
 	requireStatus(t, response, 200)
-	if !strings.Contains(response.Body.String(), "another-teaching") {
-		t.Fatalf("Map did not cite the other lesson: %s", response.Body.String())
+	if got := calls.Load() - beforeMap; !strings.Contains(response.Body.String(), "another-teaching") || got != 1 {
+		t.Fatalf("the exact Map match must cite the other lesson after one model call: calls=%d body=%s", got, response.Body.String())
 	}
 	// After the lesson is republished without approving "Since and for" on the new edition,
 	// asking on that lesson switches automatically to Direct LLM mode (no matching source in lesson).

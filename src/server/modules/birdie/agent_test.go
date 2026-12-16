@@ -109,7 +109,7 @@ func agentAnswerJSON(answer string, refs ...string) string {
 	return string(b)
 }
 
-func TestAgenticRAGDirectThreeCallAnswer(t *testing.T) {
+func TestAgenticRAGFollowUpUsesThreeCalls(t *testing.T) {
 	gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
 		{model: PrimaryModel, tokens: 12, content: `{"decision":"retrieve","toolCalls":[{"tool":"search_lesson","query":"since and for","contentTypes":["teaching"],"sourceId":""}]}`},
 		{model: PrimaryModel, tokens: 10, content: `{"decision":"answer","toolCalls":[]}`},
@@ -126,6 +126,7 @@ func TestAgenticRAGDirectThreeCallAnswer(t *testing.T) {
 	}
 	reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
 		Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for?",
+		History: []Message{{Role: "user", Content: "Tell me about the present perfect."}},
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -139,6 +140,46 @@ func TestAgenticRAGDirectThreeCallAnswer(t *testing.T) {
 	rem, err := q.learnerQuota(t.Context(), "learner")
 	if err != nil || rem.RemainingTokens != LearnerDailyOutputTokens-50 {
 		t.Fatalf("expected 50 output tokens reconciled across 3 calls, got %+v err=%v", rem, err)
+	}
+}
+
+func TestAgenticRAGSkipsPlanningOrGradingForExactTeaching(t *testing.T) {
+	final := scriptedAgentReply{model: PrimaryModel, tokens: 20, content: agentAnswerJSON("Since marks a starting point.", "teaching:t1@1:1")}
+	plan := scriptedAgentReply{model: PrimaryModel, tokens: 10, content: `{"decision":"retrieve","toolCalls":[{"tool":"search_lesson","query":"since and for","contentTypes":["teaching"]}]}`}
+	for _, tc := range []struct {
+		name, message string
+		replies       []scriptedAgentReply
+		stages        []string
+		usedTokens    int
+	}{
+		{"exact title", "When do I use since and for?", []scriptedAgentReply{final}, []string{"final"}, 20},
+		{"rewritten title", "Từ chỉ thời lượng", []scriptedAgentReply{plan, final}, []string{"plan", "final"}, 30},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			gen := &scriptedAgentGenerator{replies: tc.replies}
+			quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+			if err != nil {
+				t.Fatal(err)
+			}
+			svc := Service{
+				Resolver:  ContextResolver{sources: agentTestSources(func(attempts.VersionRef) bool { return true })},
+				Generator: gen,
+				Quota:     quota,
+			}
+			reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
+				Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: tc.message,
+			})
+			if err != nil || !slices.Equal(gen.stages, tc.stages) || len(gen.calls) != len(tc.replies) {
+				t.Fatalf("unexpected stages %v and error %v", gen.stages, err)
+			}
+			if reply.Mode != ResponseModeRAG || len(reply.Sources) != 1 || reply.Sources[0].ID != "teaching:t1@1:1" {
+				t.Fatalf("expected an approved citation, got %+v", reply)
+			}
+			remaining, err := quota.learnerQuota(t.Context(), "learner")
+			if err != nil || remaining.RemainingTokens != LearnerDailyOutputTokens-tc.usedTokens {
+				t.Fatalf("unexpected quota %+v, error %v", remaining, err)
+			}
+		})
 	}
 }
 
@@ -300,7 +341,7 @@ func TestAgenticRAGFallbackRevocationAndForgedToolSecurity(t *testing.T) {
 			},
 		}
 		reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
-			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "since and for",
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for in the present perfect?",
 		})
 		if err != nil || reply.Answer != "Luna fallback answer." || fallbackDispatched != 1 ||
 			!slices.Equal(gen.calls, []string{PrimaryModel, PrimaryModel, PrimaryModel, FallbackModel}) {
@@ -312,15 +353,13 @@ func TestAgenticRAGFallbackRevocationAndForgedToolSecurity(t *testing.T) {
 	t.Run("revocation blocks fallback and final delivery", func(t *testing.T) {
 		approved := true
 		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
-			{model: PrimaryModel, tokens: 10, content: `{"decision":"retrieve","toolCalls":[{"tool":"search_lesson","query":"since and for","contentTypes":[],"sourceId":""}]}`},
-			{model: PrimaryModel, tokens: 10, content: `{"decision":"answer","toolCalls":[]}`},
 			{model: PrimaryModel, err: ProviderDeadline},
 		}}
 		q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
 		svc := Service{
 			Resolver: ContextResolver{sources: agentTestSources(func(attempts.VersionRef) bool {
-				// Revoke after Round 1 tool call completes (before fallback recheck)
-				if len(gen.calls) >= 3 {
+				// The approved exact title is withdrawn during the first synthesis call.
+				if len(gen.calls) > 0 {
 					approved = false
 				}
 				return approved
@@ -333,9 +372,9 @@ func TestAgenticRAGFallbackRevocationAndForgedToolSecurity(t *testing.T) {
 			},
 		}
 		if _, err := svc.Chat(t.Context(), "learner", ChatRequest{
-			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "since and for",
-		}); !errors.Is(err, ErrInsufficientContext) {
-			t.Fatalf("expected ErrInsufficientContext after revocation, got %v", err)
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for?",
+		}); !errors.Is(err, ErrInsufficientContext) || len(gen.calls) != 1 {
+			t.Fatalf("expected ErrInsufficientContext after one synthesis call, got %v and stages %v", err, gen.stages)
 		}
 	})
 
@@ -351,7 +390,7 @@ func TestAgenticRAGFallbackRevocationAndForgedToolSecurity(t *testing.T) {
 			Quota:     q,
 		}
 		if _, err := svc.Chat(t.Context(), "learner", ChatRequest{
-			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "since and for",
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for in the present perfect?",
 		}); !errors.Is(err, ErrAIUnavailable) || len(gen.calls) != 1 {
 			t.Fatalf("forged tool must return ErrAIUnavailable after 1 call, got err=%v calls=%d", err, len(gen.calls))
 		}
@@ -370,7 +409,7 @@ func TestAgenticRAGFallbackRevocationAndForgedToolSecurity(t *testing.T) {
 			Quota:     q,
 		}
 		if _, err := svc.Chat(t.Context(), "learner", ChatRequest{
-			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "since and for",
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for in the present perfect?",
 		}); !errors.Is(err, ErrRateLimited) || len(gen.calls) != 1 {
 			t.Fatalf("expected ErrRateLimited after Step A, got err=%v calls=%d", err, len(gen.calls))
 		}

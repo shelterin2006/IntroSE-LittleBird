@@ -61,21 +61,22 @@ func TestLessonSourcesPreflightAndRecheck(t *testing.T) {
 		},
 		allowLesson: func(ref attempts.VersionRef) bool { return approved && ref == fixtureLessonVersion },
 	}
-	if err := sources.preflight(t.Context(), "learner", Context{Type: WorldMap}); !errors.Is(err, ErrInsufficientContext) {
+	const topic = "since and for"
+	if _, err := sources.preflight(t.Context(), "learner", Context{Type: WorldMap}, topic); !errors.Is(err, ErrInsufficientContext) {
 		t.Fatalf("empty approved catalogue must fail preflight with ErrInsufficientContext, got %v", err)
 	}
-	if err := sources.preflight(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}); !errors.Is(err, ErrInsufficientContext) {
+	if _, err := sources.preflight(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}, topic); !errors.Is(err, ErrInsufficientContext) {
 		t.Fatalf("unapproved lesson must fail preflight with ErrInsufficientContext, got %v", err)
 	}
-	if err := sources.preflight(t.Context(), "foreign", Context{Type: LessonTeaching, ID: "lesson"}); !errors.Is(err, ErrContextNotFound) {
+	if _, err := sources.preflight(t.Context(), "foreign", Context{Type: LessonTeaching, ID: "lesson"}, topic); !errors.Is(err, ErrContextNotFound) {
 		t.Fatalf("locked lesson must fail preflight with ErrContextNotFound, got %v", err)
 	}
 	approved = true
-	if err := sources.preflight(t.Context(), "learner", Context{Type: WorldMap}); err != nil {
-		t.Fatalf("approved catalogue preflight failed: %v", err)
+	if matches, err := sources.preflight(t.Context(), "learner", Context{Type: WorldMap}, topic); err != nil || len(matches) != 1 {
+		t.Fatalf("expected exact teaching from the approved catalogue, got %v, %v", matches, err)
 	}
-	if err := sources.preflight(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}); err != nil {
-		t.Fatalf("approved lesson preflight failed: %v", err)
+	if matches, err := sources.preflight(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}, topic); err != nil || len(matches) != 1 {
+		t.Fatalf("expected exact teaching from the approved lesson, got %v, %v", matches, err)
 	}
 	passages, err := sources.fromTeaching(t.Context(), "learner", "lesson")
 	if err != nil || len(passages) == 0 {
