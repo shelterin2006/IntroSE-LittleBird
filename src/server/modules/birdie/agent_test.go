@@ -320,6 +320,34 @@ func TestAgenticRAGDirectLLMFallbackAndReviewGrounding(t *testing.T) {
 	})
 }
 
+func TestAgentAbstainsWithoutDirectLLM(t *testing.T) {
+	abstain := scriptedAgentReply{content: `{"decision":"abstain","toolCalls":[]}`}
+	retrieve := scriptedAgentReply{content: `{"decision":"retrieve","toolCalls":[{"tool":"search_catalogue","query":"since and for"}]}`}
+	for name, replies := range map[string][]scriptedAgentReply{
+		"planner": {abstain},
+		"grader":  {retrieve, abstain},
+	} {
+		t.Run(name, func(t *testing.T) {
+			quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+			if err != nil {
+				t.Fatal(err)
+			}
+			gen := &scriptedAgentGenerator{replies: replies}
+			svc := Service{
+				Resolver:  ContextResolver{sources: agentTestSources(func(attempts.VersionRef) bool { return true })},
+				Generator: gen,
+				Quota:     quota,
+			}
+			_, err = svc.Chat(t.Context(), "learner", ChatRequest{
+				Action: ExplainWithSources, Context: Context{Type: WorldMap}, Message: "What should I do this weekend?",
+			})
+			if !errors.Is(err, ErrInsufficientContext) || len(gen.calls) != len(replies) {
+				t.Fatalf("expected abstention without another model call, got err=%v stages=%v", err, gen.stages)
+			}
+		})
+	}
+}
+
 func TestAgenticRAGFallbackRevocationAndForgedToolSecurity(t *testing.T) {
 	// 1. Eligible Step C primary failure falls back to Luna once
 	t.Run("eligible synthesis fallback to Luna", func(t *testing.T) {

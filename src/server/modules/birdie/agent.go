@@ -98,7 +98,7 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 		return ChatResponse{}, mapServiceError(err)
 	}
 	if plan.Decision == "direct_llm" || plan.Decision == "abstain" {
-		if allowsDirectLLM(request.Context.Type) {
+		if plan.Decision == "direct_llm" && allowsDirectLLM(request.Context.Type) {
 			return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
 		}
 		slog.Info("birdie agentic rag abstained", "context", request.Context.Type, "stage", "plan", "llm_calls", llmCalls, "tool_calls", toolCallsUsed)
@@ -152,9 +152,6 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 				}
 				return ChatResponse{}, ErrInsufficientContext
 			case "abstain":
-				if allowsDirectLLM(request.Context.Type) {
-					return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, &llmCalls, toolCallsUsed, &fallbackUsed)
-				}
 				slog.Info("birdie agentic rag abstained", "context", request.Context.Type, "stage", "step", "llm_calls", llmCalls, "tool_calls", toolCallsUsed)
 				return ChatResponse{}, ErrInsufficientContext
 			case "refine":
