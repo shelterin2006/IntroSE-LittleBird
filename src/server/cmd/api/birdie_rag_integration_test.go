@@ -269,6 +269,65 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	}
 }
 
+func TestBirdieAutoApprovesPublishedContentOnStaging(t *testing.T) {
+	calls := configureBirdieTestProvider(t)
+	t.Setenv("APP_ENV", "staging")
+	t.Setenv("BIRDIE_RAG_ENABLED", "true")
+	t.Setenv("BIRDIE_AUTO_APPROVE_PUBLISHED", "true")
+	t.Setenv("BIRDIE_APPROVED_LESSONS", "")
+	t.Setenv("BIRDIE_APPROVED_QUESTIONS", "")
+	pool := apiDatabase(t)
+	audio, err := content.NewAudioPolicy("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(next http.Handler) http.Handler {
+		return next
+	}, nil, audio, nil, nil, nil)
+	const origin = "http://example.com"
+	cookie := registerAndLogin(t, handler, "birdie-auto@example.test", "Example learner")
+	foreign := registerAndLogin(t, handler, "birdie-auto-foreign@example.test", "Foreign learner")
+	registerAndLogin(t, handler, "quest-admin@example.test", "Fixture creator")
+	lesson := seedQuestRouterLessons(t, pool)
+	lesson.Teachings = []attempts.Teaching{{ID: ragTeachingID, Title: "Since and for", Kind: "grammar",
+		Body: "The shop has been open since Monday. Use since and for to describe time.", Position: 1, DisplayPhase: "before"}}
+	seedBirdieReviewText(t, pool, &lesson)
+
+	const chat = "/api/birdie/chat"
+	teaching := fmt.Sprintf(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"LESSON_TEACHING","id":%q},"message":"When do I use since and for?"}`, lesson.ID)
+	response := apiRequest(handler, http.MethodPost, chat, teaching, origin, cookie)
+	requireStatus(t, response, 200)
+	if !strings.Contains(response.Body.String(), "teaching:"+ragTeachingID) {
+		t.Fatalf("lesson did not cite auto-approved teaching: %s", response.Body.String())
+	}
+
+	started := apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+lesson.ID+"/attempts", "", origin, cookie)
+	requireStatus(t, started, 201)
+	var attempt struct{ Data attempts.Attempt }
+	if err := json.Unmarshal(started.Body.Bytes(), &attempt); err != nil || attempt.Data.ID == "" {
+		t.Fatalf("missing started attempt: %v", err)
+	}
+	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+attempt.Data.ID+"/submit", "", origin, cookie), 200)
+	question := lesson.Groups[0].Questions[0]
+	review := fmt.Sprintf(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"QUESTION_REVIEW","attemptId":%q,"id":%q},"message":"Explain invoice due dates"}`, attempt.Data.ID, question.ID)
+	response = apiRequest(handler, http.MethodPost, chat, review, origin, cookie)
+	requireStatus(t, response, 200)
+	if !strings.Contains(response.Body.String(), fmt.Sprintf("question:%s@%d:explanation", question.ID, question.Version)) {
+		t.Fatalf("review did not cite the auto-approved question version: %s", response.Body.String())
+	}
+
+	beforeDenied := calls.Load()
+	requireStatus(t, apiRequest(handler, http.MethodPost, chat, review, origin, foreign), 404)
+	lesson.Version++
+	lesson.Groups[0].Questions[0].Version++
+	writeBirdieLessonFixture(t, pool, lesson)
+	response = apiRequest(handler, http.MethodPost, chat, review, origin, cookie)
+	requireStatus(t, response, 422)
+	if !strings.Contains(response.Body.String(), "INSUFFICIENT_CONTEXT") || calls.Load() != beforeDenied {
+		t.Fatalf("review sent a question version no longer published: %s", response.Body.String())
+	}
+}
+
 func TestBirdieLessonOverviewAndOutlineRetrieval(t *testing.T) {
 	calls := configureBirdieTestProvider(t)
 	pool := apiDatabase(t)
