@@ -160,6 +160,30 @@ describe("createDialogueOverlay", () => {
     overlay.destroy();
   });
 
+  it("keeps a scrollable line open when clicked and resets scroll on advance", async () => {
+    const overlay = createDialogueOverlay(container);
+    const firstLine = "A long dialogue line.";
+    const promise = overlay.talk("Mei", "p4", [firstLine, "Next line"]);
+    const dialog = container.querySelector<HTMLElement>(".game-dialog")!;
+    const text = dialog.querySelector<HTMLElement>(".game-text")!;
+    Object.defineProperties(text, {
+      clientHeight: { value: 100 },
+      scrollHeight: { value: 200 },
+    });
+    text.scrollTop = 60;
+
+    text.click();
+    expect(text.textContent).toBe(firstLine);
+    expect(text.scrollTop).toBe(60);
+
+    dialog.click();
+    expect(text.textContent).toBe("Next line");
+    expect(text.scrollTop).toBe(0);
+
+    overlay.destroy();
+    await expect(promise).resolves.toBe(-1);
+  });
+
   it("ignores keys while an <input>, <textarea>, or <select> is focused", async () => {
     const overlay = createDialogueOverlay(container);
     const promise = overlay.talk("Kira", "p2", ["Question"], ["Option A", "Option B"]);

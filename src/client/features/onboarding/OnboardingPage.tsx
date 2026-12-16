@@ -31,7 +31,7 @@ export function OnboardingPage() {
   }
   return (
     <section className="pact-screen">
-      <div className="pact-hero card"><div className="panel-ornate"><CharacterPortrait who="dung" scale={7} aria-hidden="true" /></div><p className="xs gold">Step 1 · New Arrival</p><h1 className="d d-lg">Welcome, {auth.user?.email}</h1><p>Create your mission profile. You can change these goals later in the Hero sheet.</p></div>
+      <div className="pact-hero card"><div className="panel-ornate"><CharacterPortrait who="dung" scale={7} aria-hidden="true" /></div><p className="xs gold">Step 1 · New Arrival</p><h1 className="d-lg">Welcome, {auth.user?.email}</h1><p>Create your mission profile. You can change these goals later in the Hero sheet.</p></div>
       <form className="pact panel form" onSubmit={(event) => void submit(event)}>
         <div className="ribbon"><span>OPERATION 650 PACT</span></div>
         {failure && <StatusBanner kind="error">{failure}</StatusBanner>}

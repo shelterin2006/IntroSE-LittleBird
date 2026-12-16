@@ -53,7 +53,10 @@ export function AdminUsersPage() {
       {result && <button type="button" className="btn" onClick={() => open({ kind: "create" })}>Create account</button>}
     </header>
     {message && <p role="status">{message}</p>}
-    {loadError && <StatusBanner kind="error">{loadError} <button type="button" onClick={() => setReload(reload + 1)}>Retry</button></StatusBanner>}
+    {loadError && <StatusBanner kind="error">
+      <span>{loadError}</span>
+      <button type="button" onClick={() => setReload(reload + 1)}>Retry</button>
+    </StatusBanner>}
     {!result && !loadError && <p role="status">Loading accounts...</p>}
     {result && <>
       {result.accounts.length === 0 ? <p>No accounts found.</p> : <div style={{ overflowX: "auto" }}>

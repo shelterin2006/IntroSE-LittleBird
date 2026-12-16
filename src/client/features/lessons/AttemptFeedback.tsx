@@ -131,7 +131,7 @@ function RewardReceipt({ attemptId, createScope }: { attemptId: string; createSc
 
   return <div className="result-section">
     {receipt === "unavailable"
-      ? <p role="alert">Reward unavailable. <button type="button" className="cb sm" onClick={() => {
+      ? <p className="status-inline" role="alert"><span>Reward unavailable.</span><button type="button" className="cb sm" onClick={() => {
           setReceipt(null);
           setRetry((value) => value + 1);
         }}>Retry reward</button></p>

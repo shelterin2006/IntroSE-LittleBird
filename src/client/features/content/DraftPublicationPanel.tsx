@@ -83,29 +83,34 @@ export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished
     {draft && <fieldset disabled={busy || disabled}>
       <legend>Draft composition: {draft.composition}</legend>
       <ul>{draft.teachings.map((item) => <li key={item.id}>
-        {item.title} <button type="button" onClick={() => setTeaching({ ...item })}>Edit teaching</button>
+        <div className="status-inline">
+          <span>{item.title}</span>
+          <button type="button" onClick={() => setTeaching({ ...item })}>Edit teaching</button>
+        </div>
       </li>)}</ul>
-      <form onSubmit={(event) => { event.preventDefault(); void save({ teachings: [teaching] }); }}>
-        <label>Teaching kind <select value={teaching.kind} onChange={(event) => setTeaching({ ...teaching, kind: event.target.value })}>
+      <form className="status-inline" onSubmit={(event) => { event.preventDefault(); void save({ teachings: [teaching] }); }}>
+        <label className="inline-actions">Teaching kind <select value={teaching.kind} onChange={(event) => setTeaching({ ...teaching, kind: event.target.value })}>
           {kinds.map((kind) => <option key={kind} value={kind}>{kind.replaceAll("_", " ")}</option>)}
         </select></label>
-        <label>Teaching title <input required value={teaching.title} onChange={(event) => setTeaching({ ...teaching, title: event.target.value })} /></label>
-        <label>Teaching body <textarea required value={teaching.body} onChange={(event) => setTeaching({ ...teaching, body: event.target.value })} /></label>
-        <label>Position <input type="number" min={1} required value={teaching.position} onChange={(event) => setTeaching({ ...teaching, position: Number(event.target.value) })} /></label>
-        <label>Display phase <select value={teaching.displayPhase} onChange={(event) => setTeaching({ ...teaching, displayPhase: event.target.value as TeachingDraft["displayPhase"] })}>
+        <label className="inline-actions">Teaching title <input required value={teaching.title} onChange={(event) => setTeaching({ ...teaching, title: event.target.value })} /></label>
+        <label className="inline-actions">Teaching body <textarea required value={teaching.body} onChange={(event) => setTeaching({ ...teaching, body: event.target.value })} /></label>
+        <label className="inline-actions">Position <input type="number" min={1} required value={teaching.position} onChange={(event) => setTeaching({ ...teaching, position: Number(event.target.value) })} /></label>
+        <label className="inline-actions">Display phase <select value={teaching.displayPhase} onChange={(event) => setTeaching({ ...teaching, displayPhase: event.target.value as TeachingDraft["displayPhase"] })}>
           <option value="before">Before</option><option value="after">After</option><option value="both">Both</option>
         </select></label>
         <button type="submit">{teaching.id ? "Save teaching" : "Add teaching"}</button>
       </form>
-      <GroupBuilder part={draft.toeicPart} questions={questions} groups={groups} assets={assets} onChange={setGroups} />
-      <button type="button" disabled={!unsavedGroups} onClick={() => void save({ groups })}>Save groups</button>
+      <div className="vstack">
+        <GroupBuilder part={draft.toeicPart} questions={questions} groups={groups} assets={assets} onChange={setGroups} />
+        <div className="inline-actions"><button type="button" disabled={!unsavedGroups} onClick={() => void save({ groups })}>Save groups</button></div>
+      </div>
       <p>New media registration is unavailable. Existing resources can still be selected.</p>
-      <form onSubmit={(event) => void publish(event)}>
-        <label>Map <select value={mapId} onChange={(event) => { setMapId(event.target.value); setLocationId(""); }}>
+      <form className="status-inline" onSubmit={(event) => void publish(event)}>
+        <label className="inline-actions">Map <select value={mapId} onChange={(event) => { setMapId(event.target.value); setLocationId(""); }}>
           <option value="">Choose map</option>
           {maps.map((map) => <option key={map.id} value={map.id}>{map.title}</option>)}
         </select></label>
-        <label>Training location <select required value={locationId} onChange={(event) => setLocationId(event.target.value)}>
+        <label className="inline-actions">Training location <select required value={locationId} onChange={(event) => setLocationId(event.target.value)}>
           <option value="">Choose location</option>
           {selectedMap?.locations.map((location) => <option key={location.id} value={location.id}>{location.title}</option>)}
         </select></label>

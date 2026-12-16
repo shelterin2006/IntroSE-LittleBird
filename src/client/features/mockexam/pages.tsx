@@ -36,7 +36,10 @@ export function MockLobby() {
   }
   return <section className="mock-page">
     <h1>Timed Mock Tests</h1><p>Timed TOEIC-style practice, These tests do not affect your placement.</p>
-    {error && <StatusBanner kind="error">{error} <button className="cb" onClick={() => void load()}>Retry</button></StatusBanner>}
+    {error && <StatusBanner kind="error">
+      <span>{error}</span>
+      <button className="cb" onClick={() => void load()}>Retry</button>
+    </StatusBanner>}
     {loading && <p role="status">Loading mock tests…</p>}
     {data?.active && <section className="mock-panel mock-active-notice" aria-labelledby="mock-active-title">
       <div><h2 id="mock-active-title">A Mock Test is in progress</h2>
@@ -145,7 +148,10 @@ function ExamSession({ id }: { id: string }) {
   }
   if (session?.status === "submitted") return <Navigate replace to={`${api.attemptPath(id)}/result`} />;
   if (!session) return <main id="main" className="mock-page">
-    {error ? <StatusBanner kind="error">{error} <button onClick={() => void reload()}>Retry</button></StatusBanner> : <p role="status">Loading your Mock Test…</p>}
+    {error ? <StatusBanner kind="error">
+      <span>{error}</span>
+      <button onClick={() => void reload()}>Retry</button>
+    </StatusBanner> : <p role="status">Loading your Mock Test…</p>}
     <Link to={api.mockLobbyPath}>Back to Mock Tests</Link>
   </main>;
   const saved = new Map(session.answers.map((answer) => [answer.questionId, answer.selectedOptionId]));
@@ -167,7 +173,13 @@ function ExamSession({ id }: { id: string }) {
     </header>
     {expired && <StatusBanner kind="info">Time is up. Confirming submission with the server. Only saved answers will count.</StatusBanner>}
     {error && !warning && <StatusBanner kind="error">{error}</StatusBanner>}
-    {pending && <p role="status">{busy ? "Saving…" : "A change is not saved."} {!busy && !expired && <> <button className="cb" onClick={() => void saveChange(pending)}>Retry save</button> <button className="cb" onClick={() => setPending(undefined)}>Discard unsaved change</button></>}</p>}
+    {pending && <p className="status-inline" role="status">
+      <span>{busy ? "Saving…" : "A change is not saved."}</span>
+      {!busy && !expired && <span className="inline-actions">
+        <button className="cb" onClick={() => void saveChange(pending)}>Retry save</button>
+        <button className="cb" onClick={() => setPending(undefined)}>Discard unsaved change</button>
+      </span>}
+    </p>}
     <div className="mock-layout"><aside className="mock-panel">
       <p id="mock-progress">{saved.size} / {items.length} answers saved</p>
       <progress aria-labelledby="mock-progress" max={items.length} value={saved.size} />
@@ -260,7 +272,13 @@ function ResultView({ id }: { id: string }) {
   }, [id]);
   useEffect(() => { void load(); }, [load]);
   const items = useMemo(() => new Map(result ? itemsFor(result.groups).map(({ question }, index) => [question.id, { question, index }]) : []), [result]);
-  if (!result) return <section className="mock-page">{error ? <StatusBanner kind="error">{error} <button onClick={() => void load()}>Retry</button></StatusBanner> : <p role="status">Loading your result…</p>}<Link to={api.attemptPath(id)}>Check attempt status</Link></section>;
+  if (!result) return <section className="mock-page">
+    {error ? <StatusBanner kind="error">
+      <span>{error}</span>
+      <button onClick={() => void load()}>Retry</button>
+    </StatusBanner> : <p role="status">Loading your result…</p>}
+    <Link to={api.attemptPath(id)}>Check attempt status</Link>
+  </section>;
   const { form, grade, scores } = result;
   const matches = filterItems(grade.feedback, filter);
   return <section className="mock-page">

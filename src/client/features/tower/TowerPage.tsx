@@ -78,7 +78,8 @@ export function TowerPage() {
       {state.status === "loading" && <StatusBanner kind="info">Loading NEXUS Tower floors…</StatusBanner>}
       {state.status === "error" && (
         <StatusBanner kind="error">
-          {state.message} <button className="btn btn-small" type="button" onClick={() => void load()}>Retry</button>
+          <span>{state.message}</span>
+          <button className="btn btn-small" type="button" onClick={() => void load()}>Retry</button>
         </StatusBanner>
       )}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
@@ -87,8 +88,10 @@ export function TowerPage() {
         <>
           {!state.tower.scanComplete && (
             <StatusBanner kind="info">
-              Diagnostic scan not completed yet.{" "}
-              <Link to="/learn/diagnosis">Complete NEXUS Diagnosis Scan</Link> to record your starting stage, or start Floor 1 below.
+              <span>
+                Diagnostic scan not completed yet.{" "}
+                <Link to="/learn/diagnosis">Complete NEXUS Diagnosis Scan</Link> to record your starting stage, or start Floor 1 below.
+              </span>
             </StatusBanner>
           )}
           <ol className="tower-floors" aria-label="NEXUS Tower floors">

@@ -133,7 +133,10 @@ function LessonBriefing() {
   }
 
   if (state.status === "loading") return <StatusBanner kind="info">Loading gig briefing…</StatusBanner>;
-  if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>;
+  if (state.status === "error") return <StatusBanner kind="error">
+    <span>{state.message}</span>
+    <button className="btn btn-small" onClick={() => void load()}>Retry</button>
+  </StatusBanner>;
   const districtZoneTitle = backMapId
     ? getMapDefinition(backMapId)?.zones.find((zone) => zone.part === state.lesson.toeicPart)?.title
     : undefined;
@@ -159,8 +162,11 @@ function LessonBriefing() {
       </div>
       {savedNotice && <p className="vocab-saved-toast sm" role="status">{savedNotice}</p>}
       {version !== undefined && preparationError && <StatusBanner kind="error">
-        {preparationError} <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry preparation</button>
-        <button type="button" onClick={() => void load()}>Refresh lesson</button>
+        <span>{preparationError}</span>
+        <div className="inline-actions">
+          <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry preparation</button>
+          <button type="button" onClick={() => void load()}>Refresh lesson</button>
+        </div>
       </StatusBanner>}
       {version !== undefined && !prepared && !preparationError &&
         <div className="media-wait" role="status" aria-live="polite">

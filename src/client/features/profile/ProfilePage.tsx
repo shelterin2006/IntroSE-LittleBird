@@ -133,7 +133,7 @@ export function ProfilePage() {
       <div className="hero-grid">
         <article className="card hero-identity">
           <div className="hero-portrait"><CharacterPortrait who="dung" scale={7} aria-hidden="true" /></div>
-          <h1 className="d d-lg center" id="hero-heading">{profile.displayName || "New Arrival"}</h1>
+          <h1 className="d-lg center" id="hero-heading">{profile.displayName || "New Arrival"}</h1>
           <p className="center gold"><strong>Lv{level} · {levelName}</strong></p>
           <p className="center">{totalExp} EXP</p>
           {levelSpan === null ? <p className="sm mute center">Maximum level reached</p> : <>

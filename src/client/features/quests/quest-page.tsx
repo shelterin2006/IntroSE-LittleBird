@@ -237,7 +237,8 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
       {unavailable && <StatusBanner kind="error">Quest information is unavailable.</StatusBanner>}
       {ready && launchError && (
         <StatusBanner kind="error">
-          {launchError} <button className="btn btn-small" type="button" onClick={retry}>Check quest status</button>
+          <span>{launchError}</span>
+          <button className="btn btn-small" type="button" onClick={retry}>Check quest status</button>
         </StatusBanner>
       )}
       {pending && (

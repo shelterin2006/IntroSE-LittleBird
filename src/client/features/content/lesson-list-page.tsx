@@ -78,7 +78,7 @@ export function LessonListPage() {
       {state.status === "loading" && <StatusBanner kind="info">Loading lessons…</StatusBanner>}
       {state.status === "error" && (
         <StatusBanner kind="error">
-          {state.message}{" "}
+          <span>{state.message}</span>
           <button type="button" className="btn btn-small" onClick={() => setReloadKey((k) => k + 1)}>
             Try again
           </button>
@@ -86,8 +86,8 @@ export function LessonListPage() {
       )}
       {state.status === "ready" && state.items.length === 0 && state.meta.total > 0 && (
         <div className="empty panel">
-          <p>
-            This page is past the end of the list.{" "}
+          <p className="status-inline">
+            <span>This page is past the end of the list.</span>
             <button type="button" className="btn btn-small" onClick={() => updateParams({ status: statusFilter, page: 1 })}>
               Go to page 1
             </button>

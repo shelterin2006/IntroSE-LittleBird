@@ -429,7 +429,7 @@ export function SectorPage() {
           {state.status === "loading" && <StatusBanner kind="info">Loading gigs…</StatusBanner>}
           {state.status === "error" && (
             <StatusBanner kind="error">
-              {state.message}{" "}
+              <span>{state.message}</span>
               <button
                 className="btn btn-small"
                 onClick={() => setLoadVersion((version) => version + 1)}
@@ -443,7 +443,7 @@ export function SectorPage() {
           )}
           {activities?.status === "error" && (
             <StatusBanner kind="error">
-              {activities.message}{" "}
+              <span>{activities.message}</span>
               <button
                 className="btn btn-small"
                 onClick={() => setActivitiesVersion((version) => version + 1)}
@@ -457,7 +457,7 @@ export function SectorPage() {
           )}
           {practiceCatalog?.status === "error" && (
             <StatusBanner kind="error">
-              {practiceCatalog.message}{" "}
+              <span>{practiceCatalog.message}</span>
               <button
                 className="btn btn-small"
                 onClick={() => setPracticeVersion((version) => version + 1)}

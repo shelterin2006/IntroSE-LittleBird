@@ -827,7 +827,7 @@ function WorldMapSession({
         {state.status === "loading" && <StatusBanner kind="info">Scanning {candidateDef.name}…</StatusBanner>}
         {state.status === "error" && (
           <StatusBanner kind="error">
-            {state.message}{" "}
+            <span>{state.message}</span>
             <button className="btn btn-small" onClick={retryLoad}>
               Retry
             </button>
@@ -835,7 +835,7 @@ function WorldMapSession({
         )}
         {ready?.gigsError && (
           <StatusBanner kind="error">
-            Some gig lists could not be loaded.{" "}
+            <span>Some gig lists could not be loaded.</span>
             <button className="btn btn-small" onClick={() => retryGigs(ready.activeMap, ready.serverMap)}>
               Retry gigs
             </button>
