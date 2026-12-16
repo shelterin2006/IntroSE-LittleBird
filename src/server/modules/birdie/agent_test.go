@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -27,14 +28,16 @@ type scriptedAgentGenerator struct {
 	calls    []string
 	stages   []string
 	evidence [][]knowledgePassage
+	outlines [][]KnowledgeSource
 }
 
 func (g *scriptedAgentGenerator) Prepare(model string, _ ChatRequest, _ LearningContext, _ int) (PreparedPrompt, error) {
 	return PreparedPrompt{request: completionRequest{Model: model, MaxTokens: 100}, inputTokens: 10}, nil
 }
 
-func (g *scriptedAgentGenerator) PrepareAgentPlan(model string, _ ChatRequest, _ []ToolDefinition) (PreparedPrompt, error) {
+func (g *scriptedAgentGenerator) PrepareAgentPlan(model string, _ ChatRequest, _ []ToolDefinition, lessonSources []KnowledgeSource) (PreparedPrompt, error) {
 	g.stages = append(g.stages, "plan")
+	g.outlines = append(g.outlines, slices.Clone(lessonSources))
 	return PreparedPrompt{request: completionRequest{Model: model, MaxTokens: PlannerMaxTokens}, inputTokens: 20}, nil
 }
 
@@ -153,6 +156,7 @@ func TestAgenticRAGSkipsPlanningOrGradingForExactTeaching(t *testing.T) {
 		usedTokens    int
 	}{
 		{"exact title", "When do I use since and for?", []scriptedAgentReply{final}, []string{"final"}, 20},
+		{"bilingual title", "Khi nào dùng since và for?", []scriptedAgentReply{final}, []string{"final"}, 20},
 		{"rewritten title", "Từ chỉ thời lượng", []scriptedAgentReply{plan, final}, []string{"plan", "final"}, 30},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -180,6 +184,72 @@ func TestAgenticRAGSkipsPlanningOrGradingForExactTeaching(t *testing.T) {
 				t.Fatalf("unexpected quota %+v, error %v", remaining, err)
 			}
 		})
+	}
+}
+
+func TestAgenticRAGSummarizesTheCurrentLesson(t *testing.T) {
+	for _, approved := range []bool{true, false} {
+		t.Run(fmt.Sprintf("approved=%t", approved), func(t *testing.T) {
+			gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{{
+				model: PrimaryModel, content: agentAnswerJSON("Bài này giải thích since và for.", "teaching:t1@1:1"),
+			}}}
+			quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+			if err != nil {
+				t.Fatal(err)
+			}
+			sources := agentTestSources(func(attempts.VersionRef) bool { return approved })
+			sources.catalogue = nil // A lesson overview must not read the catalogue.
+			svc := Service{Resolver: ContextResolver{sources: sources}, Generator: gen, Quota: quota}
+			answer, err := svc.Chat(t.Context(), "learner", ChatRequest{
+				Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"},
+				Message: "Tóm tắt phần này", History: []Message{{Role: "user", Content: "What does invoice mean?"}},
+			})
+			if !approved {
+				if !errors.Is(err, ErrInsufficientContext) || len(gen.calls) != 0 {
+					t.Fatalf("unapproved overview reached the model: %v, stages=%v", err, gen.stages)
+				}
+				return
+			}
+			if err != nil || answer.Mode != ResponseModeRAG || len(answer.Sources) != 1 || !slices.Equal(gen.stages, []string{"final"}) {
+				t.Fatalf("expected a cited overview in one call: %+v, %v, stages=%v", answer, err, gen.stages)
+			}
+			if len(gen.evidence[0]) != 2 || gen.evidence[0][0].ID != "teaching:t1@1:1" || gen.evidence[0][1].ID != "teaching:t2@1:1" {
+				t.Fatalf("model received sources beyond the visible lesson: %+v", gen.evidence[0])
+			}
+		})
+	}
+}
+
+func TestAgenticRAGUsesLessonOutlineForImplicitRequests(t *testing.T) {
+	gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+		{model: PrimaryModel, tokens: 12, content: `{"decision":"retrieve","toolCalls":[{"tool":"get_source_excerpt","query":"","contentTypes":[],"sourceId":"teaching:t1@1:1"}]}`},
+		{model: PrimaryModel, tokens: 10, content: `{"decision":"answer","toolCalls":[]}`},
+		{model: PrimaryModel, tokens: 24, content: agentAnswerJSON("- Dùng since cho mốc thời gian.\n- Dùng for cho khoảng thời gian.", "teaching:t1@1:1")},
+	}}
+	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources := agentTestSources(func(attempts.VersionRef) bool { return true })
+	sources.lesson = func(ctx context.Context, actor, id string) (attempts.Lesson, error) {
+		lesson, err := sourceTeachingFixture(ctx, actor, id)
+		lesson.Description = "Overview of present perfect time expressions."
+		return lesson, err
+	}
+	svc := Service{Resolver: ContextResolver{sources: sources}, Generator: gen, Quota: quota}
+	reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
+		Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"},
+		Message: "Tóm tắt phần này ngắn gọn bằng gạch đầu dòng",
+	})
+	if err != nil || reply.Mode != ResponseModeRAG || len(reply.Sources) != 1 || reply.Sources[0].ID != "teaching:t1@1:1" {
+		t.Fatalf("expected grounded RAG reply via lesson outline, got reply=%+v err=%v", reply, err)
+	}
+	if !slices.Equal(gen.stages, []string{"plan", "step", "final"}) {
+		t.Fatalf("expected plan+step+final stages, got %v", gen.stages)
+	}
+	if len(gen.outlines) != 1 || len(gen.outlines[0]) != 3 ||
+		gen.outlines[0][0].ID != "teaching:t1@1:1" || gen.outlines[0][1].ID != "teaching:t2@1:1" || gen.outlines[0][2].ID != "lesson:lesson@1:1" {
+		t.Fatalf("expected teaching-first lessonSources outline, got %+v", gen.outlines)
 	}
 }
 
@@ -440,6 +510,68 @@ func TestAgenticRAGFallbackRevocationAndForgedToolSecurity(t *testing.T) {
 			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for in the present perfect?",
 		}); !errors.Is(err, ErrRateLimited) || len(gen.calls) != 1 {
 			t.Fatalf("expected ErrRateLimited after Step A, got err=%v calls=%d", err, len(gen.calls))
+		}
+	})
+	// 5. Primary 429 unavailable_route (ProviderModelLimit) falls back to Luna across plan/step/final and skips DeepSeek during model cooldown.
+	t.Run("model capacity limit falls back to Luna across loop", func(t *testing.T) {
+		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: PrimaryModel, err: ProviderModelLimit},
+			{model: FallbackModel, tokens: 12, content: `{"decision":"retrieve","toolCalls":[{"tool":"search_lesson","query":"since and for","contentTypes":[],"sourceId":""}]}`},
+			{model: FallbackModel, tokens: 10, content: `{"decision":"answer","toolCalls":[]}`},
+			{model: FallbackModel, tokens: 24, content: agentAnswerJSON("Luna handled capacity fallback.", "teaching:t1@1:1")},
+		}}
+		q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		fallbackDispatched := 0
+		svc := Service{
+			Resolver:  ContextResolver{sources: agentTestSources(func(attempts.VersionRef) bool { return true })},
+			Generator: gen,
+			Quota:     q,
+			DispatchFallback: func(ctx context.Context, _ string, _ ChatRequest, _ LearningContext, send func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error) {
+				fallbackDispatched++
+				return send(ctx, nil)
+			},
+		}
+		reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for in the present perfect?",
+		})
+		if err != nil || reply.Mode != ResponseModeRAG || reply.Answer != "Luna handled capacity fallback." || fallbackDispatched != 3 ||
+			!slices.Equal(gen.calls, []string{PrimaryModel, FallbackModel, FallbackModel, FallbackModel}) {
+			t.Fatalf("unexpected capacity fallback outcome: reply=%+v err=%v calls=%v dispatched=%d", reply, err, gen.calls, fallbackDispatched)
+		}
+		// While PrimaryModel is in model-only cooldown, the next request goes straight to FallbackModel without hitting PrimaryModel.
+		q.Cooldown(PrimaryModel, time.Now().Add(10*time.Second))
+		gen2 := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: FallbackModel, tokens: 10, content: `{"decision":"direct_llm","toolCalls":[]}`},
+			{model: FallbackModel, tokens: 20, content: agentAnswerJSON("Horse nghĩa là con ngựa.")},
+		}}
+		svc.Generator = gen2
+		reply2, err := svc.Chat(t.Context(), "learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: WorldMap}, Message: "Horse là gì?",
+		})
+		if err != nil || reply2.Mode != ResponseModeLLM || !slices.Equal(gen2.calls, []string{FallbackModel, FallbackModel}) {
+			t.Fatalf("expected direct Luna routing during primary model cooldown, got reply=%+v err=%v calls=%v", reply2, err, gen2.calls)
+		}
+	})
+
+	// 6. Account-wide ProviderRateLimit must NOT fall back to Luna.
+	t.Run("shared provider rate limit does not fall back to Luna", func(t *testing.T) {
+		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: PrimaryModel, err: ProviderRateLimit},
+		}}
+		q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		svc := Service{
+			Resolver:  ContextResolver{sources: agentTestSources(func(attempts.VersionRef) bool { return true })},
+			Generator: gen,
+			Quota:     q,
+			DispatchFallback: func(context.Context, string, ChatRequest, LearningContext, func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error) {
+				t.Fatal("shared provider rate limit must not fall back to Luna")
+				return ModelResult{}, nil
+			},
+		}
+		if _, err := svc.Chat(t.Context(), "learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for in the present perfect?",
+		}); !errors.Is(err, ProviderRateLimit) || len(gen.calls) != 1 {
+			t.Fatalf("expected ProviderRateLimit after 1 call, got err=%v calls=%d", err, len(gen.calls))
 		}
 	})
 }

@@ -59,6 +59,10 @@ func TestExperientialDispatchAndClassification(t *testing.T) {
 	if result, err := client.Generate(t.Context(), prompt, nil); !errors.Is(err, ProviderRateLimit) || result.Cooldown != time.Minute {
 		t.Fatalf("expected shared cooldown, got %+v %v", result, err)
 	}
+	status, reply = 429, `{"error":{"code":"unavailable_route","message":"This model is at capacity right now."}}`
+	if result, err := client.Generate(t.Context(), prompt, nil); !errors.Is(err, ProviderModelLimit) || result.Cooldown != time.Minute {
+		t.Fatalf("expected model-scoped capacity failure, got %+v %v", result, err)
+	}
 	status = http.StatusForbidden
 	if _, err := client.Generate(t.Context(), prompt, nil); !errors.Is(err, ProviderInvalidCredentials) {
 		t.Fatal(err)
@@ -111,7 +115,8 @@ func TestExperientialAgentPromptPreparationAndBounds(t *testing.T) {
 	req := ChatRequest{Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "secret-lesson-id"}, Message: "Khi nào dùng since và for?"}
 	tools := []ToolDefinition{{Name: ToolSearchLesson, Description: "search lesson", Parameters: "{}"}}
 
-	planPrompt, err := client.PrepareAgentPlan(PrimaryModel, req, tools)
+	outline := []KnowledgeSource{{ID: "teaching:b3200000-0000-4000-8000-000000000001@1:1", Title: "Since and for"}}
+	planPrompt, err := client.PrepareAgentPlan(PrimaryModel, req, tools, outline)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,11 +124,18 @@ func TestExperientialAgentPromptPreparationAndBounds(t *testing.T) {
 		t.Fatalf("unexpected plan settings: maxTokens=%d effort=%q", planPrompt.request.MaxTokens, planPrompt.request.ReasoningEffort)
 	}
 	userJSON, ok := planPrompt.request.Messages[1].Content.(string)
-	if !ok || strings.Contains(userJSON, "secret-lesson-id") || strings.Contains(userJSON, "fixture-secret") {
-		t.Fatalf("plan payload must not leak resource IDs or secrets: %v", planPrompt.request.Messages[1].Content)
+	if !ok || strings.Contains(userJSON, "secret-lesson-id") || strings.Contains(userJSON, "fixture-secret") || !strings.Contains(userJSON, `"lessonSources"`) {
+		t.Fatalf("plan payload must include lessonSources and must not leak resource IDs or secrets: %v", planPrompt.request.Messages[1].Content)
 	}
-	if _, err := client.PrepareAgentPlan(FallbackModel, req, tools); !errors.Is(err, ErrInvalidConfiguration) {
-		t.Fatalf("planner must reject fallback model, got %v", err)
+	planLuna, err := client.PrepareAgentPlan(FallbackModel, req, tools, outline)
+	if err != nil || planLuna.request.ReasoningEffort != "" || planLuna.request.MaxTokens != MaxOutputTokens {
+		t.Fatalf("planner fallback prompt should clear reasoning effort and use full output cap: err=%v effort=%q maxTokens=%d", err, planLuna.request.ReasoningEffort, planLuna.request.MaxTokens)
+	}
+	if _, err := client.PrepareAgentPlan("unknown-model", req, tools, outline); !errors.Is(err, ErrInvalidConfiguration) {
+		t.Fatalf("planner must reject unknown model, got %v", err)
+	}
+	if _, err := client.PrepareAgentPlan(PrimaryModel, req, tools, []KnowledgeSource{{ID: "teaching:t1@1:1", Title: "learner@example.test"}}); !errors.Is(err, ErrProhibitedData) {
+		t.Fatalf("planner must reject prohibited text in lessonSources, got %v", err)
 	}
 
 	evidence := []knowledgePassage{{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:1", Title: "Since and for"}, Text: "Use since for start time."}}
@@ -131,8 +143,12 @@ func TestExperientialAgentPromptPreparationAndBounds(t *testing.T) {
 	if err != nil || stepPrompt.request.MaxTokens != PlannerMaxTokens || stepPrompt.request.ReasoningEffort != "none" {
 		t.Fatalf("PrepareAgentStep failed: err=%v maxTokens=%d effort=%q", err, stepPrompt.request.MaxTokens, stepPrompt.request.ReasoningEffort)
 	}
-	if _, err := client.PrepareAgentStep(FallbackModel, req, evidence, 1, tools); !errors.Is(err, ErrInvalidConfiguration) {
-		t.Fatalf("step must reject fallback model, got %v", err)
+	stepLuna, err := client.PrepareAgentStep(FallbackModel, req, evidence, 1, tools)
+	if err != nil || stepLuna.request.ReasoningEffort != "" || stepLuna.request.MaxTokens != MaxOutputTokens {
+		t.Fatalf("step fallback prompt should clear reasoning effort and use full output cap: err=%v effort=%q maxTokens=%d", err, stepLuna.request.ReasoningEffort, stepLuna.request.MaxTokens)
+	}
+	if _, err := client.PrepareAgentStep("unknown-model", req, evidence, 1, tools); !errors.Is(err, ErrInvalidConfiguration) {
+		t.Fatalf("step must reject unknown model, got %v", err)
 	}
 
 	finalLuna, err := client.PrepareAgentFinal(FallbackModel, req, evidence)
@@ -149,7 +165,7 @@ func TestExperientialAgentPromptPreparationAndBounds(t *testing.T) {
 	}
 
 	privateReq := ChatRequest{Action: ExplainWithSources, Context: Context{Type: WorldMap}, Message: "Contact me at learner@example.test"}
-	if _, err := client.PrepareAgentPlan(PrimaryModel, privateReq, tools); !errors.Is(err, ErrProhibitedData) {
+	if _, err := client.PrepareAgentPlan(PrimaryModel, privateReq, tools, nil); !errors.Is(err, ErrProhibitedData) {
 		t.Fatalf("expected ErrProhibitedData on private input, got %v", err)
 	}
 }

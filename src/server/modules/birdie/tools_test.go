@@ -48,6 +48,7 @@ func TestAgentToolSessionEnforcesContextAllowlist(t *testing.T) {
 			blocked: []AgentToolCall{
 				{Tool: ToolSearchCatalogue, Query: "since"},
 				{Tool: ToolSearchReviewEvidence, Query: "invoice"},
+				{Tool: ToolSearchLesson, Query: "since", ContentTypes: []string{"map"}},
 			},
 		},
 		{
@@ -61,7 +62,11 @@ func TestAgentToolSessionEnforcesContextAllowlist(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			session, err := newAgentToolSession("learner", tc.resource, sources)
+			scope, err := sources.preflight(t.Context(), "learner", tc.resource, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			session, err := newAgentToolSession("learner", tc.resource, sources, scope.lessonPassages)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -97,7 +102,12 @@ func TestGetSourceExcerptRejectsOutOfScopeAndUnapprovedIDs(t *testing.T) {
 		},
 		allowLesson: func(attempts.VersionRef) bool { return approved },
 	}
-	session, err := newAgentToolSession("learner", Context{Type: LessonTeaching, ID: "lesson-a"}, sources)
+	resource := Context{Type: LessonTeaching, ID: "lesson-a"}
+	scope, err := sources.preflight(t.Context(), "learner", resource, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := newAgentToolSession("learner", resource, sources, scope.lessonPassages)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,6 +115,7 @@ func TestGetSourceExcerptRejectsOutOfScopeAndUnapprovedIDs(t *testing.T) {
 	if err != nil || len(got) != 1 || got[0].ID != "teaching:ta@1:1" {
 		t.Fatalf("expected authorized excerpt, got=%+v err=%v", got, err)
 	}
+	used := got
 	for _, outOfScope := range []string{"teaching:ta-after@1:1", "teaching:lesson-b@1:1", "question:foreign@1:explanation:1"} {
 		got, err = session.Execute(t.Context(), AgentToolCall{Tool: ToolGetSourceExcerpt, SourceID: outOfScope})
 		if err != nil || len(got) != 0 {
@@ -112,9 +123,8 @@ func TestGetSourceExcerptRejectsOutOfScopeAndUnapprovedIDs(t *testing.T) {
 		}
 	}
 	approved = false
-	got, err = session.Execute(t.Context(), AgentToolCall{Tool: ToolGetSourceExcerpt, SourceID: "teaching:ta@1:1"})
-	if err != nil || len(got) != 0 {
-		t.Fatalf("unapproved excerpt must not be returned: got=%+v err=%v", got, err)
+	if err := sources.recheckPassages(t.Context(), "learner", resource, used); !errors.Is(err, ErrInsufficientContext) {
+		t.Fatalf("unapproved excerpt must be withheld after rechecking scope, got %v", err)
 	}
 }
 
@@ -124,6 +134,7 @@ func TestToolCallValidationAndWorkingEvidenceCaps(t *testing.T) {
 		{Tool: ToolSearchCatalogue, Query: "   "},
 		{Tool: ToolSearchCatalogue, Query: strings.Repeat("a", maxToolQueryRunes+1)},
 		{Tool: ToolSearchCatalogue, Query: "since", ContentTypes: []string{"sql"}},
+		{Tool: ToolSearchCatalogue, Query: "since", ContentTypes: []string{"users"}},
 		{Tool: ToolGetSourceExcerpt, SourceID: ""},
 		{Tool: ToolGetSourceExcerpt, SourceID: strings.Repeat("s", maxToolSourceIDRunes+1)},
 	} {
@@ -149,5 +160,49 @@ func TestToolCallValidationAndWorkingEvidenceCaps(t *testing.T) {
 		if p.ID == "s2" {
 			t.Fatal("excerpt with private email entered working evidence")
 		}
+	}
+}
+
+func TestAgentToolSessionLessonOutline(t *testing.T) {
+	sources := &lessonSources{lesson: sourceTeachingFixture, allowLesson: func(attempts.VersionRef) bool { return true }}
+	passages := []knowledgePassage{
+		{KnowledgeSource: KnowledgeSource{ID: "lesson:l1@1:1", Title: "Overview"}, Text: "desc"},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:1", Title: "Q1"}, Text: "prompt"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:1", Title: "Actions"}, Text: "body 1"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:2", Title: "Actions"}, Text: "body 2"},
+	}
+	lessonSession, err := newAgentToolSession("learner", Context{Type: LessonTeaching, ID: "l1"}, sources, passages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outline := lessonSession.LessonOutline()
+	wantIDs := []string{"teaching:t1@1:1", "teaching:t1@1:2", "lesson:l1@1:1", "question:q1@1:1"}
+	if len(outline) != len(wantIDs) {
+		t.Fatalf("got outline %+v, want %v", outline, wantIDs)
+	}
+	for i, wantID := range wantIDs {
+		if outline[i].ID != wantID {
+			t.Fatalf("outline[%d] = %+v, want ID %q", i, outline[i], wantID)
+		}
+	}
+	// Non-lesson contexts must not expose a lesson outline.
+	mapSession, err := newAgentToolSession("learner", Context{Type: WorldMap}, sources, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := mapSession.LessonOutline(); len(got) != 0 {
+		t.Fatalf("WORLD_MAP must not expose lessonOutline, got %+v", got)
+	}
+	// Cap at maxLessonOutline entries.
+	many := make([]knowledgePassage, maxLessonOutline+5)
+	for i := range many {
+		many[i] = knowledgePassage{KnowledgeSource: KnowledgeSource{ID: "teaching:t@1:" + strings.Repeat("1", i+1), Title: "T"}, Text: "x"}
+	}
+	capped, err := newAgentToolSession("learner", Context{Type: LessonTeaching, ID: "l1"}, sources, many)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := capped.LessonOutline(); len(got) != maxLessonOutline {
+		t.Fatalf("expected outline capped at %d, got %d", maxLessonOutline, len(got))
 	}
 }

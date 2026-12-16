@@ -154,10 +154,11 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 		var message string
 		if json.Unmarshal(completion.Messages[1].Content, &message) == nil {
 			var agentInput struct {
-				Stage           string `json:"stage"`
-				ContextType     string `json:"contextType"`
-				Message         string `json:"message"`
-				RemainingRounds int    `json:"remainingRounds"`
+				Stage           string                   `json:"stage"`
+				ContextType     string                   `json:"contextType"`
+				Message         string                   `json:"message"`
+				RemainingRounds int                      `json:"remainingRounds"`
+				LessonSources   []birdie.KnowledgeSource `json:"lessonSources"`
 				WorkingEvidence []struct {
 					ID   string `json:"id"`
 					Text string `json:"text"`
@@ -185,10 +186,28 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 						} else {
 							fixture, err = json.Marshal(birdie.AgentPlan{Decision: "direct_llm", ToolCalls: []birdie.AgentToolCall{}})
 						}
+					} else if len(agentInput.LessonSources) > 0 && (strings.Contains(lower, "tóm tắt") || strings.Contains(lower, "dịch") || strings.Contains(lower, "ý chính")) {
+						calls := make([]birdie.AgentToolCall, 0, min(len(agentInput.LessonSources), 2))
+						for _, src := range agentInput.LessonSources[:min(len(agentInput.LessonSources), 2)] {
+							calls = append(calls, birdie.AgentToolCall{
+								Tool:         birdie.ToolGetSourceExcerpt,
+								Query:        "",
+								ContentTypes: []string{},
+								SourceID:     src.ID,
+							})
+						}
+						fixture, err = json.Marshal(birdie.AgentPlan{
+							Decision:  "retrieve",
+							ToolCalls: calls,
+						})
 					} else {
 						query := agentInput.Message
 						if strings.Contains(lower, "mốc thời gian") || strings.Contains(lower, "hiện tại hoàn thành") {
 							query = "moc thoi gian hien tai hoan thanh"
+						} else if strings.Contains(lower, "however") || strings.Contains(lower, "therefore") {
+							query = "however therefore"
+						} else if strings.Contains(lower, "part 6") {
+							query = "Part 6 text completion connectors"
 						}
 						fixture, err = json.Marshal(birdie.AgentPlan{
 							Decision: "retrieve",
@@ -240,6 +259,8 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 						examples = []birdie.Example{{English: "The horse ran across the field.", Vietnamese: "Con ngựa chạy băng qua cánh đồng."}}
 					} else if strings.Contains(lower, "mercury") {
 						directAnswer = "Nhiệt độ bề mặt sao Thủy (Mercury) dao động khoảng -180°C vào ban đêm đến khoảng 430°C vào ban ngày. Đây là kiến thức phổ thông ngoài bài học TOEIC."
+					} else if strings.Contains(lower, "however") || strings.Contains(lower, "therefore") {
+						directAnswer = "\"However\" dùng để chỉ sự tương phản (tuy nhiên), còn \"therefore\" dùng để chỉ kết quả (do đó)."
 					}
 					fixture, err = json.Marshal(birdie.ChatResponse{
 						Answer: directAnswer, Examples: examples, KeyTakeaway: "Trả lời từ chế độ LLM trực tiếp (ngoài nguồn bài học).",

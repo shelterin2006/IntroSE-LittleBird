@@ -3,11 +3,56 @@ package birdie
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/delivery"
 )
+
+func TestLessonScopeLoadsVisibleProjectionAndRejectsForeignSources(t *testing.T) {
+	lesson, _ := sourceTeachingFixture(t.Context(), "learner", "lesson")
+	lesson.Description = "Practice present continuous and passive voice descriptions."
+	lesson.Groups[0].Questions = []attempts.Question{
+		{VersionRef: attempts.VersionRef{ID: "q-approved", Version: 1}, ToeicPart: 5, Prompt: "What are the boxes being loaded onto?"},
+		{VersionRef: attempts.VersionRef{ID: "q-unapproved", Version: 1}, ToeicPart: 5, Prompt: "Unapproved prompt"},
+	}
+	lessonLoads := 0
+	sources := &lessonSources{
+		lesson: func(context.Context, string, string) (attempts.Lesson, error) {
+			lessonLoads++
+			return lesson, nil
+		},
+		allowLesson: func(attempts.VersionRef) bool { return true },
+		allowQuestion: func(ref attempts.VersionRef) bool {
+			return ref.ID == "q-approved"
+		},
+		catalogue: func(context.Context, string, delivery.ListFilter) (delivery.LessonPage, error) {
+			t.Fatal("lesson preflight queried the general catalogue")
+			return delivery.LessonPage{}, nil
+		},
+	}
+	resource := Context{Type: LessonTeaching, ID: "lesson"}
+	scope, err := sources.preflight(t.Context(), "learner", resource, "present continuous")
+	if err != nil || lessonLoads != 1 || len(scope.initialEvidence) != 1 || scope.initialEvidence[0].ID != "lesson:lesson@1:1" {
+		t.Fatalf("expected one lesson load and multiword match, got loads=%d scope=%+v err=%v", lessonLoads, scope, err)
+	}
+	ids := make([]string, 0, len(scope.lessonPassages))
+	for _, passage := range scope.lessonPassages {
+		ids = append(ids, passage.ID)
+	}
+	if !slices.Equal(ids, []string{"teaching:t1@1:1", "teaching:t2@1:1", "lesson:lesson@1:1", "question:q-approved@1:prompt:1"}) {
+		t.Fatalf("unexpected lesson scope: %v", ids)
+	}
+	tools, err := newAgentToolSession("learner", resource, sources, scope.lessonPassages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hits, err := tools.Execute(t.Context(), AgentToolCall{Tool: ToolGetSourceExcerpt, SourceID: "teaching:t3@1:1"})
+	if err != nil || len(hits) != 0 || lessonLoads != 1 {
+		t.Fatalf("lesson tool leaked after-only teaching or reloaded lesson: hits=%v err=%v loads=%d", hits, err, lessonLoads)
+	}
+}
 
 type observedReaders struct {
 	reviewCalls int
@@ -72,11 +117,11 @@ func TestLessonSourcesPreflightAndRecheck(t *testing.T) {
 		t.Fatalf("locked lesson must fail preflight with ErrContextNotFound, got %v", err)
 	}
 	approved = true
-	if matches, err := sources.preflight(t.Context(), "learner", Context{Type: WorldMap}, topic); err != nil || len(matches) != 1 {
-		t.Fatalf("expected exact teaching from the approved catalogue, got %v, %v", matches, err)
+	if scope, err := sources.preflight(t.Context(), "learner", Context{Type: WorldMap}, topic); err != nil || len(scope.initialEvidence) != 1 {
+		t.Fatalf("expected exact teaching from the approved catalogue, got %v, %v", scope, err)
 	}
-	if matches, err := sources.preflight(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}, topic); err != nil || len(matches) != 1 {
-		t.Fatalf("expected exact teaching from the approved lesson, got %v, %v", matches, err)
+	if scope, err := sources.preflight(t.Context(), "learner", Context{Type: LessonTeaching, ID: "lesson"}, topic); err != nil || len(scope.initialEvidence) != 1 || len(scope.lessonPassages) != 2 {
+		t.Fatalf("expected exact teaching and only the lesson's visible passages, got %v, %v", scope, err)
 	}
 	passages, err := sources.fromTeaching(t.Context(), "learner", "lesson")
 	if err != nil || len(passages) == 0 {

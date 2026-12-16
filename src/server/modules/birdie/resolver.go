@@ -98,22 +98,19 @@ func (s lessonSources) projectPublished(lesson attempts.Lesson) []knowledgePassa
 
 func (s lessonSources) projectPublishedFiltered(lesson attempts.Lesson, allowedTypes map[string]bool) []knowledgePassage {
 	public := delivery.ProjectLesson(lesson)
-	include := func(kind string) bool {
-		return len(allowedTypes) == 0 || allowedTypes[kind]
-	}
 	var passages []knowledgePassage
 	if s.allowLesson != nil && s.allowLesson(lesson.VersionRef) {
-		if include("teaching") {
+		if includesContentType(allowedTypes, "teaching") {
 			for _, teaching := range public.Teachings {
 				passages = appendKnowledge(passages,
 					fmt.Sprintf("teaching:%s@%d", teaching.ID, lesson.Version), teaching.Title, teaching.Body)
 			}
 		}
-		if include("lesson") {
+		if includesContentType(allowedTypes, "lesson") {
 			passages = appendKnowledge(passages, fmt.Sprintf("lesson:%s@%d", public.ID, public.Version), public.Title, public.Description)
 		}
 	}
-	if include("question") && s.allowQuestion != nil {
+	if includesContentType(allowedTypes, "question") && s.allowQuestion != nil {
 		for _, group := range public.Groups {
 			for _, question := range group.Questions {
 				ref := attempts.VersionRef{ID: question.ID, Version: question.Version}
@@ -154,58 +151,63 @@ func (s lessonSources) searchMap(ctx context.Context, actor, query string, allow
 	}
 }
 
-// preflight authorizes the context and checks for approved sources. On Map it
-// checks exact titles on the first page with approved content before deferring
-// to the full catalogue search in the agent loop.
-func (s lessonSources) preflight(ctx context.Context, actor string, resource Context, topic string) ([]knowledgePassage, error) {
+type sourceScope struct {
+	initialEvidence []knowledgePassage
+	lessonPassages  []knowledgePassage
+}
+
+// preflight authorizes the context, checks for approved sources, and caches the
+// authorized lesson projection for LessonTeaching so tools reuse one read.
+func (s lessonSources) preflight(ctx context.Context, actor string, resource Context, topic string) (sourceScope, error) {
 	switch resource.Type {
 	case WorldMap:
 		const pageSize = 32
 		if s.catalogue == nil {
-			return nil, ErrPolicyUnavailable
+			return sourceScope{}, ErrPolicyUnavailable
 		}
+		var found bool
 		for page := 1; ; page++ {
 			result, err := s.catalogue(ctx, actor, delivery.ListFilter{Page: page, PageSize: pageSize})
 			if err != nil || ctx.Err() != nil {
-				return nil, ErrPolicyUnavailable
+				return sourceScope{}, ErrPolicyUnavailable
 			}
-			var found bool
 			for _, lesson := range result.Lessons {
 				passages := s.projectPublished(lesson)
 				if len(passages) > 0 {
 					found = true
 					if matches := exactTopicEvidence(topic, passages); len(matches) > 0 || topic == "" {
-						return matches, nil
+						return sourceScope{initialEvidence: matches}, nil
 					}
 				}
 			}
-			if found {
-				return nil, nil
-			}
-			if len(result.Lessons) < pageSize || page*pageSize >= result.Total {
-				return nil, ErrInsufficientContext
+			if found || len(result.Lessons) < pageSize || page*pageSize >= result.Total {
+				break
 			}
 		}
+		if !found {
+			return sourceScope{}, ErrInsufficientContext
+		}
+		return sourceScope{}, nil
 	case QuestionReview:
 		passages, err := s.fromReview(ctx, actor, resource)
 		if err != nil {
-			return nil, err
+			return sourceScope{}, err
 		}
 		if len(passages) == 0 {
-			return nil, ErrInsufficientContext
+			return sourceScope{}, ErrInsufficientContext
 		}
-		return nil, nil
+		return sourceScope{}, nil
 	case LessonTeaching:
 		passages, err := s.fromTeaching(ctx, actor, resource.ID)
 		if err != nil {
-			return nil, err
+			return sourceScope{}, err
 		}
 		if len(passages) == 0 {
-			return nil, ErrInsufficientContext
+			return sourceScope{}, ErrInsufficientContext
 		}
-		return exactTopicEvidence(topic, passages), nil
+		return sourceScope{initialEvidence: relevantLessonEvidence(topic, passages), lessonPassages: passages}, nil
 	default:
-		return nil, ErrInvalidContext
+		return sourceScope{}, ErrInvalidContext
 	}
 }
 

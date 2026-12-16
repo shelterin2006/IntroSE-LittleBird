@@ -16,6 +16,7 @@ import (
 	"littlebird/server/modules/content"
 	"littlebird/server/modules/lessons/attempts"
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
+	"littlebird/server/shared/media"
 )
 
 func TestBirdiePageAccessBrowser(t *testing.T) {
@@ -45,7 +46,7 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 	lesson := seedQuestRouterLessons(t, pool)
 	seedBirdieReviewText(t, pool, &lesson)
 	question := lesson.Groups[0].Questions[0]
-	t.Setenv("BIRDIE_APPROVED_QUESTIONS", fmt.Sprintf("%s@%d", question.ID, question.Version))
+	approvedQuestions := []string{fmt.Sprintf("%s@%d", question.ID, question.Version)}
 	const teachingLessonID = "50000000-0000-4000-8000-000000000002"
 	teachingLesson := attempts.Lesson{
 		VersionRef: attempts.VersionRef{ID: teachingLessonID, Version: 1},
@@ -54,8 +55,30 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 			Body: "Use since and for to describe time.", Position: 1, DisplayPhase: "before"}},
 	}
 	writeBirdieLessonFixture(t, pool, teachingLesson)
-	t.Setenv("BIRDIE_APPROVED_LESSONS", teachingLessonID+"@1")
-	api = newAPIHandler(pool, config, passThrough, nil, audio, nil, nil, nil)
+	approvedLessons := []string{teachingLessonID + "@1"}
+	var demoLessons []attempts.Lesson
+	var fixtureMedia http.Handler
+	if mode == "manual" {
+		demoLessons = loadBirdieDemoLessons(t)
+		seedBirdieDemoLessons(t, pool, demoLessons)
+		for _, demo := range demoLessons {
+			approvedLessons = append(approvedLessons, fmt.Sprintf("%s@%d", demo.ID, demo.Version))
+			for _, group := range demo.Groups {
+				for _, demoQuestion := range group.Questions {
+					approvedQuestions = append(approvedQuestions, fmt.Sprintf("%s@%d", demoQuestion.ID, demoQuestion.Version))
+				}
+			}
+		}
+		fixtures, err := media.FixtureHandler(filepath.Join("..", "..", "..", "database", "seeds", "media"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = fixtures.Close() })
+		fixtureMedia = http.StripPrefix("/media/fixtures/", fixtures)
+	}
+	t.Setenv("BIRDIE_APPROVED_LESSONS", strings.Join(approvedLessons, ","))
+	t.Setenv("BIRDIE_APPROVED_QUESTIONS", strings.Join(approvedQuestions, ","))
+	api = newAPIHandler(pool, config, passThrough, nil, audio, fixtureMedia, nil, nil)
 
 	const email = "birdie-page-access@example.test"
 	const origin = "http://example.com"
@@ -88,7 +111,7 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 	assets := http.FileServer(http.Dir(dist))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case strings.HasPrefix(r.URL.Path, "/api/"):
+		case strings.HasPrefix(r.URL.Path, "/api/"), strings.HasPrefix(r.URL.Path, "/media/fixtures/"):
 			api.ServeHTTP(w, r)
 		case r.URL.Path == "/login", strings.HasPrefix(r.URL.Path, "/learn/"):
 			http.ServeFile(w, r, index)
@@ -101,6 +124,9 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 		fmt.Printf("Mock Birdie login: %s/login\nEmail: %s\nTemporary password: %s\nMap: %s/learn/map\nLesson Prepare: %s/learn/lessons/%s\nSubmitted review: %s/learn/attempts/%s\nUnfinished attempt: %s/learn/attempts/%s\n",
 			server.URL, email, password, server.URL, server.URL, lesson.ID, server.URL, submitted, server.URL, unfinished)
 		fmt.Printf("Teaching lesson: %s/learn/lessons/%s\n", server.URL, teachingLessonID)
+		for _, demo := range demoLessons {
+			fmt.Printf("%s: %s/learn/lessons/%s\n", demo.Title, server.URL, demo.ID)
+		}
 		// Leave the isolated fixture open for a manual browser session.
 		select {
 		case <-time.After(30 * time.Minute):

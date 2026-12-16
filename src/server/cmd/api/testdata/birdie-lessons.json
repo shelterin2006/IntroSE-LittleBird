@@ -1,0 +1,69 @@
+[
+  {
+    "part": 1,
+    "title": "Part 1 · Picture Descriptions at Work",
+    "description": "Practice recognizing actions, objects, and positions in workplace pictures.",
+    "teaching": {
+      "title": "Picture Descriptions: Actions and Positions",
+      "body": "Look for the main action before listening. The present continuous describes an action in progress: A woman is placing folders on a shelf. The passive can describe what is happening to an object: The boxes are being loaded onto a truck. For a static position listen for next to, beside, behind, and on top of. A good description uses what the picture shows; do not infer what happened earlier or what someone intends to do. Example: Several chairs are lined up beside the table."
+    }
+  },
+  {
+    "part": 2,
+    "title": "Part 2 · Choosing the Best Response",
+    "description": "Identify the function of a spoken question and choose a natural reply.",
+    "teaching": {
+      "title": "Question–Response: WH Questions",
+      "body": "Listen to the first question word. Where asks about place, when about time, and who about a person. A correct reply can be indirect if it answers the speaker's need. Example: Where can I pick up my visitor badge? Try the reception desk. Example: When will the shipment arrive? It should be here by Friday. Distractors may repeat a word from the question but answer something else. For requests with could you, a reply such as Certainly, I will do it this afternoon can be appropriate."
+    }
+  },
+  {
+    "part": 3,
+    "title": "Part 3 · A Rescheduled Supplier Meeting",
+    "description": "Listen to a short workplace conversation and answer three questions.",
+    "audio": "birdie-demo-part3.mp3",
+    "script": [
+      {"voice": "female", "text": "Hi Daniel. The supplier cannot arrive at ten tomorrow morning. Could we move the meeting to two in the afternoon?"},
+      {"voice": "male", "text": "Two works for me, but the main conference room is booked. We can use the small meeting room next to reception."},
+      {"voice": "female", "text": "Great. I will update the calendar invitation and send the supplier the new location before lunch."}
+    ],
+    "questions": [
+      {"prompt": "Why is the meeting being moved?", "options": ["The supplier cannot arrive at the original time.", "The main conference room needs repairs.", "Daniel must attend a training session.", "The meeting agenda is not ready."], "correct": 0, "explanation": "The woman says the supplier cannot arrive at ten tomorrow morning."},
+      {"prompt": "Where will the meeting take place?", "options": ["In the main conference room.", "In the small meeting room next to reception.", "At the supplier's office.", "In the staff cafeteria."], "correct": 1, "explanation": "Daniel suggests the small meeting room next to reception because the main room is booked."},
+      {"prompt": "What will the woman do before lunch?", "options": ["Prepare the supplier invoice.", "Make a lunch reservation.", "Update the calendar invitation.", "Book the main conference room."], "correct": 2, "explanation": "She says she will update the calendar invitation and send the new location before lunch."}
+    ]
+  },
+  {
+    "part": 4,
+    "title": "Part 4 · A Library Entrance Notice",
+    "description": "Listen to a public announcement and answer three questions about its details.",
+    "audio": "birdie-demo-part4.mp3",
+    "script": [
+      {"voice": "male", "text": "Attention, library visitors. The front entrance will be closed on Thursday while workers replace the doors. Please use the entrance on Pine Street. The library will open at its usual time, nine in the morning. If you are returning books outside opening hours, use the return box by the Pine Street entrance. The front entrance is expected to reopen Friday morning. Thank you for your patience."}
+    ],
+    "questions": [
+      {"prompt": "Why will the front entrance be closed?", "options": ["A reading event is taking place.", "Workers are replacing its doors.", "The return box is being moved.", "The library is changing its opening hours."], "correct": 1, "explanation": "The announcement says workers will replace the doors on Thursday."},
+      {"prompt": "What time will the library open on Thursday?", "options": ["Eight in the morning.", "Ten in the morning.", "Noon.", "Nine in the morning."], "correct": 3, "explanation": "The usual opening time, nine in the morning, will stay the same."},
+      {"prompt": "Where can visitors return books after hours?", "options": ["In the return box by the Pine Street entrance.", "At the main reception desk.", "In the box by the front entrance.", "At a nearby branch."], "correct": 0, "explanation": "The speaker directs after-hours returns to the box by the Pine Street entrance."}
+    ]
+  },
+  {
+    "part": 5,
+    "title": "Part 5 · Short Office Sentences",
+    "description": "Complete three independent sentences about everyday office tasks.",
+    "questions": [
+      {"prompt": "Please submit your travel receipts ___ Friday.", "options": ["during", "by", "since", "among"], "correct": 1, "explanation": "By Friday sets the latest time for submission."},
+      {"prompt": "The new printer works more ___ than the previous model.", "options": ["efficient", "efficiency", "efficiently", "efficiencies"], "correct": 2, "explanation": "The adverb efficiently modifies the verb works."},
+      {"prompt": "The meeting ___ until the project manager returns.", "options": ["will be postponed", "is postponing", "will postpone", "has postponing"], "correct": 0, "explanation": "The meeting receives the action, so the future passive will be postponed is the correct form."}
+    ]
+  },
+  {
+    "part": 6,
+    "title": "Part 6 · Text Completion in a Workplace Email",
+    "description": "Use surrounding sentences to choose grammar, vocabulary, and connectors in a short email.",
+    "teaching": {
+      "title": "Text Completion: Connectors and Context",
+      "body": "Read the sentence before and after each blank. Match both the grammatical form and the message. However signals contrast, therefore signals a result, and in addition introduces another point. Example: The training room is being renovated. Therefore, the workshop will take place online. For a missing sentence, check what pronouns refer to and whether the new sentence leads naturally to the next one. After choosing, reread the whole paragraph to verify the sequence."
+    }
+  }
+]

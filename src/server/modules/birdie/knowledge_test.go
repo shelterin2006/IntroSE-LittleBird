@@ -12,6 +12,65 @@ import (
 
 var fixtureLessonVersion = attempts.VersionRef{ID: "lesson", Version: 1}
 
+func TestLessonOverviewRequiresCurrentLessonContext(t *testing.T) {
+	for _, tc := range []struct {
+		context ContextType
+		message string
+		want    bool
+	}{
+		{LessonTeaching, "Tóm tắt phần này", true},
+		{LessonTeaching, "Bạn có thể tóm tắt lại bài học này giúp tôi không?", true},
+		{LessonTeaching, "Could you summarise this lesson?", true},
+		{LessonTeaching, "Tóm tắt đoạn tôi vừa dán", false},
+		{LessonTeaching, "Summarize the previous lesson", false},
+		{WorldMap, "Tóm tắt phần này", false},
+		{QuestionReview, "Tóm tắt phần này", false},
+	} {
+		if got := asksForLessonOverview(ChatRequest{Context: Context{Type: tc.context}, Message: tc.message}); got != tc.want {
+			t.Errorf("context=%s message=%q: got %t, want %t", tc.context, tc.message, got, tc.want)
+		}
+	}
+}
+
+func TestLessonOverviewPrioritizesContiguousTeachingChunks(t *testing.T) {
+	passages := []knowledgePassage{
+		{KnowledgeSource: KnowledgeSource{ID: "lesson:l1@1:1", Title: "Part 1"}, Text: "Lesson summary"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:1", Title: "Picture Descriptions"}, Text: "Chunk 1"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:2", Title: "Picture Descriptions"}, Text: "Chunk 2"},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:1", Title: "Question"}, Text: "Prompt 1"},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q2@1:1", Title: "Question"}, Text: "Prompt 2"},
+	}
+	got := lessonOverviewEvidence(passages)
+	want := []string{"teaching:t1@1:1", "teaching:t1@1:2", "lesson:l1@1:1", "question:q1@1:1"}
+	if len(got) != len(want) {
+		t.Fatalf("got %d excerpts (%+v), want %v", len(got), got, want)
+	}
+	for i, id := range want {
+		if got[i].ID != id {
+			t.Fatalf("index %d: got %q, want %q (all=%+v)", i, got[i].ID, id, got)
+		}
+	}
+
+	manyTeachings := []knowledgePassage{
+		{KnowledgeSource: KnowledgeSource{ID: "lesson:l1@1:1", Title: "Part 1"}, Text: "Lesson summary"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:1", Title: "Section 1"}, Text: "T1-1"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:2", Title: "Section 1"}, Text: "T1-2"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:3", Title: "Section 1"}, Text: "T1-3"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:4", Title: "Section 1"}, Text: "T1-4"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t2@1:1", Title: "Section 2"}, Text: "T2-1"},
+	}
+	balanced := lessonOverviewEvidence(manyTeachings)
+	wantBalanced := []string{"teaching:t1@1:1", "teaching:t2@1:1", "teaching:t1@1:2", "teaching:t1@1:3"}
+	if len(balanced) != len(wantBalanced) {
+		t.Fatalf("got %d balanced excerpts (%+v), want %v", len(balanced), balanced, wantBalanced)
+	}
+	for i, id := range wantBalanced {
+		if balanced[i].ID != id {
+			t.Fatalf("balanced index %d: got %q, want %q", i, balanced[i].ID, id)
+		}
+	}
+}
+
 func sourceTeachingFixture(context.Context, string, string) (attempts.Lesson, error) {
 	return attempts.Lesson{
 		VersionRef: fixtureLessonVersion, Published: true, Title: "Grammar",
@@ -60,6 +119,11 @@ func TestKnowledgeRankingAndBounds(t *testing.T) {
 	}
 	if got := appendKnowledge(nil, "teaching:private@1", "Private", "Mail learner@example.test"); len(got) != 0 {
 		t.Fatal("private text was eligible for retrieval")
+	}
+	parts := appendKnowledge(nil, "lesson:p1@1", "Part 1 · Picture Descriptions", "Workplace pictures.")
+	parts = appendKnowledge(parts, "lesson:p6@1", "Part 6 · Text Completion", "Workplace email connectors.")
+	if hits := retrieveKnowledge("Part 6", parts); len(hits) != 1 || hits[0].ID != "lesson:p6@1:1" {
+		t.Fatalf("Part 6 query should match Part 6 only, got %+v", hits)
 	}
 }
 

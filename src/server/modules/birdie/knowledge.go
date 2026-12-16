@@ -2,6 +2,7 @@ package birdie
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"unicode"
@@ -90,12 +91,103 @@ func knowledgeKeyword(word string) bool {
 		"va", "la", "gi", "cho", "giai", "thich", "cach", "dung", "tai", "sao", "nhu", "nao", "tu", "nghia":
 		return false
 	default:
-		return utf8.RuneCountInString(word) > 1
+		return utf8.RuneCountInString(word) > 1 || (len(word) == 1 && word[0] >= '0' && word[0] <= '9')
 	}
 }
 
 func containsTopic(normalized, topic string) bool {
 	return strings.Contains(" "+normalized+" ", " "+topic+" ")
+}
+
+var lessonOverviewMessage = regexp.MustCompile(`^(?:` +
+	`(?:(?:hay|vui long|ban co the) )?(?:tom tat|giai thich|gioi thieu) (?:lai )?(?:giup toi |cho toi )?(?:noi dung )?(?:bai(?: hoc)?(?: (?:nay|hien tai|dang hoc))?|(?:phan|muc|noi dung) (?:nay|hien tai|dang hoc|tren trang))(?: (?:giup toi|cho toi|voi|nhe))?(?: (?:duoc khong|khong))?` +
+	`|bai(?: hoc)? nay noi ve (?:gi|dieu gi)|noi dung (?:chinh cua )?bai(?: hoc)? nay la gi` +
+	`|(?:(?:please|can you|could you) )?(?:summari[sz]e|explain|give me (?:a |an )?(?:summary|overview) of) (?:this|the|the current) (?:lesson|section|part)(?: please)?` +
+	`|what is this (?:lesson|section|part) about)$`)
+
+func asksForLessonOverview(request ChatRequest) bool {
+	return request.Context.Type == LessonTeaching && lessonOverviewMessage.MatchString(normalizeTopic(request.Message))
+}
+
+func lessonPassagePriority(id string) int {
+	kind, _, _ := strings.Cut(id, ":")
+	switch kind {
+	case "teaching":
+		return 0
+	case "lesson":
+		return 1
+	case "question":
+		return 2
+	default:
+		return 3
+	}
+}
+
+func prioritizeLessonPassages(passages []knowledgePassage) []knowledgePassage {
+	if len(passages) <= 1 {
+		return passages
+	}
+	ordered := make([]knowledgePassage, len(passages))
+	copy(ordered, passages)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		return lessonPassagePriority(ordered[i].ID) < lessonPassagePriority(ordered[j].ID)
+	})
+	return ordered
+}
+
+func passageSectionID(id string) string {
+	if end := strings.LastIndexByte(id, ':'); end >= 0 {
+		return id[:end]
+	}
+	return id
+}
+
+// Prioritize teaching excerpts (preserving contiguous chunks when they fit),
+// then lesson metadata, then visible question prompts.
+func lessonOverviewEvidence(passages []knowledgePassage) []knowledgePassage {
+	ordered := prioritizeLessonPassages(passages)
+	var teaching, rest []knowledgePassage
+	for _, passage := range ordered {
+		if lessonPassagePriority(passage.ID) == 0 {
+			teaching = append(teaching, passage)
+		} else {
+			rest = append(rest, passage)
+		}
+	}
+	overview := make([]knowledgePassage, 0, min(len(ordered), maxWorkingExcerpts))
+	if len(teaching) <= maxWorkingExcerpts {
+		overview = append(overview, teaching...)
+	} else {
+		overview = selectSectionBalanced(teaching, maxWorkingExcerpts)
+	}
+	if len(overview) < maxWorkingExcerpts && len(rest) > 0 {
+		overview = append(overview, selectSectionBalanced(rest, maxWorkingExcerpts-len(overview))...)
+	}
+	return overview
+}
+
+func selectSectionBalanced(passages []knowledgePassage, limit int) []knowledgePassage {
+	if limit <= 0 || len(passages) == 0 {
+		return nil
+	}
+	selected := make([]knowledgePassage, 0, min(len(passages), limit))
+	var continuations []knowledgePassage
+	seen := make(map[string]bool, limit)
+	for _, passage := range passages {
+		section := passageSectionID(passage.ID)
+		if seen[section] {
+			if len(continuations) < limit {
+				continuations = append(continuations, passage)
+			}
+			continue
+		}
+		seen[section] = true
+		selected = append(selected, passage)
+		if len(selected) == limit {
+			return selected
+		}
+	}
+	return append(selected, continuations[:min(len(continuations), limit-len(selected))]...)
 }
 
 // shortLearningTopic extracts a literal topic only from a standalone, short question.
@@ -139,14 +231,44 @@ func singleTopic(topic string) bool {
 	return true
 }
 
-// exactTopicEvidence only trusts whole approved teaching titles on the shorter path.
+// exactTopicEvidence trusts whole titles of approved lessons and teachings.
 func exactTopicEvidence(topic string, candidates []knowledgePassage) []knowledgePassage {
 	if topic == "" {
 		return nil
 	}
 	var matches []knowledgePassage
+	englishTopic := strings.ReplaceAll(topic, " va ", " and ")
 	for _, passage := range candidates {
-		if strings.HasPrefix(passage.ID, "teaching:") && normalizeTopic(passage.Title) == topic {
+		title := normalizeTopic(passage.Title)
+		kind, _, _ := strings.Cut(passage.ID, ":")
+		if (kind == "lesson" || kind == "teaching") && (title == topic || title == englishTopic) {
+			matches = append(matches, passage)
+			if len(matches) == maxKnowledgeResults {
+				break
+			}
+		}
+	}
+	return matches
+}
+
+func relevantLessonEvidence(topic string, candidates []knowledgePassage) []knowledgePassage {
+	if matches := exactTopicEvidence(topic, candidates); len(matches) > 0 || topic == "" {
+		return matches
+	}
+	// A complete multiword phrase in a lesson excerpt is stronger than fuzzy
+	// keyword overlap. Leave single words and partial hits to the evidence grader.
+	words := 0
+	for _, word := range strings.Fields(topic) {
+		if knowledgeKeyword(word) {
+			words++
+		}
+	}
+	if words < 2 {
+		return nil
+	}
+	var matches []knowledgePassage
+	for _, passage := range candidates {
+		if containsTopic(normalizeTopic(passage.Text), topic) {
 			matches = append(matches, passage)
 			if len(matches) == maxKnowledgeResults {
 				break

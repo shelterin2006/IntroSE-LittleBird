@@ -14,7 +14,10 @@ const (
 
 	maxToolQueryRunes    = 200
 	maxToolSourceIDRunes = 160
+	maxLessonOutline     = 12
 )
+
+var lessonContentTypes = []string{"lesson", "teaching", "question"}
 
 type ToolDefinition struct {
 	Name        string `json:"name"`
@@ -30,14 +33,15 @@ type AgentToolCall struct {
 }
 
 type agentToolSession struct {
-	actor    string
-	resource Context
-	sources  *lessonSources
-	allowed  map[string]bool
-	defs     []ToolDefinition
+	actor          string
+	resource       Context
+	sources        *lessonSources
+	allowed        map[string]bool
+	defs           []ToolDefinition
+	lessonPassages []knowledgePassage
 }
 
-func newAgentToolSession(actor string, resource Context, sources *lessonSources) (*agentToolSession, error) {
+func newAgentToolSession(actor string, resource Context, sources *lessonSources, lessonPassages []knowledgePassage) (*agentToolSession, error) {
 	if sources == nil {
 		return nil, ErrContextDisabled
 	}
@@ -57,6 +61,9 @@ func newAgentToolSession(actor string, resource Context, sources *lessonSources)
 			},
 		}
 	case LessonTeaching:
+		if len(lessonPassages) == 0 {
+			return nil, ErrInsufficientContext
+		}
 		defs = []ToolDefinition{
 			{
 				Name:        ToolSearchLesson,
@@ -65,7 +72,7 @@ func newAgentToolSession(actor string, resource Context, sources *lessonSources)
 			},
 			{
 				Name:        ToolGetSourceExcerpt,
-				Description: "Fetch a specific approved excerpt by exact sourceId strictly inside the current lesson.",
+				Description: "Fetch an approved excerpt from the current lesson by exact sourceId (use IDs from lessonSources when the learner asks to summarize, translate, or explain this lesson/section).",
 				Parameters:  `{"sourceId":"exact excerpt ID"}`,
 			},
 		}
@@ -90,11 +97,12 @@ func newAgentToolSession(actor string, resource Context, sources *lessonSources)
 		allowed[d.Name] = true
 	}
 	return &agentToolSession{
-		actor:    actor,
-		resource: resource,
-		sources:  sources,
-		allowed:  allowed,
-		defs:     defs,
+		actor:          actor,
+		resource:       resource,
+		sources:        sources,
+		allowed:        allowed,
+		defs:           defs,
+		lessonPassages: lessonPassages,
 	}, nil
 }
 
@@ -112,13 +120,28 @@ func (s *agentToolSession) AllowedToolNames() map[string]bool {
 	return out
 }
 
+// LessonOutline exposes only verified IDs and titles (never raw bodies or answers)
+// so the planner on LESSON_TEACHING knows what sections exist on the current page.
+func (s *agentToolSession) LessonOutline() []KnowledgeSource {
+	if s.resource.Type != LessonTeaching || len(s.lessonPassages) == 0 {
+		return nil
+	}
+	ordered := prioritizeLessonPassages(s.lessonPassages)
+	limit := min(len(ordered), maxLessonOutline)
+	outline := make([]KnowledgeSource, 0, limit)
+	for _, passage := range ordered[:limit] {
+		outline = append(outline, passage.KnowledgeSource)
+	}
+	return outline
+}
+
 func validateToolCall(call AgentToolCall, allowed map[string]bool) error {
 	if !allowed[call.Tool] {
 		return ErrInvalidCandidate
 	}
 	switch call.Tool {
 	case ToolSearchCatalogue, ToolSearchLesson:
-		if !validText(call.Query, maxToolQueryRunes) || len(call.ContentTypes) > 3 {
+		if !validText(call.Query, maxToolQueryRunes) || len(call.ContentTypes) > len(lessonContentTypes) {
 			return ErrInvalidCandidate
 		}
 		for _, ct := range call.ContentTypes {
@@ -142,6 +165,10 @@ func validateToolCall(call AgentToolCall, allowed map[string]bool) error {
 	return nil
 }
 
+func includesContentType(types map[string]bool, kind string) bool {
+	return len(types) == 0 || types[kind]
+}
+
 func contentTypeSet(types []string) map[string]bool {
 	if len(types) == 0 {
 		return nil
@@ -161,11 +188,15 @@ func (s *agentToolSession) Execute(ctx context.Context, call AgentToolCall) ([]k
 	case ToolSearchCatalogue:
 		return s.sources.searchMap(ctx, s.actor, call.Query, contentTypeSet(call.ContentTypes))
 	case ToolSearchLesson:
-		projected, err := s.sources.fromTeachingFiltered(ctx, s.actor, s.resource.ID, contentTypeSet(call.ContentTypes))
-		if err != nil {
-			return nil, err
+		var candidates []knowledgePassage
+		types := contentTypeSet(call.ContentTypes)
+		for _, passage := range s.lessonPassages {
+			kind, _, _ := strings.Cut(passage.ID, ":")
+			if includesContentType(types, kind) {
+				candidates = append(candidates, passage)
+			}
 		}
-		return retrieveKnowledge(call.Query, projected), nil
+		return retrieveKnowledge(call.Query, candidates), nil
 	case ToolSearchReviewEvidence:
 		passages, err := s.sources.fromReview(ctx, s.actor, s.resource)
 		if err != nil {
@@ -173,7 +204,16 @@ func (s *agentToolSession) Execute(ctx context.Context, call AgentToolCall) ([]k
 		}
 		return retrieveKnowledge(call.Query, passages), nil
 	case ToolGetSourceExcerpt:
-		p, ok, err := s.sources.findSourceByID(ctx, s.actor, s.resource, strings.TrimSpace(call.SourceID))
+		id := strings.TrimSpace(call.SourceID)
+		if s.resource.Type == LessonTeaching {
+			for _, passage := range s.lessonPassages {
+				if passage.ID == id {
+					return []knowledgePassage{passage}, nil
+				}
+			}
+			return nil, nil
+		}
+		p, ok, err := s.sources.findSourceByID(ctx, s.actor, s.resource, id)
 		if err != nil {
 			return nil, err
 		}

@@ -47,6 +47,8 @@ Pop-Location
 
 Open the printed login URL and sign in with the temporary account shown in the terminal. Keep the terminal open while testing. The fixture runs for up to 30 minutes and uses a scripted mock DeepSeek agent provider.
 
+Manual mode also prints links to the six demo lessons. Parts 1, 2, and 6 are teaching-only lessons. Parts 3, 4, and 5 each have three questions, with synthetic listening audio for Parts 3 and 4. The fixture seeds the lessons and their source approvals into the isolated PostgreSQL test schema.
+
 | Scenario | Steps | Expected result |
 | --- | --- | --- |
 | Teaching source | Open **Teaching lesson**. Select **Ask Birdie**, enter `When do I use since and for?`, and select **Ask Birdie**. | The answer lists **Since and for** under **Sources**. |

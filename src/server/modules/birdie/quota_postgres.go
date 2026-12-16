@@ -131,6 +131,20 @@ func (q *Quota) reconcile(ctx context.Context, r *Reservation, usage ModelResult
 	})
 }
 
+func (q *Quota) modelInCooldown(ctx context.Context, model string) bool {
+	now := q.now().UTC()
+	if q.pool == nil {
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		return !now.Before(q.cooldown[""]) && now.Before(q.cooldown[model])
+	}
+	var modelOnly bool
+	err := q.pool.QueryRow(ctx,
+		"SELECT EXISTS(SELECT 1 FROM birdie_quota_state WHERE scope=$1 AND blocked_until>$2) AND NOT EXISTS(SELECT 1 FROM birdie_quota_state WHERE scope='provider' AND blocked_until>$2)",
+		"model:"+model, now).Scan(&modelOnly)
+	return err == nil && modelOnly
+}
+
 func (q *Quota) storeCooldown(ctx context.Context, model string, until time.Time) error {
 	if q.pool == nil {
 		q.Cooldown(model, until)
