@@ -44,6 +44,17 @@ func versionList(value string) map[string]bool {
 	return out
 }
 
+func autoApprovePublished(env func(string) string, ragEnabled bool) (bool, error) {
+	if !ragEnabled || env("APP_ENV") != "staging" {
+		return false, nil
+	}
+	enabled, err := settingBool(env("BIRDIE_AUTO_APPROVE_PUBLISHED"))
+	if err != nil {
+		return false, fmt.Errorf("%w: BIRDIE_AUTO_APPROVE_PUBLISHED must be a boolean", ErrInvalidConfiguration)
+	}
+	return enabled, nil
+}
+
 func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *http.Client, questAttempts bool) (*Service, error) {
 	cfg, err := LoadConfig(os.Getenv)
 	if err != nil || !cfg.Enabled {
@@ -53,6 +64,10 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		return nil, fmt.Errorf("%w: Birdie requires a PostgreSQL pool", ErrInvalidConfiguration)
 	}
 	ragEnabled, err := settingBool(os.Getenv("BIRDIE_RAG_ENABLED"))
+	if err != nil {
+		return nil, err
+	}
+	autoApprove, err := autoApprovePublished(os.Getenv, ragEnabled)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +103,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		return nil, fmt.Errorf("initialize Birdie quota (check database access and migrations 0022 and 0023): %w", ErrQuotaStorage)
 	}
 
-	review := SubmittedReviewReader{Pool: pool, Media: media, QuestAttempts: questAttempts, Approval: approvedVersions{
+	review := SubmittedReviewReader{Pool: pool, Media: media, QuestAttempts: questAttempts, autoApprovePublished: autoApprove, Approval: approvedVersions{
 		questions:        versionList(os.Getenv("BIRDIE_APPROVED_QUESTIONS")),
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
@@ -98,12 +113,14 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		approvedLessons := versionList(os.Getenv("BIRDIE_APPROVED_LESSONS"))
 		reader := delivery.NewSQLContentReader(pool)
 		resolver.sources = &lessonSources{
-			lesson:        reader.PublishedLessonReadOnly,
-			catalogue:     reader.ListPublishedReadOnly,
-			review:        review.ResolveSourceReview,
-			allowQuestion: review.Approval.AllowQuestion,
+			lesson:    reader.PublishedLessonReadOnly,
+			catalogue: reader.ListPublishedReadOnly,
+			review:    review.ResolveSourceReview,
+			allowQuestion: func(ref attempts.VersionRef) bool {
+				return autoApprove || review.Approval.AllowQuestion(ref)
+			},
 			allowLesson: func(ref attempts.VersionRef) bool {
-				return approvedLessons[ref.ID+"@"+strconv.Itoa(ref.Version)]
+				return autoApprove || approvedLessons[ref.ID+"@"+strconv.Itoa(ref.Version)]
 			},
 		}
 	}

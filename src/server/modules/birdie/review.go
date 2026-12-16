@@ -24,7 +24,8 @@ type SubmittedReviewReader struct {
 	Approval ReviewApproval
 	Media    attempts.PinnedMediaReader
 	// QuestAttempts excludes FG07 development reviews from the approved FG08 flow.
-	QuestAttempts bool
+	QuestAttempts        bool
+	autoApprovePublished bool
 }
 
 const ownedReview = `
@@ -56,23 +57,21 @@ func (r SubmittedReviewReader) RecheckReview(ctx context.Context, actor string, 
 }
 
 func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context, lockRows, lessonOnly bool) error {
-	query := "SELECT i.question_version " + r.ownedReview(lessonOnly)
+	query := "SELECT i.question_version, CASE WHEN a.kind='lesson' THEN a.target_id::text ELSE '' END " + r.ownedReview(lessonOnly)
 	if lockRows {
 		// Keep ownership, submission, and the pinned review rows stable until the write ends.
 		query += " FOR SHARE OF a, i, r"
 	}
 	var version int
-	err := db.QueryRow(ctx, query, resource.AttemptID, actor, resource.ID).Scan(&version)
+	var lessonID string
+	err := db.QueryRow(ctx, query, resource.AttemptID, actor, resource.ID).Scan(&version, &lessonID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrContextNotFound
 	}
 	if err != nil {
 		return ErrPolicyUnavailable
 	}
-	if r.Approval == nil || !r.Approval.AllowQuestion(attempts.VersionRef{ID: resource.ID, Version: version}) {
-		return ErrInsufficientContext
-	}
-	return nil
+	return r.approveReviewQuestion(ctx, db, lessonID, attempts.VersionRef{ID: resource.ID, Version: version})
 }
 
 func (r SubmittedReviewReader) ResolveReview(ctx context.Context, actor string, resource Context) (ReviewEvidence, error) {
@@ -139,8 +138,8 @@ func (r SubmittedReviewReader) ResolveSourceReview(ctx context.Context, actor st
 		return reviewSources{}, err
 	}
 	q := pinned.question
-	if r.Approval == nil || !r.Approval.AllowQuestion(q.VersionRef) {
-		return reviewSources{}, ErrInsufficientContext
+	if err := r.approveReviewQuestion(ctx, r.Pool, pinned.lesson.ID, q.VersionRef); err != nil {
+		return reviewSources{}, err
 	}
 	id := fmt.Sprintf("question:%s@%d", q.ID, q.Version)
 	prompt := q.Prompt
@@ -151,7 +150,7 @@ func (r SubmittedReviewReader) ResolveSourceReview(ctx context.Context, actor st
 	passages = appendKnowledge(passages, id+":explanation", "Question explanation", pinned.feedback.Explanation)
 	for _, resource := range pinned.group.Resources {
 		if (resource.Kind == attempts.ResourcePassage || resource.Kind == attempts.ResourceDocument) &&
-			resource.Available && r.Approval.AllowResource(resource.VersionRef) &&
+			resource.Available && r.Approval != nil && r.Approval.AllowResource(resource.VersionRef) &&
 			(containsRef(q.ResourceRefs, resource.VersionRef) || containsRef(pinned.feedback.ReviewResourceRefs, resource.VersionRef)) {
 			passageID := fmt.Sprintf("%s:passage:%s@%d", id, resource.ID, resource.Version)
 			passages = appendKnowledge(passages, passageID, "Question passage", resource.Body)
