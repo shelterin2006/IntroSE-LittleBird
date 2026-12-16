@@ -127,7 +127,7 @@ Canonical Spec Kit artifacts live under `src/` (`src/.specify/`, `src/.agents/`,
 
 ## 6. Coding Conventions & AI-Assisted Development
 
-- **Locked Stack Baseline:** Follow exact versions in [requirements.txt](requirements.txt) (Go `1.27` / `go1.27.3`, Node `24.22.x`, TypeScript `6.0.3` strict, React `19.3.1`, Vite `8.3.6`, Phaser `4.2.1`). Do not introduce unlisted frameworks without a recorded decision.
+- **Locked Stack Baseline:** Follow exact versions in [requirements.txt](requirements.txt) (Go `1.27` / `go1.27.5`, Node `24.22.x`, TypeScript `6.0.3` strict, React `19.3.1`, Vite `8.3.6`, Phaser `4.2.1`). Do not introduce unlisted frameworks without a recorded decision.
 - **Code Style:** Use descriptive English identifiers. Remove unused code, commented-out code, hard-coded URLs/secrets, and leftover debug prints before opening a PR. Comments explain *why*, not *what*.
 - **AI Accountability & Practical AI Disclosure:** Treat AI output as a draft; the author must understand, test, and own every line. Record concise AI disclosure directly in the PR description (compatible with automated PR log export) rather than causing merge conflicts in a shared file on every small commit.
 - **GitHub Agentic Workflows Policy (Deferred / Non-Blocking):** Deterministic CI checks (`.github/workflows/lint.yml`, branch/PR checks) and human peer review are the sole merge gates. Heavy compiled agentic workflow suites (`gh aw` lockfiles) and quota-dependent blocking AI reviewers are intentionally not used. Any future AI PR review workflow must be strictly opt-in (manual label trigger), read-only (comment-only), and non-blocking.

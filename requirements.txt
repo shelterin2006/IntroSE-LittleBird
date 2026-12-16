@@ -5,7 +5,7 @@
 
 # Backend language and toolchain
 go = 1.27
-go_toolchain = go1.27.3
+go_toolchain = go1.27.5
 
 # Frontend build runtime: Node.js 24 LTS, restricted to the 24.22.x release line
 nodejs = 24.22.x
