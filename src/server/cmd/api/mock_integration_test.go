@@ -93,8 +93,27 @@ func TestMockExamPostgresLifecycle(t *testing.T) {
 		return res.Body.String()
 	}
 	lobby := call("GET", base, "", a, 200)
-	if !strings.Contains(lobby, `"questionCount":2`) || !strings.Contains(lobby, `"questionCount":200`) || strings.Contains(lobby, "PLACEMENT CONTROL") {
+	if !strings.Contains(lobby, `"questionCount":2`) || !strings.Contains(lobby, `"questionCount":200`) || strings.Contains(lobby, "PLACEMENT CONTROL") || !strings.Contains(lobby, `"unlocked":false`) {
 		t.Fatal(lobby)
+	}
+	locked := call("POST", base+"/"+form+"/attempts", "", a, 403)
+	if !strings.Contains(locked, `"MOCK_LOCKED"`) {
+		t.Fatal(locked)
+	}
+	grantLevel10 := func(email, attemptID string) {
+		t.Helper()
+		exec(`INSERT INTO lesson_attempts (id,owner_id,kind,target_id,content_version,status,manifest,started_at,submitted_at)
+			SELECT $1,id,'lesson',$2,1,'submitted','{}',now(),now() FROM users WHERE email=$3`, attemptID, lesson, email)
+		exec(`INSERT INTO attempt_results (attempt_id,schema_version,total_count,correct_count,incorrect_answered_count,unanswered_count,payload)
+			VALUES ($1,1,1,1,0,0,'{}')`, attemptID)
+		exec(`INSERT INTO lesson_exp_awards (owner_id,lesson_id,attempt_id,amount,policy_version)
+			SELECT owner_id,target_id,id,$2,'test' FROM lesson_attempts WHERE id=$1`, attemptID, attempts.ExperienceToNightCityLegend)
+	}
+	grantLevel10("mock-a@example.test", "85000000-0000-4000-8000-000000000001")
+	grantLevel10("mock-b@example.test", "85000000-0000-4000-8000-000000000002")
+	unlockedLobby := call("GET", base, "", a, 200)
+	if !strings.Contains(unlockedLobby, `"unlocked":true`) {
+		t.Fatal(unlockedLobby)
 	}
 	start := call("POST", base+"/"+form+"/attempts", "", a, 201)
 	for _, secret := range []string{"correctOptionId", "Stored static hint", "questionSecrets"} {
