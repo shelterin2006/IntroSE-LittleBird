@@ -4,7 +4,7 @@ Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Codex) | 
 
 [Jira TASK-82](https://nguyendiepthan.atlassian.net/browse/TASK-82) · [Report format from PR #40](https://github.com/shelterin2006/IntroSE-LittleBird/pull/40)
 
-**QA decision.** The local retest verified selected lesson and Birdie behaviors on `4ea6dd3`. Staging acceptance is pending a Cloudflare Access session, a QA learner login and confirmation of the deployed image. The PA5 demo outcomes were excluded from the execution totals.
+**QA decision.** The local retest verified selected lesson, Birdie, and admin content/account/RAG lifecycle behaviors on `4ea6dd3`. Staging acceptance is pending a Cloudflare Access session, a QA learner login and confirmation of the deployed image. The PA5 demo outcomes were excluded from the execution totals.
 
 ## 1. Test plan, build and environment
 
@@ -12,8 +12,8 @@ Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Codex) | 
 
 | Item | Detail |
 | --- | --- |
-| Objective and scope | Verify lesson delivery, media, attempts and feedback (FG04, TASK-35/43/50). Verify grounded TOEIC assistance, permitted review and assessment restrictions (FG08, TASK-66/71). TASK-82 contributes two use cases to the PA5 Part A team report. |
-| Use cases | UC-LES-01 Complete Lesson (15 cases and one UI regression). UC-AI-01 Ask Birdie AI for Explanations and Study Help (23 cases and one live smoke). UC-LES-02 Submit Lesson Attempt and UC-LES-03 View Attempt Result are covered by regression across LES01-13–15, B3-UI-02 and BIR-05/09/10/23. |
+| Objective and scope | Verify lesson delivery, media, attempts and feedback (FG04, TASK-35/43/50), plus admin lesson/question/account management flows feeding FG04 delivery. Verify grounded TOEIC assistance, permitted review, assessment restrictions and live RAG database synchronization for admin-authored teachings (FG08, TASK-66/71). TASK-82 contributes two use cases to the PA5 Part A team report. |
+| Use cases | UC-LES-01 Complete Lesson (15 cases, one UI regression, and five admin-to-learner content/account cases ADM-01–04, ADM-07). UC-AI-01 Ask Birdie AI for Explanations and Study Help (23 cases, one live smoke, and two admin-teaching RAG lifecycle cases ADM-05–06). UC-LES-02 Submit Lesson Attempt and UC-LES-03 View Attempt Result are covered by regression across LES01-13–15, B3-UI-02, ADM-04 and BIR-05/09/10/23. |
 | Candidate source | Staging branch `4ea6dd3b36e7c6f818f86fd175519bf54e224262`. [CI and deployment run](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/49763596185) succeeded. Running Coolify image digest is unverified. |
 | Latest local runs | 2026-12-17 (UTC+07). Windows, Go 1.27.5, PostgreSQL 18.7 on loopback and isolated fixture schemas, Node 24.11.0, Chrome 159.0.8154.59 at 1280 × 800. Browser runs use the production client build and a provider fixture. Live checks use the configured Experiential Labs gateway with synthetic inputs. |
 | Staging access | On 2026-12-17 both the public health and Birdie availability probes returned HTTP 302 to Cloudflare Access. Authenticated staging rows below come from prior PA5 records. |
@@ -52,6 +52,11 @@ Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Codex) | 
 | LES01-14 | Regression | Submit three items with one correct, one wrong and one blank. Repeat the submit request. | The score is 1/3 with correct per-item feedback. Repeated submission returns the saved result. | 14 Dec / LPA5-LOC | Pass (prior) | On 14 Dec the local API returned 1/3 with the expected feedback and replayed the saved result. The latest PostgreSQL journey replayed a nine-item result. The mixed-score fixture was not rerun. Evidence — PA5 LPA5-LOC; FG04 journey. | — |
 | LES01-15 | Regression | Save an answer, archive the source lesson as admin, resume the old attempt and try to start a new one. | The old attempt preserves its pinned content and answer. Starting a new attempt is refused. | 17 Dec / LOCAL | Pass | PostgreSQL restored the saved in-progress attempt and its pinned content after archive, and refused a new attempt. Evidence — TestSQLStoreStartSaveArchiveAndRestart. | — |
 | B3-UI-02 | Regression | At 1280 × 800, submit Part 5 and open By skill. | The Accuracy column is readable without horizontal scrolling. | 17 Dec / CHROME; 3 Dec / LB3-LOC | Pass (retest) | At 1280 × 800, the Accuracy header and assessed cell fit at x=452, the scroll boundary, with scrollLeft=0. Prior build failed on 3 Dec. Evidence — [Chrome capture](evidence/task82/B3-UI-02-accuracy.png); PA5 LB3-LOC. | [B3-DEF-01](#b3-def-01) |
+| ADM-01 | Admin / Positive | Sign in as admin, inspect all lessons, questions and teachings in the database through `/admin/lessons`, `/admin/lessons/:id` and the admin API. | Admin can monitor lesson, question and teaching inventories accurately across draft, published and archived records in both API and UI. | 17 Dec / CHROME + LOCAL | Partial | Admin API enumerated 82 seeded lessons (81 published, 1 draft; Parts 1–7), 70 questions and 140 teachings across 70 migrated teaching lessons and FG04/dev fixtures. However, `LessonEditorPage` omits teachings on published/archived lessons because `DraftPublicationPanel` renders only for drafts, and `GET /api/v1/admin/lessons/{id}/teachings` returns PascalCase keys (`ID`, `Title`, `Body`) instead of camelCase. Evidence — [Published editor capture](evidence/task82/ADM-01-published-teaching-ui.png). | [BUG-ADM-01](#bug-adm-01), [BUG-ADM-02](#bug-adm-02) |
+| ADM-02 | Admin / Positive | Filter lessons by status, create a draft lesson, edit its details, verify published lesson immutability and delete the draft. | Filtering, draft creation, editing and deletion succeed; published lessons reject mutation and deletion with HTTP 409. | 17 Dec / CHROME + LOCAL | Pass | Status filters matched DB rows (`draft`: 1, `published`: 20/page). UI draft create and update returned HTTP 200; `PATCH` and `DELETE` on a published lesson both returned 409 `CONTENT_IMMUTABLE`; UI `Delete draft` removed the draft (`GET` returned 404). | — |
+| ADM-03 | Admin / Positive | Open `/admin/users`, create a learner account, revoke its active session, disable and re-enable access, toggle role and test deletion. | Account CRUD, session revocation and status/role enforcement work immediately; protected accounts enforce retention checks on delete. | 17 Dec / CHROME + LOCAL | Pass | Listed 5 seeded accounts, created a 6th account via UI, confirmed learner `/api/v1/auth/me` dropped from 200 to 401 immediately after `Revoke sessions`, disabled login returned 401 `invalid_credentials`, re-enable and role toggle (`admin` ↔ `learner`) succeeded, and `Delete` enforced 409 `DELETION_RESTRICTED`. Evidence — [Accounts UI capture](evidence/task82/ADM-03-accounts.png). | — |
+| ADM-04 | Admin / Positive | Attempt to create a TOEIC Part 1 photo question using `./test-admin`, publish the lesson, then sign in as learner, take the quiz (1 right, 1 wrong, 1 blank) and verify grading. | Admin attaches a Part 1 photo, publishes to an unlocked map location, and learner completes the attempt with exact score calculation and feedback. | 17 Dec / CHROME + LOCAL | Partial | `./test-admin` contained 0 files and new image upload is unavailable (`POST /api/v1/admin/lessons/{id}/media-assets` returned 503 `MEDIA_UNAVAILABLE`; UI shows “New media registration is unavailable”). Reusing existing Part 1 photo and audio candidates, admin created 3 Part 1 questions and published to Night City. Learner rendered photo and audio, answered Q1 right (A), Q2 wrong (D vs B), Q3 blank, and submit returned HTTP 200 with exact score `1/3` (`33.33%`), `+10 EXP` and accurate per-item feedback. Evidence — [Published Part 1](evidence/task82/ADM-04-part1-published.png); [Learner attempt](evidence/task82/ADM-04-learner-part1-attempt.png); [Score review](evidence/task82/ADM-04-learner-part1-score.png). | [BUG-ADM-03](#bug-adm-03) |
+| ADM-07 | Admin / Regression | Archive the newly created Part 1 lesson as admin, verify hard-delete refusal, then check visibility, start access and prior attempt history as learner. | Archived lesson disappears from learner catalogue and returns 404 on detail/start; prior submitted attempt remains readable. | 17 Dec / CHROME + LOCAL | Pass | Admin `Archive` returned 200; `DELETE` on archived lesson returned 409 `CONTENT_IMMUTABLE`. Learner `GET /api/v1/lessons?toeicPart=1` excluded the lesson, `GET /api/v1/lessons/{id}` and `POST .../attempts` returned 404, Chrome showed “The requested lesson is unavailable.”, and `GET /api/v1/attempts/{id}` still returned 200 with score `1/3`. Evidence — [Archived unavailable capture](evidence/task82/ADM-07-archived-unavailable.png). | — |
 
 ## 4. UC-AI-01 — Ask Birdie AI for Explanations and Study Help (FG08)
 
@@ -83,6 +88,8 @@ Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Codex) | 
 | BIR-22 | Error | Revoke review permission before fallback dispatch and again before a response can be returned. | The service prevents dispatch when revocation precedes it and suppresses a response after authorization changes. | 17 Dec / LOCAL | Partial | Tests checked database ordering of revocation versus fallback dispatch and rechecked source approval before response. The historical cross-tab assessment trigger still needs a policy decision. Evidence — PostgreSQL Birdie policy and service tests. | — |
 | BIR-23 | Regression | Open submitted Lesson and Placement review, then verify unsupported Mock review. | An authorized Lesson review opens Birdie. Record whether Placement and Mock expose it and compare with the approved release scope. | 17 Dec / CHROME + LOCAL | Partial | Chrome opened owned submitted Lesson review. Client regression verified no Birdie on Placement or Quest review. Live Mock review was not exercised. Evidence — [Chrome capture](evidence/task82/BIR-23-submitted-review.png); AttemptFeedback. | — |
 | BIR-SMOKE-01 | Positive | Sign in on staging through Cloudflare Access and send the BIR-03 question from a permitted screen. | A live follow-up chat returns HTTP 200 and explains the answer correctly. | 13–14 Dec / L77-STG and LPA5-STG | Fail (prior) | On 13 Dec chat returned HTTP 503 INVALID_CREDENTIALS and upstream 403. On 14 Dec availability was true but the UI showed Birdie unavailable. On 17 Dec both public staging probes redirected to Cloudflare Access. Evidence — PA5 L77-STG and LPA5-STG; TASK-77 evidence. | [BUG-BIR-01](#bug-bir-01) |
+| ADM-05 | Admin / Positive | Create a new teaching (`Chrono-Voucher Inversion Rule`, code `ZETA-941`) in admin, publish without restarting the server, verify DB persistence and ask Birdie about it on the World Map as learner. | Teaching persists in PostgreSQL and Birdie RAG dynamically reads the database without restart, returning `mode=rag` citing the new teaching. | 17 Dec / CHROME + LOCAL + LIVE | Partial | Verified in PostgreSQL (`teachings` row and compiled `fg04_lesson_manifests` JSONB). Without restarting the API (`APP_ENV=staging`, `BIRDIE_AUTO_APPROVE_PUBLISHED=true`), Chrome Map chat with provider fixture returned HTTP 200, `mode=rag` (`RAG · Từ nguồn bài học`), `tool_calls=1`, citing `teaching:<id>@1:1` (`Chrono-Voucher Inversion Rule`) and `ZETA-941`. Under `APP_ENV=development`, `autoApprovePublished` is forced false so new teachings fall back to `mode=llm` unless manually whitelisted. Live Experiential Labs probe returned upstream 429 `PROVIDER_RATE_LIMIT`. Evidence — [Teaching created](evidence/task82/ADM-05-teaching-created.png); [Birdie RAG hit](evidence/task82/ADM-05-birdie-rag-hit.png). | — |
+| ADM-06 | Admin / Regression | Delete or archive the newly created teaching, then ask the same question on the World Map as learner without restarting the server. | Admin removes the teaching and Birdie no longer invokes RAG for it (switches to direct LLM with zero teaching sources). | 17 Dec / CHROME + LOCAL | Partial | Admin lacks an individual delete-teaching API/UI (`DELETE /api/v1/admin/lessons/{id}/teachings/{teachingID}` returned 405 `METHOD_NOT_ALLOWED`; no Delete Teaching button in `DraftPublicationPanel`). Raw SQL deletion from `teachings` while the lesson stays published still served the teaching from `fg04_lesson_manifests.payload` (`mode=rag`). Archiving the published teaching lesson via UI immediately updated Birdie without restart: Map chat returned HTTP 200, `mode=llm` (`LLM mode · Ngoài nguồn bài học`), `tool_calls=0`, `sources=[]`. Evidence — [Birdie after archive](evidence/task82/ADM-06-birdie-after-archive.png). | [BUG-ADM-04](#bug-adm-04) |
 
 ## 5. Defects and retest
 
@@ -118,15 +125,55 @@ Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Codex) | 
 - **Observed** — On 2026-12-17 at `4ea6dd3`, chat returned HTTP 200 with `no-store`. Birdie logged three provider calls and the reconstructed manager accepted the next reservation. The assertion then failed with `reservation count=4 err=<nil>` because it expects exactly two rows. The deterministic PostgreSQL quota tests passed. [Live HTTP test](../../src/server/modules/birdie/live_http_test.go)
 - **Owner and status** — Birdie QA owner, TASK-82. Open as a test defect. Adjust the expectation to check the reservation delta and rerun the opt-in test. This supplemental harness failure is tracked outside the 40 functional cases.
 
+### BUG-ADM-01
+
+Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Antigravity) | Reviewed by: Pending | Edited by: Antigravity
+
+- **Case and severity** — ADM-01, Medium. Admin UI hides teachings on published and archived lessons.
+- **Reproduce** — Sign in as admin, open any published lesson that owns teachings (for example `s5-grammar-part5-conditionals-participles`) at `/admin/lessons/:id`.
+- **Expected** — Admin can inspect both questions and teachings in read-only mode regardless of lesson status.
+- **Observed** — On 2026-12-17 at `4ea6dd3`, `LessonEditorPage` rendered `Questions (5)` but omitted all teachings because `DraftPublicationPanel` is gated behind `isDraft` (`src/client/features/content/lesson-editor-page.tsx`). [Capture](evidence/task82/ADM-01-published-teaching-ui.png)
+- **Owner and status** — FG02/Admin UI owner. Open.
+
+### BUG-ADM-02
+
+Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Antigravity) | Reviewed by: Pending | Edited by: Antigravity
+
+- **Case and severity** — ADM-01, Low. `GET /api/v1/admin/lessons/{id}/teachings` serializes PascalCase keys instead of camelCase.
+- **Reproduce** — Call `GET /api/v1/admin/lessons/{id}/teachings` with an admin session on a lesson that has teachings.
+- **Expected** — JSON items follow the camelCase API contract (`id`, `lessonId`, `kind`, `title`, `body`, `displayPhase`, `position`).
+- **Observed** — On 2026-12-17 at `4ea6dd3`, `content.Teaching` (`src/server/modules/content/model.go`) lacked JSON struct tags, returning `ID`, `LessonID`, `Kind`, `Title`, `Body`, `DisplayPhase`, `Position`.
+- **Owner and status** — FG02 backend owner. Open.
+
+### BUG-ADM-03
+
+Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Antigravity) | Reviewed by: Pending | Edited by: Antigravity
+
+- **Case and severity** — ADM-04, Medium. Admin cannot upload or register new Part 1 image/audio media files.
+- **Reproduce** — In a Part 1 draft lesson, try to attach a new local photograph or call `POST /api/v1/admin/lessons/{id}/media-assets`.
+- **Expected** — Admin can upload or register new Part 1 image and audio assets for newly authored questions.
+- **Observed** — On 2026-12-17 at `4ea6dd3`, `POST /api/v1/admin/lessons/{id}/media-assets` is stubbed to HTTP 503 `MEDIA_UNAVAILABLE` (“New private media registration is unavailable. You can select existing media.”), and `QuestionForm` provides no image upload or URL input. Reusing existing published Part 1 media candidates works end-to-end.
+- **Owner and status** — FG02 media/admin owner. Open (known unimplemented adapter).
+
+### BUG-ADM-04
+
+Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Antigravity) | Reviewed by: Pending | Edited by: Antigravity
+
+- **Case and severity** — ADM-06, Medium. Admin cannot delete an individual teaching item via API or UI, and direct DB deletion of `teachings` rows does not update compiled published manifests.
+- **Reproduce** — Attempt `DELETE /api/v1/admin/lessons/{id}/teachings/{teachingID}` or inspect `DraftPublicationPanel` for a delete-teaching control. Separately delete a row from `teachings` while its lesson stays `published` and query Birdie on the World Map.
+- **Expected** — Admin can delete a teaching (at least on drafts, or via a revision flow) and Birdie stops retrieving deleted teachings.
+- **Observed** — On 2026-12-17 at `4ea6dd3`, `DELETE .../teachings/{teachingID}` returned 405 `METHOD_NOT_ALLOWED` and `DraftPublicationPanel` has only `Add teaching` / `Edit teaching`. Deleting a row directly from `teachings` leaves the teaching compiled inside `fg04_lesson_manifests.payload`, so Birdie still returns `mode=rag` until the lesson itself is archived (`POST /api/v1/admin/lessons/{id}/archive`), after which Birdie immediately switches to `mode=llm` with `sources=[]`.
+- **Owner and status** — FG02/FG08 owners. Open.
+
 ## 6. Results and verification evidence
 
 Performed by: Nguyễn Diệp Thân (TASK-82 owner, QA run assisted by Codex) | Reviewed by: Pending | Edited by: Codex
 
 | Feature | Cases | Latest pass | Prior pass only | Prior fail, retest pending | Partial checks | Not run |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| FG04 | 16 | 4 | 1 | 0 | 10 | 1 |
-| FG08 | 24 | 2 | 0 | 1 | 19 | 2 |
-| **Total** | 40 | 6 | 1 | 1 | 29 | 3 |
+| FG04 | 21 | 7 | 1 | 0 | 12 | 1 |
+| FG08 | 26 | 2 | 0 | 1 | 21 | 2 |
+| **Total** | 47 | 9 | 1 | 1 | 33 | 3 |
 
 The PA5 source recorded three FG04 passes and a failed B3 regression, plus the failed Birdie staging smoke. The latest local B3 retest passed and is counted once in **Latest pass**. Partial rows remain open even when their component tests passed. No authenticated staging case was rerun on 17 Dec.
 
@@ -134,6 +181,7 @@ The PA5 source recorded three FG04 passes and a failed B3 regression, plus the f
 | --- | --- |
 | LOCAL, 2026-12-17 | From `src`, `go test -count=1 -json ./server/modules/lessons/... ./server/modules/birdie ./server/cmd/api` with `TEST_DATABASE_URL` pointing to disposable PostgreSQL. Ten packages passed, with 195 top-level tests passed and three opt-in tests skipped in this command. Key cases include the [all-format SQL journey](../../src/server/modules/lessons/attempts/journey_test.go), [archive and reload](../../src/server/modules/lessons/persistence/postgres/attempts_test.go) and [Birdie router](../../src/server/cmd/api/birdie_integration_test.go). From `src/client`, `npm test -- --reporter=dot` passed 358 tests across 50 files, and `npm run build` passed. |
 | CHROME, 2026-12-17 | `BIRDIE_E2E_MODE=browser` with `go test -count=1 ./server/cmd/api -run '^TestBirdiePageAccessBrowser$'` passed. It covers Map, Lesson Prepare and submitted review with HTTP 200 responses, no Birdie requests on the active lesson page, and 404 on an unfinished review request. The same fixture was extended locally to select, save and reload the Part 5 answer, measure the B3 viewport and capture evidence. [Browser scenario](../../src/client/e2e/birdie-page-access.cjs) |
+| ADMIN-E2E, 2026-12-17 | Full local stack (`APP_ENV=staging`, `BIRDIE_AUTO_APPROVE_PUBLISHED=true`, PostgreSQL 18.7 with all 24 migrations + 70 published teaching lessons + FG04/dev fixtures, production client build, Chrome 159 at 1280 × 800) executed ADM-01 through ADM-07 end-to-end across Admin and Learner browser contexts. Confirmed lesson/account CRUD, Part 1 photo/audio delivery and `1/3` (`33.33%`) grading, archive visibility removal, live Experiential Labs 429 rate-limit response, and deterministic provider verification of continuous Birdie RAG DB reads (`mode=rag` after publish without restart -> `mode=llm`, `sources=[]` after archive without restart). |
 | LIVE, 2026-12-17 | `TestExperientialLiveSmoke` passed the grounded source check, both text-provider schema checks, and the synthetic red-image check. A temporary QA test ran the BIR-03 oracle through the Birdie service with an approved Simple present teaching fixture and passed all criteria in section 2. `TestBirdieLiveHTTP` reached HTTP 200 and failed its reservation-count assertion. [Live provider smoke](../../src/server/modules/birdie/live_test.go) |
 | LB3-LOC, 2026-12-03 | PA5 records local `f30deb2`, Chromium and PostgreSQL. Source for the initial B3-UI-02 failure. |
 | L77-STG, 2026-12-13 | PA5 records the earlier authenticated Birdie failure. Running image digest unknown. [TASK-77 deployment evidence](../../src/specs/009-task-77-birdie-deploy/test-evidence.md) |
