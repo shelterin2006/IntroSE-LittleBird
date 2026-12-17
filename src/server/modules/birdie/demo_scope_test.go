@@ -250,13 +250,16 @@ func TestBirdieDemoMapAndLessonRouting(t *testing.T) {
 	var client *ExperientialClient
 	live := strings.EqualFold(strings.TrimSpace(os.Getenv("BIRDIE_LIVE_TEST")), "true")
 	if live {
-		apiKey := strings.TrimSpace(os.Getenv("EXPLABS_API_KEY"))
+		apiKey := strings.TrimSpace(os.Getenv("LLM_API_KEY"))
 		if apiKey == "" {
-			t.Fatal("BIRDIE_LIVE_TEST=true requires EXPLABS_API_KEY")
+			apiKey = strings.TrimSpace(os.Getenv("EXPLABS_API_KEY"))
+		}
+		if apiKey == "" {
+			t.Fatal("BIRDIE_LIVE_TEST=true requires LLM_API_KEY (or EXPLABS_API_KEY)")
 		}
 		baseURL := strings.TrimSpace(os.Getenv("LLM_BASE_URL"))
 		if baseURL == "" {
-			baseURL = experientialBaseURL
+			baseURL = defaultProviderBaseURL
 		}
 		client = NewExperientialClient(ExperientialConfig{
 			APIKey:          apiKey,

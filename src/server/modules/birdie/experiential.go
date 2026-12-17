@@ -33,6 +33,7 @@ type ExperientialClient struct {
 	maxTokens       int
 	reasoningEffort string
 	http            *http.Client
+	sem             chan struct{}
 }
 
 func NewExperientialClient(cfg ExperientialConfig, client *http.Client) *ExperientialClient {
@@ -41,7 +42,18 @@ func NewExperientialClient(cfg ExperientialConfig, client *http.Client) *Experie
 	}
 	copyClient := *client
 	copyClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &ExperientialClient{endpoint: cfg.BaseURL + "/chat/completions", key: cfg.APIKey, maxTokens: cfg.MaxTokens, reasoningEffort: cfg.ReasoningEffort, http: &copyClient}
+	limit := cfg.MaxConcurrency
+	if limit <= 0 {
+		limit = DefaultMaxConcurrency
+	}
+	return &ExperientialClient{
+		endpoint:        cfg.BaseURL + "/chat/completions",
+		key:             cfg.APIKey,
+		maxTokens:       cfg.MaxTokens,
+		reasoningEffort: cfg.ReasoningEffort,
+		http:            &copyClient,
+		sem:             make(chan struct{}, limit),
+	}
 }
 
 type providerMessage struct {
@@ -380,6 +392,17 @@ func (c *ExperientialClient) Generate(ctx context.Context, prompt PreparedPrompt
 	req.Header.Set("Authorization", "Bearer "+c.key)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Explabs-Storage", "none")
+	if c.sem != nil {
+		select {
+		case c.sem <- struct{}{}:
+			defer func() { <-c.sem }()
+		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return ModelResult{}, ProviderDeadline
+			}
+			return ModelResult{}, ProviderUnknownFailure
+		}
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
