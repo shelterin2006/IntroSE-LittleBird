@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -39,11 +40,38 @@ type activationRuleView struct {
 	MinimumCorrectPercent int    `json:"minimumCorrectPercent"`
 }
 
+func (r *activationRuleView) matches(expected *activationRuleInput) bool {
+	if r == nil || expected == nil {
+		return r == nil && expected == nil
+	}
+	return r.LessonID == expected.LessonID && r.MinimumCorrectPercent == *expected.MinimumCorrectPercent
+}
+
+type questCheckpointView struct {
+	Title                 string `json:"title"`
+	LessonID              string `json:"lessonId"`
+	MinimumCorrectPercent int    `json:"minimumCorrectPercent"`
+	ReplayAllowed         bool   `json:"replayAllowed"`
+}
+
 type questActivationRule struct {
-	QuestID             string             `json:"questId"`
-	QuestTitle          string             `json:"questTitle"`
-	Rule                activationRuleView `json:"rule"`
-	CheckpointLessonIDs []string           `json:"checkpointLessonIds"`
+	Status              string                `json:"status"`
+	Version             int                   `json:"version"`
+	Checkpoints         []questCheckpointView `json:"checkpoints"`
+	RewardTitle         string                `json:"rewardTitle"`
+	QuestID             string                `json:"questId"`
+	QuestTitle          string                `json:"questTitle"`
+	Rule                *activationRuleView   `json:"rule"`
+	CheckpointLessonIDs []string              `json:"checkpointLessonIds"`
+}
+
+func (q questActivationRule) matches(d questDefinition) bool {
+	return q.QuestTitle == d.Title && q.RewardTitle == d.RewardTitle &&
+		q.Rule != nil && q.Rule.LessonID == d.Rule.LessonID && q.Rule.MinimumCorrectPercent == *d.Rule.MinimumCorrectPercent &&
+		slices.EqualFunc(q.Checkpoints, d.Checkpoints, func(saved questCheckpointView, input questCheckpointInput) bool {
+			return saved.Title == input.Title && saved.LessonID == input.LessonID &&
+				saved.MinimumCorrectPercent == *input.MinimumCorrectPercent && saved.ReplayAllowed == input.ReplayAllowed
+		})
 }
 
 type activationEditor struct {
@@ -62,17 +90,19 @@ func (rule activationRuleInput) valid() bool {
 }
 
 func (s *Service) RegisterActivationAdmin(router chi.Router, recheck func(*http.Request, pgx.Tx) error) {
+	s.registerQuestManagement(router, recheck)
 	router.Get("/api/v1"+AdminActivationPath, httpx.HandlerFunc(s.readActivationEditorHTTP).ServeHTTP)
 	router.Put("/api/v1"+AdminActivationPath, httpx.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
 		var body struct {
-			QuestID  string              `json:"questId"`
-			Rule     activationRuleInput `json:"rule"`
-			Expected activationRuleInput `json:"expected"`
+			QuestID         string               `json:"questId"`
+			Rule            activationRuleInput  `json:"rule"`
+			Expected        *activationRuleInput `json:"expected"`
+			ExpectedVersion *int                 `json:"expectedVersion"`
 		}
 		if err := httpx.DecodeJSON(w, r, &body); err != nil {
 			return err
 		}
-		if !referencePattern.MatchString(body.QuestID) || !body.Rule.valid() || !body.Expected.valid() {
+		if !referencePattern.MatchString(body.QuestID) || !body.Rule.valid() || (body.Expected != nil && !body.Expected.valid()) {
 			return httpx.NewError(http.StatusBadRequest, "INVALID_QUEST_ACTIVATION",
 				"Choose a prerequisite lesson and a whole-number score from 0 to 100.", nil)
 		}
@@ -81,8 +111,15 @@ func (s *Service) RegisterActivationAdmin(router chi.Router, recheck func(*http.
 			if err := recheck(r, tx); err != nil {
 				return err
 			}
+			quest, err := lockQuest(ctx, tx, body.QuestID)
+			if err != nil {
+				return err
+			}
+			if quest.Status != publishedQuest || (body.ExpectedVersion != nil && quest.Version != *body.ExpectedVersion) {
+				return questChanged()
+			}
 			var candidate string
-			err := tx.QueryRow(ctx, `SELECT l.id::text `+prerequisiteLessons+
+			err = tx.QueryRow(ctx, `SELECT l.id::text `+prerequisiteLessons+
 				` AND l.id = $2 FOR SHARE OF l, m`, body.QuestID, body.Rule.LessonID).Scan(&candidate)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return httpx.NewError(http.StatusBadRequest, "INVALID_QUEST_LESSON",
@@ -91,15 +128,17 @@ func (s *Service) RegisterActivationAdmin(router chi.Router, recheck func(*http.
 			if err != nil {
 				return err
 			}
-			result, err := tx.Exec(ctx, `UPDATE fg07_dev.activation_rules
-				SET prerequisite_lesson_id = $2, minimum_correct_percent = $3
-				WHERE quest_id = $1 AND prerequisite_lesson_id = $4 AND minimum_correct_percent = $5`,
-				body.QuestID, candidate, *body.Rule.MinimumCorrectPercent, body.Expected.LessonID, *body.Expected.MinimumCorrectPercent)
-			if err == nil && result.RowsAffected() == 0 {
+			// The locked quest row serializes authoring with activation and archival.
+			// Retain the previous-rule comparison for clients using the original contract.
+			if !quest.Rule.matches(body.Expected) {
 				return httpx.NewError(http.StatusConflict, "QUEST_ACTIVATION_CHANGED",
 					"The activation rule changed. Reload it before saving.", nil)
 			}
+			if err := writeActivationRule(ctx, tx, body.QuestID, body.Rule); err != nil {
+				return err
+			}
 			body.Rule.LessonID = candidate
+			_, err = tx.Exec(ctx, `UPDATE fg07_dev.quests SET version = version + 1 WHERE id = $1`, body.QuestID)
 			return err
 		})
 		if err != nil {
@@ -121,22 +160,39 @@ func (s *Service) readActivationEditorHTTP(w http.ResponseWriter, r *http.Reques
 
 var activationReadOptions = pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
 
+const questEditorSQL = `SELECT q.id, q.title, q.status, q.version,
+	rule.prerequisite_lesson_id::text, rule.minimum_correct_percent,
+	ARRAY(SELECT c.lesson_id::text FROM fg07_dev.checkpoints c WHERE c.quest_id = q.id ORDER BY c.position),
+	coalesce((SELECT jsonb_agg(jsonb_build_object('title', c.title, 'lessonId', c.lesson_id,
+		'minimumCorrectPercent', c.minimum_correct_percent, 'replayAllowed', c.replay_allowed) ORDER BY c.position)
+		FROM fg07_dev.checkpoints c WHERE c.quest_id = q.id), '[]'::jsonb),
+	coalesce((SELECT o.title FROM fg07_dev.outcome_rules o WHERE o.quest_id = q.id AND o.kind = 'reward'
+		ORDER BY o.id LIMIT 1), '')
+	FROM fg07_dev.quests q LEFT JOIN fg07_dev.activation_rules rule ON rule.quest_id = q.id`
+
+func scanQuestEditor(row pgx.Row) (questActivationRule, error) {
+	var quest questActivationRule
+	var lessonID *string
+	var score *int
+	err := row.Scan(&quest.QuestID, &quest.QuestTitle, &quest.Status, &quest.Version, &lessonID,
+		&score, &quest.CheckpointLessonIDs, &quest.Checkpoints, &quest.RewardTitle)
+	if err == nil && lessonID != nil && score != nil {
+		quest.Rule = &activationRuleView{LessonID: *lessonID, MinimumCorrectPercent: *score}
+	}
+	return quest, err
+}
+
 func (s *Service) readActivationEditor(ctx context.Context) (activationEditor, error) {
 	editor := activationEditor{Quests: []questActivationRule{}, Lessons: []prerequisiteOption{}}
 	err := pgx.BeginTxFunc(ctx, s.pool, activationReadOptions, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT q.id, q.title, rule.prerequisite_lesson_id::text, rule.minimum_correct_percent,
-			ARRAY(SELECT c.lesson_id::text FROM fg07_dev.checkpoints c WHERE c.quest_id = q.id ORDER BY c.position)
-			FROM fg07_dev.activation_rules rule JOIN fg07_dev.quests q ON q.id = rule.quest_id ORDER BY q.position`)
+		rows, err := tx.Query(ctx, questEditorSQL+` ORDER BY q.position`)
 		if err != nil {
 			return err
 		}
 		editor.Quests, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (questActivationRule, error) {
-			var quest questActivationRule
-			err := row.Scan(&quest.QuestID, &quest.QuestTitle, &quest.Rule.LessonID,
-				&quest.Rule.MinimumCorrectPercent, &quest.CheckpointLessonIDs)
-			return quest, err
+			return scanQuestEditor(row)
 		})
-		if err != nil || len(editor.Quests) == 0 {
+		if err != nil {
 			return err
 		}
 		rows, err = tx.Query(ctx, `SELECT l.id::text, l.title, l.slug, l.toeic_part `+gradedLessons+
@@ -201,7 +257,8 @@ func (s *Service) readActivationRequirement(ctx context.Context, ownerID string)
 				ORDER BY r.correct_count::numeric / r.total_count DESC, r.created_at DESC, a.id
 				LIMIT 1
 			) best ON true
-			WHERE NOT EXISTS (SELECT 1 FROM fg07_dev.assignments WHERE owner_id = $1 AND quest_id = q.id)
+			WHERE q.status = 'published'
+				AND NOT EXISTS (SELECT 1 FROM fg07_dev.assignments WHERE owner_id = $1 AND quest_id = q.id)
 			ORDER BY q.position`, ownerID)
 		if err != nil {
 			return err

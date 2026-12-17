@@ -4,15 +4,28 @@ import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
 import { useAuth } from "../auth/auth-context";
 import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
-import { readQuestActivation, updateQuestActivation, type QuestActivationEditor } from "./quest-activation-api";
+import { changeQuestStatus, readQuestActivation, saveQuestDraft, updateQuestActivation,
+  type QuestActivationEditor, type QuestDefinition } from "./quest-activation-api";
+import { QuestDraftForm } from "./quest-draft-form";
+import "./quest-admin.css";
 import { useQuestRequestScope } from "./use-quest-request-scope";
 
 const copy = {
   en: {
-    title: "Quest activation",
-    loading: "Loading quest activation…",
-    loadFailed: "Could not load the quest rule.",
-    setup: "The quest catalog needs to be configured before you can edit its activation rule.",
+    title: "Manage quests",
+    loading: "Loading quests…",
+    loadFailed: "Could not load quests.",
+    setup: "No quests have been created yet.",
+    create: "New quest",
+    cancel: "Cancel",
+    status: { draft: "Draft", published: "Published", archived: "Archived" },
+    checkpoints: "Checkpoints",
+    badge: "Completion badge",
+    archive: "Archive quest",
+    confirmArchive: "Archive this quest? Learners who already have it can still complete it.",
+    draftSaved: "Quest draft saved.",
+    published: "Quest published.",
+    archived: "Quest archived.",
     missing: "The current prerequisite is unavailable. Choose a published lesson with graded questions.",
     quest: "Quest",
     lesson: "Prerequisite lesson",
@@ -20,19 +33,29 @@ const copy = {
     minimum: "Minimum correct answers (%)",
     hint: "Learners unlock this quest automatically once a submitted result meets this score. Existing assignments stay active.",
     noLessons: "Publish a lesson with graded questions to make it available here.",
-    reload: "Reload rule",
+    reload: "Reload quests",
     save: "Save rule",
     saving: "Saving…",
     saved: "Quest rule saved.",
-    conflict: "The rule changed while you were editing. Reload it before saving.",
-    invalidLesson: "This lesson is no longer available. Reload the rule to see the current choices.",
-    saveFailed: "Could not save the quest rule. Try again.",
+    conflict: "The quest changed while you were editing. Reload it before saving.",
+    invalidLesson: "A lesson is no longer available. Reload quests to see the current choices.",
+    saveFailed: "Could not save the quest. Try again.",
   },
   vi: {
-    title: "Điều kiện mở Quest",
+    title: "Quản lý Quest",
     loading: "Đang tải điều kiện mở Quest…",
     loadFailed: "Không tải được điều kiện mở Quest.",
-    setup: "Cần thiết lập Quest ban đầu trước khi chỉnh điều kiện mở.",
+    setup: "Chưa có Quest nào.",
+    create: "Tạo Quest",
+    cancel: "Hủy",
+    status: { draft: "Bản nháp", published: "Đã xuất bản", archived: "Đã lưu trữ" },
+    checkpoints: "Các chặng",
+    badge: "Huy hiệu hoàn thành",
+    archive: "Lưu trữ Quest",
+    confirmArchive: "Lưu trữ Quest này? Học viên đã nhận vẫn có thể hoàn thành.",
+    draftSaved: "Đã lưu bản nháp Quest.",
+    published: "Đã xuất bản Quest.",
+    archived: "Đã lưu trữ Quest.",
     missing: "Bài tiên quyết hiện tại đã ngừng khả dụng. Hãy chọn bài đã xuất bản có câu hỏi chấm điểm.",
     quest: "Quest",
     lesson: "Bài tiên quyết",
@@ -40,7 +63,7 @@ const copy = {
     minimum: "Tỷ lệ trả lời đúng tối thiểu (%)",
     hint: "Quest tự mở khi học viên nộp bài và đạt ngưỡng này. Quest đã được cấp vẫn tiếp tục.",
     noLessons: "Hãy xuất bản một bài có câu hỏi chấm điểm để chọn tại đây.",
-    reload: "Tải lại điều kiện",
+    reload: "Tải lại Quest",
     save: "Lưu điều kiện",
     saving: "Đang lưu…",
     saved: "Đã lưu điều kiện mở Quest.",
@@ -49,6 +72,9 @@ const copy = {
     saveFailed: "Không lưu được điều kiện mở Quest. Hãy thử lại.",
   },
 };
+
+type SuccessNotice = "saved" | "draftSaved" | "published" | "archived";
+type Notice = SuccessNotice | "conflict" | "invalidLesson" | "saveFailed";
 
 type EditorState =
   | { status: "loading" | "error" }
@@ -67,7 +93,9 @@ function ActivationEditor() {
   const [state, setState] = useState<EditorState>({ status: "loading" });
   const [questId, setQuestId] = useState("");
   const [draft, setDraft] = useState<{ lessonId?: string; score?: string }>({});
-  const [notice, setNotice] = useState<"saved" | "conflict" | "invalidLesson" | "saveFailed">();
+  const [notice, setNotice] = useState<Notice>();
+  const [newQuestId, setNewQuestId] = useState("");
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [saving, setSaving] = useState(false);
   const savePending = useRef(false);
 
@@ -81,82 +109,135 @@ function ActivationEditor() {
     });
   }, [createScope, version]);
 
-  function reload() {
+  function reload(nextNotice?: SuccessNotice) {
     setState({ status: "loading" });
-    setNotice(undefined);
+    setNotice(nextNotice);
+    setConfirmArchive(false);
     setDraft({});
     setVersion((value) => value + 1);
   }
 
   const editor = state.status === "ready" ? state.editor : undefined;
-  const selected = editor?.quests.find((quest) => quest.questId === questId) ?? editor?.quests[0];
+  const selected = newQuestId ? undefined : editor?.quests.find((quest) => quest.questId === questId) ?? editor?.quests[0];
   const lessons = editor?.lessons.filter((lesson) => !selected?.checkpointLessonIds.includes(lesson.id)) ?? [];
-  const savedLesson = lessons.find((lesson) => lesson.id === selected?.rule.lessonId);
+  const savedLesson = lessons.find((lesson) => lesson.id === selected?.rule?.lessonId);
   const lessonId = draft.lessonId ?? savedLesson?.id ?? "";
-  const score = draft.score ?? (selected ? String(selected.rule.minimumCorrectPercent) : "");
+  const score = draft.score ?? (selected?.rule ? String(selected.rule.minimumCorrectPercent) : "");
 
   function selectQuest(next: string) {
     setNotice(undefined);
     setDraft({});
     setQuestId(next);
+    setNewQuestId("");
+    setConfirmArchive(false);
   }
 
   const scoreValue = Number(score);
   const valid = lessonId !== "" && score !== "" && Number.isInteger(scoreValue) && scoreValue >= 0 && scoreValue <= 100;
   const requiresReload = notice === "conflict" || notice === "invalidLesson";
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!editor || !selected || !valid || savePending.current || requiresReload) return;
+  async function mutate(write: (scope: ReturnType<typeof createScope>) => Promise<void>) {
+    if (savePending.current || requiresReload) return;
     const scope = createScope();
     if (!scope.isCurrent()) return;
     savePending.current = true;
     setSaving(true);
     setNotice(undefined);
     try {
-      const rule = await updateQuestActivation(selected.questId, { lessonId, minimumCorrectPercent: scoreValue }, selected.rule, scope);
-      if (!scope.isCurrent()) return;
-      setState({ status: "ready", editor: { ...editor, quests: editor.quests.map((quest) =>
-        quest.questId === selected.questId ? { ...quest, rule } : quest) } });
-      setDraft({});
-      setNotice("saved");
+      await write(scope);
     } catch (error) {
       if (!scope.isCurrent()) return;
-      setNotice(error instanceof ApiError && error.code === "QUEST_ACTIVATION_CHANGED" ? "conflict"
-        : error instanceof ApiError && error.code === "INVALID_QUEST_LESSON" ? "invalidLesson" : "saveFailed");
+      if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
+        setNotice("conflict");
+      } else {
+        setNotice(error instanceof ApiError && error.code === "INVALID_QUEST_LESSON" ? "invalidLesson" : "saveFailed");
+      }
     } finally {
       savePending.current = false;
       if (scope.isCurrent()) setSaving(false);
     }
   }
 
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editor || !selected || !valid) return;
+    void mutate(async (scope) => {
+      const rule = await updateQuestActivation(selected, { lessonId, minimumCorrectPercent: scoreValue }, scope);
+      if (!scope.isCurrent()) return;
+      setState({ status: "ready", editor: { ...editor, quests: editor.quests.map((quest) =>
+        quest.questId === selected.questId ? { ...quest, rule, version: quest.version + 1 } : quest) } });
+      setDraft({});
+      setNotice("saved");
+    });
+  }
+
+  function saveDraft(definition: QuestDefinition) {
+    const id = selected?.questId ?? newQuestId;
+    void mutate(async (scope) => {
+      await saveQuestDraft(id, definition, selected, scope);
+      if (!scope.isCurrent()) return;
+      selectQuest(id);
+      reload("draftSaved");
+    });
+  }
+
+  function changeStatus(action: "publish" | "archive") {
+    if (!selected) return;
+    void mutate(async (scope) => {
+      await changeQuestStatus(selected, action, scope);
+      if (!scope.isCurrent()) return;
+      reload(action === "publish" ? "published" : "archived");
+    });
+  }
+
+  const success = notice === "saved" || notice === "draftSaved" || notice === "published" || notice === "archived";
+
   return (
     <section className="admin-page" aria-labelledby="quest-activation-heading">
       <div className="admin-hero">
-        <div>
-          <h1 className="d d-lg" id="quest-activation-heading">{labels.title}</h1>
-        </div>
+        <h1 className="d d-lg" id="quest-activation-heading">{labels.title}</h1>
+        {editor && (newQuestId ? (
+          <button className="btn" type="button" disabled={saving} onClick={() => selectQuest(questId)}>{labels.cancel}</button>
+        ) : (
+          <button className="btn btn-primary" type="button" disabled={saving}
+            onClick={() => { selectQuest(questId); setNewQuestId(crypto.randomUUID()); }}>{labels.create}</button>
+        ))}
       </div>
       {state.status === "loading" && <WorldLoadingScreen label={labels.loading} />}
       {state.status === "error" && (
         <StatusBanner kind="error">
           <p>{labels.loadFailed}</p>
-          <button className="btn btn-small" type="button" onClick={reload}>{labels.reload}</button>
+          <button className="btn btn-small" type="button" onClick={() => reload()}>{labels.reload}</button>
         </StatusBanner>
       )}
-      {state.status === "ready" && !selected && <StatusBanner kind="info">{labels.setup}</StatusBanner>}
-      {selected && (
-        <form className="panel" onSubmit={(event) => void save(event)}>
-          <div className="field">
-            <label htmlFor="quest-activation-sample">{labels.quest}</label>
-            <select id="quest-activation-sample" value={selected.questId} disabled={saving}
-              onChange={(event) => selectQuest(event.target.value)}>
-              {editor?.quests.map((quest) => <option key={quest.questId} value={quest.questId}>{quest.questTitle}</option>)}
-            </select>
-          </div>
+      {editor && !newQuestId && (
+        <div className="panel">
+          {selected ? (
+            <div className="field">
+              <label htmlFor="quest-activation-sample">{labels.quest}</label>
+              <select id="quest-activation-sample" value={selected.questId} disabled={saving}
+                onChange={(event) => selectQuest(event.target.value)}>
+                {editor.quests.map((quest) => (
+                  <option key={quest.questId} value={quest.questId}>{quest.questTitle} · {labels.status[quest.status]}</option>
+                ))}
+              </select>
+            </div>
+          ) : <p>{labels.setup}</p>}
+        </div>
+      )}
+      {notice && <StatusBanner kind={success ? "info" : "error"}>
+        {labels[notice]}
+        {requiresReload && <button className="btn btn-small" type="button" onClick={() => reload()}>{labels.reload}</button>}
+      </StatusBanner>}
+      {editor && (newQuestId || selected?.status === "draft") && (
+        <QuestDraftForm key={selected?.questId ?? newQuestId} quest={selected} lessons={editor.lessons}
+          busy={saving} blocked={requiresReload} onSave={saveDraft} onPublish={() => changeStatus("publish")} />
+      )}
+      {selected?.status === "published" && (
+        <form className="panel" onSubmit={save}>
           <p id="quest-activation-hint">{labels.hint}</p>
           {lessons.length === 0 && <StatusBanner kind="warning">{labels.noLessons}</StatusBanner>}
-          {lessons.length > 0 && !savedLesson && (
+          {lessons.length > 0 && selected.rule && !savedLesson && (
             <StatusBanner kind="warning">{labels.missing}</StatusBanner>
           )}
           <div className="field">
@@ -179,10 +260,35 @@ function ActivationEditor() {
             <button className="btn btn-primary" type="submit" disabled={!valid || saving || requiresReload}>
               {saving ? labels.saving : labels.save}
             </button>
-            {requiresReload && <button className="btn" type="button" onClick={reload}>{labels.reload}</button>}
           </div>
-          {notice && <StatusBanner kind={notice === "saved" ? "info" : "error"}>{labels[notice]}</StatusBanner>}
         </form>
+      )}
+      {selected && selected.status !== "draft" && (
+        <section className="panel" aria-labelledby="quest-checkpoints-heading">
+          <h2 id="quest-checkpoints-heading">{labels.checkpoints}</h2>
+          <ol>{selected.checkpoints.map((checkpoint) => (
+            <li key={checkpoint.lessonId}>
+              {checkpoint.title} · {checkpoint.minimumCorrectPercent}%
+            </li>
+          ))}</ol>
+          {selected.rewardTitle && <p>{labels.badge} · {selected.rewardTitle}</p>}
+          {selected.status === "published" && (
+            <div className="actions">
+              {confirmArchive ? (
+                <>
+                  <p>{labels.confirmArchive}</p>
+                  <button className="btn" type="button" disabled={saving || requiresReload}
+                    onClick={() => changeStatus("archive")}>{labels.archive}</button>
+                  <button className="btn" type="button" disabled={saving}
+                    onClick={() => setConfirmArchive(false)}>{labels.cancel}</button>
+                </>
+              ) : (
+                <button className="btn" type="button" disabled={saving || requiresReload}
+                  onClick={() => setConfirmArchive(true)}>{labels.archive}</button>
+              )}
+            </div>
+          )}
+        </section>
       )}
     </section>
   );

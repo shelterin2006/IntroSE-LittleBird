@@ -92,6 +92,28 @@ The `dev-starter` seed links First briefing to `50000000-0000-4000-8000-00000000
 
 `grants` contains confirmed reward identities and display titles. `pendingRewards` contains explicit pending reward identities. Absent reward evidence yields an empty array. `zones` contains stable zone identities, display titles and `locked | pending | open` status. A locked zone has a supplied reason and can carry `unlockPending: true`. The dev seed opens the Practice grounds label and provides Return to map. The projection also supports an authorized, allowlisted Next destination when supplied by an adapter. The ledger keys each issue by learner, kind and catalog outcome ID. A reward ID identifies a particular grant rule, and a zone ID identifies a particular access rule. New attempt IDs from replay do not change either identity. The worker records each outcome independently. Its confirmations update the projection revision in the same transaction. The dev ledger is separate from FG05 XP and FG06 zone access.
 
+## Staging QA quest management
+
+The staging QA flag enables real-session admin routes under `/api/v1/admin/quests`.
+All writes require an administrator session that is rechecked inside the write
+transaction. Quest and learner endpoints send `Cache-Control: private, no-store`.
+
+| Operation | Behavior |
+| --- | --- |
+| `GET /activation` | Reads the catalog with draft, published and archived states and eligible lesson options. |
+| `POST /` | Creates a draft from a caller-generated UUID and a definition. An identical retry before a subsequent change returns the same draft. |
+| `PUT /{questId}` | Replaces a draft definition when its version matches. |
+| `POST /{questId}/publish` | Publishes a matching draft version after rechecking every linked lesson. |
+| `PUT /activation` | Adds or updates the activation rule of a published quest for future assignments. Use a null expected rule for an existing manual quest. |
+| `POST /{questId}/archive` | Archives a matching published version. Existing assignments keep their checkpoints, attempts and outcomes. |
+
+Create and update save the activation rule, 1–10 sequential checkpoints and
+optional final badge in one transaction. The prerequisite threshold accepts
+0–100 and checkpoint thresholds accept 1–100. Each activity refers to a distinct
+published, current graded lesson. Lifecycle conflicts respond with `409`.
+The learner projection reports an optional `minimumCorrectPercent` for each
+checkpoint. The worker only assigns published quests from authoritative results.
+
 ## Replacement
 
 After D1–D3 approval, bind the UI to an official decoder and adapter with the same normalized projection and activity interface. Bind the Go routes to the official service or replace the provisional module through its service boundaries. Run contract tests for the official version, including scopes, attempt recovery and reward/unlock identities, before enabling it. Keep development seeds, database namespace and opt-in binding isolated from official data. Rerun all 22 AC cases on Staging against approved behavior. [Client decoder](../../../client/features/quests/quest-contract-v0.ts) · [Client adapter](../../../client/features/quests/quest-api.ts) · [Go module](../../../server/modules/quests/dev) · [Development evidence](../../../../docs/test/fg07-quest-ui-development-evidence.md) · [Independent review, T024](../tasks.md) · [Open owner decisions](../spec.md#contract-decisions-for-clarification) · [Staging prerequisites](../quickstart.md#staging-prerequisites)

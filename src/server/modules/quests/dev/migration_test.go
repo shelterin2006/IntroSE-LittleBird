@@ -83,3 +83,57 @@ func TestDevMigrationIsExplicitAndReversible(t *testing.T) {
 		t.Fatal("explicit down migration left the FG07 dev schema")
 	}
 }
+
+func TestQuestManagementMigrationPreservesLegacyCatalog(t *testing.T) {
+	pool := newTestDatabase(t)
+	ctx := t.Context()
+	execute := func(name string) {
+		t.Helper()
+		data, err := fg07migrations.Migrations.ReadFile("migrations/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, string(data)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	execute("9001_fg07_dev.up.sql")
+	execute("9002_fg07_activation.up.sql")
+	if err := CheckSchema(ctx, pool); err == nil {
+		t.Fatal("accepted the old schema without quest lifecycle fields")
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO fg07_dev.quests (id, title, position)
+		VALUES ('legacy', 'Legacy quest', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	execute("9003_fg07_quest_management.up.sql")
+	if err := CheckSchema(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	var status string
+	var version, next int
+	if err := pool.QueryRow(ctx, `SELECT status, version, nextval('fg07_dev.quest_position')
+		FROM fg07_dev.quests WHERE id = 'legacy'`).Scan(&status, &version, &next); err != nil {
+		t.Fatal(err)
+	}
+	if status != publishedQuest || version != 1 || next != 4 {
+		t.Fatalf("legacy quest state or next position changed unexpectedly: %s %d %d", status, version, next)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE fg07_dev.quests SET status = 'archived' WHERE id = 'legacy'`); err != nil {
+		t.Fatal(err)
+	}
+	down, err := fg07migrations.Migrations.ReadFile("migrations/9003_fg07_quest_management.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(down)); err == nil {
+		t.Fatal("downgrade would expose an archived quest")
+	}
+	if _, err := pool.Exec(ctx, `UPDATE fg07_dev.quests SET status = 'published' WHERE id = 'legacy'`); err != nil {
+		t.Fatal(err)
+	}
+	execute("9003_fg07_quest_management.down.sql")
+	if err := CheckSchema(ctx, pool); err == nil {
+		t.Fatal("schema appeared current after downgrade")
+	}
+}

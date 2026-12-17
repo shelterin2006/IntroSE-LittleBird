@@ -95,14 +95,14 @@ export function AppShell({ enableQuestAdmin = false }: { enableQuestAdmin?: bool
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="topnav shell-topnav">
+      <header className="topnav shell-topnav" data-quest-admin={enableQuestAdmin || undefined}>
         <NavLink className="logo" to={user?.role === "admin" ? "/admin/lessons" : "/learn/map"}><PixelIcon name="bird" aria-hidden="true" />Little Bird</NavLink>
         <nav className="nav" aria-label="Main">
           {user?.role === "learner" && <NavLink data-tutorial-target="map" to="/learn/map">{nav.districtMap}</NavLink>}
           {user?.role === "learner" && <NavLink data-tutorial-target="nexus" to="/learn/diagnosis">{nav.nexusScan}</NavLink>}
           {user?.role === "learner" && <NavLink data-tutorial-target="hero" to="/learn/profile">{nav.hero}</NavLink>}
           {user?.role === "learner" && <NavLink data-tutorial-target="words" to="/vocabulary">{nav.words}</NavLink>}
-          {user?.role === "admin" && enableQuestAdmin && <NavLink to="/admin/quests">{lang === "vi" ? "Điều kiện Quest" : "Quest activation"}</NavLink>}
+          {user?.role === "admin" && enableQuestAdmin && <NavLink to="/admin/quests">{lang === "vi" ? "Quản lý Quest" : "Quests"}</NavLink>}
           {user?.role === "admin" && <><NavLink to="/admin/lessons">{nav.gigEditor}</NavLink><NavLink to="/admin/assessments/nexus">{nav.nexusForms}</NavLink><NavLink to="/admin/users">{nav.accounts}</NavLink></>}
         </nav>
         <div className="spacer" />

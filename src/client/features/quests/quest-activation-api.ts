@@ -10,13 +10,31 @@ export interface QuestActivationRule {
   minimumCorrectPercent: number;
 }
 
+export interface QuestCheckpointInput extends QuestActivationRule {
+  title: string;
+  replayAllowed: boolean;
+}
+
+export interface QuestDefinition {
+  title: string;
+  rule: QuestActivationRule;
+  checkpoints: QuestCheckpointInput[];
+  rewardTitle: string;
+}
+
+export interface AdminQuest {
+  questId: string;
+  questTitle: string;
+  rule: QuestActivationRule | null;
+  checkpointLessonIds: string[];
+  checkpoints: QuestCheckpointInput[];
+  rewardTitle: string;
+  version: number;
+  status: "draft" | "published" | "archived";
+}
+
 export interface QuestActivationEditor {
-  quests: Array<{
-    questId: string;
-    questTitle: string;
-    rule: QuestActivationRule;
-    checkpointLessonIds: string[];
-  }>;
+  quests: AdminQuest[];
   lessons: Array<PrerequisiteLesson & { slug: string; part: number }>;
 }
 
@@ -29,16 +47,29 @@ export interface QuestRequirement {
   qualified: boolean;
 }
 
-const adminPath = "/admin/quests/activation";
+const adminPath = "/admin/quests";
 
 export async function readQuestActivation(scope: RequestScope) {
-  const { data } = await request<QuestActivationEditor>("GET", adminPath, undefined, scope);
+  const { data } = await request<QuestActivationEditor>("GET", `${adminPath}/activation`, undefined, scope);
   return data;
 }
 
-export async function updateQuestActivation(questId: string, rule: QuestActivationRule, expected: QuestActivationRule, scope: RequestScope) {
-  const { data } = await request<QuestActivationRule>("PUT", adminPath, { questId, rule, expected }, scope);
+export async function updateQuestActivation(quest: AdminQuest, rule: QuestActivationRule, scope: RequestScope) {
+  const { data } = await request<QuestActivationRule>("PUT", `${adminPath}/activation`,
+    { questId: quest.questId, rule, expected: quest.rule, expectedVersion: quest.version }, scope);
   return data;
+}
+
+export async function saveQuestDraft(questId: string, definition: QuestDefinition, current: AdminQuest | undefined, scope: RequestScope) {
+  if (current) {
+    await request("PUT", `${adminPath}/${encodeURIComponent(questId)}`, { ...definition, version: current.version }, scope);
+  } else {
+    await request("POST", adminPath, { ...definition, questId }, scope);
+  }
+}
+
+export async function changeQuestStatus(quest: AdminQuest, action: "publish" | "archive", scope: RequestScope) {
+  await request("POST", `${adminPath}/${encodeURIComponent(quest.questId)}/${action}`, { version: quest.version }, scope);
 }
 
 export interface QuestRequirementList {

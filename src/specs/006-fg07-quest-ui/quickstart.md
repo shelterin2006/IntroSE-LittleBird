@@ -151,10 +151,22 @@ assignments and checkpoint references.
 seedfg07dev --quest-config /path/to/staging-quest.json
 ```
 
-Sign in as an administrator and open **Quest activation** at `/admin/quests`.
-Select a Quest, choose a published lesson with graded questions and set the
-minimum percentage of correct answers. Save the rule for future assignments.
-A score of zero requires a stored graded submission regardless of accuracy.
+Sign in as an administrator and open **Quests** at `/admin/quests`.
+Choose **New quest**, enter a title, select a separate prerequisite with a
+minimum score, and add 1–10 checkpoints in sequence. Choose a distinct
+published graded lesson and a pass threshold for each checkpoint. Set the
+replay option and enter a completion badge name if needed. Save the draft
+and publish it after reopening it from the catalog. The sample bootstrap is
+optional.
+
+The activation rule of a published quest can be edited for future assignments.
+Learners with existing assignments keep their checkpoint rules. **Archive quest**
+stops new assignments and preserves attempts and outcomes for those learners.
+A zero-percent prerequisite still requires a stored graded submission.
+
+Run the [quest management QA cases](../../../docs/test/fg07-quest-management-qa.md)
+alongside the learner regression matrix. Use the same staging QA flag and an
+isolated PostgreSQL database for local authoring QA.
 
 Sign in as a learner and open **Quest** on the staging map. Confirm that the
 Quest card shows the required score and links to the prerequisite if it is
