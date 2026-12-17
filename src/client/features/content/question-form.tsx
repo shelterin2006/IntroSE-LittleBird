@@ -9,6 +9,7 @@ interface Props {
   lessonId: string;
   baseRevision?: number;
   skill: Skill;
+  toeicPart?: number;
   /** Present when editing. */
   question?: AuthoringQuestion;
   defaultPosition: number;
@@ -28,7 +29,12 @@ interface FormValues {
   passage: string;
 }
 
-function initialValues(question: AuthoringQuestion | undefined, defaultPosition: number): FormValues {
+function defaultOptionCount(toeicPart?: number): number {
+  if (toeicPart === undefined || toeicPart === 2) return 3;
+  return 4;
+}
+
+function initialValues(question: AuthoringQuestion | undefined, defaultPosition: number, toeicPart?: number): FormValues {
   if (question) {
     return {
       prompt: question.prompt,
@@ -43,7 +49,7 @@ function initialValues(question: AuthoringQuestion | undefined, defaultPosition:
   return {
     prompt: "",
     position: String(defaultPosition),
-    options: OPTION_LABELS.slice(0, 3).map((label) => ({ label, text: "" })),
+    options: OPTION_LABELS.slice(0, defaultOptionCount(toeicPart)).map((label) => ({ label, text: "" })),
     correctOptionLabel: "",
     explanation: "",
     audioUrl: "",
@@ -51,8 +57,8 @@ function initialValues(question: AuthoringQuestion | undefined, defaultPosition:
   };
 }
 
-export function QuestionForm({ lessonId, baseRevision, skill, question, defaultPosition, initialErrors, onSaved, onCancel }: Props) {
-  const [values, setValues] = useState<FormValues>(() => initialValues(question, defaultPosition));
+export function QuestionForm({ lessonId, baseRevision, skill, toeicPart, question, defaultPosition, initialErrors, onSaved, onCancel }: Props) {
+  const [values, setValues] = useState<FormValues>(() => initialValues(question, defaultPosition, toeicPart));
   const [errors, setErrors] = useState<Record<string, string>>(() => initialErrors ?? {});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -187,7 +193,11 @@ export function QuestionForm({ lessonId, baseRevision, skill, question, defaultP
         )}
 
         <fieldset className="options" aria-describedby={optionsError ? `${prefix}-options-error` : undefined}>
-          <legend>Options — select the correct answer</legend>
+          <legend>
+            Options — select the correct answer
+            {toeicPart !== undefined &&
+              (toeicPart === 2 ? " (Part 2 requires 3 options A–C)" : ` (Part ${toeicPart} requires 4 options A–D)`)}
+          </legend>
           {values.options.map((option, index) => {
             const textKey = `options[${index}].text`;
             const id = `${prefix}-option-${option.label}`;

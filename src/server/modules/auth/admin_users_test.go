@@ -91,11 +91,21 @@ func TestAdminAccountLifecycleAndLastAdminRace(t *testing.T) {
 	RegisterAdminAccounts(approved, p, profileProbe, func(next http.Handler) http.Handler {
 		return Authenticate(p, authorization.RequireRole("admin", next))
 	}, func(context.Context, pgx.Tx, string) (bool, error) { return true, nil })
-	if _, err := p.Exec(ctx, "INSERT INTO profiles(user_id,display_name) VALUES ($1,'Retained learner')", learner); err != nil {
+	if _, err := p.Exec(ctx, "INSERT INTO profiles(user_id,display_name) VALUES ($1,'Learner with profile')", learner); err != nil {
 		t.Fatal(err)
 	}
-	if res := authRequest(approved, "DELETE", path+"/"+learner, "", ca); res.Code != 409 {
-		t.Fatalf("dependent profile deletion: %d", res.Code)
+	if res := authRequest(approved, "DELETE", path+"/"+learner, "", ca); res.Code != 204 {
+		t.Fatalf("learner with profile deletion: %d %s", res.Code, res.Body.String())
+	}
+	if res := authRequest(approved, "GET", path, "", cl); res.Code != 401 {
+		t.Fatalf("deleted learner session status: %d", res.Code)
+	}
+	author, _ := makeAccount("author@example.test", "learner")
+	if _, err := p.Exec(ctx, `INSERT INTO lessons(slug,title,description,toeic_part,skill,status,created_by) VALUES ('author-owned-lesson','Owned','Desc',5,'reading','draft',$1)`, author); err != nil {
+		t.Fatal(err)
+	}
+	if res := authRequest(approved, "DELETE", path+"/"+author, "", ca); res.Code != 409 {
+		t.Fatalf("authored lesson dependency deletion: %d", res.Code)
 	}
 	disposable, disposableCookie := makeAccount("disposable@example.test", "learner")
 	if res := authRequest(approved, "DELETE", path+"/"+disposable, "", ca); res.Code != 204 {

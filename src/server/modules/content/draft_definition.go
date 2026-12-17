@@ -142,8 +142,14 @@ func resolveDraftGroups(lesson Lesson, draft publicationDraft, input []draftGrou
 				return nil, fmt.Errorf("group %d is missing its versioned draft definition", i+1)
 			}
 			g = attempts.Group{VersionRef: ref.VersionRef, ToeicPart: ref.ToeicPart, Format: ref.Format, Convention: attempts.ConventionStandard}
+			if g.Format == attempts.FormatConversation {
+				g.SpeakerCount = 2
+			}
 		} else if g.Format != ref.Format || g.ToeicPart != ref.ToeicPart {
 			return nil, fmt.Errorf("group %d changes the identity of its stored definition", i+1)
+		}
+		if g.Format == attempts.FormatConversation && g.SpeakerCount == 0 {
+			g.SpeakerCount = 2
 		}
 		g.Position = i + 1
 		g.Questions, g.Resources = nil, nil
