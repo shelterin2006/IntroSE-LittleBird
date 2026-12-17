@@ -205,7 +205,9 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		content.Register(r, contentService, adminGuard)
 		registerWorldAdmin(r, pool, contentService, adminGuard, sessionauth.RecheckAdminSession)
 		nexus.RegisterAdmin(r, nexus.NewFormStore(pool), adminGuard, sessionauth.RecheckAdminSession)
-		sessionauth.RegisterAdminAccounts(r, pool, profile.Initialize, adminGuard)
+		sessionauth.RegisterAdminAccounts(r, pool, profile.Initialize, adminGuard, func(context.Context, pgx.Tx, string) (bool, error) {
+			return true, nil
+		})
 
 		lessonStore := lessonpostgres.NewStore(pool)
 		lessonOptions := []lessonattempts.ServiceOption{
