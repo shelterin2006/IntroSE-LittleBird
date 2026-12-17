@@ -20,7 +20,7 @@ description: "Task list for TASK-93 Interactive User Tutorial"
 
 ## Phase 3: AppShell Integration & Role/Route Guards (US1, US2, US3)
 
-- [ ] **T003** [US1][US2][US3] Integrate learner-only `Tutorial` trigger button, first-visit auto-open (`shouldAutoOpenTutorial`), and replay wiring into `src/client/features/shell/AppShell.tsx` with companion integration tests in `src/client/features/shell/AppShell.test.tsx` (verifying auto-open once per learner, replay button, onboarding exclusion, and admin exclusion).
+- [x] **T003** [US1][US2][US3] Integrate learner-only `Tutorial` trigger button, first-visit auto-open (`shouldAutoOpenTutorial`), and replay wiring into `src/client/features/shell/AppShell.tsx` with companion integration tests in `src/client/features/shell/AppShell.test.tsx` (verifying auto-open once per learner, replay button, onboarding exclusion, and admin exclusion).
   - **Verification**: `npm --prefix src/client test -- features/shell/AppShell.test.tsx`
 
 ## Phase 4: Full Verification & Polish
