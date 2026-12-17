@@ -10,8 +10,13 @@ import {
 import { isBlocked } from "../maps/collision";
 import { buildLayoutGeometry } from "../maps/layout-archetypes";
 import { drawMapCanvas } from "../maps/map-renderer";
-import type { BuildingSlot, MapDefinition, MapNpcDef } from "../maps/types";
-import { createAmbientEffects, type AmbientEffectsController } from "./ambient-effects";
+import type { MapDefinition, MapNpcDef } from "../maps/types";
+import {
+  createAmbientEffects,
+  findTrafficOverpasses,
+  OVERPASS_OCCLUDER_DEPTH,
+  type AmbientEffectsController,
+} from "./ambient-effects";
 import {
   createDialogueOverlay,
   isTypingTarget,
@@ -184,18 +189,21 @@ function buildDefaultNpcs(
 
 function createOccluderCanvas(
   mapCanvas: HTMLCanvasElement,
-  slot: BuildingSlot,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
 ): HTMLCanvasElement {
   const slice = document.createElement("canvas");
-  slice.width = slot.w * SCALE;
-  slice.height = (slot.bot - slot.top) * SCALE;
+  slice.width = w * SCALE;
+  slice.height = h * SCALE;
   const ctx = slice.getContext("2d");
   if (ctx) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(
       mapCanvas,
-      slot.x * SCALE,
-      slot.top * SCALE,
+      x * SCALE,
+      y * SCALE,
       slice.width,
       slice.height,
       0,
@@ -495,11 +503,27 @@ export function startWorldGame(
       const occludingSlots = geometry.buildingSlots.filter((s) => s.occludesBehind);
       for (const slot of occludingSlots) {
         const occluderKey = `${mapTextureKey}-occluder-${slot.id}`;
-        this.registerTexture(occluderKey, createOccluderCanvas(mapCanvas, slot));
+        this.registerTexture(
+          occluderKey,
+          createOccluderCanvas(mapCanvas, slot.x, slot.top, slot.w, slot.bot - slot.top),
+        );
         this.add
           .image(slot.x * SCALE, slot.top * SCALE, occluderKey)
           .setOrigin(0, 0)
           .setDepth((slot.bot - 0.5) * SCALE);
+      }
+
+      // Layer vertical bridges/catwalks above sunken rail/monorail traffic and below characters walking on them.
+      for (const [idx, bridge] of findTrafficOverpasses(geometry).entries()) {
+        const overpassKey = `${mapTextureKey}-overpass-${bridge.label ?? idx}`;
+        this.registerTexture(
+          overpassKey,
+          createOccluderCanvas(mapCanvas, bridge.x, bridge.y, bridge.w, bridge.h),
+        );
+        this.add
+          .image(bridge.x * SCALE, bridge.y * SCALE, overpassKey)
+          .setOrigin(0, 0)
+          .setDepth(OVERPASS_OCCLUDER_DEPTH);
       }
 
       const npcSpriteKeys = npcs.map((n) => toPersonKey(n.key));

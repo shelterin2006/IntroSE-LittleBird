@@ -221,9 +221,10 @@ describe("createAmbientEffects across all 10 maps", () => {
       expect(s.depth).toBeGreaterThan(nexusSlot.bot * SCALE);
     }
 
-    // NEXUS Tower sign glow/cover inside occludesBehind sits above occluderDepth and below front walkers (>= bot * SCALE)
+    // NEXUS Tower sign glow inside occludesBehind sits above occluderDepth and below front walkers (>= bot * SCALE)
     const signObjs = mock.objects.filter((o) => o.depth > occluderDepth && o.depth < nexusSlot.bot * SCALE);
-    expect(signObjs.length).toBeGreaterThanOrEqual(2);
+    expect(signObjs).toHaveLength(1);
+    expect(signObjs[0]!.kind).toBe("image");
 
     // Verify movement direction and wrapping within [xMin * SCALE, xMax * SCALE]
     const initialPositions = trafficSprites.map((s) => s.x);
@@ -245,4 +246,74 @@ describe("createAmbientEffects across all 10 maps", () => {
 
     controller.destroy();
   });
+
+  it("keeps building signs smoothly glowing without blacking them out with cover rectangles", () => {
+    const nightCity = MAP_DEFINITIONS.find((m) => m.id === "night-city")!;
+    const geometry = buildLayoutGeometry(nightCity);
+    const live: LiveMapFeatures = {
+      signs: [
+        [nightCity.nexusLandmark.x * 16 + 24, 170, 28, nightCity.nexusLandmark.neon],
+        [nightCity.zones[0].x * 16 + 24, 26, 28, nightCity.zones[0].neon],
+      ],
+      windows: [],
+      trafficLanes: [],
+    };
+    const mock = createMockScene();
+
+    const controller = createAmbientEffects({
+      scene: mock.scene as unknown as Parameters<typeof createAmbientEffects>[0]["scene"],
+      map: nightCity,
+      geometry: { ...geometry, trafficLanes: [] },
+      live,
+      texturePrefix: "world-map-night-city-sign-stability",
+    });
+
+    // No non-particle cover rectangles should be spawned over building signs
+    const nonParticleRects = mock.objects.filter((o) => o.kind === "rectangle" && o.depth !== 100000);
+    expect(nonParticleRects).toHaveLength(0);
+
+    const signGlows = mock.objects.filter((o) => o.kind === "image" && o.blendMode === 1);
+    expect(signGlows).toHaveLength(2);
+
+    for (let t = 0; t <= 15000; t += 100) {
+      controller.update(t, 100);
+      for (const glow of signGlows) {
+        expect(glow.alpha).toBeGreaterThanOrEqual(0.3);
+        expect(glow.alpha).toBeLessThanOrEqual(0.5);
+      }
+    }
+
+    controller.destroy();
+  });
+
+  it.each(["iron-foundry", "subway-undercity", "skyway-district"] as const)(
+    "renders %s underpass traffic strictly below bridge overpass depth (30) and above background (0)",
+    (mapId) => {
+      const map = MAP_DEFINITIONS.find((m) => m.id === mapId)!;
+      const geometry = buildLayoutGeometry(map);
+      const live: LiveMapFeatures = {
+        signs: [],
+        windows: [],
+        trafficLanes: geometry.trafficLanes,
+      };
+      const mock = createMockScene();
+
+      const controller = createAmbientEffects({
+        scene: mock.scene as unknown as Parameters<typeof createAmbientEffects>[0]["scene"],
+        map,
+        geometry,
+        live,
+        texturePrefix: `world-map-${mapId}-underpass`,
+      });
+
+      const trafficObjs = mock.objects.filter((o) => o.kind === "image");
+      expect(trafficObjs.length).toBe(geometry.trafficLanes.length * 3);
+      for (const obj of trafficObjs) {
+        expect(obj.depth).toBeGreaterThan(0);
+        expect(obj.depth).toBeLessThan(30);
+      }
+
+      controller.destroy();
+    },
+  );
 });
