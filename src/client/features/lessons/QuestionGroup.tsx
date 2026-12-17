@@ -11,7 +11,14 @@ interface ResourcePayload {
 }
 
 export function orderedGroupResources(group: QuestionGroupType): ResourcePublic[] {
-  return [...group.resources].sort((a, b) => {
+  // Part 6 (Text Completion) and Part 7 (Reading) imported from ETS scans include both
+  // source-page images and extracted OCR text; prefer the images when present.
+  const isReadingOrCloze = group.toeicPart === 6 || group.toeicPart === 7;
+  const hasVisual = isReadingOrCloze && group.resources.some((r) => r.kind === "graphic" || r.kind === "photo");
+  const visible = hasVisual
+    ? group.resources.filter((r) => r.kind !== "passage" && r.kind !== "document")
+    : group.resources;
+  return [...visible].sort((a, b) => {
     if (group.toeicPart === 1 && a.kind !== b.kind) {
       if (a.kind === "photo") return -1;
       if (b.kind === "photo") return 1;

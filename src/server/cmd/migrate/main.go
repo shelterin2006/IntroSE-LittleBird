@@ -19,6 +19,7 @@ import (
 
 	"littlebird/database"
 	"littlebird/server/modules/content"
+	"littlebird/server/modules/lessons/persistence"
 	"littlebird/server/shared/db"
 )
 
@@ -214,6 +215,87 @@ func seedContentTranslations(ctx context.Context, pool *pgxpool.Pool) (int, erro
 	return upserted, nil
 }
 
+func repairNonUUIDManifests(ctx context.Context, pool *pgxpool.Pool) (int, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT lesson_id::text, payload
+		FROM fg04_lesson_manifests
+		WHERE payload::text LIKE '%-group-1%' OR payload::text LIKE '%-passage-1%'`)
+	if err != nil {
+		return 0, err
+	}
+	type pending struct {
+		lessonID string
+		raw      []byte
+	}
+	var items []pending
+	for rows.Next() {
+		var item pending
+		if err := rows.Scan(&item.lessonID, &item.raw); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		items = append(items, item)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	repaired := 0
+	for _, item := range items {
+		lesson, err := persistence.DecodeLesson(item.raw)
+		if err != nil {
+			return repaired, err
+		}
+		groupID := content.DeterministicUUID("littlebird-group-1", item.lessonID)
+		resID := content.DeterministicUUID("littlebird-passage-1", item.lessonID)
+		changed := false
+		for gi := range lesson.Groups {
+			g := &lesson.Groups[gi]
+			if g.ID == item.lessonID+"-group-1" {
+				g.ID = groupID
+				changed = true
+			}
+			for ri := range g.Resources {
+				if g.Resources[ri].ID == item.lessonID+"-passage-1" {
+					g.Resources[ri].ID = resID
+					g.Resources[ri].AccessRef = "/api/v1/attempts/{attemptId}/resources/" + resID
+					changed = true
+				}
+			}
+			for qi := range g.Questions {
+				if g.Questions[qi].GroupID == item.lessonID+"-group-1" {
+					g.Questions[qi].GroupID = groupID
+					changed = true
+				}
+				for refi := range g.Questions[qi].ResourceRefs {
+					if g.Questions[qi].ResourceRefs[refi].ID == item.lessonID+"-passage-1" {
+						g.Questions[qi].ResourceRefs[refi].ID = resID
+						changed = true
+					}
+				}
+				for refi := range g.Questions[qi].ReviewResourceRefs {
+					if g.Questions[qi].ReviewResourceRefs[refi].ID == item.lessonID+"-passage-1" {
+						g.Questions[qi].ReviewResourceRefs[refi].ID = resID
+						changed = true
+					}
+				}
+			}
+		}
+		if !changed {
+			continue
+		}
+		encoded, err := persistence.EncodeLesson(lesson)
+		if err != nil {
+			return repaired, err
+		}
+		if _, err := pool.Exec(ctx, `UPDATE fg04_lesson_manifests SET payload = $1 WHERE lesson_id = $2::uuid`, encoded, item.lessonID); err != nil {
+			return repaired, err
+		}
+		repaired++
+	}
+	return repaired, nil
+}
+
 func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -241,6 +323,14 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("teaching lessons verified (%d newly published)", seeded)
+
+	repaired, err := repairNonUUIDManifests(ctx, pool)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if repaired > 0 {
+		log.Printf("repaired %d legacy non-UUID lesson manifests", repaired)
+	}
 
 	translated, err := seedContentTranslations(ctx, pool)
 	if err != nil {
