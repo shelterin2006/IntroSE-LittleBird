@@ -16,10 +16,11 @@ func TestLoadConfig(t *testing.T) {
 	}{
 		{"disabled by default", nil, false, nil, ""},
 		{"invalid flag", map[string]string{"BIRDIE_ENABLED": "maybe"}, false, ErrInvalidConfiguration, "BIRDIE_ENABLED"},
-		{"missing key", map[string]string{"BIRDIE_ENABLED": "true", "BIRDIE_FREE_TIER_VERIFIED": "true"}, false, ErrInvalidConfiguration, "EXPLABS_API_KEY"},
-		{"unverified", map[string]string{"BIRDIE_ENABLED": "true", "EXPLABS_API_KEY": "fixture"}, false, ErrInvalidConfiguration, "BIRDIE_FREE_TIER_VERIFIED"},
-		{"invalid limit", map[string]string{"BIRDIE_ENABLED": "true", "EXPLABS_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true", "BIRDIE_GLOBAL_DAILY_LIMIT": "0"}, false, ErrInvalidConfiguration, "BIRDIE_GLOBAL_DAILY_LIMIT"},
-		{"verified", map[string]string{"BIRDIE_ENABLED": "true", "EXPLABS_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true"}, true, nil, ""},
+		{"missing key", map[string]string{"BIRDIE_ENABLED": "true", "BIRDIE_FREE_TIER_VERIFIED": "true"}, false, ErrInvalidConfiguration, "LLM_API_KEY"},
+		{"unverified", map[string]string{"BIRDIE_ENABLED": "true", "LLM_API_KEY": "fixture"}, false, ErrInvalidConfiguration, "BIRDIE_FREE_TIER_VERIFIED"},
+		{"invalid limit", map[string]string{"BIRDIE_ENABLED": "true", "LLM_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true", "BIRDIE_GLOBAL_DAILY_LIMIT": "0"}, false, ErrInvalidConfiguration, "BIRDIE_GLOBAL_DAILY_LIMIT"},
+		{"verified via legacy key and flag", map[string]string{"BIRDIE_ENABLED": "true", "EXPLABS_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true"}, true, nil, ""},
+		{"verified via LLM_API_KEY and BIRDIE_PROVIDER_VERIFIED", map[string]string{"BIRDIE_ENABLED": "true", "LLM_API_KEY": "fixture", "BIRDIE_PROVIDER_VERIFIED": "true"}, true, nil, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg, err := LoadConfig(func(key string) string { return tc.env[key] })
@@ -30,7 +31,7 @@ func TestLoadConfig(t *testing.T) {
 				strings.Contains(err.Error(), "fixture") || strings.Contains(err.Error(), "maybe")) {
 				t.Fatalf("expected a sanitized diagnostic naming %s", tc.wantSetting)
 			}
-			if cfg.Enabled && (cfg.GlobalDailyLimit != 100 || cfg.Experiential.MaxTokens != 1000 || cfg.Experiential.ReasoningEffort != "low") {
+			if cfg.Enabled && (cfg.GlobalDailyLimit != 100 || cfg.Experiential.MaxTokens != 1000 || cfg.Experiential.ReasoningEffort != "low" || cfg.Experiential.BaseURL != defaultProviderBaseURL || cfg.Experiential.MaxConcurrency != DefaultMaxConcurrency) {
 				t.Fatal("unexpected default limits")
 			}
 		})
@@ -40,25 +41,44 @@ func TestLoadConfig(t *testing.T) {
 func TestLoadExperientialConfig(t *testing.T) {
 	for _, tc := range []struct{ setting, value string }{
 		{"LLM_BASE_URL", "https://example.test"},
+		{"LLM_BASE_URL", defaultProviderBaseURL + "/chat/completions"},
 		{"LLM_BASE_URL", experientialBaseURL + "/chat/completions"},
 		{"LLM_MODEL", "unsupported-model"},
+		{"LLM_FALLBACK_MODEL", "unsupported-fallback"},
 		{"LLM_MAX_TOKENS", "0"},
+		{"LLM_MAX_CONCURRENCY", "0"},
+		{"LLM_MAX_CONCURRENCY", "11"},
 		{"LLM_REASONING_EFFORT", "medium"},
 	} {
 		t.Run(tc.setting+tc.value, func(t *testing.T) {
-			env := map[string]string{"EXPLABS_API_KEY": "fixture-token", tc.setting: tc.value}
+			env := map[string]string{"LLM_API_KEY": "fixture-token", tc.setting: tc.value}
 			_, err := loadExperientialConfig(func(key string) string { return env[key] })
 			if !errors.Is(err, ErrInvalidConfiguration) || !strings.Contains(err.Error(), tc.setting) {
 				t.Fatalf("expected error naming %s, got %v", tc.setting, err)
 			}
 		})
 	}
-	env := map[string]string{"EXPLABS_API_KEY": "fixture-token",
-		"LLM_BASE_URL": experientialBaseURL + "/", "LLM_MODEL": PrimaryModel,
+	env := map[string]string{"LLM_API_KEY": "fixture-token",
+		"LLM_BASE_URL": defaultProviderBaseURL + "/", "LLM_MODEL": PrimaryModel,
+		"LLM_FALLBACK_MODEL": FallbackModel, "LLM_MAX_CONCURRENCY": "2",
 		"LLM_MAX_TOKENS": "400", "LLM_REASONING_EFFORT": "high"}
 	cfg, err := loadExperientialConfig(func(key string) string { return env[key] })
-	if err != nil || cfg.BaseURL != experientialBaseURL || cfg.MaxTokens != 400 || cfg.ReasoningEffort != "high" {
-		t.Fatalf("unexpected provider settings or error: %v", err)
+	if err != nil || cfg.BaseURL != defaultProviderBaseURL || cfg.MaxTokens != 400 || cfg.ReasoningEffort != "high" || cfg.MaxConcurrency != 2 {
+		t.Fatalf("unexpected provider settings or error: %+v %v", cfg, err)
+	}
+
+	// Legacy Experiential Labs URL remains allowlisted when explicitly configured.
+	env["LLM_BASE_URL"] = experientialBaseURL + "/"
+	cfg, err = loadExperientialConfig(func(key string) string { return env[key] })
+	if err != nil || cfg.BaseURL != experientialBaseURL {
+		t.Fatalf("expected allowlisted legacy URL, got %+v %v", cfg, err)
+	}
+
+	// LLM_API_KEY takes precedence over EXPLABS_API_KEY.
+	env["EXPLABS_API_KEY"] = "legacy-token"
+	cfg, err = loadExperientialConfig(func(key string) string { return env[key] })
+	if err != nil || cfg.APIKey != "fixture-token" {
+		t.Fatalf("expected LLM_API_KEY precedence, got %q %v", cfg.APIKey, err)
 	}
 
 	env["LLM_MAX_TOKENS"] = "1500"

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -14,7 +16,7 @@ import (
 func TestExperientialPromptRejectsProhibitedText(t *testing.T) {
 	client := NewExperientialClient(ExperientialConfig{APIKey: "fixture-provider-key"}, nil)
 	for _, model := range []string{PrimaryModel, FallbackModel} {
-		for _, text := range []string{"learner@example.test", "Bearer fixturesecret", "cfut_fixture-token", "xpl_fixture-token", "fixture-provider-key", "AIza" + strings.Repeat("x", 35), "AQ." + strings.Repeat("x", 40)} {
+		for _, text := range []string{"learner@example.test", "Bearer fixturesecret", "cfut_fixture-token", "xpl_fixture-token", "sk-fixture-token", "fixture-provider-key", "AIza" + strings.Repeat("x", 35), "AQ." + strings.Repeat("x", 40)} {
 			req := ChatRequest{Action: ExplainContent, Message: "Explain a word.", History: []Message{{Role: "user", Content: text}}}
 			if _, err := client.Prepare(model, req, LearningContext{}, 0); !errors.Is(err, ErrProhibitedData) {
 				t.Fatalf("model %s should reject private history, got %v", model, err)
@@ -167,5 +169,65 @@ func TestExperientialAgentPromptPreparationAndBounds(t *testing.T) {
 	privateReq := ChatRequest{Action: ExplainWithSources, Context: Context{Type: WorldMap}, Message: "Contact me at learner@example.test"}
 	if _, err := client.PrepareAgentPlan(PrimaryModel, privateReq, tools, nil); !errors.Is(err, ErrProhibitedData) {
 		t.Fatalf("expected ErrProhibitedData on private input, got %v", err)
+	}
+}
+
+func TestExperientialConcurrencyLimit(t *testing.T) {
+	var inFlight, peak atomic.Int32
+	gate := make(chan struct{})
+	started := make(chan struct{}, 3)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cur := inFlight.Add(1)
+		for {
+			prev := peak.Load()
+			if cur <= prev || peak.CompareAndSwap(prev, cur) {
+				break
+			}
+		}
+		started <- struct{}{}
+		<-gate
+		inFlight.Add(-1)
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{"choices":[{"message":{"content":"{\"answer\":\"ok\"}"}}],"usage":{"total_tokens":10,"completion_tokens":5}}`)
+	}))
+	defer server.Close()
+
+	client := NewExperientialClient(ExperientialConfig{
+		APIKey:          "sk-fixture-key",
+		BaseURL:         server.URL,
+		MaxTokens:       MaxOutputTokens,
+		ReasoningEffort: "none",
+		MaxConcurrency:  3,
+	}, server.Client())
+	prompt, err := client.Prepare(PrimaryModel, ChatRequest{Action: ExplainContent, Message: "Explain since."}, LearningContext{}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	for i := 0; i < 3; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := client.Generate(context.Background(), prompt, nil); err != nil {
+				t.Errorf("slot call failed: %v", err)
+			}
+		}()
+	}
+	for i := 0; i < 3; i++ {
+		<-started
+	}
+
+	// A 4th concurrent call must wait and fail with ProviderDeadline if its context expires while all 3 slots are busy.
+	shortCtx, cancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
+	defer cancel()
+	if _, err := client.Generate(shortCtx, prompt, nil); !errors.Is(err, ProviderDeadline) {
+		t.Fatalf("expected ProviderDeadline when 3 slots saturated, got %v", err)
+	}
+
+	close(gate)
+	wg.Wait()
+	if got := peak.Load(); got != 3 {
+		t.Fatalf("peak concurrent upstream requests = %d, want 3", got)
 	}
 }
