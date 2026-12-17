@@ -129,26 +129,44 @@ the Quest tables and advertises the contract to the packaged client. The
 authenticated preview uses `GET /api/v1/quests`. Production ignores the staging
 flag, and disabling it on staging keeps existing Quest attempts protected.
 
-Configure the catalog once using three published, graded lessons accessible
-to the staging learners. Copy [the Quest configuration](../../database/dev/fg07/staging-quest.example.json)
-to a writable file and replace the lesson UUIDs. The image includes the same
-example at `/usr/local/share/littlebird/staging-quest.example.json`. Run the
-following in the staging app container with the edited file available there.
+Configure the sample catalog with published, graded lessons accessible to
+staging learners. Copy [the Quest configuration](../../database/dev/fg07/staging-quest.example.json)
+to a writable file and replace the lesson UUIDs. The image includes the example
+at `/usr/local/share/littlebird/staging-quest.example.json`.
+
+| Quest | Key in the configuration | Checkpoints | Default activation score | Outcome |
+| --- | --- | --- | --- | --- |
+| Dispatch training | Top-level fields | First briefing, Field practice | 100% | Dispatch badge and Practice grounds |
+| Signal Check | `signalCheck` | Read the signal, Confirm the message | 75% | Signal badge |
+| Route Patrol | `routePatrol` | Read the route, File the patrol report | 80% | Patrol grounds |
+
+Each sample uses two checkpoint lessons and a separate prerequisite. Use distinct
+lessons across the samples when checking each activation independently. Omit a
+sample's fields to leave its configuration intact. To add the two samples to an
+existing catalog, use a file with just `signalCheck` and `routePatrol`. For entries
+you include, the command reapplies their activation rule and preserves existing
+assignments and checkpoint references.
 
 ```sh
 seedfg07dev --quest-config /path/to/staging-quest.json
 ```
 
-Edit `activation.lessonId` and `activation.minimumCorrectPercent` to change
-the rule. Reapply the file to update eligibility for future assignments.
-Already assigned quests and their checkpoint references are preserved.
+Sign in as an administrator and open **Quest activation** at `/admin/quests`.
+Select a Quest, choose a published lesson with graded questions and set the
+minimum percentage of correct answers. Save the rule for future assignments.
 A score of zero requires a stored graded submission regardless of accuracy.
 
-Use a new learner who has no qualifying result for the prerequisite. **Quest**
-on the staging map initially shows an empty list. Submit the prerequisite as
-an ordinary lesson below the configured score, refresh Quest, and confirm it
-stays empty. Submit a qualifying attempt, then reopen Quest after the worker
-reconciles the saved result. The Quest appears without assigning the account.
+Sign in as a learner and open **Quest** on the staging map. Confirm that the
+Quest card shows the required score and links to the prerequisite if it is
+accessible. Follow the link and submit a result below the threshold. Return to
+Quest and confirm that the card shows your best result so far. Submit a
+qualifying attempt and use **Check quest status** to confirm the Quest opens
+when the worker reconciles the saved result. Unlocking one Quest leaves the
+other configured prerequisites visible.
+
+Start or continue an active checkpoint from **Quest** to earn checkpoint credit.
+A direct visit to the same lesson from the map shows a link back to Quest when
+the lesson is a pending checkpoint in the learner's assigned catalog.
 
 The worker also finds previously saved qualifying results. Reloading, repeating
 a qualifying submission, or restarting the API preserves a single assignment

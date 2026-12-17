@@ -16,9 +16,10 @@ describe("proposed FG07 development transport", () => {
     vi.stubGlobal("fetch", fetch);
     const signal = new AbortController().signal;
     await expect(readQuestQAAvailability(signal)).resolves.toBe(true);
-    for (let index = 0; index < 3; index++) {
+    for (let index = 0; index < 2; index++) {
       await expect(readQuestQAAvailability(signal)).resolves.toBe(false);
     }
+    await expect(readQuestQAAvailability(signal)).rejects.toMatchObject({ status: 503 });
     expect(fetch).toHaveBeenCalledWith("/api/v1/health", expect.objectContaining({ method: "GET", signal }));
   });
 

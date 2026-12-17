@@ -170,12 +170,15 @@ func requireStatus(t *testing.T, response *httptest.ResponseRecorder, want int) 
 	}
 }
 
-func seedQuestRouterLessons(t *testing.T, pool *pgxpool.Pool) attempts.Lesson {
+func seedQuestRouterLessons(t *testing.T, pool *pgxpool.Pool, lessonIDs ...string) attempts.Lesson {
 	t.Helper()
+	if len(lessonIDs) == 0 {
+		lessonIDs = []string{"50000000-0000-4000-8000-000000000001", "50000000-0000-4000-8000-000000000002"}
+	}
 	ctx := context.Background()
 	ids := lessonpostgres.UUIDGenerator{}
-	lessons := make([]attempts.Lesson, 0, 2)
-	for _, id := range []string{"50000000-0000-4000-8000-000000000001", "50000000-0000-4000-8000-000000000002"} {
+	lessons := make([]attempts.Lesson, 0, len(lessonIDs))
+	for _, id := range lessonIDs {
 		lesson := testsupport.ExpandedLesson()
 		// Part 5 has one project-authored reading question with no media.
 		group := lesson.Groups[5]
@@ -210,4 +213,138 @@ func seedQuestRouterLessons(t *testing.T, pool *pgxpool.Pool) attempts.Lesson {
 		lessons = append(lessons, lesson)
 	}
 	return lessons[0]
+}
+
+func TestStagingQuestActivationEditorAndLearnerRequirements(t *testing.T) {
+	pool := fg07devtest.OpenDatabase(t)
+	ctx := t.Context()
+	const adminPath = "/api/v1/admin/quests/activation"
+	const learnerPath = "/api/v1/quests/requirements"
+	const origin = "http://example.com"
+	const first = "50000000-0000-4000-8000-000000000001"
+	const second = "50000000-0000-4000-8000-000000000002"
+	const initial = "50000000-0000-4000-8000-000000000003"
+	const replacement = "50000000-0000-4000-8000-000000000004"
+	audio, err := content.NewAudioPolicy("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := app.Config{Auth: authConfigForTest(), QuestQA: true}
+	passThrough := func(next http.Handler) http.Handler { return next }
+	if _, err := db.ApplyMigrations(ctx, pool, fg07.Migrations, "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	handler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, questdev.New(pool))
+	learner := registerAndLogin(t, handler, "quest-rule-owner@example.test", "Quest learner")
+	other := registerAndLogin(t, handler, "quest-rule-other@example.test", "Other learner")
+	admin := registerAndLogin(t, handler, "quest-admin@example.test", "Quest admin")
+	if _, err := pool.Exec(ctx, "UPDATE users SET role = 'admin' WHERE email = 'quest-admin@example.test'"); err != nil {
+		t.Fatal(err)
+	}
+	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, adminPath, "", ""), http.StatusUnauthorized)
+	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, adminPath, "", "", learner), http.StatusForbidden)
+	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, learnerPath, "", ""), http.StatusUnauthorized)
+	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, learnerPath, "", "", admin), http.StatusForbidden)
+	checkBody := func(response *httptest.ResponseRecorder, contains, excludes []string) {
+		t.Helper()
+		requirePrivateStatus(t, response, http.StatusOK)
+		for _, fragment := range contains {
+			if !strings.Contains(response.Body.String(), fragment) {
+				t.Fatalf("expected %q in %s", fragment, response.Body)
+			}
+		}
+		for _, fragment := range excludes {
+			if strings.Contains(response.Body.String(), fragment) {
+				t.Fatalf("unexpected %q in %s", fragment, response.Body)
+			}
+		}
+	}
+	checkBody(apiRequest(handler, http.MethodGet, adminPath, "", "", admin), []string{`"quests":[]`, `"lessons":[]`}, nil)
+	checkBody(apiRequest(handler, http.MethodGet, learnerPath, "", "", learner), []string{`"requirements":[]`}, nil)
+	replacementLesson := seedQuestRouterLessons(t, pool, replacement, first, second, initial)
+	if err := questdev.SeedAutomaticQuest(ctx, pool, [2]string{first, second}, questdev.ActivationRule{
+		PrerequisiteLessonID: initial, MinimumCorrectPercent: 100,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	checkBody(apiRequest(handler, http.MethodGet, adminPath, "", "", admin),
+		[]string{initial, replacement, `"minimumCorrectPercent":100`, `"checkpointLessonIds":["` + first + `","` + second + `"]`}, nil)
+	getRequirement := func(cookie *http.Cookie) *httptest.ResponseRecorder {
+		t.Helper()
+		return apiRequest(handler, http.MethodGet, learnerPath, "", "", cookie)
+	}
+	checkBody(getRequirement(learner), []string{initial, `"qualified":false`}, []string{"bestScore"})
+	saveBody := func(lesson string, minimum int) string {
+		return fmt.Sprintf(`{"questId":"dev-starter","rule":{"lessonId":%q,"minimumCorrectPercent":%d},"expected":{"lessonId":%q,"minimumCorrectPercent":100}}`, lesson, minimum, initial)
+	}
+	requireStatus(t, apiRequest(handler, http.MethodPut, adminPath, saveBody(replacement, 80), origin, learner), http.StatusForbidden)
+	requireStatus(t, apiRequest(handler, http.MethodPut, adminPath, saveBody(replacement, 80), "https://other.example", admin), http.StatusForbidden)
+	requireStatus(t, apiRequest(handler, http.MethodPut, adminPath, saveBody(first, 80), origin, admin), http.StatusBadRequest)
+	requireStatus(t, apiRequest(handler, http.MethodPut, adminPath, saveBody(replacement, 101), origin, admin), http.StatusBadRequest)
+	checkBody(apiRequest(handler, http.MethodPut, adminPath, saveBody(replacement, 80), origin, admin),
+		[]string{replacement, `"minimumCorrectPercent":80`}, nil)
+	requireStatus(t, apiRequest(handler, http.MethodPut, adminPath, saveBody(initial, 90), origin, admin), http.StatusConflict)
+	checkBody(getRequirement(learner), []string{replacement, `"minimumCorrectPercent":80`}, []string{initial, "bestScore"})
+
+	submitAttempt := func(correct bool) {
+		t.Helper()
+		start := apiRequest(handler, http.MethodPost, "/api/v1/lessons/"+replacement+"/attempts", "", origin, learner)
+		requireStatus(t, start, http.StatusCreated)
+		var launched struct{ Data attempts.Attempt }
+		if err := json.Unmarshal(start.Body.Bytes(), &launched); err != nil || launched.Data.ID == "" {
+			t.Fatalf("invalid attempt: %s (%v)", start.Body, err)
+		}
+		path := "/api/v1/attempts/" + launched.Data.ID
+		if correct {
+			question := replacementLesson.Groups[0].Questions[0]
+			requireStatus(t, apiRequest(handler, http.MethodPut, path+"/answers/"+question.ID,
+				fmt.Sprintf(`{"selectedOptionId":%q}`, question.CorrectOptionID), origin, learner), http.StatusOK)
+		}
+		requireStatus(t, apiRequest(handler, http.MethodPost, path+"/submit", "", origin, learner), http.StatusOK)
+	}
+	submitAttempt(false)
+	checkBody(getRequirement(learner), []string{`"bestScore":{"correctCount":0,"totalCount":1}`, `"qualified":false`}, nil)
+	submitAttempt(true)
+	submitAttempt(false)
+	checkBody(getRequirement(learner), []string{`"bestScore":{"correctCount":1,"totalCount":1}`, `"qualified":true`}, nil)
+	checkBody(getRequirement(other), []string{`"qualified":false`}, []string{"bestScore"})
+
+	// A later content change can make the lesson inaccessible. The response must not expose its identity.
+	if _, err := pool.Exec(ctx, "UPDATE lessons SET status = 'archived' WHERE id = $1", replacement); err != nil {
+		t.Fatal(err)
+	}
+	checkBody(getRequirement(other), []string{`"minimumCorrectPercent":80`}, []string{replacement, `"lesson":`})
+	checkBody(apiRequest(handler, http.MethodGet, adminPath, "", "", admin),
+		[]string{replacement, initial}, []string{`"id":"` + replacement + `"`})
+
+	if err := questdev.Seed(ctx, pool, []string{"quest-rule-owner@example.test"}); err != nil {
+		t.Fatal(err)
+	}
+	checkBody(getRequirement(learner), []string{`"assignedQuestIds":["dev-starter"]`, `"requirements":[]`}, nil)
+
+	const signalLesson = "50000000-0000-4000-8000-000000000011"
+	const routeLesson = "50000000-0000-4000-8000-000000000012"
+	seedQuestRouterLessons(t, pool, signalLesson, routeLesson)
+	if err := questdev.SeedAutomaticQuests(ctx, pool, []questdev.AutomaticQuest{
+		{Sample: questdev.SignalCheck, CheckpointLessonIDs: [2]string{signalLesson, second},
+			Activation: questdev.ActivationRule{PrerequisiteLessonID: initial, MinimumCorrectPercent: 75}},
+		{Sample: questdev.RoutePatrol, CheckpointLessonIDs: [2]string{routeLesson, second},
+			Activation: questdev.ActivationRule{PrerequisiteLessonID: initial, MinimumCorrectPercent: 80}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	checkBody(getRequirement(learner), []string{`"questTitle":"Signal Check"`, `"questTitle":"Route Patrol"`}, []string{`"questId":"dev-starter"`})
+	updateSignal := fmt.Sprintf(`{"questId":"signal-check","rule":{"lessonId":%q,"minimumCorrectPercent":85},"expected":{"lessonId":%q,"minimumCorrectPercent":75}}`, initial, initial)
+	checkBody(apiRequest(handler, http.MethodPut, adminPath, updateSignal, origin, admin), []string{`"minimumCorrectPercent":85`}, nil)
+	checkBody(getRequirement(learner), []string{`"questTitle":"Signal Check","minimumCorrectPercent":85`,
+		`"questTitle":"Route Patrol","minimumCorrectPercent":80`}, nil)
+	checkpointPath := "/api/v1/quests/checkpoint-lessons/" + first
+	checkBody(apiRequest(handler, http.MethodGet, checkpointPath, "", "", learner), []string{`"checkpoint":true`}, nil)
+	checkBody(apiRequest(handler, http.MethodGet, checkpointPath, "", "", other), []string{`"checkpoint":false`}, nil)
+	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, checkpointPath, "", "", admin), http.StatusForbidden)
+
+	options.QuestQA, options.QuestPaused = false, true
+	disabled := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, questdev.New(pool))
+	requireStatus(t, apiRequest(disabled, http.MethodGet, learnerPath, "", "", learner), http.StatusNotFound)
+	requireStatus(t, apiRequest(disabled, http.MethodGet, adminPath, "", "", admin), http.StatusNotFound)
 }

@@ -10,12 +10,8 @@ const questPath = import.meta.env.DEV ? "/dev/fg07/v0/quests" : "/quests";
 const attemptPath = import.meta.env.DEV ? "/dev/fg07/v0/attempts" : "/quests/attempts";
 
 export async function readQuestQAAvailability(signal: AbortSignal): Promise<boolean> {
-  try {
-    const { data } = await request<{ questContract?: string }>("GET", "/health", undefined, { signal });
-    return data?.questContract === QUEST_DEV_VERSION;
-  } catch {
-    return false;
-  }
+  const { data } = await request<{ questContract?: string }>("GET", "/health", undefined, { signal });
+  return data?.questContract === QUEST_DEV_VERSION;
 }
 
 export async function readDevQuest(reference: QuestReadReference, scope: RequestScope) {

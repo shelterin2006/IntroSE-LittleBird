@@ -200,6 +200,7 @@ export function decodeQuestSnapshot(value: unknown, reference: QuestReadReferenc
     grants: list(data.grants, identity),
     pendingRewards: list(data.pendingRewards, identity),
     zones: list(data.zones, zone),
+    ...(data.nextAction === undefined ? {} : { nextAction: target(data.nextAction) }),
   };
 }
 

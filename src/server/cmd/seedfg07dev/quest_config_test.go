@@ -22,3 +22,15 @@ func TestDecodeQuestConfigRequiresAnExplicitActivationRule(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeQuestConfigSupportsAddingOnlyTheNewSamples(t *testing.T) {
+	const definition = `{"checkpointLessonIds":["first","second"],"activation":{"lessonId":"prerequisite","minimumCorrectPercent":75}}`
+	config, err := decodeQuestConfig(strings.NewReader(`{"signalCheck":` + definition + `,"routePatrol":` + definition + `}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := config.automaticQuests()
+	if err != nil || len(catalog) != 2 || catalog[0].Sample != "signal-check" || catalog[1].Sample != "route-patrol" {
+		t.Fatalf("catalog=%+v error=%v", catalog, err)
+	}
+}

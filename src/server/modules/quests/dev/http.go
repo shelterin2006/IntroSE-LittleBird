@@ -25,6 +25,9 @@ func (s *Service) Register(router chi.Router) {
 
 func (s *Service) RegisterStaging(router chi.Router) {
 	s.registerRoutes(router, StagingRoutePrefix, StagingRoutePrefix+"/attempts")
+	learner := router.With(requireLearner)
+	learner.Get(StagingRoutePrefix+"/requirements", httpx.HandlerFunc(s.readActivationRequirementHTTP).ServeHTTP)
+	learner.Get(StagingRoutePrefix+"/checkpoint-lessons/{lessonID}", httpx.HandlerFunc(s.readCheckpointLessonHTTP).ServeHTTP)
 }
 
 func (s *Service) registerRoutes(router chi.Router, questPath, attemptPath string) {

@@ -70,9 +70,12 @@ func TestAcceptedIntentSurvivesInterruptedGradeAndSettlesTheSameAttempt(t *testi
 		recordCounts(t, restarted) != afterIntent {
 		t.Fatalf("reconciled without a committed matching grade: %+v", pendingSnapshot)
 	}
-	fg04Grade, err := restarted.submit(ctx, testLearner1, first.AttemptID)
-	if err != nil || fg04Grade.Result == nil || fg04Grade.Result.CorrectCount != 1 || fg04Grade.Result.TotalCount <= 1 {
-		t.Fatalf("explicit re-submit: %+v, %v", fg04Grade, err)
+	if _, err := restarted.recoverAcceptedSubmissions(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	recovered, err := fg04.Read(ctx, testLearner1, first.AttemptID)
+	if err != nil || recovered.Result == nil || recovered.Result.CorrectCount != 1 || recovered.Result.TotalCount <= 1 {
+		t.Fatalf("background recovery did not grade the original attempt: %+v, %v", recovered, err)
 	}
 	if beforeReconcile := readSnapshot(t, restarted, testLearner1, firstScope); !reflect.DeepEqual(beforeReconcile, pendingSnapshot) {
 		t.Fatalf("GET changed Quest state before result reconciliation: %+v", beforeReconcile)
@@ -89,8 +92,12 @@ func TestAcceptedIntentSurvivesInterruptedGradeAndSettlesTheSameAttempt(t *testi
 		t.Fatalf("review did not return stored attempt: %+v", review)
 	}
 	afterIncomplete := recordCounts(t, restarted)
-	if repeated, err := restarted.submit(ctx, testLearner1, first.AttemptID); err != nil || !reflect.DeepEqual(repeated, fg04Grade) {
+	if repeated, err := restarted.submit(ctx, testLearner1, first.AttemptID); err != nil ||
+		repeated.AttemptID != first.AttemptID || !reflect.DeepEqual(repeated.Result, recovered.Result) {
 		t.Fatalf("idempotent submit failed: %+v, %v", repeated, err)
+	}
+	if _, err := restarted.recoverAcceptedSubmissions(ctx, 0); err != nil {
+		t.Fatal(err)
 	}
 	if err := restarted.reconcile(ctx); err != nil {
 		t.Fatal(err)
@@ -121,5 +128,18 @@ func TestAcceptedIntentSurvivesInterruptedGradeAndSettlesTheSameAttempt(t *testi
 	if snapshot := readSnapshot(t, restarted, testLearner1, replayScope); snapshot.Submission.Status != "pending" ||
 		snapshot.Quests[0].Checkpoints[0].Status != "completed" {
 		t.Fatalf("replay pending regressed prior completion: %+v", snapshot)
+	}
+}
+
+func TestRecoveryLeavesAnUnsubmittedCheckpointUntouched(t *testing.T) {
+	service := newQuestFixture(t)
+	launched := validLaunch(t, service, seedCheckpoint1, "start", "unsubmitted")
+	before := recordCounts(t, service)
+	if _, err := service.recoverAcceptedSubmissions(t.Context(), 0); err != nil {
+		t.Fatal(err)
+	}
+	after := readSnapshot(t, service, testLearner1, scope{attemptID: launched.AttemptID})
+	if after.Quests[0].Checkpoints[0].Status != "in_progress" || recordCounts(t, service) != before {
+		t.Fatalf("worker changed an attempt without a submit intent: %+v", after)
 	}
 }

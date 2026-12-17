@@ -13,17 +13,18 @@ import { handOffMedia } from "./prepared-attempt-media";
 import type { Lesson } from "./types";
 import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
 import { canSaveVocabularyInContext } from "../vocabulary/validation";
+import { QuestCheckpointNotice } from "../quests/quest-checkpoint-notice";
 import { getMapDefinition } from "../world/maps/registry";
 import { sectorForPart, sectorPath } from "../world/sectors";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; lesson: Lesson };
 
-export function LessonStudy() {
+export function LessonStudy({ enableQuestNotice = false }: { enableQuestNotice?: boolean } = {}) {
   const { pathname, search } = useLocation();
-  return <LessonBriefing key={pathname + search} />;
+  return <LessonBriefing key={pathname + search} enableQuestNotice={enableQuestNotice} />;
 }
 
-function LessonBriefing() {
+function LessonBriefing({ enableQuestNotice }: { enableQuestNotice: boolean }) {
   const { lessonId = "", locationId, practicePlacementId } = useParams();
   const { lang } = useContentLanguage();
   const navigate = useNavigate();
@@ -148,6 +149,7 @@ function LessonBriefing() {
   return (
     <section>
       <Link to={sectorPath(state.lesson.toeicPart, backLocationId, backMapId)}>Back to {backLabel}</Link>
+      {enableQuestNotice && lessonId && <QuestCheckpointNotice lessonId={lessonId} />}
       <div className="lesson-study-header">
         <div><p className="xs gold">Gig briefing · Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1 className="d d-lg">{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
         {(allowSaveVocab || state.lesson.groups.length > 0) && (

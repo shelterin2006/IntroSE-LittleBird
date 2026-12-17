@@ -6,9 +6,17 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	questdev "littlebird/server/modules/quests/dev"
 )
 
 type questConfig struct {
+	questDefinition
+	SignalCheck *questDefinition `json:"signalCheck"`
+	RoutePatrol *questDefinition `json:"routePatrol"`
+}
+
+type questDefinition struct {
 	CheckpointLessonIDs []string `json:"checkpointLessonIds"`
 	Activation          struct {
 		LessonID              string `json:"lessonId"`
@@ -16,16 +24,20 @@ type questConfig struct {
 	} `json:"activation"`
 }
 
-func readQuestConfig(path string) (questConfig, error) {
+func readQuestConfig(path string) ([]questdev.AutomaticQuest, error) {
 	if path == "" {
-		return questConfig{}, errors.New("staging requires --quest-config")
+		return nil, errors.New("staging requires --quest-config")
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		return questConfig{}, fmt.Errorf("open Quest config: %w", err)
+		return nil, fmt.Errorf("open Quest config: %w", err)
 	}
 	defer file.Close()
-	return decodeQuestConfig(file)
+	config, err := decodeQuestConfig(file)
+	if err != nil {
+		return nil, err
+	}
+	return config.automaticQuests()
 }
 
 func decodeQuestConfig(reader io.Reader) (questConfig, error) {
@@ -38,10 +50,46 @@ func decodeQuestConfig(reader io.Reader) (questConfig, error) {
 	if err := decoder.Decode(new(json.RawMessage)); !errors.Is(err, io.EOF) {
 		return questConfig{}, errors.New("Quest config must contain exactly one JSON object")
 	}
-	minimum := config.Activation.MinimumCorrectPercent
-	if len(config.CheckpointLessonIDs) != 2 || config.Activation.LessonID == "" ||
-		minimum == nil || *minimum < 0 || *minimum > 100 {
-		return questConfig{}, errors.New("Quest config requires two checkpoints, a prerequisite lesson and an explicit score from 0 to 100")
+	if _, err := config.automaticQuests(); err != nil {
+		return questConfig{}, err
 	}
 	return config, nil
+}
+
+func (config questConfig) automaticQuests() ([]questdev.AutomaticQuest, error) {
+	definition := &config.questDefinition
+	if definition.CheckpointLessonIDs == nil && definition.Activation.LessonID == "" && definition.Activation.MinimumCorrectPercent == nil {
+		definition = nil
+	}
+	var catalog []questdev.AutomaticQuest
+	for _, candidate := range []struct {
+		sample questdev.SampleQuest
+		data   *questDefinition
+	}{
+		{questdev.DispatchTraining, definition},
+		{questdev.SignalCheck, config.SignalCheck},
+		{questdev.RoutePatrol, config.RoutePatrol},
+	} {
+		if candidate.data == nil {
+			continue
+		}
+		entry := candidate.data
+		minimum := entry.Activation.MinimumCorrectPercent
+		if len(entry.CheckpointLessonIDs) != 2 || entry.Activation.LessonID == "" ||
+			minimum == nil || *minimum < 0 || *minimum > 100 {
+			return nil, fmt.Errorf("%s requires two checkpoints, a prerequisite lesson and an explicit score from 0 to 100", candidate.sample)
+		}
+		catalog = append(catalog, questdev.AutomaticQuest{
+			Sample:              candidate.sample,
+			CheckpointLessonIDs: [2]string(entry.CheckpointLessonIDs),
+			Activation: questdev.ActivationRule{
+				PrerequisiteLessonID:  entry.Activation.LessonID,
+				MinimumCorrectPercent: *minimum,
+			},
+		})
+	}
+	if len(catalog) == 0 {
+		return nil, errors.New("Quest config requires at least one sample")
+	}
+	return catalog, nil
 }

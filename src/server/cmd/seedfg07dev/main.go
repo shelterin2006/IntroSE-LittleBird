@@ -75,7 +75,7 @@ func run(options seedOptions) error {
 		if len(options.learnerEmails) != 0 {
 			return fmt.Errorf("staging Quest uses automatic assignment from its prerequisite")
 		}
-		config, err := readQuestConfig(options.configPath)
+		catalog, err := readQuestConfig(options.configPath)
 		if err != nil {
 			return err
 		}
@@ -87,10 +87,7 @@ func run(options seedOptions) error {
 		if err := questdev.CheckSchema(ctx, pool); err != nil {
 			return fmt.Errorf("start the staging API with FG07 enabled before assigning quests: %w", err)
 		}
-		return questdev.SeedAutomaticQuest(ctx, pool, [2]string{config.CheckpointLessonIDs[0], config.CheckpointLessonIDs[1]}, questdev.ActivationRule{
-			PrerequisiteLessonID:  config.Activation.LessonID,
-			MinimumCorrectPercent: *config.Activation.MinimumCorrectPercent,
-		})
+		return questdev.SeedAutomaticQuests(ctx, pool, catalog)
 	}
 	if options.configPath != "" {
 		return fmt.Errorf("--quest-config requires staging QA mode")

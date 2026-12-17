@@ -228,6 +228,9 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
 			}
 		}
+		if cfg.QuestQA && !cfg.QuestPaused && quest != nil && fixture == nil {
+			quest.RegisterActivationAdmin(r.With(adminGuard), sessionauth.RecheckAdminSession)
+		}
 		contentService := content.NewService(pool, audio).WithMediaStorage(content.NewMediaStorageFromEnv(os.Getenv("APP_ENV"), os.Getenv))
 		content.Register(r, contentService, adminGuard)
 		registerWorldAdmin(r, pool, contentService, adminGuard, sessionauth.RecheckAdminSession)
@@ -333,7 +336,8 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		if r.URL.Path == "/api/birdie" || strings.HasPrefix(r.URL.Path, "/api/birdie/") {
 			w.Header().Set("Cache-Control", "no-store")
 		}
-		if quest != nil && (r.URL.Path == questPath || strings.HasPrefix(r.URL.Path, questPath+"/")) {
+		if quest != nil && (r.URL.Path == questPath || strings.HasPrefix(r.URL.Path, questPath+"/") ||
+			(cfg.QuestQA && r.URL.Path == "/api/v1"+questdev.AdminActivationPath)) {
 			w = privateQuestResponse{w}
 		}
 		protected.ServeHTTP(w, r)
