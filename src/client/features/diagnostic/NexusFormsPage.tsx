@@ -132,21 +132,29 @@ export function NexusFormsPage() {
   const editing = creating || selected?.status === "draft";
   const complete = groups.every((group) => group !== null) && Boolean(title.trim());
 
-  return <section className="panel">
-    <h1>NEXUS form revisions</h1>
+  return <section className="admin-page">
+    <header className="admin-hero">
+      <div>
+        <p className="admin-eyebrow">ASSESSMENT OPS · NEXUS FORMS</p>
+        <h1 className="d d-lg">NEXUS form revisions</h1>
+        <p className="admin-lead">Assemble 10-slot diagnostic revisions from published question groups and publish safely.</p>
+      </div>
+      <div className="inline-actions">
+        <button className="cb sm" type="button" disabled={busy} onClick={() => void run(refreshList)}>Refresh list</button>
+        <button className="cb gold sm" type="button" disabled={busy || creating} onClick={() => beginDraft()}>New NEXUS draft</button>
+      </div>
+    </header>
     {error && <StatusBanner kind="error">{error}</StatusBanner>}
     {busy && <p role="status">Loading revision data…</p>}
-    <div className="inline-actions">
-      <button className="cb" type="button" disabled={busy} onClick={() => void run(refreshList)}>Refresh list</button>
-      <button className="cb" type="button" disabled={busy || creating} onClick={() => beginDraft()}>New NEXUS draft</button>
+    <div className="panel">
+      {forms.length === 0 && !busy && <p className="muted">No revisions are available.</p>}
+      <ul className="admin-revision-list">{forms.map((form) => <li key={form.id}>
+        <button className="text-button" type="button" disabled={busy} onClick={() => void run(async () => {
+          accept((await request<FormRevision>("GET", resource(form.id))).data);
+        })}>{form.title} · v{form.version} · {form.status}</button>
+      </li>)}</ul>
     </div>
-    {forms.length === 0 && !busy && <p>No revisions are available.</p>}
-    <ul>{forms.map((form) => <li key={form.id}>
-      <button className="text-button" type="button" disabled={busy} onClick={() => void run(async () => {
-        accept((await request<FormRevision>("GET", resource(form.id))).data);
-      })}>{form.title} · v{form.version} · {form.status}</button>
-    </li>)}</ul>
-    {(selected || creating) && <div className="vstack">
+    {(selected || creating) && <div className="panel vstack">
       <h2>{selected ? `Version ${selected.version} · ${selected.status}` : "New NEXUS draft"}</h2>
       <label>Title <input value={title} disabled={busy || !editing} onChange={(event) => {
         setTitle(event.target.value);
@@ -158,21 +166,21 @@ export function NexusFormsPage() {
       {selected?.status === "published" && <button className="cb gold" type="button" disabled={busy}
         onClick={() => beginDraft(selected)}>Create revision draft</button>}
       {editing && <>
-        <ol>{slots.map(({ part, level }, index) => <li key={index}>
+        <ol className="admin-slot-list">{slots.map(({ part, level }, index) => <li key={index}>
           <div className="status-inline">
             <span>Part {part} · Level {level} {groups[index] && `· ${groups[index].format.replaceAll("_", " ")} · ${groups[index].questionIds[0]}`}</span>
-            <button type="button" disabled={busy} onClick={() => loadCandidates(index)}>Choose question for slot {index + 1}</button>
-            {groups[index] && <button type="button" disabled={busy} onClick={() => choose(index, null)}>Clear slot {index + 1}</button>}
+            <button type="button" className="btn btn-small" disabled={busy} onClick={() => loadCandidates(index)}>Choose question for slot {index + 1}</button>
+            {groups[index] && <button type="button" className="btn btn-small btn-danger" disabled={busy} onClick={() => choose(index, null)}>Clear slot {index + 1}</button>}
           </div>
         </li>)}</ol>
-        {activeSlot !== undefined && <div>
+        {activeSlot !== undefined && <div className="panel">
           <h3>Questions for slot {activeSlot + 1}</h3>
-          {!busy && candidates.length === 0 && <p>No matching questions on this page.</p>}
-          <ul>{candidates.map(({ lessonTitle, level, questionPosition, ...group }) => <li key={group.questionIds[0]}>
-            <button type="button" disabled={busy || groups.some((item, index) => index !== activeSlot && item?.id === group.id)}
+          {!busy && candidates.length === 0 && <p className="muted">No matching questions on this page.</p>}
+          <ul className="admin-candidate-list">{candidates.map(({ lessonTitle, level, questionPosition, ...group }) => <li key={group.questionIds[0]}>
+            <button type="button" className="btn btn-small" disabled={busy || groups.some((item, index) => index !== activeSlot && item?.id === group.id)}
               onClick={() => choose(activeSlot, group)}>{lessonTitle} · Question {questionPosition} · Level {level}</button>
           </li>)}</ul>
-          {next && <button type="button" disabled={busy} onClick={() => loadCandidates(activeSlot, next)}>Next results</button>}
+          {next && <button type="button" className="btn btn-small" disabled={busy} onClick={() => loadCandidates(activeSlot, next)}>Next results</button>}
         </div>}
         <div className="actions">
           <button className="cb" type="button" disabled={busy || !complete || (!creating && !dirty)} onClick={() => save(false)}>Save draft</button>
