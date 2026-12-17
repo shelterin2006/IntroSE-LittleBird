@@ -17,15 +17,27 @@ type committedGrade struct {
 	correct, total                            int
 }
 
-// Run projects committed FG04 results and independently due outcomes. It shares
-// the API shutdown context and never grades or writes in a Quest GET request.
+// Run recovers accepted submissions and projects committed FG04 results and outcomes.
+// It shares the API shutdown context. Quest reads do not participate in reconciliation.
 func (s *Service) Run(ctx context.Context) {
 	ticker := time.NewTicker(250 * time.Millisecond)
 	defer ticker.Stop()
+	backgroundTicker := time.NewTicker(2 * time.Second)
+	defer backgroundTicker.Stop()
+	var recoveryCursor int64
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-backgroundTicker.C:
+			nextCursor, err := s.recoverAcceptedSubmissions(ctx, recoveryCursor)
+			recoveryCursor = nextCursor
+			if err != nil && ctx.Err() == nil {
+				slog.Warn("FG07 submission recovery failed", "error", err)
+			}
+			if err := s.reconcileActivations(ctx); err != nil && ctx.Err() == nil {
+				slog.Warn("FG07 quest activation failed", "error", err)
+			}
 		case <-ticker.C:
 			if err := s.reconcile(ctx); err != nil && ctx.Err() == nil {
 				slog.Warn("FG07 development reconciliation failed", "error", err)

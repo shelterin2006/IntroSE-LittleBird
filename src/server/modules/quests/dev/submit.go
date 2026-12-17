@@ -2,6 +2,7 @@ package questdev
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,41 @@ func (s *Service) submit(ctx context.Context, ownerID, attemptID string) (Submit
 	}
 	result, err := s.attempts.Submit(ctx, ownerID, attemptID)
 	return resolveSubmitResult(ctx, response, result, err), nil
+}
+
+// A disconnect can leave a durable intent without an FG04 result. Retry the
+// same locked answer set through FG04, whose submit transaction is idempotent.
+func (s *Service) recoverAcceptedSubmissions(ctx context.Context, after int64) (int64, error) {
+	type acceptedSubmission struct {
+		ownerID, attemptID string
+		order              int64
+	}
+	rows, err := s.pool.Query(ctx, `SELECT b.owner_id::text, b.attempt_id::text, i.recorded_order
+		FROM fg07_dev.intents i JOIN fg07_dev.bindings b USING (attempt_id)
+		JOIN public.lesson_attempts a ON a.id = b.attempt_id AND a.owner_id = b.owner_id
+			AND a.kind = 'lesson' AND a.target_id = b.lesson_id AND a.status = 'in_progress'
+		WHERE i.recorded_order > $1 ORDER BY i.recorded_order LIMIT $2`, after, reconcileBatchSize)
+	if err != nil {
+		return after, err
+	}
+	pending, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (acceptedSubmission, error) {
+		var submission acceptedSubmission
+		err := row.Scan(&submission.ownerID, &submission.attemptID, &submission.order)
+		return submission, err
+	})
+	if err != nil {
+		return after, err
+	}
+	var recoveryError error
+	for _, submission := range pending {
+		if _, err := s.attempts.Submit(ctx, submission.ownerID, submission.attemptID); err != nil {
+			recoveryError = errors.Join(recoveryError, err)
+		}
+	}
+	if len(pending) == reconcileBatchSize {
+		return pending[len(pending)-1].order, recoveryError
+	}
+	return 0, recoveryError
 }
 
 func recordSubmitIntent(ctx context.Context, tx stateWriter, ownerID, attemptID string) (SubmitResult, error) {

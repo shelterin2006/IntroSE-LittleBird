@@ -36,7 +36,7 @@ function FlagIcon({ country }: { country: "en" | "vi" }) {
   );
 }
 
-export function AppShell() {
+export function AppShell({ enableQuestAdmin = false }: { enableQuestAdmin?: boolean }) {
   const auth = useAuth();
   const { lang, setLang } = useContentLanguage();
   const nav = localizedNavCopy(lang);
@@ -102,6 +102,7 @@ export function AppShell() {
           {user?.role === "learner" && <NavLink data-tutorial-target="nexus" to="/learn/diagnosis">{nav.nexusScan}</NavLink>}
           {user?.role === "learner" && <NavLink data-tutorial-target="hero" to="/learn/profile">{nav.hero}</NavLink>}
           {user?.role === "learner" && <NavLink data-tutorial-target="words" to="/vocabulary">{nav.words}</NavLink>}
+          {user?.role === "admin" && enableQuestAdmin && <NavLink to="/admin/quests">{lang === "vi" ? "Điều kiện Quest" : "Quest activation"}</NavLink>}
           {user?.role === "admin" && <><NavLink to="/admin/lessons">{nav.gigEditor}</NavLink><NavLink to="/admin/assessments/nexus">{nav.nexusForms}</NavLink><NavLink to="/admin/users">{nav.accounts}</NavLink></>}
         </nav>
         <div className="spacer" />

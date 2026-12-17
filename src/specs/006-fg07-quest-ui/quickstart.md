@@ -118,3 +118,63 @@ The test filenames in the unit column are proposed companion files under `src/cl
 | AC3-01 Expired session | `src/client/shared/api.test.ts` checks current 401 dispatch. `use-quest.test.tsx` clears current private state and pending context. | Trigger a 401 mid-read or confirmation, then sign in. Check safe redirect, no private UI and a fresh authorized read. | Expire the learner session during Quest and activity confirmation. Verify denial, sign-in, and correct restored state. |
 | AC3-02 Another learner's data | `quest-api.test.ts` and `quest-state.test.ts` map denied, absent and invalid private references to indistinguishable safe feedback. | Compare foreign and missing references under the authenticated route. Verify zero private detail and zero follow-on actions. | Use two authorized QA learners. Verify ownership denial for a protected foreign reference, equivalent feedback to absent, and unchanged records. |
 | AC3-03 Learner changes during read | `use-quest.test.tsx` rejects obsolete contexts. `src/client/shared/api.test.ts` suppresses stale 401 broadcast. `src/client/features/auth/auth-context.test.tsx` checks session generation changes. | Drive AuthProvider and RequireRole with deferred fetch. Test late A success and late A 401 after B signs in and a same-learner re-login. | Switch between QA learners during a controlled read. Check no A data or actions appear, and B stays signed in after A's late response. |
+
+
+## Test Quest on staging
+
+Deploy the normal application image to staging with its existing PostgreSQL
+database and HTTPS application origin. Set `APP_ENV=staging` and
+`FG07_STAGING_QA_ENABLED=true`. Leave `DEV_PRINCIPAL` empty. The API installs
+the Quest tables and advertises the contract to the packaged client. The
+authenticated preview uses `GET /api/v1/quests`. Production ignores the staging
+flag, and disabling it on staging keeps existing Quest attempts protected.
+
+Configure the sample catalog with published, graded lessons accessible to
+staging learners. Copy [the Quest configuration](../../database/dev/fg07/staging-quest.example.json)
+to a writable file and replace the lesson UUIDs. The image includes the example
+at `/usr/local/share/littlebird/staging-quest.example.json`.
+
+| Quest | Key in the configuration | Checkpoints | Default activation score | Outcome |
+| --- | --- | --- | --- | --- |
+| Dispatch training | Top-level fields | First briefing, Field practice | 100% | Dispatch badge and Practice grounds |
+| Signal Check | `signalCheck` | Read the signal, Confirm the message | 75% | Signal badge |
+| Route Patrol | `routePatrol` | Read the route, File the patrol report | 80% | Patrol grounds |
+
+Each sample uses two checkpoint lessons and a separate prerequisite. Use distinct
+lessons across the samples when checking each activation independently. Omit a
+sample's fields to leave its configuration intact. To add the two samples to an
+existing catalog, use a file with just `signalCheck` and `routePatrol`. For entries
+you include, the command reapplies their activation rule and preserves existing
+assignments and checkpoint references.
+
+```sh
+seedfg07dev --quest-config /path/to/staging-quest.json
+```
+
+Sign in as an administrator and open **Quest activation** at `/admin/quests`.
+Select a Quest, choose a published lesson with graded questions and set the
+minimum percentage of correct answers. Save the rule for future assignments.
+A score of zero requires a stored graded submission regardless of accuracy.
+
+Sign in as a learner and open **Quest** on the staging map. Confirm that the
+Quest card shows the required score and links to the prerequisite if it is
+accessible. Follow the link and submit a result below the threshold. Return to
+Quest and confirm that the card shows your best result so far. Submit a
+qualifying attempt and use **Check quest status** to confirm the Quest opens
+when the worker reconciles the saved result. Unlocking one Quest leaves the
+other configured prerequisites visible.
+
+Start or continue an active checkpoint from **Quest** to earn checkpoint credit.
+A direct visit to the same lesson from the map shows a link back to Quest when
+the lesson is a pending checkpoint in the learner's assigned catalog.
+
+The worker also finds previously saved qualifying results. Reloading, repeating
+a qualifying submission, or restarting the API preserves a single assignment
+and the existing progress. Quest reads remain read-only. The first checkpoint
+allows replay and unlocks the second on completion. The configured prototype
+Quest outcomes stay in the Quest ledger.
+
+This staging path exercises the current v0 contract and real persisted lesson
+attempts. Official reward and zone rules still need D1–D3 approval. The
+[staging checklist](../../../docs/test/fg07-quest-ui-staging.md) lists the
+extra fixtures and fault controls for formal acceptance.

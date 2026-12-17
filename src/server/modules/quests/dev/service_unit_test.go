@@ -9,6 +9,27 @@ import (
 	"littlebird/server/modules/lessons/attempts"
 )
 
+func TestPausedQuestDoesNotExposeBoundAttempts(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		step    statement
+		wantErr error
+	}{
+		{name: "standalone", step: statement{err: pgx.ErrNoRows}},
+		{name: "bound", step: bindingRead(true), wantErr: attempts.ErrNotFound},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			step := tc.step
+			step.sql = "FROM fg07_dev.bindings"
+			step.args = []any{unitAttempt, unitOwner}
+			db := newScriptedStore(t, step)
+			if binding, err := guardPausedAttempt(t.Context(), db, unitOwner, unitAttempt); binding != nil || !errors.Is(err, tc.wantErr) {
+				t.Fatalf("binding = %+v, error = %v", binding, err)
+			}
+		})
+	}
+}
+
 func TestUnitQuestGuardUsesAuthorizedBindingAndDurableIntent(t *testing.T) {
 	for _, tc := range []struct {
 		name        string

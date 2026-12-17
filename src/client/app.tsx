@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { AdminUsersPage } from "./features/auth/AdminUsersPage";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
 import { AuthProvider, useAuth } from "./features/auth/auth-context";
@@ -16,6 +17,8 @@ import { NexusScanPage } from "./features/diagnostic/NexusScanPage";
 import { MockExam, MockLobby, MockResultPage } from "./features/mockexam/pages";
 import { NexusFormsPage } from "./features/diagnostic/NexusFormsPage";
 import { LandingPage } from "./features/auth/LandingPage";
+import { AdminQuestActivationPage } from "./features/quests/admin-quest-activation-page";
+import { readQuestQAAvailability } from "./features/quests/quest-api";
 import { QuestDevRoute, questDevelopmentEnabled } from "./features/quests/quest-dev-route";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebookPage";
@@ -55,7 +58,13 @@ function NotFoundPage() {
   );
 }
 
-export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enableDevQuests?: boolean } = {}) {
+export function AppRoutes({ enableDevQuests = questDevelopmentEnabled, questAvailabilityPending = false }: {
+  enableDevQuests?: boolean;
+  questAvailabilityPending?: boolean;
+} = {}) {
+  const enableStagingQuests = enableDevQuests && !import.meta.env.DEV;
+  const questLoading = <WorldLoadingScreen label="Checking Quest availability…" />;
+
   return (
     <Routes>
       <Route path="/" element={<HomeRoute />} />
@@ -69,9 +78,11 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
           <Route path="/learn/mock-exams/attempts/:attemptId/result" element={<MockResultPage />} />
           <Route path="/learn/map" element={<WorldMap enableDevQuests={enableDevQuests} />} />
           <Route path="/learn/map/:mapId" element={<WorldMap enableDevQuests={enableDevQuests} />} />
-          {enableDevQuests && <Route path="/learn/quests" element={<QuestDevRoute />} />}
+          {(enableDevQuests || questAvailabilityPending) && (
+            <Route path="/learn/quests" element={enableDevQuests ? <QuestDevRoute /> : questLoading} />
+          )}
           <Route path="/learn/sectors/:part" element={<SectorPage />} />
-          <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
+          <Route path="/learn/lessons/:lessonId" element={<LessonStudy enableQuestNotice={enableStagingQuests} />} />
           <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<LessonStudy />} />
           <Route path="/learn/profile" element={<ProfilePage />} />
           <Route path="/learn/diagnosis" element={<NexusScanPage />} />
@@ -82,10 +93,13 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
         </Route>
         {/* The gig scene is immersive: it brings its own top bar instead of the app shell. */}
         <Route path="/learn/mock-exams/attempts/:attemptId" element={<MockExam />} />
-        <Route path="/learn/attempts/:attemptId" element={<AttemptStudy enableDevQuests={enableDevQuests} />} />
+        <Route path="/learn/attempts/:attemptId" element={<AttemptStudy enableDevQuests={enableDevQuests || !import.meta.env.DEV} />} />
       </Route>
       <Route element={<RequireRole role="admin" />}>
-        <Route element={<AppShell />}>
+        <Route element={<AppShell enableQuestAdmin={enableStagingQuests} />}>
+          {(enableStagingQuests || questAvailabilityPending) && (
+            <Route path="/admin/quests" element={enableStagingQuests ? <AdminQuestActivationPage /> : questLoading} />
+          )}
           <Route path="/admin/lessons" element={<LessonListPage />} />
           <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="/admin/assessments/nexus" element={<NexusFormsPage />} />
@@ -99,10 +113,39 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
 }
 
 export function App() {
+  const [questAvailability, setQuestAvailability] = useState<"checking" | "unknown" | "disabled" | "enabled">(
+    () => !import.meta.env.DEV ? "checking" : questDevelopmentEnabled ? "enabled" : "disabled",
+  );
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    const controller = new AbortController();
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let delay = 2000;
+    async function discoverQuestAvailability() {
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2000)]);
+      try {
+        const enabled = await readQuestQAAvailability(signal);
+        if (!controller.signal.aborted) setQuestAvailability(enabled ? "enabled" : "disabled");
+      } catch {
+        if (controller.signal.aborted) return;
+        setQuestAvailability("unknown");
+        retry = setTimeout(() => void discoverQuestAvailability(), delay);
+        delay = Math.min(delay * 2, 30_000);
+      }
+    }
+    void discoverQuestAvailability();
+    return () => {
+      controller.abort();
+      clearTimeout(retry);
+    };
+  }, []);
+  if (questAvailability === "checking") return <WorldLoadingScreen label="Connecting to Little Bird…" />;
   return (
     <BrowserRouter>
       <ContentLanguageProvider>
-        <AuthProvider><AppRoutes /></AuthProvider>
+        <AuthProvider>
+          <AppRoutes enableDevQuests={questAvailability === "enabled"} questAvailabilityPending={questAvailability === "unknown"} />
+        </AuthProvider>
       </ContentLanguageProvider>
     </BrowserRouter>
   );

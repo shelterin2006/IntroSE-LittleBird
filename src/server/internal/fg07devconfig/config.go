@@ -11,7 +11,27 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const DatabaseName = "littlebird_fg07_dev"
+const (
+	DatabaseName   = "littlebird_fg07_dev"
+	QADatabaseName = "littlebird_fg07_qa"
+)
+
+func QAEnabled(appEnv, flag, devPrincipal string) (bool, error) {
+	if appEnv != "staging" {
+		return false, nil
+	}
+	switch flag {
+	case "", "false":
+		return false, nil
+	case "true":
+		if devPrincipal != "" {
+			return false, fmt.Errorf("FG07_STAGING_QA_ENABLED requires APP_ENV=staging and real sessions")
+		}
+		return true, nil
+	default:
+		return false, fmt.Errorf("FG07_STAGING_QA_ENABLED must be true or false")
+	}
+}
 
 func Enabled(appEnv, flag, devPrincipal string) (bool, error) {
 	switch flag {
