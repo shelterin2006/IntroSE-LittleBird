@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { describeError, type PageMeta } from "../../shared/api";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
 import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
+import { AdminLessonTutorialDialog } from "./AdminLessonTutorialDialog";
 import { listLessons } from "./content-api";
 import { SkillBadge, StatusBadge } from "./status-badge";
 import { LESSON_STATUSES, type LessonStatus, type LessonSummary } from "./types";
@@ -19,11 +21,13 @@ function parseStatus(value: string | null): LessonStatus | undefined {
 }
 
 export function LessonListPage() {
+  const { lang } = useContentLanguage();
   const [params, setParams] = useSearchParams();
   const statusFilter = parseStatus(params.get("status"));
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const [state, setState] = useState<ListState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,9 +63,14 @@ export function LessonListPage() {
           <h1 className="d d-lg" id="lessons-heading">Lessons</h1>
           <p className="admin-lead">Manage draft, published, and archived TOEIC lessons and question groups.</p>
         </div>
-        <Link className="cb gold" to="/admin/lessons/new">
-          New lesson
-        </Link>
+        <div className="actions">
+          <button type="button" className="cb sm" onClick={() => setTutorialOpen(true)}>
+            {lang === "vi" ? "Hướng dẫn tạo bài" : "Authoring guide"}
+          </button>
+          <Link className="cb gold" to="/admin/lessons/new">
+            New lesson
+          </Link>
+        </div>
       </div>
 
       <div className="toolbar">
@@ -159,6 +168,7 @@ export function LessonListPage() {
           </nav>
         </>
       )}
+      <AdminLessonTutorialDialog open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </section>
   );
 }

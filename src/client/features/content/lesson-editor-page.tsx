@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner, type BannerKind } from "../../shared/status-banner";
 import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
+import { AdminLessonTutorialDialog } from "./AdminLessonTutorialDialog";
 import { archiveLesson, deleteLesson, deleteQuestion, getLesson, listLessonTeachings } from "./content-api";
 import { DraftPublicationPanel } from "./DraftPublicationPanel";
 import { LessonForm } from "./lesson-form";
@@ -56,12 +58,17 @@ export function LessonEditorRoute() {
   return <LessonEditorPage key={id} id={id} />;
 }
 
+type EditorStep = "details" | "questions" | "teaching-media" | "groups-publish";
+
 function LessonEditorPage({ id }: { id: string }) {
+  const { lang } = useContentLanguage();
   const navigate = useNavigate();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [teachings, setTeachings] = useState<Teaching[]>([]);
   const [teachingsError, setTeachingsError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [activeStep, setActiveStep] = useState<EditorStep>("details");
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [publishErrors, setPublishErrors] = useState<PublishErrors>(NO_PUBLISH_ERRORS);
   const [notice, setNotice] = useState<{ kind: BannerKind; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -179,6 +186,24 @@ function LessonEditorPage({ id }: { id: string }) {
     await load();
   }
 
+  const isVi = lang === "vi";
+  const steps: { id: EditorStep; num: number; label: string }[] = isDraft
+    ? [
+        { id: "details", num: 1, label: isVi ? "Thông tin bài học" : "Lesson info" },
+        { id: "questions", num: 2, label: isVi ? `Câu hỏi (${lesson.questions.length})` : `Questions (${lesson.questions.length})` },
+        { id: "teaching-media", num: 3, label: isVi ? "Bài giảng & Media" : "Teaching & media" },
+        { id: "groups-publish", num: 4, label: isVi ? "Nhóm & Xuất bản" : "Groups & publish" },
+      ]
+    : [
+        { id: "details", num: 1, label: isVi ? "Thông tin bài học" : "Lesson info" },
+        { id: "questions", num: 2, label: isVi ? `Câu hỏi (${lesson.questions.length})` : `Questions (${lesson.questions.length})` },
+        { id: "teaching-media", num: 3, label: isVi ? `Bài giảng (${teachings.length})` : `Teachings (${teachings.length})` },
+      ];
+  const currentStepIdx = Math.max(0, steps.findIndex((s) => s.id === activeStep));
+  const resolvedStep = steps[currentStepIdx]?.id ?? "details";
+  const prevStep = currentStepIdx > 0 ? steps[currentStepIdx - 1] : undefined;
+  const nextStep = currentStepIdx < steps.length - 1 ? steps[currentStepIdx + 1] : undefined;
+
   return (
     <section aria-labelledby="lesson-heading">
       <p>
@@ -193,6 +218,9 @@ function LessonEditorPage({ id }: { id: string }) {
           </p>
         </div>
         <div className="actions">
+          <button type="button" className="btn" onClick={() => setTutorialOpen(true)}>
+            {isVi ? "Hướng dẫn tạo bài" : "Authoring guide"}
+          </button>
           {isDraft && (
             <>
               <button type="button" className="btn btn-danger" onClick={() => void onDeleteLesson()} disabled={busy}>
@@ -233,132 +261,181 @@ function LessonEditorPage({ id }: { id: string }) {
         </StatusBanner>
       )}
 
-      <LessonForm
-        lesson={lesson}
-        readOnly={!isDraft}
-        onDirtyChange={setLessonDirty}
-        onSaved={() => {
-          setPublishErrors(NO_PUBLISH_ERRORS);
-          void load();
-        }}
-      />
+      <nav className="authoring-steps" role="tablist" aria-label={isVi ? "Các bước tạo bài học" : "Lesson authoring steps"}>
+        {steps.map((step) => {
+          const isActive = step.id === resolvedStep;
+          return (
+            <button
+              key={step.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              className={`authoring-step-tab${isActive ? " is-active" : ""}`}
+              onClick={() => setActiveStep(step.id)}
+            >
+              <span className="authoring-step-num">{step.num}</span>
+              <span>{step.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
-      <div className="page-header">
-        <h2>Questions ({lesson.questions.length})</h2>
-        {isDraft && editing === null && (
-          <button type="button" className="btn btn-primary" onClick={() => setEditing("new")} disabled={busy}>
-            Add question
+      <div className={`authoring-step-panel${resolvedStep === "details" ? "" : " authoring-step-hidden"}`}>
+        <LessonForm
+          lesson={lesson}
+          readOnly={!isDraft}
+          onDirtyChange={setLessonDirty}
+          onSaved={() => {
+            setPublishErrors(NO_PUBLISH_ERRORS);
+            void load();
+          }}
+        />
+      </div>
+
+      <div className={`authoring-step-panel${resolvedStep === "questions" ? "" : " authoring-step-hidden"}`}>
+        <div className="page-header">
+          <h2>Questions ({lesson.questions.length})</h2>
+          {isDraft && editing === null && (
+            <button type="button" className="btn btn-primary" onClick={() => setEditing("new")} disabled={busy}>
+              Add question
+            </button>
+          )}
+        </div>
+
+        {editing === "new" && (
+          <QuestionForm
+            lessonId={lesson.id}
+            baseRevision={lesson.draftRevision}
+            skill={lesson.skill}
+            defaultPosition={nextPosition}
+            onSaved={() => void onQuestionSaved()}
+            onCancel={() => setEditing(null)}
+          />
+        )}
+
+        {lesson.questions.length === 0 && editing !== "new" && (
+          <div className="empty panel">
+            <p>No questions yet. A lesson needs at least one question before it can be published.</p>
+          </div>
+        )}
+
+        <ol className="question-list">
+          {lesson.questions.map((question) => {
+            const problems = publishErrors.byQuestion.get(question.id);
+            if (editing === question.id) {
+              return (
+                <li key={question.id}>
+                  <QuestionForm
+                    lessonId={lesson.id}
+                    baseRevision={lesson.draftRevision}
+                    skill={lesson.skill}
+                    question={question}
+                    defaultPosition={question.position}
+                    initialErrors={problems}
+                    onSaved={() => void onQuestionSaved()}
+                    onCancel={() => setEditing(null)}
+                  />
+                </li>
+              );
+            }
+            return (
+              <li key={question.id} className={`panel question-card${problems ? " question-invalid" : ""}`}>
+                <div className="question-head">
+                  <strong>Question {question.position}</strong>
+                  {isDraft && editing === null && (
+                    <span className="actions actions-inline">
+                      <button type="button" className="btn btn-small" onClick={() => setEditing(question.id)} disabled={busy}>
+                        Edit
+                      </button>
+                      <button type="button" className="btn btn-small btn-danger" onClick={() => void onDeleteQuestion(question)} disabled={busy}>
+                        Delete
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {problems && (
+                  <ul className="error-list">
+                    {Object.entries(problems).map(([field, message]) => (
+                      <li key={field}>
+                        {FIELD_NAMES[field] ?? field}: {message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {question.audioUrl && (
+                  <audio className="audio-preview" controls preload="none" src={question.audioUrl}>
+                    Your browser cannot play this audio.
+                  </audio>
+                )}
+                <p className="prompt">{question.prompt}</p>
+                {question.passage && <p className="passage">{question.passage}</p>}
+                <ul className="option-list">
+                  {question.options.map((option) => (
+                    <li key={option.id} className={option.id === question.correctOptionId ? "correct" : undefined}>
+                      <span className="option-label">{option.label}</span> {option.text}
+                      {option.id === question.correctOptionId && <span className="badge badge-correct">Correct</span>}
+                    </li>
+                  ))}
+                </ul>
+                <p className="muted">
+                  <strong>Explanation:</strong> {question.explanation}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {lesson.status === "draft" ? (
+        <div
+          className={`authoring-step-panel${
+            resolvedStep === "teaching-media" || resolvedStep === "groups-publish" ? "" : " authoring-step-hidden"
+          }`}
+        >
+          <DraftPublicationPanel
+            key={lesson.draftRevision}
+            id={lesson.id}
+            questions={lesson.questions}
+            activeSection={resolvedStep === "groups-publish" ? "groups-publish" : "teaching-media"}
+            onDraftSaved={async (message) => {
+              if (message) setNotice({ kind: "success", text: message });
+              await load();
+            }}
+            onPublished={async () => {
+              setPublishErrors(NO_PUBLISH_ERRORS);
+              setNotice({ kind: "success", text: "Lesson published." });
+              await load();
+            }}
+            onPublishError={(failure) => {
+              if (failure instanceof ApiError && failure.code === "PUBLICATION_INVALID") {
+                setPublishErrors(mapPublishErrors(failure.fields, lesson.questions));
+              }
+            }}
+            disabled={busy || lessonDirty || editing !== null}
+          />
+        </div>
+      ) : (
+        <div className={`authoring-step-panel${resolvedStep === "teaching-media" ? "" : " authoring-step-hidden"}`}>
+          <ReadOnlyTeachingsPanel status={lesson.status} teachings={teachings} error={teachingsError} />
+        </div>
+      )}
+
+      <div className="authoring-step-nav">
+        {prevStep ? (
+          <button type="button" className="btn" onClick={() => setActiveStep(prevStep.id)}>
+            ← {prevStep.num}. {prevStep.label}
+          </button>
+        ) : (
+          <span />
+        )}
+        {nextStep && (
+          <button type="button" className="btn btn-primary" onClick={() => setActiveStep(nextStep.id)}>
+            {nextStep.num}. {nextStep.label} →
           </button>
         )}
       </div>
 
-      {editing === "new" && (
-        <QuestionForm
-          lessonId={lesson.id}
-          baseRevision={lesson.draftRevision}
-          skill={lesson.skill}
-          defaultPosition={nextPosition}
-          onSaved={() => void onQuestionSaved()}
-          onCancel={() => setEditing(null)}
-        />
-      )}
-
-      {lesson.questions.length === 0 && editing !== "new" && (
-        <div className="empty panel">
-          <p>No questions yet. A lesson needs at least one question before it can be published.</p>
-        </div>
-      )}
-
-      <ol className="question-list">
-        {lesson.questions.map((question) => {
-          const problems = publishErrors.byQuestion.get(question.id);
-          if (editing === question.id) {
-            return (
-              <li key={question.id}>
-                <QuestionForm
-                  lessonId={lesson.id}
-                  baseRevision={lesson.draftRevision}
-                  skill={lesson.skill}
-                  question={question}
-                  defaultPosition={question.position}
-                  initialErrors={problems}
-                  onSaved={() => void onQuestionSaved()}
-                  onCancel={() => setEditing(null)}
-                />
-              </li>
-            );
-          }
-          return (
-            <li key={question.id} className={`panel question-card${problems ? " question-invalid" : ""}`}>
-              <div className="question-head">
-                <strong>Question {question.position}</strong>
-                {isDraft && editing === null && (
-                  <span className="actions actions-inline">
-                    <button type="button" className="btn btn-small" onClick={() => setEditing(question.id)} disabled={busy}>
-                      Edit
-                    </button>
-                    <button type="button" className="btn btn-small btn-danger" onClick={() => void onDeleteQuestion(question)} disabled={busy}>
-                      Delete
-                    </button>
-                  </span>
-                )}
-              </div>
-              {problems && (
-                <ul className="error-list">
-                  {Object.entries(problems).map(([field, message]) => (
-                    <li key={field}>
-                      {FIELD_NAMES[field] ?? field}: {message}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {question.audioUrl && (
-                <audio className="audio-preview" controls preload="none" src={question.audioUrl}>
-                  Your browser cannot play this audio.
-                </audio>
-              )}
-              <p className="prompt">{question.prompt}</p>
-              {question.passage && <p className="passage">{question.passage}</p>}
-              <ul className="option-list">
-                {question.options.map((option) => (
-                  <li key={option.id} className={option.id === question.correctOptionId ? "correct" : undefined}>
-                    <span className="option-label">{option.label}</span> {option.text}
-                    {option.id === question.correctOptionId && <span className="badge badge-correct">Correct</span>}
-                  </li>
-                ))}
-              </ul>
-              <p className="muted">
-                <strong>Explanation:</strong> {question.explanation}
-              </p>
-            </li>
-          );
-        })}
-      </ol>
-      {lesson.status === "draft" ? (
-        <DraftPublicationPanel
-          key={lesson.draftRevision}
-          id={lesson.id}
-          questions={lesson.questions}
-          onDraftSaved={async (message) => {
-            if (message) setNotice({ kind: "success", text: message });
-            await load();
-          }}
-          onPublished={async () => {
-            setPublishErrors(NO_PUBLISH_ERRORS);
-            setNotice({ kind: "success", text: "Lesson published." });
-            await load();
-          }}
-          onPublishError={(failure) => {
-            if (failure instanceof ApiError && failure.code === "PUBLICATION_INVALID") {
-              setPublishErrors(mapPublishErrors(failure.fields, lesson.questions));
-            }
-          }}
-          disabled={busy || lessonDirty || editing !== null}
-        />
-      ) : (
-        <ReadOnlyTeachingsPanel status={lesson.status} teachings={teachings} error={teachingsError} />
-      )}
-
+      <AdminLessonTutorialDialog open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </section>
   );
 }

@@ -2108,3 +2108,103 @@ a.cb { text-decoration: none; }
   font: 14px var(--font);
   color: var(--sh-muted);
 }
+
+/* Admin lesson authoring wizard steps & tutorial dialog */
+.authoring-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+.authoring-step-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--sh-line);
+  border-radius: 6px;
+  background: rgba(14, 18, 34, 0.78);
+  color: var(--sh-muted);
+  font: 600 14px/1.2 var(--sans, system-ui);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.authoring-step-tab:hover:not(.is-locked) { border-color: var(--sh-cyan); color: #fff; }
+.authoring-step-tab:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
+.authoring-step-tab.is-active {
+  border-color: var(--sh-gold);
+  background: rgba(250, 204, 21, 0.14);
+  color: #fff;
+}
+.authoring-step-tab.is-locked { opacity: 0.5; cursor: default; }
+.authoring-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.authoring-step-tab.is-active .authoring-step-num { background: var(--sh-gold); color: #0b0a00; }
+.authoring-step-panel { margin-bottom: 16px; }
+.authoring-step-hidden { display: none !important; }
+.authoring-step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sh-line);
+}
+.admin-tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 7, 18, 0.78);
+  backdrop-filter: blur(4px);
+}
+.admin-tutorial-dialog {
+  width: min(620px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+  border: 1px solid var(--sh-cyan);
+  box-shadow: 0 0 28px rgba(0, 240, 255, 0.2);
+}
+.admin-tutorial-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.admin-tutorial-header .hud-h { margin: 6px 0 0; }
+.admin-tutorial-dots { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-tutorial-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--sh-line);
+  background: rgba(14, 18, 34, 0.85);
+  color: var(--sh-muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-tutorial-dot.is-active { background: var(--sh-gold); color: #0b0a00; border-color: var(--sh-gold); }
+.admin-tutorial-body h3 { margin: 0 0 6px; font-size: 20px; color: #fff; }
+.admin-tutorial-list { margin: 10px 0 12px; padding-inline-start: 1.25rem; display: grid; gap: 6px; }
+.admin-tutorial-tip {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--sh-gold);
+  background: rgba(250, 204, 21, 0.08);
+  border-radius: 4px;
+  font-size: 14px;
+}
+.admin-tutorial-footer { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--sh-line); }
