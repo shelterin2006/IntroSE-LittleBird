@@ -2,7 +2,7 @@
 
 Performed by: Codex (summary of team QA evidence) | Reviewed by: Pending team review | Edited by: Codex
 
-**17 December 2026.** Four of four working drafts exist: test plan, test cases, execution results, and bug reports. The suite covers 123 cases, including 88 across five priority use cases with at least 10 cases each. The team still needs to review the cases derived from Spec Kit, record the remaining results and defect links, and prepare the final English Markdown and PDF submission.
+**17 December 2026.** Four working drafts cover the test plan, test cases, execution results, and bug reports. The suite has 123 cases, including 88 across five priority use cases. The latest staging run reviewed 38 partial cases and found 11 passes and two failures. Fifteen stayed partial and ten lacked a prerequisite. [Staging deployment](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50032917635)
 
 ## Test execution
 
@@ -12,23 +12,22 @@ Performed by: Codex (summary of team QA evidence) | Reviewed by: Pending team re
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | FG01 | 2 | 1 | 0 | 1 | 0 | 0 |
 | FG02 | 19 | 14 | 5 | 0 | 0 | 0 |
-| FG03 | 3 | 0 | 0 | 3 | 0 | 0 |
-| FG04 | 16 | 5 | 0 | 10 | 0 | 1 |
-| FG05 | 2 | 0 | 0 | 2 | 0 | 0 |
-| FG06 | 21 | 16 | 2 | 2 | 0 | 1 |
+| FG03 | 3 | 0 | 1 | 2 | 0 | 0 |
+| FG04 | 16 | 11 | 0 | 4 | 0 | 1 |
+| FG05 | 2 | 1 | 0 | 1 | 0 | 0 |
+| FG06 | 21 | 17 | 2 | 1 | 0 | 1 |
 | FG07 | 22 | 0 | 0 | 0 | 22 | 0 |
-| FG08 | 25 | 2 | 1 | 20 | 0 | 2 |
+| FG08 | 25 | 5 | 2 | 16 | 0 | 2 |
 | FG09 | 11 | 11 | 0 | 0 | 0 | 0 |
 | FG10 | 2 | 2 | 0 | 0 | 0 | 0 |
-| **Total** | **123** | **51** | **8** | **38** | **22** | **4** |
+| **Total** | **123** | **62** | **10** | **25** | **22** | **4** |
 
-**48.0% have a conclusive result** (59/123 pass or fail). **41.5% have passed** (51/123). **64 cases** still need a conclusive result. This snapshot combines earlier and local runs with staging evidence. The team needs to verify the deployed build before acceptance.
+**58.5% conclusive** (72/123), including **50.4% passed** (62/123). 51 cases still lack a conclusive result. The 25 partial cases include ten that had prior evidence and were blocked in this staging run.
 
-## Remaining checks
+## Findings and remaining checks
 
 Performed by: Codex (summary of team QA evidence) | Reviewed by: Pending team review | Edited by: Codex
 
-- **FG08 Birdie AI.** 3/25 conclusive (12%), 2/25 passed (8%). On staging with a QA learner and the live model, rerun the failed chat smoke test, then run BIR-01 (word meaning in context) and BIR-04 (listening strategy). Complete the 20 partial cases, including answer and source accuracy for Parts 1–7, post-submission review, and fallback behavior. [FG04/FG08 QA report](https://github.com/shelterin2006/IntroSE-LittleBird/pull/55) · [Birdie fix](https://github.com/shelterin2006/IntroSE-LittleBird/pull/65)
-- **FG07 Quest.** All 22 cases are blocked pending a QA build with Quest enabled and the corresponding test data. [Quest staging checklist](fg07-quest-ui-staging.md)
-- **FG02, FG04 and FG06.** Retest the seven admin and map failures. Finish the missing media and navigation checks, including LES01-09 (sentence insertion) and MAP02-21 (Teaching & Tips by district). [FG02/FG06 evidence](fg02-fg06-test-report-task85.md) · [FG04 evidence](https://github.com/shelterin2006/IntroSE-LittleBird/pull/55)
-- **FG01, FG03 and FG05.** Complete browser checks for roles, onboarding/tutorial, and saved progress. Each result needs the case ID, date, deployed build, and observed outcome. Link failures to defects. [FG03 evidence](https://github.com/shelterin2006/IntroSE-LittleBird/pull/49)
+- **DIAG-02.** Reload moved NEXUS from question 2 back to 1 and kept the saved answer. Diagnosis lacked Resume after leaving the attempt. [FG03 QA](https://github.com/shelterin2006/IntroSE-LittleBird/pull/49)
+- **FG08 Birdie AI.** 7/25 conclusive (28%), 5/25 passed (20%). BIR-06 ignored the saved study goal and eligible Part 2 practice. Three review samples lacked matched sources. BIR-01 and BIR-04 still need a first run. [QA and review fix](https://github.com/shelterin2006/IntroSE-LittleBird/pull/65)
+- **Staging acceptance.** Retest the fixes in #62, #63 and #65 after deployment. Remaining cases need QA roles, a published Mock, approved Birdie sources, or controlled failure fixtures. All 22 Quest cases still need a build with Quest enabled and test data. [Quest checklist](fg07-quest-ui-staging.md)
