@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t09-part-1",
+    "title": "Tutorial · Part 1 · Stores and offices: general nouns like merchandise",
+    "description": "Test 9 shows a clothing store, a woman at a computer, a shopper and outdoor work. The right answers often use a general word instead of naming the exact item.",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 1 (Photographs) has 6 questions. For each photo you hear four statements, (A) to (D), only once; none are printed. Choose the one that best describes what you can actually see. There are about 5 seconds between questions, so study the photo before the audio starts and decide quickly. Most errors come from words that sound right but describe an action, object or place that is not in the picture.\n\nThis gig: This gig rewards category words: merchandise for goods, a package for any box or parcel, seated at a desk instead of a precise task. Distractors are often more specific and therefore wrong in one small detail (typing, holding a cup, shirts on a rack). The outdoor photos also contrast being cleared or arranged with objects simply leaning or piled.\n\nGame plan:\n1. Before the audio: name who is in the photo, what they are doing with their hands and body, and the 2-3 biggest objects and where they are.\n2. While listening: check each statement word by word (subject, verb, object, place) and cross it out in your head as soon as one part is wrong.\n3. After (D): pick the only statement that is fully true. If unsure, choose the safest general description, mark it and move to the next photo.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• merchandise / goods / products / items — General words for things for sale. They can describe clothes, shoes, food or electronics, which makes them safe answers.\n• package / parcel / box — Anything wrapped or boxed for carrying or sending. A shopper carrying a package may be holding a bag or box.\n• be seated / be sitting in front of — Describes position only, not activity. Safer than typing or writing when hands are not clearly on the keys.\n• on display / in a store window — Shown for customers to see. Items on display can be on shelves, tables or mannequins.\n• be cleared away / be removed — Taken off a surface: snow being cleared from a path needs a person or machine working now.\n• arranged in a row / in a line — Placed one next to another in a straight line. Common for chairs, carts and bikes.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Photo: Inside a bookshop. Tables near the entrance hold stacks of books, calendars and greeting cards. A customer stands at the back looking at a shelf.\n(A) Some books are being packed into boxes.\n(B) Some merchandise is on display.\n(C) A customer is paying at a register.\n(D) Some calendars have been hung on a wall.\n\nAnswer: (B) Some merchandise is on display.\nWhy: (B) uses a general word that covers books, calendars and cards, and on display matches the tables. (A) needs a worker packing. (C) changes what the customer is doing. (D) changes where the calendars are: on a table, not on a wall.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Avoiding the general answer because you were listening for an exact noun. Merchandise, items and package often hide the right choice.\n• Overly specific actions: typing, filing papers, holding a cup. Each adds a detail that may be false.\n• Right item, wrong place: shirts on a rack versus folded on a table, boxes on the floor versus on a shelf.\n• Similar-sounding words in the audio (bricks, racks). If one word is unclear, decide using the rest of the statement.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I consider the general-noun statement before rejecting it?\n☐ Does every extra detail in a specific statement really appear?\n☐ Is the item in the place the statement says?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t09-part-1"
+}

@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t04-part-2",
+    "title": "Tutorial · Part 2 · Requests and service encounters",
+    "description": "Test 4 is full of polite requests and customer-service scenes: shops, hotels, florists and gyms, plus job hunting. Learn the request forms and replies that agree, refuse or redirect.",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 2 (Question-Response) has 25 items, numbers 7-31. You hear a question or statement followed by three spoken responses (A)-(C); nothing is printed and each item is played only once. There are only about 5 seconds before the next number, so decide fast and move on. It tests whether you catch the question type in the first few words and recognise natural, often indirect, replies.\n\nThis gig: Many items begin with Could you, Could I, Should I or Do you have, set in shops, hotels, gyms and offices, with a second theme of hiring (job openings, interviews, job fairs). Correct replies include direct agreement (Certainly, Of course) but also clever indirect ones, such as saying you don't work there or checking a fact before answering. Distractors mention a related object (a discount, jewellery, a uniform) that fits the scene but not the request.\n\nGame plan:\n1. Catch the first words: the question word (Who, When, Where, Why, How, Which) or the form (Do/Did, Can/Could, Isn't, A or B, statement) tells you what kind of reply fits.\n2. Listen to (A), (B) and (C) and mark each O or X in your head: drop Yes/No for Wh- questions, replies of the wrong type, and replies that only repeat a word you heard.\n3. Pick the reply that makes a natural mini-dialogue, even if it is indirect. If unsure, guess and reset your focus before the next number.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• Could you / Would you + V ...? — Asks someone to do something. Replies: Sure / Certainly / Of course, or a reason why not (Sorry, I'm about to leave).\n• Could I / May I + V ...? — Asks permission. Replies: Certainly, here you are / I'm afraid that's not possible.\n• Do you have this in + size/colour? — Shop request. A reply can be a fact (We only have it in medium) or a redirect (I don't work here, but the counter is over there).\n• Should I + V ...? — Asks for advice or instructions: Should I bring anything? The reply may be a question back: Do we have enough copies?\n• Would you mind + V-ing? — Polite request; Not at all means yes, I will do it.\n• Let me + V — Offer to act: Let me check / Let me show you. A very common correct reply to a request.\n• I'm afraid + clause — Polite refusal or bad news: I'm afraid we're closed on Mondays.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Question: Could you wrap this vase as a gift?\n(A) It was a gift from my sister.\n(B) Certainly, would you like a ribbon too?\n(C) Three vases on the top shelf.\n\nAnswer: (B) Certainly, would you like a ribbon too?\nWhy: (B) accepts the request and offers an extra, exactly how a shop assistant responds. (A) echoes gift in an unrelated past context. (C) names objects from the scene but does not respond to the request.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Scene-word distractors: in a shop or hotel item, replies about prices, sizes or breakfast sound natural but may ignore the actual request.\n• Empty Yes/No: a reply like 'No, I'm certain about that' starts with yes/no but its content does not fit. Check what follows the yes or no.\n• A refusal is not automatically wrong: Sorry, I'm not on duty or I don't work here are good answers to a request.\n• Should I bring...? may be answered with another question. Do not reject a question-reply by reflex.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ I recognised whether the prompt was a request, a permission question or an offer.\n☐ My reply agrees, refuses with a reason, or redirects; it does not just name a related object.\n☐ I checked the words after Yes/No actually fit the request.",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t04-part-2"
+}

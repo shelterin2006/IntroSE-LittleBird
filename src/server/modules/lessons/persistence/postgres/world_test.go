@@ -959,4 +959,22 @@ func TestSectorActivitiesForLearnerEnforcesMapLocksAndLegacyUnplacedScope(t *tes
 		lv2WithTeaching[1].LessonID != teachingLessonID || lv2WithTeaching[1].Kind != "teaching" {
 		t.Fatalf("Lv2 neon-docks with teaching=%+v err=%v", lv2WithTeaching, err)
 	}
+
+	// Once the guide is a gig's tutorial it appears on that gig's briefing, not in sector libraries.
+	if _, err := pool.Exec(ctx, `INSERT INTO lesson_tutorials(lesson_id,tutorial_lesson_id) VALUES ($1,$2)`, ndLessonID, teachingLessonID); err != nil {
+		t.Fatal(err)
+	}
+	lv2Tutorial, err := world.SectorActivitiesForLearner(ctx, pool, storeLearnerA, 5, neonDocksP5)
+	if err != nil || len(lv2Tutorial) != 1 || lv2Tutorial[0].LessonID != ndLessonID {
+		t.Fatalf("Lv2 neon-docks with linked tutorial=%+v err=%v", lv2Tutorial, err)
+	}
+	staff, err := world.SectorActivities(ctx, pool, 5, neonDocksP5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, activity := range staff {
+		if activity.LessonID == teachingLessonID {
+			t.Fatalf("staff sector activities list the linked tutorial: %+v", staff)
+		}
+	}
 }

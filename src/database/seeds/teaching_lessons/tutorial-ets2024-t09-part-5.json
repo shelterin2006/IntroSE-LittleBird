@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t09-part-5",
+    "title": "Tutorial · Part 5 · Adverbs and adjectives chosen by meaning",
+    "description": "Test 9 has the most vocabulary items of the set, and many are adverbs or adjectives with similar forms but different meanings. You must understand the sentence to choose.",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 5 (Incomplete Sentences) opens the 75-minute Reading section with 30 single sentences, questions 101-130. Each sentence has one blank and four options. Roughly half the items test grammar (word form, verb tense and voice, pronouns, prepositions vs conjunctions) and the rest test vocabulary and collocations. Aim to finish all 30 in about 10 minutes, around 20 seconds per item, so you save time for the long Part 7 passages.\n\nThis gig: Test 9 has 12 vocabulary items, and about half are adjectives or adverbs judged by meaning: how someone works, how two things combine, who must pay for costs, how sections differ, shorter opening times. It also has 7 word forms, 7 connectors (during vs while, until, because, whether, within, on a day), 2 verb patterns, 1 pronoun and 1 determiner. Read the full sentence and predict the idea before looking at options.\n\nGame plan:\n1. Scan the four options first and name the type: same root in different forms (word form), one verb in different forms (tense/voice), pronouns, connectors, or four different words (vocabulary).\n2. For grammar types, read just the words on both sides of the blank. For vocabulary and connectors, read the whole sentence and underline the clue word that decides the meaning.\n3. Commit within 20-30 seconds. If unsure, eliminate what you can, pick the best remaining option, mark the number and move on. Never leave an item blank.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• seamlessly — Smoothly, with no visible breaks or problems: The new software integrates seamlessly with our old system.\n• accountable for — Responsible and required to explain or pay: The supplier is accountable for late deliveries.\n• distinct — Clearly separate or different: The report has three distinct parts. Do not confuse with distant (far away).\n• reduced hours — Shorter opening or working times: The pool operates on reduced hours in winter.\n• skillfully — With ability and expertise: She skillfully handled the difficult client.\n• heavily (influenced / dependent / discounted) — To a large degree, not about weight: The design is heavily influenced by local crafts.\n• shortly / soon — In a short time from now: The store opens soon. Shortly after the meeting, she left.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Because all branches now share one database, customer records are updated ____ across the company.\n(A) consistently\n(B) narrowly\n(C) rarely\n(D) loudly\n\nAnswer: (A) consistently\nWhy: The reason clause (all branches share one database) points to records being updated in the same way everywhere, so consistently fits. Rarely is grammatically possible but contradicts the benefit described. Narrowly (by a small margin) and loudly (with noise) make no sense with updating records.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• All four options are adverbs, so grammar cannot help. Find the clue elsewhere in the sentence: a reason, a result or a contrast.\n• Look-alike words: distinct and distant, accountable and acceptable, heavily and heavy-duty.\n• Choosing a word because it is grammatically possible. Several options may fit the grammar; only one fits the logic.\n• Missing negative meaning in hardly, rarely, barely; they turn the sentence negative.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I predict the idea of the missing word before reading the options?\n☐ Does my choice agree with the reason, result or contrast elsewhere in the sentence?\n☐ Did I double-check look-alike words for spelling and meaning?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t09-part-5"
+}

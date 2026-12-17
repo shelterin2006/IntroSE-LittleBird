@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t04-part-1",
+    "title": "Tutorial · Part 1 · There is/are and place prepositions in leisure scenes",
+    "description": "Test 4 shows homes, lakes and countryside. Several answers start with There is/are and depend on a small place word like beside or in the distance.",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 1 (Photographs) has 6 questions. For each photo you hear four statements, (A) to (D), only once; none are printed. Choose the one that best describes what you can actually see. There are about 5 seconds between questions, so study the photo before the audio starts and decide quickly. Most errors come from words that sound right but describe an action, object or place that is not in the picture.\n\nThis gig: In this gig, the decisive detail is often where something is: an instrument next to a fireplace, mountains far behind cyclists, flowers in a vase. Distractors keep the same nouns but change the place or add an action (a boat under a bridge, a fire burning). Listen hard to prepositions and to whether the thing is moving, burning or still.\n\nGame plan:\n1. Before the audio: name who is in the photo, what they are doing with their hands and body, and the 2-3 biggest objects and where they are.\n2. While listening: check each statement word by word (subject, verb, object, place) and cross it out in your head as soon as one part is wrong.\n3. After (D): pick the only statement that is fully true. If unsure, choose the safest general description, mark it and move to the next photo.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• There is + singular / There are + plural + place — Pattern for stating that something exists somewhere: There are some boats by the pier. The place phrase must be right too.\n• beside / next to / by — Directly at the side of something. A lamp beside a sofa touches or almost touches it.\n• in the distance / in the background — Far away, at the back of the photo. Used for hills, mountains, buildings behind the main scene.\n• under / over / across — Under = below something; over = above or crossing above; across = from one side to the other. A boat under a bridge must be below the bridge.\n• in a vase / on a shelf / against a wall — In = inside a container; on = on top of a surface; against = leaning or pushed touching a vertical surface.\n• There's a fire burning / water running — There is + noun + -ing describes an ongoing process. Only correct if you see flames, flowing water, and so on.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Photo: A quiet lake with a small wooden dock. Two kayaks rest on the dock, and a range of hills rises far behind the water. No people are visible.\n(A) Some people are paddling across the lake.\n(B) There are some kayaks under a dock.\n(C) There are some hills in the distance.\n(D) A kayak is being lifted out of the water.\n\nAnswer: (C) There are some hills in the distance.\nWhy: (C) states something that exists and gives the right place: far behind the lake. (B) has the right noun but the wrong preposition, since the kayaks are on the dock. (A) and (D) need people and actions, and the scene is empty.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Same nouns, wrong preposition: on vs under, in vs beside. Re-check the place word before choosing.\n• An extra process the photo does not show: a fire burning in an unlit fireplace, a TV being packed.\n• A related action instead of the real one: rowing a boat versus simply riding in it, moving a table versus sitting near it.\n• Ignoring the background. Answers about mountains, sky or buildings far away are easy to miss if you only watch the people.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Is the preposition in my answer exactly right for the photo?\n☐ Did I scan the background as well as the foreground?\n☐ Does any -ing in my answer match something really moving or happening?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t04-part-1"
+}

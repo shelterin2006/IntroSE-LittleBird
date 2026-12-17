@@ -1,0 +1,887 @@
+{
+  "part": 6,
+  "overview": {
+    "en": "Part 6 (Text Completion) has 16 questions, numbered 131-146: four short texts such as e-mails, memos, notices, ads and news articles, each with four blanks. Three blanks per text test a word or phrase (word form, tense, vocabulary, connector); one asks you to insert a whole sentence. Aim for about 8 minutes in total, roughly 2 minutes per text, so you keep enough time for Part 7.",
+    "vi": "Part 6 (Hoàn thành đoạn văn) có 16 câu, đánh số 131-146: bốn văn bản ngắn như e-mail, memo, thông báo, quảng cáo, bài báo, mỗi bài có bốn chỗ trống. Ba chỗ trống kiểm tra một từ hoặc cụm từ (dạng từ, thì, từ vựng, từ nối); một chỗ yêu cầu chèn cả một câu. Hãy làm trong khoảng 8 phút, mỗi bài chừng 2 phút, để còn đủ thời gian cho Part 7."
+  },
+  "routine": [
+    {
+      "en": "Read the header and first two lines: who is writing to whom, and why (order update, invitation, warning, news). This context decides many answers.",
+      "vi": "Đọc phần đầu và hai dòng đầu tiên: ai viết cho ai và vì sao (cập nhật đơn hàng, lời mời, cảnh báo, tin tức). Bối cảnh này quyết định nhiều đáp án."
+    },
+    {
+      "en": "At each blank, scan the four options first. Same root word = grammar, read only that sentence. Different meanings or connectors = read the sentence before and after too.",
+      "vi": "Tại mỗi chỗ trống, xem bốn đáp án trước. Cùng gốc từ = ngữ pháp, chỉ cần đọc câu đó. Khác nghĩa hoặc là từ nối = đọc thêm câu trước và câu sau."
+    },
+    {
+      "en": "For the sentence blank, test each option against both neighbours: pronouns, repeated ideas and connectors must link. If stuck, guess and move on at 2 minutes.",
+      "vi": "Với chỗ trống chèn câu, thử từng đáp án với cả câu trước và câu sau: đại từ, ý lặp lại và từ nối phải khớp. Nếu bí, chọn tạm và chuyển bài khi đã hết 2 phút."
+    }
+  ],
+  "tutorials": [
+    {
+      "test": 1,
+      "topic": {
+        "en": "Pronoun reference, relative clauses and 'Should you...'",
+        "vi": "Đại từ thay thế, mệnh đề quan hệ và 'Should you...'"
+      },
+      "summary": {
+        "en": "Test 1 mixes a workshop ad, a thank-you letter, a library notice and a sales letter. Many blanks ask what a pronoun or clause refers back to.",
+        "vi": "Test 1 gồm quảng cáo workshop, thư cảm ơn, thông báo thư viện và thư chào hàng. Nhiều chỗ trống hỏi đại từ hoặc mệnh đề đang chỉ lại cái gì."
+      },
+      "focus": {
+        "en": "Several blanks need you to find the noun a word points back to: a plural subject needs 'they', a singular card needs 'it'. Watch for a relative clause after a noun ('a garden that uses...') and the formal inverted condition 'Should you decide...' instead of 'If you decide'. Two sentence blanks open a letter or ad, so pick the sentence that introduces the main purpose.",
+        "vi": "Nhiều chỗ trống yêu cầu tìm danh từ mà từ cần điền thay thế: chủ ngữ số nhiều cần 'they', một tấm thẻ số ít cần 'it'. Chú ý mệnh đề quan hệ sau danh từ ('a garden that uses...') và câu điều kiện đảo ngữ trang trọng 'Should you decide...' thay cho 'If you decide'. Hai chỗ chèn câu nằm ở đầu thư/quảng cáo, nên chọn câu giới thiệu mục đích chính."
+      },
+      "knowledgeKind": "grammar",
+      "knowledge": [
+        {
+          "term": "it / they / them",
+          "en": "Match number with the noun just mentioned: one card -> it; several gardens -> they (subject), them (object).",
+          "vi": "Khớp số ít/số nhiều với danh từ vừa nhắc: một tấm thẻ -> it; nhiều khu vườn -> they (chủ ngữ), them (tân ngữ)."
+        },
+        {
+          "term": "noun + that/which + verb",
+          "en": "A relative clause describes the noun before it: 'a device that measures heat'. The verb agrees with that noun.",
+          "vi": "Mệnh đề quan hệ bổ nghĩa cho danh từ đứng trước: 'a device that measures heat'. Động từ chia theo danh từ đó."
+        },
+        {
+          "term": "Should you + base verb, ...",
+          "en": "Formal form of 'If you...': 'Should you need help, call us.' No 'if' and no -s on the verb.",
+          "vi": "Dạng trang trọng của 'If you...': 'Should you need help, call us.' Không có 'if' và động từ không thêm -s."
+        },
+        {
+          "term": "-ing vs -ed adjective",
+          "en": "-ing describes the cause (an amazing result); -ed describes a feeling or something done (a specified date = a date that was set).",
+          "vi": "-ing mô tả nguyên nhân (an amazing result); -ed mô tả cảm xúc hoặc việc đã được làm (a specified date = ngày đã được ấn định)."
+        },
+        {
+          "term": "spare no effort in + V-ing",
+          "en": "After a preposition, use V-ing: 'We spare no effort in building...'.",
+          "vi": "Sau giới từ dùng V-ing: 'We spare no effort in building...'."
+        },
+        {
+          "term": "Best of all / Indeed",
+          "en": "'Best of all' adds the strongest benefit; 'Indeed' confirms and strengthens the previous claim.",
+          "vi": "'Best of all' thêm lợi ích lớn nhất; 'Indeed' xác nhận và nhấn mạnh ý vừa nói."
+        }
+      ],
+      "example": {
+        "prompt": "Our bakery now offers cooking classes for beginners. _____. Students will learn to bake bread, cakes and cookies with simple tools. Classes are held every Sunday morning.\n(A) Our ovens were replaced last spring.\n(B) Each course lasts four weeks and costs $60.\n(C) They have been selling well since June.\n(D) Please return the form by Friday.",
+        "answer": "(B) Each course lasts four weeks and costs $60.",
+        "en": "The text introduces classes, and (B) gives course details that lead into what students will learn. (A) is off-topic, (C) 'They' has no plural noun to refer to (classes are not sold), and (D) mentions a form that never appears.",
+        "vi": "Đoạn văn giới thiệu lớp học, và (B) đưa thông tin khóa học dẫn sang nội dung học viên sẽ học. (A) lạc đề, (C) 'They' không có danh từ số nhiều phù hợp để thay (lớp học không được 'bán chạy'), còn (D) nhắc đến một mẫu đơn không hề xuất hiện."
+      },
+      "traps": [
+        {
+          "en": "Choosing 'we' or 'you' for a pronoun blank without checking the noun it replaces. Always find the antecedent in the previous clause.",
+          "vi": "Chọn 'we' hoặc 'you' mà không kiểm tra danh từ được thay thế. Luôn tìm danh từ gốc ở mệnh đề trước."
+        },
+        {
+          "en": "Picking 'used to' or 'to use' after a noun when the sentence needs a full relative clause with a present verb.",
+          "vi": "Chọn 'used to' hoặc 'to use' sau danh từ trong khi câu cần một mệnh đề quan hệ đầy đủ với động từ hiện tại."
+        },
+        {
+          "en": "Missing the inverted condition: 'Should' at the start of a clause followed by a comma means 'if', not advice.",
+          "vi": "Bỏ sót đảo ngữ điều kiện: 'Should' ở đầu mệnh đề rồi có dấu phẩy nghĩa là 'nếu', không phải lời khuyên."
+        },
+        {
+          "en": "For an opening sentence blank, choosing a nice general sentence that does not lead to the next line.",
+          "vi": "Ở chỗ chèn câu mở đầu, chọn một câu chung chung nghe hay nhưng không dẫn sang câu kế tiếp."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "Every pronoun I chose matches a real noun in number.",
+          "vi": "Mọi đại từ mình chọn đều khớp số ít/số nhiều với một danh từ cụ thể."
+        },
+        {
+          "en": "Each word after a preposition is V-ing or a noun.",
+          "vi": "Mỗi từ đứng sau giới từ đều là V-ing hoặc danh từ."
+        },
+        {
+          "en": "My inserted sentence connects to both the sentence before and after.",
+          "vi": "Câu mình chèn nối được với cả câu trước và câu sau."
+        }
+      ]
+    },
+    {
+      "test": 2,
+      "topic": {
+        "en": "Word forms in customer e-mails and service ads",
+        "vi": "Dạng từ trong e-mail khách hàng và quảng cáo dịch vụ"
+      },
+      "summary": {
+        "en": "Test 2 covers an order update, a repair-service ad, a price-change notice and a supplier e-mail. Word-form blanks appear in almost every text.",
+        "vi": "Test 2 gồm cập nhật đơn hàng, quảng cáo dịch vụ sửa chữa, thông báo đổi giá và e-mail gửi nhà cung cấp. Câu hỏi dạng từ xuất hiện ở hầu hết các bài."
+      },
+      "focus": {
+        "en": "Four blanks share one root word with different endings, so the position decides: after 'your' you need a noun or an adjective + noun; before a noun you need an adjective. Also practise reduced clauses ('orders placed after Monday', 'work backed by a warranty') and 'ask + to V'. Sentence blanks here add a detail that fits the customer's benefit.",
+        "vi": "Bốn chỗ trống có cùng gốc từ với đuôi khác nhau, nên vị trí quyết định: sau 'your' cần danh từ hoặc tính từ + danh từ; trước danh từ cần tính từ. Luyện thêm mệnh đề rút gọn ('orders placed after Monday', 'work backed by a warranty') và 'ask + to V'. Chỗ chèn câu ở đây bổ sung một chi tiết có lợi cho khách hàng."
+      },
+      "knowledgeKind": "grammar",
+      "knowledge": [
+        {
+          "term": "possessive + (adj) + noun",
+          "en": "'your special order', 'your safety': after my/your/our you need a noun, maybe with an adjective before it.",
+          "vi": "'your special order', 'your safety': sau my/your/our cần danh từ, có thể kèm tính từ phía trước."
+        },
+        {
+          "term": "adjective before noun",
+          "en": "'exceptional service', 'a low fee': endings -al, -ive, -ful, -ous often mark adjectives.",
+          "vi": "'exceptional service', 'a low fee': đuôi -al, -ive, -ful, -ous thường là tính từ."
+        },
+        {
+          "term": "noun + V3 (reduced passive)",
+          "en": "'All orders received after May 1' = orders that are received. Use V3 when the noun receives the action.",
+          "vi": "'All orders received after May 1' = những đơn hàng được nhận. Dùng V3 khi danh từ chịu tác động."
+        },
+        {
+          "term": "ask (someone) + to V",
+          "en": "'Please ask to speak with the manager.' ask, want, would like and plan take to + base verb.",
+          "vi": "'Please ask to speak with the manager.' ask, want, would like, plan đi với to + động từ nguyên mẫu."
+        },
+        {
+          "term": "Furthermore / Moreover / Plus",
+          "en": "Add another point in the same direction; they never show contrast.",
+          "vi": "Thêm một ý cùng chiều; không bao giờ diễn tả sự đối lập."
+        },
+        {
+          "term": "serve us both well",
+          "en": "After a verb or preposition use object pronouns: us, them, him, not we or they.",
+          "vi": "Sau động từ hoặc giới từ dùng đại từ tân ngữ: us, them, him, không dùng we hay they."
+        }
+      ],
+      "example": {
+        "prompt": "Dear Mr. Lim,\nThank you for choosing Brightway Cleaning. Our staff will arrive at 9 a.m. to begin the work. All supplies _____ by our team are safe for pets and children.\n(A) using\n(B) used\n(C) to use\n(D) uses",
+        "answer": "(B) used",
+        "en": "The sentence already has its main verb 'are', so the blank is a reduced clause after 'supplies'. Supplies are used by the team (passive), so the V3 'used' is right. (A) is active, (C) shows purpose, and (D) would create a second main verb.",
+        "vi": "Câu đã có động từ chính 'are', nên chỗ trống là mệnh đề rút gọn sau 'supplies'. Đồ dùng được nhóm nhân viên sử dụng (bị động), nên V3 'used' đúng. (A) mang nghĩa chủ động, (C) chỉ mục đích, (D) tạo thêm một động từ chính."
+      },
+      "traps": [
+        {
+          "en": "Choosing the adverb (-ly) because it 'sounds nice' before a noun. Adverbs describe verbs and adjectives, not nouns.",
+          "vi": "Chọn trạng từ (-ly) vì nghe hay trước danh từ. Trạng từ bổ nghĩa cho động từ và tính từ, không cho danh từ."
+        },
+        {
+          "en": "Picking 'will be received' when the sentence already has a main verb; one clause has only one main verb.",
+          "vi": "Chọn 'will be received' trong khi câu đã có động từ chính; một mệnh đề chỉ có một động từ chính."
+        },
+        {
+          "en": "Using 'we' after 'serve' or 'help'. Objects need us/them/you.",
+          "vi": "Dùng 'we' sau 'serve' hoặc 'help'. Tân ngữ phải là us/them/you."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "I named the part of speech the blank needs before choosing.",
+          "vi": "Mình đã xác định từ loại cần điền trước khi chọn."
+        },
+        {
+          "en": "Each clause has exactly one main verb.",
+          "vi": "Mỗi mệnh đề có đúng một động từ chính."
+        },
+        {
+          "en": "Words after verbs and prepositions are object forms.",
+          "vi": "Từ sau động từ và giới từ ở dạng tân ngữ."
+        }
+      ]
+    },
+    {
+      "test": 3,
+      "topic": {
+        "en": "Tense clues: present perfect and 'should be + V-ing'",
+        "vi": "Dấu hiệu thì: hiện tại hoàn thành và 'should be + V-ing'"
+      },
+      "summary": {
+        "en": "Test 3 has a staff retirement memo, a real-estate ad, an investment slide intro and a clinic suggestion e-mail. Tense and meaning-in-context blanks dominate.",
+        "vi": "Test 3 có memo nhân sự về nghỉ hưu, quảng cáo bất động sản, phần mở đầu slide đầu tư và e-mail góp ý cho phòng khám. Chủ yếu là câu hỏi thì và nghĩa theo ngữ cảnh."
+      },
+      "focus": {
+        "en": "Look for time clues: 'since' or 'for five years' signals the present perfect (continuous); a recommendation in a work e-mail uses 'should' or 'should be + V-ing'. Vocabulary blanks need the word that fits the whole paragraph, such as a 'last' working day before a farewell party. 'After all' introduces the reason everyone already accepts.",
+        "vi": "Tìm dấu hiệu thời gian: 'since' hoặc 'for five years' báo hiệu hiện tại hoàn thành (tiếp diễn); lời đề xuất trong e-mail công việc dùng 'should' hoặc 'should be + V-ing'. Chỗ trống từ vựng cần từ hợp với cả đoạn, ví dụ ngày làm việc 'last' trước buổi tiệc chia tay. 'After all' đưa ra lý do mà ai cũng đã công nhận."
+      },
+      "knowledgeKind": "grammar",
+      "knowledge": [
+        {
+          "term": "has/have been + V-ing + since/for",
+          "en": "Action that started in the past and is still going on: 'She has been training new staff since 2020.'",
+          "vi": "Hành động bắt đầu trong quá khứ và vẫn tiếp diễn: 'She has been training new staff since 2020.'"
+        },
+        {
+          "term": "should (be + V-ing)",
+          "en": "Gives advice or an expected standard: 'We should be using recycled paper.'",
+          "vi": "Đưa lời khuyên hoặc chuẩn mực mong đợi: 'We should be using recycled paper.'"
+        },
+        {
+          "term": "will + V for scheduled change",
+          "en": "A replacement or event that has not happened yet: 'Mr. Tan will replace her in May.'",
+          "vi": "Thay đổi hoặc sự kiện chưa xảy ra: 'Mr. Tan will replace her in May.'"
+        },
+        {
+          "term": "specialize in",
+          "en": "To focus on one type of work: 'The firm specializes in family homes.'",
+          "vi": "Chuyên về một loại công việc: 'The firm specializes in family homes.'"
+        },
+        {
+          "term": "supplemental / additional",
+          "en": "Extra, not the main source: 'supplemental reading' supports but does not replace the main guide.",
+          "vi": "Bổ sung, không phải nguồn chính: 'supplemental reading' hỗ trợ chứ không thay thế tài liệu chính."
+        },
+        {
+          "term": "After all",
+          "en": "Gives a reason that supports the previous suggestion: 'Let's offer fruit. After all, we are a health clinic.'",
+          "vi": "Đưa ra lý do ủng hộ đề xuất trước đó: 'Let's offer fruit. After all, we are a health clinic.'"
+        }
+      ],
+      "example": {
+        "prompt": "To: All Staff\nMs. Rivera joined our design team in 2019. Since then, she _____ every major product launch. Please join us on Friday to celebrate her promotion to team leader.\n(A) supports\n(B) will support\n(C) has supported\n(D) supported",
+        "answer": "(C) has supported",
+        "en": "'Since then' links a past start (2019) to now, so the present perfect is required. (A) is a general habit, (B) is future, and (D) the simple past cannot follow 'since then' when the period continues to today.",
+        "vi": "'Since then' nối một mốc trong quá khứ (2019) với hiện tại, nên phải dùng hiện tại hoàn thành. (A) là thói quen chung, (B) là tương lai, (D) quá khứ đơn không đi với 'since then' khi khoảng thời gian kéo dài đến nay."
+      },
+      "traps": [
+        {
+          "en": "Choosing the simple present for an action that started years ago. 'Since' and 'for + period' point to the perfect.",
+          "vi": "Chọn hiện tại đơn cho việc đã bắt đầu từ nhiều năm trước. 'Since' và 'for + khoảng thời gian' chỉ thì hoàn thành."
+        },
+        {
+          "en": "Picking a vocabulary word that fits the sentence but not the paragraph, e.g. 'original day' instead of 'last day' before a retirement party.",
+          "vi": "Chọn từ hợp với câu nhưng không hợp với cả đoạn, ví dụ 'original day' thay vì 'last day' trước tiệc nghỉ hưu."
+        },
+        {
+          "en": "For the closing sentence of a memo, choosing new information (a new hire, a new project) instead of an invitation or thanks.",
+          "vi": "Với câu kết của memo, chọn thông tin mới (tuyển người mới, dự án mới) thay vì lời mời hoặc lời cảm ơn."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "I circled every time clue (since, for, next, last, currently).",
+          "vi": "Mình đã khoanh mọi dấu hiệu thời gian (since, for, next, last, currently)."
+        },
+        {
+          "en": "Suggestions in the e-mail use should, not a past tense.",
+          "vi": "Lời đề xuất trong e-mail dùng should, không dùng thì quá khứ."
+        },
+        {
+          "en": "Each vocabulary answer still makes sense in the next sentence.",
+          "vi": "Mỗi đáp án từ vựng vẫn hợp nghĩa với câu tiếp theo."
+        }
+      ]
+    },
+    {
+      "test": 4,
+      "topic": {
+        "en": "Business-news vocabulary: trends, range, location",
+        "vi": "Từ vựng tin doanh nghiệp: trends, range, location"
+      },
+      "summary": {
+        "en": "Test 4 has a fashion website notice, a phone-repair ad, a store-opening press release and a product article. Most blanks test vocabulary that only the context can decide.",
+        "vi": "Test 4 có thông báo của trang thời trang, quảng cáo sửa điện thoại, thông cáo khai trương cửa hàng và bài viết về sản phẩm. Phần lớn chỗ trống kiểm tra từ vựng chỉ ngữ cảnh mới quyết định được."
+      },
+      "focus": {
+        "en": "The four options are often all correct words of the same type, so read the full sentence plus the next one. Company news uses fixed partners: 'the latest trends', 'expand the range of', 'open a new location', 'repair your phone'. Also expect the present perfect for a recent achievement ('has grown into', 'has developed') and time conjunctions such as 'once' and 'if'.",
+        "vi": "Bốn đáp án thường đều là từ đúng ngữ pháp và cùng từ loại, nên phải đọc trọn câu và câu sau. Tin doanh nghiệp dùng các cụm cố định: 'the latest trends', 'expand the range of', 'open a new location', 'repair your phone'. Ngoài ra sẽ gặp hiện tại hoàn thành cho thành tựu gần đây ('has grown into', 'has developed') và liên từ thời gian như 'once', 'if'."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {
+          "term": "the latest trends",
+          "en": "What is popular right now in fashion, design or technology.",
+          "vi": "Những xu hướng đang thịnh hành trong thời trang, thiết kế hoặc công nghệ."
+        },
+        {
+          "term": "expand the range of",
+          "en": "Offer more kinds of a product: 'expand the range of snacks we sell'.",
+          "vi": "Mở rộng chủng loại sản phẩm: 'expand the range of snacks we sell'."
+        },
+        {
+          "term": "open a branch / location",
+          "en": "A new store or office of an existing company; 'location' is a noun here.",
+          "vi": "Một cửa hàng hoặc văn phòng mới của công ty; 'location' ở đây là danh từ."
+        },
+        {
+          "term": "repair vs replace",
+          "en": "Repair = fix the old item; replace = buy a new one instead. Ads for fixing services use repair.",
+          "vi": "Repair = sửa đồ cũ; replace = mua cái mới thay thế. Quảng cáo dịch vụ sửa chữa dùng repair."
+        },
+        {
+          "term": "once + clause",
+          "en": "As soon as / after: 'Once the order ships, you will get an e-mail.'",
+          "vi": "Ngay khi / sau khi điều gì đó xảy ra: 'Once the order ships, you will get an e-mail.'"
+        },
+        {
+          "term": "finally (do something)",
+          "en": "At last, after waiting a long time: 'We can finally open our second shop.'",
+          "vi": "Cuối cùng, sau thời gian dài chờ đợi: 'We can finally open our second shop.'"
+        },
+        {
+          "term": "continued access",
+          "en": "Access that goes on into the future; adjective 'continued' before a noun.",
+          "vi": "Quyền truy cập được duy trì tiếp; tính từ 'continued' đứng trước danh từ."
+        }
+      ],
+      "example": {
+        "prompt": "Greenpath Furniture has added outdoor chairs and garden tables to its catalog. With this update, the company now offers its widest _____ of products in twenty years. Shoppers can view the new items online.\n(A) range\n(B) cost\n(C) weight\n(D) reason",
+        "answer": "(A) range",
+        "en": "New chairs and tables mean more kinds of products, so 'widest range of products' fits. 'Cost' and 'weight' do not describe adding new items, and 'widest reason' makes no sense.",
+        "vi": "Thêm ghế và bàn mới nghĩa là có nhiều loại sản phẩm hơn, nên 'widest range of products' phù hợp. 'Cost' và 'weight' không nói về việc thêm mặt hàng, còn 'widest reason' vô nghĩa."
+      },
+      "traps": [
+        {
+          "en": "Choosing a word that fits the sentence alone, such as 'consumers', when the next sentence talks about what is popular.",
+          "vi": "Chọn từ chỉ hợp với câu đó, như 'consumers', trong khi câu sau đang nói về điều gì đang thịnh hành."
+        },
+        {
+          "en": "Missing a clue hidden one sentence later: a phrase like 'like brand new' shows the work is done, not 'available'.",
+          "vi": "Bỏ sót manh mối nằm ở câu sau: cụm như 'like brand new' cho thấy công việc đã xong (done), không phải 'available'."
+        },
+        {
+          "en": "Using a verb form (locate, to locate) where an article or adjective before the blank demands a noun.",
+          "vi": "Dùng dạng động từ (locate, to locate) khi mạo từ hoặc tính từ trước chỗ trống đòi hỏi danh từ."
+        },
+        {
+          "en": "For the last sentence of an article, choosing unrelated company news instead of the result of the process just described.",
+          "vi": "Ở câu cuối bài báo, chọn tin không liên quan thay vì kết quả của quy trình vừa được mô tả."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "I read one sentence past each vocabulary blank.",
+          "vi": "Mình đã đọc thêm một câu sau mỗi chỗ trống từ vựng."
+        },
+        {
+          "en": "My word forms a natural pair with the words next to it (expand the range).",
+          "vi": "Từ mình chọn tạo cụm tự nhiên với từ bên cạnh (expand the range)."
+        },
+        {
+          "en": "The article's final sentence states a result or benefit.",
+          "vi": "Câu cuối của bài báo nêu kết quả hoặc lợi ích."
+        }
+      ]
+    },
+    {
+      "test": 5,
+      "topic": {
+        "en": "Instructions and procedures: steps in order",
+        "vi": "Hướng dẫn và quy trình: các bước theo thứ tự"
+      },
+      "summary": {
+        "en": "Test 5 includes a hiring-event news item, product-care instructions, a return policy and a safety-training memo. Sentence blanks depend on step-by-step order.",
+        "vi": "Test 5 gồm tin về sự kiện tuyển dụng, hướng dẫn sử dụng sản phẩm, chính sách đổi trả và memo đào tạo an toàn. Chỗ chèn câu phụ thuộc vào thứ tự từng bước."
+      },
+      "focus": {
+        "en": "Instruction texts move in steps, so the right inserted sentence usually explains how to do the step just named ('To do this, ...') or comes right before 'Then'. Policy texts list what the customer must do next, so the missing line often adds the next action. Learn the procedure words: recommend + V-ing, register for sessions, return authorization code, be responsible for.",
+        "vi": "Văn bản hướng dẫn đi theo từng bước, nên câu chèn đúng thường giải thích cách làm bước vừa nhắc ('To do this, ...') hoặc đứng ngay trước 'Then'. Văn bản chính sách liệt kê việc khách hàng cần làm tiếp, nên câu còn thiếu thường thêm hành động kế tiếp. Học các từ chỉ quy trình: recommend + V-ing, register for sessions, return authorization code, be responsible for."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {
+          "term": "recommend + V-ing",
+          "en": "Advise an action: 'We recommend rinsing the filter first.' Not 'recommend to rinse'.",
+          "vi": "Khuyên một hành động: 'We recommend rinsing the filter first.' Không dùng 'recommend to rinse'."
+        },
+        {
+          "term": "To do this, ... / Then ...",
+          "en": "Sequence markers: 'To do this' explains how to complete the step just mentioned; 'Then' starts the next step.",
+          "vi": "Từ chỉ trình tự: 'To do this' giải thích cách thực hiện bước vừa nhắc; 'Then' bắt đầu bước tiếp theo."
+        },
+        {
+          "term": "fit tightly / securely",
+          "en": "Closed firmly with no gap; common in assembly and product-care instructions.",
+          "vi": "Lắp chặt, không có khe hở; hay gặp trong hướng dẫn lắp ráp và sử dụng sản phẩm."
+        },
+        {
+          "term": "authorization code",
+          "en": "A number a company gives you to approve a return or access; include it when you send something back.",
+          "vi": "Mã do công ty cấp để chấp thuận việc trả hàng hoặc truy cập; ghi kèm khi gửi hàng trả lại."
+        },
+        {
+          "term": "be responsible for",
+          "en": "Must pay for or take care of: 'Customers are responsible for shipping costs.'",
+          "vi": "Phải chi trả hoặc chịu trách nhiệm: 'Customers are responsible for shipping costs.'"
+        },
+        {
+          "term": "register for a session",
+          "en": "Sign up for one meeting of a course or workshop; 'sessions' = scheduled meetings.",
+          "vi": "Đăng ký một buổi của khóa học hay workshop; 'sessions' = các buổi đã lên lịch."
+        },
+        {
+          "term": "hiring event / job fair",
+          "en": "An event where a company meets job applicants; bring a résumé.",
+          "vi": "Sự kiện công ty gặp ứng viên; mang theo hồ sơ xin việc."
+        }
+      ],
+      "example": {
+        "prompt": "Before using your new rice cooker, wash the inner pot with warm water. _____. Then place the pot back in the cooker and close the lid.\n(A) Our cookers come in three colors.\n(B) Dry it completely with a soft towel.\n(C) Rice is a popular food in many countries.\n(D) The warranty lasts for two years.",
+        "answer": "(B) Dry it completely with a soft towel.",
+        "en": "The text lists steps: wash, (blank), then put the pot back. Drying the pot is the logical middle step, and 'it' refers to the inner pot. (A), (C) and (D) are facts that break the sequence.",
+        "vi": "Đoạn văn liệt kê các bước: rửa, (chỗ trống), rồi đặt nồi lại. Lau khô nồi là bước ở giữa hợp lý, và 'it' chỉ chiếc nồi trong. (A), (C), (D) là thông tin làm đứt mạch các bước."
+      },
+      "traps": [
+        {
+          "en": "Choosing a true but general fact (about water use, the company's history) in the middle of a list of steps.",
+          "vi": "Chọn một thông tin đúng nhưng chung chung (về tiết kiệm nước, lịch sử công ty) chen giữa các bước."
+        },
+        {
+          "en": "Using a past tense for what a service agent does in a policy. Policies describe what will happen: 'The agent will ask you...'.",
+          "vi": "Dùng thì quá khứ cho việc nhân viên làm trong một chính sách. Chính sách mô tả điều sẽ xảy ra: 'The agent will ask you...'."
+        },
+        {
+          "en": "Mixing 'Additionally' and 'For example': adding a second group of jobs is addition, not an example.",
+          "vi": "Nhầm 'Additionally' với 'For example': thêm một nhóm việc làm khác là bổ sung, không phải ví dụ."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "My inserted step sits logically between the steps before and after.",
+          "vi": "Bước mình chèn nằm hợp lý giữa bước trước và bước sau."
+        },
+        {
+          "en": "Policy and instruction verbs are present or future.",
+          "vi": "Động từ trong chính sách và hướng dẫn ở thì hiện tại hoặc tương lai."
+        },
+        {
+          "en": "recommend, suggest and avoid are followed by V-ing.",
+          "vi": "recommend, suggest, avoid được theo sau bởi V-ing."
+        }
+      ]
+    },
+    {
+      "test": 6,
+      "topic": {
+        "en": "Conjunctions vs prepositions: though, upon, starting",
+        "vi": "Liên từ hay giới từ: though, upon, starting"
+      },
+      "summary": {
+        "en": "Test 6 has a music-lesson ad, delivery information, a subscription e-mail and kitchen safety rules. Short linking words decide many answers.",
+        "vi": "Test 6 có quảng cáo lớp nhạc, thông tin giao hàng, e-mail về gói đăng ký và quy định an toàn bếp. Các từ nối ngắn quyết định nhiều đáp án."
+      },
+      "focus": {
+        "en": "Check what follows the blank. A full clause (subject + verb) needs a conjunction such as 'though' or 'or'; a noun or V-ing needs a preposition such as 'upon checkout' or 'Starting June 1'. Pairs matter too: 'whether A or B'. A purpose after a noun uses 'to + V' ('work with a carrier to schedule...'). Possessive 'our' comes before a noun.",
+        "vi": "Xem phía sau chỗ trống. Một mệnh đề đầy đủ (chủ ngữ + động từ) cần liên từ như 'though', 'or'; một danh từ hoặc V-ing cần giới từ như 'upon checkout' hoặc 'Starting June 1'. Cặp từ cũng quan trọng: 'whether A or B'. Mục đích sau danh từ dùng 'to + V' ('work with a carrier to schedule...'). Tính từ sở hữu 'our' đứng trước danh từ."
+      },
+      "knowledgeKind": "grammar",
+      "knowledge": [
+        {
+          "term": "whether A or B",
+          "en": "Two choices, both are fine: 'whether you sing or dance'. Do not replace 'or' with 'and'.",
+          "vi": "Hai lựa chọn, cái nào cũng được: 'whether you sing or dance'. Không thay 'or' bằng 'and'."
+        },
+        {
+          "term": "..., though + clause",
+          "en": "Adds a contrast after a comma: 'Hours are 9 to 5, though weekends can be arranged.'",
+          "vi": "Thêm ý tương phản sau dấu phẩy: 'Hours are 9 to 5, though weekends can be arranged.'"
+        },
+        {
+          "term": "upon + noun",
+          "en": "At the moment of: 'upon arrival', 'upon checkout'. Formal and common in instructions.",
+          "vi": "Ngay khi: 'upon arrival', 'upon checkout'. Trang trọng, hay gặp trong hướng dẫn."
+        },
+        {
+          "term": "Starting + date",
+          "en": "From that date on: 'Starting March 3, the office will open at 8.' Works like a preposition.",
+          "vi": "Kể từ ngày đó: 'Starting March 3, the office will open at 8.' Dùng như một giới từ."
+        },
+        {
+          "term": "noun + to V (purpose)",
+          "en": "Shows why: 'We will call you to arrange a time.'",
+          "vi": "Chỉ mục đích: 'We will call you to arrange a time.'"
+        },
+        {
+          "term": "With that in mind",
+          "en": "Because of the idea just stated: introduces an action based on it.",
+          "vi": "Dựa trên ý vừa nêu: dẫn tới một hành động xuất phát từ ý đó."
+        }
+      ],
+      "example": {
+        "prompt": "Your new library card will be ready in five days. Please bring a photo ID when you pick it up. _____ arrival, a staff member will check your details and activate the card.\n(A) During\n(B) Upon\n(C) While\n(D) Since",
+        "answer": "(B) Upon",
+        "en": "'Arrival' is a noun, and the meaning is 'at the moment you arrive', so 'Upon' is right. (C) 'While' needs a clause, (A) 'During' fits a period such as 'during the visit', and (D) 'Since' needs a time point leading up to now.",
+        "vi": "'Arrival' là danh từ và nghĩa là 'ngay khi bạn đến', nên chọn 'Upon'. (C) 'While' cần một mệnh đề, (A) 'During' dùng cho một khoảng thời gian như 'during the visit', còn (D) 'Since' cần một mốc thời gian kéo dài đến hiện tại."
+      },
+      "traps": [
+        {
+          "en": "Putting a conjunction (when, if so) before a noun, or a preposition before a full clause.",
+          "vi": "Đặt liên từ (when, if so) trước danh từ, hoặc giới từ trước một mệnh đề đầy đủ."
+        },
+        {
+          "en": "Choosing 'ours' or 'us' before a noun phrase; only 'our' can stand before a noun.",
+          "vi": "Chọn 'ours' hoặc 'us' trước cụm danh từ; chỉ 'our' đứng trước danh từ được."
+        },
+        {
+          "en": "Choosing 'Starts' or 'Started' at the beginning of a sentence before a date; use 'Starting'.",
+          "vi": "Chọn 'Starts' hoặc 'Started' ở đầu câu trước một ngày; phải dùng 'Starting'."
+        },
+        {
+          "en": "In rule texts, inserting a sentence that repeats an earlier rule instead of answering 'where' or 'how'.",
+          "vi": "Trong văn bản quy định, chèn câu lặp lại quy định trước thay vì trả lời 'ở đâu' hoặc 'làm thế nào'."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "I checked whether a clause or a noun follows each linking blank.",
+          "vi": "Mình đã kiểm tra phía sau mỗi chỗ trống từ nối là mệnh đề hay danh từ."
+        },
+        {
+          "en": "Paired words are complete (whether...or, both...and).",
+          "vi": "Các cặp từ đã đủ đôi (whether...or, both...and)."
+        },
+        {
+          "en": "A sentence with a date at the start uses 'Starting'.",
+          "vi": "Câu bắt đầu bằng ngày tháng dùng 'Starting'."
+        }
+      ]
+    },
+    {
+      "test": 7,
+      "topic": {
+        "en": "Announcing future events: will be, is hosting, able to",
+        "vi": "Thông báo sự kiện sắp tới: will be, is hosting, able to"
+      },
+      "summary": {
+        "en": "Test 7 has a job-offer e-mail, a plant-sale notice, a road-work letter and a news story about a new building. Most texts describe plans, so future forms and connectors matter.",
+        "vi": "Test 7 gồm e-mail mời nhận việc, thông báo hội chợ cây, thư báo sửa đường và tin về một tòa nhà mới. Hầu hết văn bản nói về kế hoạch, nên dạng tương lai và từ nối rất quan trọng."
+      },
+      "focus": {
+        "en": "When the date is still ahead, use 'will be' or the present continuous for an arranged event ('The club is hosting a sale on Saturday'). Connectors in this test show contrast ('Although we chose someone else'), addition ('also', 'In addition to + noun') and result ('therefore'). After 'be able' always use 'to + V'.",
+        "vi": "Khi ngày tháng còn ở phía trước, dùng 'will be' hoặc hiện tại tiếp diễn cho sự kiện đã sắp xếp ('The club is hosting a sale on Saturday'). Từ nối trong test này chỉ tương phản ('Although we chose someone else'), bổ sung ('also', 'In addition to + danh từ') và kết quả ('therefore'). Sau 'be able' luôn dùng 'to + V'."
+      },
+      "knowledgeKind": "grammar",
+      "knowledge": [
+        {
+          "term": "is/are + V-ing (arranged future)",
+          "en": "A planned event with a date: 'The museum is opening a new wing next month.'",
+          "vi": "Sự kiện đã lên kế hoạch có ngày cụ thể: 'The museum is opening a new wing next month.'"
+        },
+        {
+          "term": "Beginning + date, ... will be",
+          "en": "A future start date needs 'will be': 'Beginning May 2, the lot will be closed.'",
+          "vi": "Mốc bắt đầu trong tương lai cần 'will be': 'Beginning May 2, the lot will be closed.'"
+        },
+        {
+          "term": "Although + clause",
+          "en": "Contrast inside one sentence: 'Although the job is filled, we have another opening.'",
+          "vi": "Tương phản trong cùng một câu: 'Although the job is filled, we have another opening.'"
+        },
+        {
+          "term": "In addition to + noun",
+          "en": "Means 'besides'; followed by a noun or V-ing, not a clause.",
+          "vi": "Nghĩa là 'ngoài... ra'; theo sau là danh từ hoặc V-ing, không phải mệnh đề."
+        },
+        {
+          "term": "throughout + time",
+          "en": "During the whole period: 'throughout the day', 'throughout the week'.",
+          "vi": "Trong suốt khoảng thời gian: 'throughout the day', 'throughout the week'."
+        },
+        {
+          "term": "be able / be interested",
+          "en": "'be able to + V'; a person is 'interested' (-ed), an offer is 'interesting'.",
+          "vi": "'be able to + V'; người thì 'interested' (-ed), lời đề nghị thì 'interesting'."
+        }
+      ],
+      "example": {
+        "prompt": "Dear residents,\nThe city pool on Lake Street will close for repairs. Starting on June 1, the pool _____ closed for six weeks. During this time, swimmers can use the pool at Hart Park.\n(A) was\n(B) has been\n(C) will be\n(D) had been",
+        "answer": "(C) will be",
+        "en": "'Will close' and 'Starting on June 1' show the closure is in the future, and the next sentence gives advice for that time. (A), (B) and (D) all place the closure in the past.",
+        "vi": "'Will close' và 'Starting on June 1' cho thấy việc đóng cửa ở tương lai, và câu sau đưa lời khuyên cho khoảng thời gian đó. (A), (B), (D) đều đặt việc đóng cửa vào quá khứ."
+      },
+      "traps": [
+        {
+          "en": "Choosing a past or perfect tense because the letter is dated; compare the event date with the letter date.",
+          "vi": "Chọn thì quá khứ hoặc hoàn thành chỉ vì bức thư có ghi ngày; hãy so ngày sự kiện với ngày viết thư."
+        },
+        {
+          "en": "Choosing 'Rather' or 'Consequently' when the two ideas clearly contrast inside one sentence; use 'Although'.",
+          "vi": "Chọn 'Rather' hoặc 'Consequently' khi hai ý rõ ràng tương phản trong cùng một câu; dùng 'Although'."
+        },
+        {
+          "en": "Writing 'interest' or 'interesting' after 'If you are'; describing a person's feeling needs 'interested'.",
+          "vi": "Điền 'interest' hoặc 'interesting' sau 'If you are'; cảm xúc của người cần 'interested'."
+        },
+        {
+          "en": "For an event notice, inserting background facts about the venue instead of advice for attendees.",
+          "vi": "Ở thông báo sự kiện, chèn thông tin nền về địa điểm thay vì lời khuyên cho người tham dự."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "I compared each event date with the date of the message.",
+          "vi": "Mình đã so ngày sự kiện với ngày của văn bản."
+        },
+        {
+          "en": "'In addition to' and 'throughout' are followed by nouns.",
+          "vi": "'In addition to' và 'throughout' được theo sau bởi danh từ."
+        },
+        {
+          "en": "After 'be able' I chose 'to + V'.",
+          "vi": "Sau 'be able' mình đã chọn 'to + V'."
+        }
+      ]
+    },
+    {
+      "test": 8,
+      "topic": {
+        "en": "Completed changes: present perfect and comparatives",
+        "vi": "Thay đổi đã hoàn tất: hiện tại hoàn thành và so sánh hơn"
+      },
+      "summary": {
+        "en": "Test 8 has an out-of-office reply, a coffee-shop announcement, a hotel staff memo and a company-move press release. Several blanks report results that are already done.",
+        "vi": "Test 8 gồm thư trả lời tự động khi vắng mặt, thông báo của quán cà phê, memo cho nhân viên khách sạn và thông cáo chuyển trụ sở. Nhiều chỗ trống nói về kết quả đã xảy ra."
+      },
+      "focus": {
+        "en": "Announcements of news that just happened use the present perfect ('we have opened', 'has completed the purchase'), while promises about the future use 'will continue'. Comparisons need the -er form, often after 'substantially' or 'much'. Inserted sentences here usually add a second, related fact (where the new store is, which area will also be busy).",
+        "vi": "Thông báo tin vừa xảy ra dùng hiện tại hoàn thành ('we have opened', 'has completed the purchase'), còn lời hứa cho tương lai dùng 'will continue'. So sánh cần dạng -er, thường sau 'substantially' hoặc 'much'. Câu chèn ở đây thường bổ sung một thông tin thứ hai có liên quan (cửa hàng mới ở đâu, khu nào cũng sẽ đông)."
+      },
+      "knowledgeKind": "grammar",
+      "knowledge": [
+        {
+          "term": "have/has + V3 for news",
+          "en": "Finished recently and important now: 'We have moved to a bigger office!'",
+          "vi": "Vừa hoàn tất và quan trọng ở hiện tại: 'We have moved to a bigger office!'"
+        },
+        {
+          "term": "much / substantially + -er",
+          "en": "Strengthens a comparison: 'much smaller', 'substantially cheaper'. Not with the base form.",
+          "vi": "Nhấn mạnh so sánh: 'much smaller', 'substantially cheaper'. Không dùng với dạng nguyên."
+        },
+        {
+          "term": "adjective before noun: immediate",
+          "en": "'immediate help', 'primary office': adjectives describe the noun after them.",
+          "vi": "'immediate help', 'primary office': tính từ bổ nghĩa cho danh từ phía sau."
+        },
+        {
+          "term": "will continue to + V",
+          "en": "A promise about the future: 'We will continue to offer free delivery.'",
+          "vi": "Lời hứa cho tương lai: 'We will continue to offer free delivery.'"
+        },
+        {
+          "term": "Therefore / As a result",
+          "en": "Introduces a result of the previous fact: 'A conference is coming. Therefore, we expect more guests.'",
+          "vi": "Dẫn ra kết quả của ý trước: 'A conference is coming. Therefore, we expect more guests.'"
+        },
+        {
+          "term": "can also + V",
+          "en": "Gives a second option: 'You can also reach her by phone.'",
+          "vi": "Đưa ra lựa chọn thứ hai: 'You can also reach her by phone.'"
+        }
+      ],
+      "example": {
+        "prompt": "Notice to all members:\nWe are happy to report that the gym _____ its renovation. Thanks to the new windows, the weight room is now much _____ and has twice as many machines.\nBlank 1: (A) completes (B) will complete (C) has completed (D) completing\nBlank 2: (A) bright (B) brighter (C) brightly (D) brightest",
+        "answer": "Blank 1: (C) has completed; Blank 2: (B) brighter",
+        "en": "'Is now' shows the work is finished and the result matters today, so the present perfect fits. 'Much' plus 'twice as many' signals a comparison with before, so the -er form 'brighter' is right; 'brightest' needs 'the', and 'brightly' is an adverb.",
+        "vi": "'Is now' cho thấy công việc đã xong và kết quả có ý nghĩa ở hiện tại, nên dùng hiện tại hoàn thành. 'Much' cùng 'twice as many' báo hiệu so sánh với trước đây, nên dạng -er 'brighter' đúng; 'brightest' cần 'the', còn 'brightly' là trạng từ."
+      },
+      "traps": [
+        {
+          "en": "Choosing 'will open' when the text says 'stop by today' or 'is now'; the event has already happened.",
+          "vi": "Chọn 'will open' khi văn bản nói 'stop by today' hoặc 'is now'; sự việc đã xảy ra rồi."
+        },
+        {
+          "en": "Picking the base adjective after 'substantially' or 'much'; these words need a comparative.",
+          "vi": "Chọn tính từ nguyên dạng sau 'substantially' hoặc 'much'; các từ này cần dạng so sánh hơn."
+        },
+        {
+          "en": "Inserting a pleasant fact about the company's history when the next sentence talks about the new space.",
+          "vi": "Chèn một thông tin dễ chịu về lịch sử công ty khi câu sau đang nói về địa điểm mới."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "News already finished uses have/has + V3.",
+          "vi": "Tin đã hoàn tất dùng have/has + V3."
+        },
+        {
+          "en": "Every comparison has an -er form or 'more'.",
+          "vi": "Mọi phép so sánh đều có dạng -er hoặc 'more'."
+        },
+        {
+          "en": "The pronoun after 'ensure that' matches the writer's team (we).",
+          "vi": "Đại từ sau 'ensure that' khớp với nhóm người viết (we)."
+        }
+      ]
+    },
+    {
+      "test": 9,
+      "topic": {
+        "en": "Collocations: responsible for, by + V-ing, reach a goal",
+        "vi": "Cụm từ cố định: responsible for, by + V-ing, reach a goal"
+      },
+      "summary": {
+        "en": "Test 9 has an airline membership ad, radio-station staff news, an apology e-mail about a delay and an energy-project press release. Fixed word partners decide many answers.",
+        "vi": "Test 9 gồm quảng cáo thẻ thành viên hãng bay, tin nhân sự đài phát thanh, e-mail xin lỗi vì giao trễ và thông cáo về dự án năng lượng. Các cụm từ cố định quyết định nhiều đáp án."
+      },
+      "focus": {
+        "en": "Learn words in pairs: 'responsible for', 'save money by + V-ing', 'for a low fee', 'help the country reach a target', 'a show features guests'. Apology e-mails offer something 'to compensate for' the problem and often end by giving the customer a choice. Press releases use noun + noun phrases ('power plant') and adjectives like 'renewable'.",
+        "vi": "Học từ theo cặp: 'responsible for', 'save money by + V-ing', 'for a low fee', 'help the country reach a target', 'a show features guests'. E-mail xin lỗi đưa ra điều gì đó 'to compensate for' sự cố và thường kết thúc bằng việc cho khách lựa chọn. Thông cáo báo chí dùng cụm danh từ + danh từ ('power plant') và tính từ như 'renewable'."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {
+          "term": "be responsible for + noun/V-ing",
+          "en": "Have the duty of: 'She is responsible for booking guests.' Use the adjective, not 'responsibly'.",
+          "vi": "Có nhiệm vụ: 'She is responsible for booking guests.' Dùng tính từ, không dùng 'responsibly'."
+        },
+        {
+          "term": "by + V-ing",
+          "en": "Shows the method: 'Save 20% by joining our club.'",
+          "vi": "Chỉ cách thức: 'Save 20% by joining our club.'"
+        },
+        {
+          "term": "to compensate for",
+          "en": "To make up for a problem: 'To compensate for the delay, we are adding free shipping.'",
+          "vi": "Để bù đắp cho sự cố: 'To compensate for the delay, we are adding free shipping.'"
+        },
+        {
+          "term": "absence / on leave",
+          "en": "Absence = not being at work; 'on leave' = officially away for a time.",
+          "vi": "Absence = việc vắng mặt; 'on leave' = nghỉ phép chính thức một thời gian."
+        },
+        {
+          "term": "feature (verb)",
+          "en": "To include as an important part: 'The festival features local bands.'",
+          "vi": "Có tiết mục/nội dung nổi bật: 'The festival features local bands.'"
+        },
+        {
+          "term": "reach a target / goal",
+          "en": "Achieve a set number or aim: 'reach our sales target'.",
+          "vi": "Đạt được mục tiêu hoặc chỉ tiêu: 'reach our sales target'."
+        },
+        {
+          "term": "renewable energy / power",
+          "en": "Energy from sun, wind or water; 'renewable' is the adjective before a noun.",
+          "vi": "Năng lượng từ mặt trời, gió, nước; 'renewable' là tính từ đứng trước danh từ."
+        }
+      ],
+      "example": {
+        "prompt": "Dear Mr. Ortiz,\nWe are sorry that your sofa will arrive two days later than planned. _____ for this delay, we will cover the delivery fee. Alternatively, you may choose a free cushion set. Just reply with your preference.\n(A) Made up\n(B) To make up\n(C) Makes up\n(D) It makes up",
+        "answer": "(B) To make up",
+        "en": "The main clause 'we will cover the delivery fee' already has its subject and verb, so the opening phrase must show purpose: 'To make up for this delay'. (A) reads as a past or passive form with no clear subject, (C) has no subject, and (D) would create two clauses with no connector.",
+        "vi": "Mệnh đề chính 'we will cover the delivery fee' đã có chủ ngữ và động từ, nên cụm mở đầu phải chỉ mục đích: 'To make up for this delay'. (A) là dạng quá khứ hoặc bị động không rõ chủ ngữ, (C) thiếu chủ ngữ, (D) tạo ra hai mệnh đề không có từ nối."
+      },
+      "traps": [
+        {
+          "en": "Choosing 'at' or 'on' before V-ing when the sentence describes how to get a benefit; the method is 'by + V-ing'.",
+          "vi": "Chọn 'at' hoặc 'on' trước V-ing khi câu mô tả cách để nhận lợi ích; cách thức phải là 'by + V-ing'."
+        },
+        {
+          "en": "Choosing 'responsive' or 'responsibly' after 'is now ... for'; only 'responsible' pairs with 'for' to mean duty.",
+          "vi": "Chọn 'responsive' hoặc 'responsibly' sau 'is now ... for'; chỉ 'responsible' đi với 'for' để chỉ nhiệm vụ."
+        },
+        {
+          "en": "After two offered options, inserting thanks for a review instead of a line that hands the decision to the customer.",
+          "vi": "Sau khi đưa hai lựa chọn, chèn câu cảm ơn đánh giá thay vì câu trao quyền quyết định cho khách."
+        },
+        {
+          "en": "Using the comparative or superlative (lower, lowest) where a plain adjective describes a fee.",
+          "vi": "Dùng so sánh hơn hoặc nhất (lower, lowest) trong khi chỉ cần tính từ thường để mô tả mức phí."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "Each verb or adjective has its correct preposition partner.",
+          "vi": "Mỗi động từ hoặc tính từ đã có giới từ đi kèm đúng."
+        },
+        {
+          "en": "A phrase at the start of the sentence shows purpose with 'To + V'.",
+          "vi": "Cụm ở đầu câu chỉ mục đích dùng 'To + V'."
+        },
+        {
+          "en": "Noun phrases like 'power plant' use a noun, not a verb form.",
+          "vi": "Cụm như 'power plant' dùng danh từ, không dùng dạng động từ."
+        }
+      ]
+    },
+    {
+      "test": 10,
+      "topic": {
+        "en": "Service notices: closing lines, apologies and the passive",
+        "vi": "Thông báo dịch vụ: câu kết, lời xin lỗi và câu bị động"
+      },
+      "summary": {
+        "en": "Test 10 has a museum-opening news story, an IT network alert, a planned power-outage letter and a patient-portal invitation. Many texts announce a problem or a new service.",
+        "vi": "Test 10 gồm tin khai trương bảo tàng, cảnh báo sự cố mạng nội bộ, thư báo cắt điện theo kế hoạch và lời mời dùng cổng thông tin bệnh nhân. Nhiều văn bản thông báo sự cố hoặc dịch vụ mới."
+      },
+      "focus": {
+        "en": "Notices about outages or network problems end politely: 'Thank you for your patience' or 'We apologize for the inconvenience'. The bad-news sentence is often introduced by 'Unfortunately'. Expect service words (internal, issues, system, registration) and the passive for a purpose: 'The portal is intended to help you...'.",
+        "vi": "Thông báo về cắt điện hay sự cố mạng thường kết thúc lịch sự: 'Thank you for your patience' hoặc 'We apologize for the inconvenience'. Câu báo tin xấu thường mở đầu bằng 'Unfortunately'. Hãy chuẩn bị các từ dịch vụ (internal, issues, system, registration) và câu bị động chỉ mục đích: 'The portal is intended to help you...'."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {
+          "term": "outage / disruption",
+          "en": "A time when a service (power, internet) stops; 'minimize disruptions' = reduce problems.",
+          "vi": "Khoảng thời gian dịch vụ (điện, mạng) bị gián đoạn; 'minimize disruptions' = giảm thiểu sự cố."
+        },
+        {
+          "term": "issues",
+          "en": "Problems to fix: 'Our team is addressing these issues.' Pairs with 'address' or 'resolve'.",
+          "vi": "Các vấn đề cần xử lý: 'Our team is addressing these issues.' Đi với 'address' hoặc 'resolve'."
+        },
+        {
+          "term": "internal",
+          "en": "Inside an organization: 'internal network', 'internal memo'. Adjective before a noun.",
+          "vi": "Nội bộ trong tổ chức: 'internal network', 'internal memo'. Tính từ đứng trước danh từ."
+        },
+        {
+          "term": "be intended to + V",
+          "en": "Is designed for a purpose; present passive for a current service: 'The app is intended to save time.'",
+          "vi": "Được thiết kế cho một mục đích; bị động hiện tại cho dịch vụ đang có: 'The app is intended to save time.'"
+        },
+        {
+          "term": "registration process",
+          "en": "The steps to create an account or sign up; 'registration' is the noun.",
+          "vi": "Các bước tạo tài khoản hoặc đăng ký; 'registration' là danh từ."
+        },
+        {
+          "term": "Unfortunately",
+          "en": "Introduces bad news the reader must accept: 'Unfortunately, the lift will be closed.'",
+          "vi": "Dẫn vào tin không vui người đọc phải chấp nhận: 'Unfortunately, the lift will be closed.'"
+        },
+        {
+          "term": "Thank you for your patience",
+          "en": "Standard closing after asking people to wait or avoid a service.",
+          "vi": "Câu kết chuẩn sau khi đề nghị mọi người chờ hoặc tạm không dùng dịch vụ."
+        }
+      ],
+      "example": {
+        "prompt": "To: All tenants\nThe elevator in Building B will be serviced on Monday from 8 a.m. to noon. During this time, please use the stairs or the elevator in Building A. _____.\n(A) The elevator was installed ten years ago.\n(B) We apologize for any inconvenience this may cause.\n(C) Rent is due on the first of each month.\n(D) Our maintenance team is hiring new workers.",
+        "answer": "(B) We apologize for any inconvenience this may cause.",
+        "en": "The notice asks tenants to accept a temporary problem, so a polite apology is the natural closing, and 'this' refers to the service work. (A) is background, (C) and (D) introduce unrelated topics.",
+        "vi": "Thông báo yêu cầu cư dân chấp nhận một bất tiện tạm thời, nên lời xin lỗi lịch sự là câu kết tự nhiên, và 'this' chỉ việc bảo trì. (A) chỉ là thông tin nền, (C) và (D) đưa ra chủ đề không liên quan."
+      },
+      "traps": [
+        {
+          "en": "Choosing a closing sentence that adds a new worry (your computer may be damaged) instead of thanking or apologizing.",
+          "vi": "Chọn câu kết gây thêm lo lắng (máy tính của bạn có thể bị hỏng) thay vì cảm ơn hoặc xin lỗi."
+        },
+        {
+          "en": "Using a past or future passive (was intended, will be intended) for a service that exists now; use 'is intended'.",
+          "vi": "Dùng bị động quá khứ hoặc tương lai (was intended, will be intended) cho dịch vụ đang có; dùng 'is intended'."
+        },
+        {
+          "en": "Choosing 'Nonetheless' or 'On the other hand' before bad news that follows naturally; 'Unfortunately' fits.",
+          "vi": "Chọn 'Nonetheless' hoặc 'On the other hand' trước tin xấu tiếp nối tự nhiên; 'Unfortunately' mới phù hợp."
+        },
+        {
+          "en": "After 'by', choosing 'sent' or 'to send'; prepositions take V-ing (by sending this notice).",
+          "vi": "Sau 'by' chọn 'sent' hoặc 'to send'; giới từ đi với V-ing (by sending this notice)."
+        }
+      ],
+      "checklist": [
+        {
+          "en": "The final sentence of each notice is polite and on topic.",
+          "vi": "Câu cuối mỗi thông báo lịch sự và đúng chủ đề."
+        },
+        {
+          "en": "Passive verbs match the time of the service (now vs. later).",
+          "vi": "Động từ bị động khớp với thời điểm của dịch vụ (hiện tại hay sau này)."
+        },
+        {
+          "en": "Service nouns (system, issues, registration) fit the paragraph topic.",
+          "vi": "Danh từ dịch vụ (system, issues, registration) hợp với chủ đề đoạn."
+        }
+      ]
+    }
+  ]
+}

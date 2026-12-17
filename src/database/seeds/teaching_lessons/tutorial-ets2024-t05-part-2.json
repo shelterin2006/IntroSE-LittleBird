@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t05-part-2",
+    "title": "Tutorial · Part 2 · Who knows? Replies that point to someone else",
+    "description": "In Test 5 several correct answers do not give the information; they point to the person or team that has it. Learn to accept 'ask X' and 'X is in charge' replies, and to handle tag questions.",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 2 (Question-Response) has 25 items, numbers 7-31. You hear a question or statement followed by three spoken responses (A)-(C); nothing is printed and each item is played only once. There are only about 5 seconds before the next number, so decide fast and move on. It tests whether you catch the question type in the first few words and recognise natural, often indirect, replies.\n\nThis gig: Questions such as who makes a part, how to find a manager, or when to tell a director about a job are answered by sending the listener elsewhere: a colleague, the receptionist, or the hiring team. A choice question is also passed to another person. The test also has many confirmation checks (..., right? / isn't there...? / ..., shouldn't we?) and suggestions (I suggest..., Let's...), so expect agreement and confirmation replies too.\n\nGame plan:\n1. Catch the first words: the question word (Who, When, Where, Why, How, Which) or the form (Do/Did, Can/Could, Isn't, A or B, statement) tells you what kind of reply fits.\n2. Listen to (A), (B) and (C) and mark each O or X in your head: drop Yes/No for Wh- questions, replies of the wrong type, and replies that only repeat a word you heard.\n3. Pick the reply that makes a natural mini-dialogue, even if it is indirect. If unsure, guess and reset your focus before the next number.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• be in charge of — Responsible for: Mina is in charge of supplier deals. Answers a Who question indirectly by naming the responsible person.\n• X would know / Ask X — Points to someone who has the information: The front desk would know. Valid for How, Where and When questions.\n• I'm not on the ... team / committee — Shows the speaker is not the right person to decide or answer, often followed by a suggestion.\n• Let's check with + person (first) — Passes a decision to someone else; a correct reply even to a choice question (A or B?).\n• handle / take care of — Who handles refunds? → The billing team takes care of that.\n• I'm not sure, but ... — Honest hedge followed by a lead: I'm not sure, but the schedule is online.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Question: Who orders the printer paper for our floor?\n(A) It prints on both sides.\n(B) Ask Hannah at the front desk.\n(C) Yes, a box of fifty sheets.\n\nAnswer: (B) Ask Hannah at the front desk.\nWhy: (B) redirects to the person who knows, which satisfies a Who question. (A) echoes printer with prints. (C) starts with Yes, which never answers a Who question.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Waiting for a name: a Who answer can be a job title, a department, or 'ask someone' instead of a person's name.\n• Rejecting 'I don't know' style replies. In Part 2 they are often correct, especially when they offer a source.\n• Tag and negative checks (..., right? / Isn't there...?) take a confirmation, a correction or a related fact; ignore replies that answer a different question.\n• Look-alike words: permit/permitted, direct/director, play/played. The echo is a signal to eliminate.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ I asked myself: does this reply help the speaker get the answer, even indirectly?\n☐ For Who questions, I accepted names, roles, teams and 'ask X' replies.\n☐ For suggestions and tag checks, my reply agrees, confirms or corrects.",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t05-part-2"
+}

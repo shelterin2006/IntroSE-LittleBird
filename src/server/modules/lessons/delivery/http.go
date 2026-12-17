@@ -112,32 +112,48 @@ func (h *Handler) localizeLesson(ctx context.Context, lang string, lesson *Lesso
 	if h.translations == nil || lang == "" || lesson == nil {
 		return
 	}
-	if byLesson, err := h.translations.Lookup(ctx, contentlang.EntityLesson, lang, []string{lesson.ID}); err == nil {
-		if tr, ok := byLesson[lesson.ID]; ok {
-			if tr.Title != "" {
-				lesson.Title = tr.Title
-			}
-			if tr.Body != "" {
-				lesson.Description = tr.Body
-			}
-		}
+	h.localizeHeader(ctx, lang, lesson.ID, &lesson.Title, &lesson.Description)
+	h.localizeTeachings(ctx, lang, lesson.Teachings)
+	if tutorial := lesson.Tutorial; tutorial != nil {
+		h.localizeHeader(ctx, lang, tutorial.ID, &tutorial.Title, &tutorial.Description)
+		h.localizeTeachings(ctx, lang, tutorial.Teachings)
 	}
-	if len(lesson.Teachings) == 0 {
+}
+
+func (h *Handler) localizeHeader(ctx context.Context, lang, lessonID string, title, description *string) {
+	byLesson, err := h.translations.Lookup(ctx, contentlang.EntityLesson, lang, []string{lessonID})
+	if err != nil {
 		return
 	}
-	tIDs := make([]string, len(lesson.Teachings))
-	for i := range lesson.Teachings {
-		tIDs[i] = lesson.Teachings[i].ID
+	if tr, ok := byLesson[lessonID]; ok {
+		if tr.Title != "" {
+			*title = tr.Title
+		}
+		if tr.Body != "" {
+			*description = tr.Body
+		}
 	}
-	if byTeaching, err := h.translations.Lookup(ctx, contentlang.EntityTeaching, lang, tIDs); err == nil {
-		for i := range lesson.Teachings {
-			if tr, ok := byTeaching[lesson.Teachings[i].ID]; ok {
-				if tr.Title != "" {
-					lesson.Teachings[i].Title = tr.Title
-				}
-				if tr.Body != "" {
-					lesson.Teachings[i].Body = tr.Body
-				}
+}
+
+func (h *Handler) localizeTeachings(ctx context.Context, lang string, teachings []attempts.Teaching) {
+	if len(teachings) == 0 {
+		return
+	}
+	tIDs := make([]string, len(teachings))
+	for i := range teachings {
+		tIDs[i] = teachings[i].ID
+	}
+	byTeaching, err := h.translations.Lookup(ctx, contentlang.EntityTeaching, lang, tIDs)
+	if err != nil {
+		return
+	}
+	for i := range teachings {
+		if tr, ok := byTeaching[teachings[i].ID]; ok {
+			if tr.Title != "" {
+				teachings[i].Title = tr.Title
+			}
+			if tr.Body != "" {
+				teachings[i].Body = tr.Body
 			}
 		}
 	}

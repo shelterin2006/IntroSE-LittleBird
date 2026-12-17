@@ -25,6 +25,12 @@ type ContentReader interface {
 	PublishedLessonForOwner(ctx context.Context, ownerID, lessonID string) (attempts.Lesson, error)
 }
 
+// TutorialReader returns the published tutorial linked to a gig lesson, or attempts.ErrNotFound
+// when the lesson has none.
+type TutorialReader interface {
+	LessonTutorial(ctx context.Context, lessonID string) (attempts.Lesson, error)
+}
+
 // ResourceReader never accepts arbitrary URLs; it resolves an original version through an
 // authorized attempt membership and state.
 type ResourceReader interface {

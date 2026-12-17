@@ -115,6 +115,22 @@ func (r *SQLContentReader) PublishedLesson(ctx context.Context, lessonID string)
 	return decodeLesson(raw)
 }
 
+// LessonTutorial returns the published teaching-only tutorial linked to lessonID.
+func (r *SQLContentReader) LessonTutorial(ctx context.Context, lessonID string) (attempts.Lesson, error) {
+	var raw []byte
+	err := r.db.QueryRow(ctx, `SELECT m.payload FROM lesson_tutorials lt
+		JOIN lessons l ON l.id=lt.tutorial_lesson_id
+		JOIN fg04_lesson_manifests m ON m.lesson_id=l.id
+		WHERE lt.lesson_id=$1 AND l.status='published'`, lessonID).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return attempts.Lesson{}, attempts.ErrNotFound
+	}
+	if err != nil {
+		return attempts.Lesson{}, err
+	}
+	return decodeLesson(raw)
+}
+
 func (r *SQLContentReader) PublishedLessonForOwner(ctx context.Context, ownerID, lessonID string) (attempts.Lesson, error) {
 	if err := world.NewStore(r.db).Reconcile(ctx, ownerID); err != nil {
 		return attempts.Lesson{}, err

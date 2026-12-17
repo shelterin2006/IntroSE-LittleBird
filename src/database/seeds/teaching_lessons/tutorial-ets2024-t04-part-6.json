@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t04-part-6",
+    "title": "Tutorial · Part 6 · Business-news vocabulary: trends, range, location",
+    "description": "Test 4 has a fashion website notice, a phone-repair ad, a store-opening press release and a product article. Most blanks test vocabulary that only the context can decide.",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 6 (Text Completion) has 16 questions, numbered 131-146: four short texts such as e-mails, memos, notices, ads and news articles, each with four blanks. Three blanks per text test a word or phrase (word form, tense, vocabulary, connector); one asks you to insert a whole sentence. Aim for about 8 minutes in total, roughly 2 minutes per text, so you keep enough time for Part 7.\n\nThis gig: The four options are often all correct words of the same type, so read the full sentence plus the next one. Company news uses fixed partners: 'the latest trends', 'expand the range of', 'open a new location', 'repair your phone'. Also expect the present perfect for a recent achievement ('has grown into', 'has developed') and time conjunctions such as 'once' and 'if'.\n\nGame plan:\n1. Read the header and first two lines: who is writing to whom, and why (order update, invitation, warning, news). This context decides many answers.\n2. At each blank, scan the four options first. Same root word = grammar, read only that sentence. Different meanings or connectors = read the sentence before and after too.\n3. For the sentence blank, test each option against both neighbours: pronouns, repeated ideas and connectors must link. If stuck, guess and move on at 2 minutes.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• the latest trends — What is popular right now in fashion, design or technology.\n• expand the range of — Offer more kinds of a product: 'expand the range of snacks we sell'.\n• open a branch / location — A new store or office of an existing company; 'location' is a noun here.\n• repair vs replace — Repair = fix the old item; replace = buy a new one instead. Ads for fixing services use repair.\n• once + clause — As soon as / after: 'Once the order ships, you will get an e-mail.'\n• finally (do something) — At last, after waiting a long time: 'We can finally open our second shop.'\n• continued access — Access that goes on into the future; adjective 'continued' before a noun.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Greenpath Furniture has added outdoor chairs and garden tables to its catalog. With this update, the company now offers its widest _____ of products in twenty years. Shoppers can view the new items online.\n(A) range\n(B) cost\n(C) weight\n(D) reason\n\nAnswer: (A) range\nWhy: New chairs and tables mean more kinds of products, so 'widest range of products' fits. 'Cost' and 'weight' do not describe adding new items, and 'widest reason' makes no sense.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Choosing a word that fits the sentence alone, such as 'consumers', when the next sentence talks about what is popular.\n• Missing a clue hidden one sentence later: a phrase like 'like brand new' shows the work is done, not 'available'.\n• Using a verb form (locate, to locate) where an article or adjective before the blank demands a noun.\n• For the last sentence of an article, choosing unrelated company news instead of the result of the process just described.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ I read one sentence past each vocabulary blank.\n☐ My word forms a natural pair with the words next to it (expand the range).\n☐ The article's final sentence states a result or benefit.",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t04-part-6"
+}

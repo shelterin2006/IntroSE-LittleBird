@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t03-part-5",
+    "title": "Tutorial · Part 5 · Adjective vs adverb and comparison forms",
+    "description": "Test 3 often makes you choose between an adjective and its -ly adverb, and twice tests superlatives. Spot what the blank describes: a noun, a verb, or another adjective.",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 5 (Incomplete Sentences) opens the 75-minute Reading section with 30 single sentences, questions 101-130. Each sentence has one blank and four options. Roughly half the items test grammar (word form, verb tense and voice, pronouns, prepositions vs conjunctions) and the rest test vocabulary and collocations. Aim to finish all 30 in about 10 minutes, around 20 seconds per item, so you save time for the long Part 7 passages.\n\nThis gig: Of Test 3's 9 word-form items, 5 are adjective vs adverb or superlative choices: two adjectives before a noun, two adverbs before a verb or participle, and one most + adjective with so far; a vocabulary item adds another superlative. The test also has 8 connectors (while, even though, owing to, including, not until), 3 pronouns (one possessive pronoun like theirs), 2 verb items and 8 vocabulary items.\n\nGame plan:\n1. Scan the four options first and name the type: same root in different forms (word form), one verb in different forms (tense/voice), pronouns, connectors, or four different words (vocabulary).\n2. For grammar types, read just the words on both sides of the blank. For vocabulary and connectors, read the whole sentence and underline the clue word that decides the meaning.\n3. Commit within 20-30 seconds. If unsure, eliminate what you can, pick the best remaining option, mark the number and move on. Never leave an item blank.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• adjective + noun — A blank between a determiner and a noun takes an adjective: deep discounts, a reliable supplier.\n• adverb + verb / past participle — Adverbs describe actions and -ed forms: was carefully packed, we sincerely apologize, is accidentally deleted.\n• adverb + -ed/-ing adjective + noun — If the word before the noun is already an adjective (priced, designed), the blank before it is an adverb: a reasonably priced menu.\n• the / its + most + adjective / adjective-est — Superlative clues: the or a possessive before, and of all, so far, ever, in the region after. Comparative needs than.\n• more + adjective + than / adjective-er + than — Than signals a comparative: Prices are lower than last year. Do not pick a superlative when than appears.\n• possessive pronoun (mine, theirs) vs possessive adjective (my, their) — Theirs stands alone and replaces a noun phrase (theirs was chosen); their must be followed by a noun.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Thanks to its ____ priced lunch menu, the cafe on Pine Street is crowded every weekday.\n(A) reasonable\n(B) reasonably\n(C) reason\n(D) reasonableness\n\nAnswer: (B) reasonably\nWhy: Priced is already an adjective describing menu, so the blank modifies priced and must be an adverb: reasonably priced. (A) would put two adjectives side by side with the wrong meaning (a reasonable priced menu). (C) and (D) are nouns and do not fit between its and an adjective.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Grabbing the adjective because a noun comes later. Check whether an -ed or -ing adjective already sits before the noun; then you need an adverb.\n• Choosing a superlative when the sentence has than, or a comparative when it has of all or so far.\n• Using their or them where a whole noun phrase is missing. If nothing follows the blank, try theirs, hers or mine.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ What exactly does my word describe: a noun (adjective) or a verb, adjective or participle (adverb)?\n☐ Is there a comparison clue (than, of all, so far, ever) that I have matched?\n☐ If I chose a pronoun, does a noun follow it or does it stand alone?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t03-part-5"
+}

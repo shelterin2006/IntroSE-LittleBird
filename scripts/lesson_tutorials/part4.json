@@ -1,0 +1,412 @@
+{
+  "part": 4,
+  "overview": {
+    "en": "Part 4 (Short Talks, Questions 71-100) plays 10 talks by a single speaker, each with 3 questions: voicemails, recorded messages, announcements, tours, broadcasts, podcasts, ads and meeting excerpts. Every ETS 2024 test has 3 implied-meaning questions and 2 graphic sets (map, chart, schedule). The audio plays once and you get about 8 seconds per question, so the 3 questions must be read before each talk starts.",
+    "vi": "Part 4 (Bài nói ngắn, câu 71-100) gồm 10 bài nói của một người, mỗi bài 3 câu hỏi: voicemail, tin nhắn ghi âm, thông báo, hướng dẫn tham quan, bản tin, podcast, quảng cáo và trích đoạn cuộc họp. Mỗi đề ETS 2024 có 3 câu hỏi hàm ý và 2 bài có hình (bản đồ, biểu đồ, lịch). Audio chỉ phát một lần, mỗi câu khoảng 8 giây, nên phải đọc trước 3 câu hỏi trước khi bài nói bắt đầu."
+  },
+  "routine": [
+    {
+      "en": "Before the talk: read the 3 questions and scan the options; underline who, where, why, next, the quoted line and any 'Look at the graphic'.",
+      "vi": "Trước bài nói: đọc 3 câu hỏi và lướt các lựa chọn; gạch chân who, where, why, next, câu được trích dẫn và mọi câu 'Look at the graphic'."
+    },
+    {
+      "en": "While listening: answers come in question order. The opening gives speaker, place and purpose; the middle gives details and requests; the closing line usually answers 'what next'.",
+      "vi": "Khi nghe: đáp án xuất hiện theo thứ tự câu hỏi. Phần mở đầu cho biết người nói, địa điểm và mục đích; phần giữa là chi tiết và yêu cầu; câu cuối thường trả lời 'what next'."
+    },
+    {
+      "en": "Mark each answer as you hear it, choosing the paraphrase rather than the repeated word. If you miss one, guess, then read the next set of questions at once.",
+      "vi": "Đánh đáp án ngay khi nghe, chọn câu diễn đạt lại ý chứ không chọn câu lặp lại từ. Lỡ mất một câu thì đoán nhanh rồi đọc ngay bộ câu hỏi tiếp theo."
+    }
+  ],
+  "tutorials": [
+    {
+      "test": 1,
+      "topic": {"en": "Requests and recommendations in public talks", "vi": "Lời yêu cầu và lời khuyên trong bài nói công cộng"},
+      "summary": {
+        "en": "Test 1 mixes a building's recorded message, a home-repair broadcast, two guided tours, a fundraising speech and staff meetings, and keeps asking what listeners are asked or encouraged to do.",
+        "vi": "Đề 1 trộn tin nhắn ghi âm của tòa nhà, bản tin sửa nhà, hai bài hướng dẫn tham quan, bài phát biểu gây quỹ và các buổi họp nhân viên, và liên tục hỏi người nghe được yêu cầu hay khuyến khích làm gì."
+      },
+      "focus": {
+        "en": "In Test 1 several questions ask what listeners are asked, encouraged or recommended to do: move their cars, buy snacks at a concert, attend a lecture, join a mailing list. The answer comes right after signal words such as please, should, I recommend and don't forget. The graphic sets use a park map and a chart of soil-sampling depths.",
+        "vi": "Ở đề 1, nhiều câu hỏi người nghe được yêu cầu, khuyến khích hay gợi ý làm gì: dời xe, mua đồ ăn ở buổi hòa nhạc, dự một bài giảng, đăng ký nhận thư. Đáp án nằm ngay sau các từ tín hiệu như please, should, I recommend, don't forget. Hai bài có hình dùng bản đồ công viên và biểu đồ độ sâu lấy mẫu đất."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {"term": "be towed", "en": "a vehicle is pulled away by a tow truck, usually as a penalty: 'Any car still parked here at noon will be towed.'", "vi": "xe bị kéo đi bằng xe cẩu, thường là hình phạt khi đỗ sai chỗ: 'Any car still parked here at noon will be towed.'"},
+        {"term": "alternate (parking / route)", "en": "a substitute option used instead of the usual one; in options it is often paraphrased as 'another place to park'.", "vi": "phương án thay thế cho cái thường dùng; trong đáp án hay được diễn đạt lại là 'another place to park'."},
+        {"term": "proceeds", "en": "money earned from an event or sale: 'All proceeds will go to the new library roof.'", "vi": "số tiền thu được từ một sự kiện hoặc đợt bán hàng: 'All proceeds will go to the new library roof.'"},
+        {"term": "concession stand", "en": "a small counter that sells food and drinks at a concert, game or theater.", "vi": "quầy nhỏ bán đồ ăn, nước uống tại buổi hòa nhạc, trận đấu hoặc nhà hát."},
+        {"term": "I highly recommend / I encourage you to", "en": "signals the answer to 'What does the speaker recommend / encourage listeners to do?'.", "vi": "tín hiệu cho đáp án của câu 'What does the speaker recommend / encourage listeners to do?'."},
+        {"term": "join a mailing list / sign up for updates", "en": "register to receive news by email or post; options may say 'provide contact information'.", "vi": "đăng ký nhận tin qua email hoặc bưu điện; đáp án có thể viết 'provide contact information'."},
+        {"term": "be sure to / don't forget to", "en": "reminder phrases; what follows answers 'What are listeners reminded to do?'.", "vi": "cụm nhắc nhở; phần theo sau trả lời câu 'What are listeners reminded to do?'."}
+      ],
+      "example": {
+        "prompt": "Recorded message:\nYou've reached the front desk of Harbor View Towers. On Thursday, crews will repaint the lines in the underground garage, so residents need to park on Elm Street between 7 a.m. and 6 p.m. that day. Please also pick up a temporary street permit from the security office by Wednesday evening.\n\nWhat does the message ask residents to do?\n(A) Pay a parking fee online\n(B) Collect a document from the security office\n(C) Repaint their parking spaces\n(D) Call the front desk on Thursday",
+        "answer": "(B) Collect a document from the security office",
+        "en": "'Please also pick up a temporary street permit' is the request; 'collect a document' paraphrases it. (A) is never mentioned. (C) reuses 'repaint', but that is the crews' job, not the residents'. (D) repeats 'front desk' and 'Thursday', yet nobody is asked to call.",
+        "vi": "'Please also pick up a temporary street permit' là lời yêu cầu; 'collect a document' diễn đạt lại ý đó. (A) không hề được nhắc. (C) lặp từ 'repaint' nhưng đó là việc của thợ, không phải cư dân. (D) lặp 'front desk' và 'Thursday' nhưng không ai được yêu cầu gọi điện."
+      },
+      "traps": [
+        {"en": "Word-match trap: an option repeats a word you heard (garage, repaint) but describes someone else's action. Ask who does it.", "vi": "Bẫy trùng từ: lựa chọn lặp lại từ vừa nghe (garage, repaint) nhưng mô tả việc của người khác. Hãy hỏi: ai làm việc đó?"},
+        {"en": "One talk can hold a request, a recommendation and a reminder. The question verb (asked / recommend / remind) tells you which sentence to use.", "vi": "Một bài có thể có cả yêu cầu, gợi ý và nhắc nhở. Động từ trong câu hỏi (asked / recommend / remind) cho biết cần dùng câu nào."},
+        {"en": "Map questions: the speaker describes a place (on the hill, past the pond), but the options are map labels. Find the label at that spot.", "vi": "Câu hỏi bản đồ: người nói mô tả vị trí (on the hill, past the pond), còn đáp án là nhãn trên bản đồ. Hãy tìm nhãn ở đúng vị trí đó."},
+        {"en": "Tours mix rules (no photos, hold the rail) with reasons. 'Why' questions want the reason after because or as.", "vi": "Bài tham quan trộn quy định (no photos, hold the rail) với lý do. Câu hỏi 'Why' cần phần lý do sau because hoặc as."}
+      ],
+      "checklist": [
+        {"en": "Did I match the question verb (asked, encouraged, reminded) to the right sentence?", "vi": "Mình đã khớp động từ câu hỏi (asked, encouraged, reminded) với đúng câu trong bài chưa?"},
+        {"en": "Is my answer something the listeners must do, not something the speaker or staff will do?", "vi": "Đáp án là việc người nghe phải làm, không phải việc người nói hay nhân viên sẽ làm, đúng không?"},
+        {"en": "For graphic items, did I choose the label on the graphic rather than the word I heard?", "vi": "Với câu có hình, mình đã chọn nhãn trên hình thay vì từ vừa nghe chưa?"}
+      ]
+    },
+    {
+      "test": 2,
+      "topic": {"en": "Voicemails and ads: who calls, why, and what is offered", "vi": "Voicemail và quảng cáo: ai gọi, vì sao, ưu đãi gì"},
+      "summary": {
+        "en": "Test 2 is full of telephone messages and advertisements: a jewelry maker's gift, a framing shop's online order, a TV crew visiting a restaurant, a truck-driver job ad and a desk-organizer ad.",
+        "vi": "Đề 2 dày đặc tin nhắn điện thoại và quảng cáo: quà tặng của người làm trang sức, đơn hàng khung ảnh qua mạng, đoàn truyền hình đến nhà hàng, quảng cáo tuyển tài xế xe tải và quảng cáo hộp sắp xếp bàn làm việc."
+      },
+      "focus": {
+        "en": "Three Test 2 talks are telephone messages and two are ads, so questions ask who the caller is, why they call and what the listener should do (call back, order online, tick an extra option). Ads add 'How is the company different?' and 'How can listeners get a discount?'. The hardest item (level 5) asks why a podcast host says a product line won't last long.",
+        "vi": "Đề 2 có ba tin nhắn điện thoại và hai quảng cáo, nên câu hỏi xoay quanh ai gọi, gọi vì sao và người nghe nên làm gì (gọi lại, đặt hàng online, chọn thêm dịch vụ). Quảng cáo có thêm 'How is the company different?' và 'How can listeners get a discount?'. Câu khó nhất (mức 5) hỏi vì sao người dẫn podcast nói dòng sản phẩm sẽ không bán lâu."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {"term": "returning your call", "en": "the caller is replying to the listener's earlier message, so the listener made the first contact.", "vi": "người gọi đang trả lời tin nhắn trước đó của người nghe, tức người nghe là người liên lạc trước."},
+        {"term": "for a small extra cost", "en": "marks an optional paid service; it answers questions about what the customer can get by paying more.", "vi": "đánh dấu dịch vụ tùy chọn có trả phí; trả lời các câu hỏi về thứ khách nhận được nếu trả thêm tiền."},
+        {"term": "the only company that...", "en": "signals how a business differs from its competitors; 'unlike other stores' works the same way.", "vi": "tín hiệu cho điểm khác biệt so với đối thủ; 'unlike other stores' cũng có tác dụng tương tự."},
+        {"term": "pre-order", "en": "order a product before its release date; with 'for a limited time' it pushes listeners to act now.", "vi": "đặt mua trước ngày phát hành; đi với 'for a limited time' là ngầm thúc người nghe mua ngay."},
+        {"term": "certified", "en": "officially qualified; job ads list such requirements first: 'certified electricians wanted'.", "vi": "có chứng chỉ chính thức; quảng cáo tuyển dụng thường nêu yêu cầu này đầu tiên: 'certified electricians wanted'."},
+        {"term": "flexible scheduling", "en": "workers can choose their own hours; a common job-ad benefit.", "vi": "nhân viên tự chọn giờ làm; một phúc lợi hay gặp trong quảng cáo tuyển dụng."},
+        {"term": "get back to me / call me back", "en": "a request to return the call; the reason usually comes right after (to hear your opinion, to confirm).", "vi": "yêu cầu gọi lại; lý do thường nằm ngay sau đó (để nghe ý kiến, để xác nhận)."}
+      ],
+      "example": {
+        "prompt": "Telephone message:\nHi, Mr. Duarte, this is Paula at Greenleaf Print Shop, getting back to you about your wedding invitations. We can't finish all 200 cards by Friday, but we can deliver 120 on Friday and the rest on Monday. If that works for you, reply to the confirmation email I sent this morning and I'll start printing today.\n\nWhy did Paula leave this message?\n(A) To advertise a new card design\n(B) To respond to the listener's inquiry\n(C) To cancel a wedding order\n(D) To request a late payment",
+        "answer": "(B) To respond to the listener's inquiry",
+        "en": "'Getting back to you about your wedding invitations' shows Mr. Duarte contacted the shop first, so Paula is replying. (A) no new design is mentioned. (C) the order continues, only split into two deliveries. (D) money is never discussed.",
+        "vi": "'Getting back to you about your wedding invitations' cho thấy anh Duarte đã liên hệ trước, nên Paula đang trả lời. (A) không có mẫu thiệp mới. (C) đơn hàng vẫn tiếp tục, chỉ chia làm hai lần giao. (D) không hề nói đến tiền."
+      },
+      "traps": [
+        {"en": "'Who is the speaker?' asks about the caller ('This is Paula from...'), not the listener's job. Note both names and roles in the first five seconds.", "vi": "'Who is the speaker?' hỏi về người gọi ('This is Paula from...'), không phải nghề của người nghe. Ghi nhận cả tên và vai trò trong 5 giây đầu."},
+        {"en": "Ad difference questions: choose the feature after 'the only', 'unlike' or 'best of all', not a feature every company has.", "vi": "Câu hỏi điểm khác biệt trong quảng cáo: chọn đặc điểm sau 'the only', 'unlike' hoặc 'best of all', không chọn điều công ty nào cũng có."},
+        {"en": "Discounts and gifts come with a condition (call within 10 minutes, use a code). The answer is the condition, not the size of the discount.", "vi": "Giảm giá hay quà tặng luôn kèm điều kiện (gọi trong 10 phút, dùng mã). Đáp án là điều kiện, không phải mức giảm."},
+        {"en": "Implied-meaning lines in ads and podcasts are often sales pressure: 'won't last long' means 'order now'.", "vi": "Câu hàm ý trong quảng cáo và podcast thường là thúc mua: 'won't last long' nghĩa là 'hãy đặt ngay'."}
+      ],
+      "checklist": [
+        {"en": "Did I separate the caller's role from the listener's role?", "vi": "Mình đã tách vai trò người gọi và người nghe chưa?"},
+        {"en": "For 'how to get a discount or gift', did I pick the action required, not the reward?", "vi": "Với câu 'làm sao được giảm giá/quà', mình đã chọn hành động cần làm chứ không phải phần thưởng chưa?"},
+        {"en": "For the last question, did I catch the final request (call back, visit the website, tick a box)?", "vi": "Ở câu cuối, mình đã bắt được yêu cầu cuối cùng (gọi lại, vào website, đánh dấu ô) chưa?"}
+      ]
+    },
+    {
+      "test": 3,
+      "topic": {"en": "Inferring the speaker's workplace from clues", "vi": "Suy ra nơi làm việc của người nói từ manh mối"},
+      "summary": {
+        "en": "Test 3 asks eight 'most likely' questions about who is speaking or where they work: a car repair shop, a furniture showroom, a rideshare driver, a transportation agency and a nutrition researcher.",
+        "vi": "Đề 3 có tám câu 'most likely' hỏi ai đang nói hoặc họ làm ở đâu: tiệm sửa xe, phòng trưng bày nội thất, tài xế xe công nghệ, cơ quan giao thông và nhà nghiên cứu dinh dưỡng."
+      },
+      "focus": {
+        "en": "In Test 3 the workplace is rarely named; you build it from job words (sluggish sedan, oil filter → car repair; showroom with bedroom sets → furniture store; pickup point chosen in an app → rideshare driver). Implied-meaning items also depend on the setting: a late bridge project, a slow sales day during a parade. Wait for two or three matching clues before choosing.",
+        "vi": "Ở đề 3, nơi làm việc hiếm khi được nói thẳng; bạn ghép từ các từ nghề nghiệp (xe sedan chạy ì, lọc dầu → sửa xe; phòng trưng bày bộ phòng ngủ → cửa hàng nội thất; điểm đón chọn trong app → tài xế xe công nghệ). Câu hàm ý cũng phụ thuộc bối cảnh: dự án cầu bị trễ, ngày bán ế vì có diễu hành. Chờ đủ hai, ba manh mối khớp nhau rồi mới chọn."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {"term": "mechanic / oil change / tire rotation", "en": "car-service words; together they point to an auto repair shop or garage.", "vi": "từ vựng dịch vụ xe hơi; đi cùng nhau thì chỉ tiệm sửa xe hoặc garage."},
+        {"term": "showroom / floor display", "en": "a space where products such as furniture or cars are shown to customers.", "vi": "không gian trưng bày sản phẩm như nội thất hay xe hơi cho khách xem."},
+        {"term": "rideshare / pickup location", "en": "an app-based car service; a speaker who mentions both is most likely a driver.", "vi": "dịch vụ gọi xe qua app; người nói nhắc cả hai thì nhiều khả năng là tài xế."},
+        {"term": "concourse", "en": "a large open hall inside a station or airport, often a meeting point.", "vi": "sảnh lớn bên trong nhà ga hoặc sân bay, thường là điểm hẹn."},
+        {"term": "developer", "en": "a person or company that buys land or buildings and turns them into housing or offices.", "vi": "người hoặc công ty mua đất, tòa nhà rồi biến thành nhà ở hoặc văn phòng."},
+        {"term": "press conference", "en": "an event where officials answer reporters' questions; listeners are then journalists.", "vi": "buổi quan chức trả lời câu hỏi của phóng viên; khi đó người nghe là nhà báo."},
+        {"term": "most likely", "en": "an inference question: no exact word is given, so the answer must fit several clues at once.", "vi": "câu hỏi suy luận: không có từ khớp nguyên văn, nên đáp án phải hợp với nhiều manh mối cùng lúc."}
+      ],
+      "example": {
+        "prompt": "Telephone message:\nHi, Ms. Ortiz. I've finished checking the bike you dropped off on Monday. The rear brake cable was worn out, so I replaced it, and I also adjusted the gears. Your total comes to 45 dollars. We close at six today, but you can pick it up any time tomorrow.\n\nWhat kind of business is the caller probably from?\n(A) A car dealership\n(B) A bicycle repair shop\n(C) A sporting goods factory\n(D) A delivery company",
+        "answer": "(B) A bicycle repair shop",
+        "en": "Bike + dropped off + brake cable replaced + pick it up = a shop that repairs bicycles. (A) sells cars, not repairs bikes. (C) a factory makes products; customers don't drop items off. (D) 'pick it up' sounds like delivery, but the customer collects the item herself.",
+        "vi": "Bike + dropped off + thay dây phanh + pick it up = tiệm sửa xe đạp. (A) bán xe hơi, không sửa xe đạp. (C) nhà máy sản xuất hàng, khách không mang đồ đến gửi. (D) 'pick it up' nghe giống giao hàng nhưng thực ra khách tự đến lấy."
+      },
+      "traps": [
+        {"en": "One-word trap: 'gears' alone could suggest a factory. Combine every clue before deciding.", "vi": "Bẫy một từ: chỉ 'gears' thì dễ nghĩ đến nhà máy. Hãy ghép mọi manh mối rồi mới quyết định."},
+        {"en": "'Who are the listeners?' differs from 'Who is the speaker?'. Listen for how the speaker addresses them (as drivers, as staff, thanks for shopping).", "vi": "'Who are the listeners?' khác 'Who is the speaker?'. Hãy nghe cách người nói gọi họ (as drivers, as staff, thanks for shopping)."},
+        {"en": "Implied lines need the setting: in a store meeting, saying a day will be slow anyway means the time-off requests can be approved.", "vi": "Câu hàm ý cần bối cảnh: trong cuộc họp cửa hàng, nói ngày đó đằng nào cũng vắng khách nghĩa là có thể duyệt đơn xin nghỉ."},
+        {"en": "Company names can mislead (a 'Speedy' firm may not be a courier). Trust the activities described, not the name.", "vi": "Tên công ty có thể đánh lừa (công ty tên 'Speedy' chưa chắc là chuyển phát). Tin vào hoạt động được mô tả, không tin vào cái tên."}
+      ],
+      "checklist": [
+        {"en": "Do at least two clues in the talk support my 'most likely' choice?", "vi": "Có ít nhất hai manh mối trong bài ủng hộ đáp án 'most likely' của mình không?"},
+        {"en": "Did I answer about the right person (speaker vs listeners vs a third person)?", "vi": "Mình đã trả lời về đúng người (người nói, người nghe hay người thứ ba) chưa?"},
+        {"en": "Did I reject options that only match a single word I heard?", "vi": "Mình đã loại các lựa chọn chỉ khớp với một từ đơn lẻ vừa nghe chưa?"}
+      ]
+    },
+    {
+      "test": 4,
+      "topic": {"en": "Announcing changes: time markers and future forms", "vi": "Thông báo thay đổi: mốc thời gian và thì tương lai"},
+      "summary": {
+        "en": "Test 4 is about change: new security software, a closed entrance with a shuttle van, a parcel-tracking app, a new walking tour and a cheaper train station design.",
+        "vi": "Đề 4 xoay quanh sự thay đổi: phần mềm bảo mật mới, lối vào bị đóng kèm xe đưa đón, ứng dụng theo dõi bưu kiện, tour đi bộ mới và thiết kế nhà ga rẻ hơn."
+      },
+      "focus": {
+        "en": "Most Test 4 talks announce a change with a reason and a timeline (this weekend, before Friday, starting Monday, next month, over the coming year). Questions ask why the change is made, what begins when, and what listeners must do first. The graphic sets use a cost chart and a floor plan, so link numbers and floor names to the right time.",
+        "vi": "Phần lớn bài nói ở đề 4 thông báo một thay đổi kèm lý do và mốc thời gian (this weekend, before Friday, starting Monday, next month, over the coming year). Câu hỏi hỏi vì sao thay đổi, việc gì bắt đầu khi nào và người nghe phải làm gì trước. Hai bài có hình dùng biểu đồ chi phí và sơ đồ tầng, nên phải gắn con số và tên tầng với đúng thời điểm."
+      },
+      "knowledgeKind": "grammar",
+      "knowledge": [
+        {"term": "starting (on) + time / effective + time", "en": "marks when a change begins: 'Starting Monday, the lobby will be closed.' Match it to 'What will begin on Monday?'.", "vi": "đánh dấu lúc thay đổi bắt đầu: 'Starting Monday, the lobby will be closed.' Khớp với câu 'What will begin on Monday?'."},
+        {"term": "will be + V-ing", "en": "a planned future activity: 'We'll be installing new software this weekend.' It answers 'What will happen this weekend?'.", "vi": "hoạt động đã lên kế hoạch trong tương lai: 'We'll be installing new software this weekend.' Trả lời câu 'What will happen this weekend?'."},
+        {"term": "until + time / until ... is completed", "en": "shows how long a temporary arrangement lasts; the arrangement itself, not the end date, is usually tested.", "vi": "cho biết sắp xếp tạm thời kéo dài bao lâu; đề thường hỏi chính sắp xếp đó, không hỏi ngày kết thúc."},
+        {"term": "Since / As + reason, ...", "en": "a reason clause placed first: 'Since customers prefer apps, we're adding one.' It answers 'Why is a change being made?'.", "vi": "mệnh đề lý do đặt đầu câu: 'Since customers prefer apps, we're adding one.' Trả lời câu 'Why is a change being made?'."},
+        {"term": "in order to / so that", "en": "purpose: 'in order to protect customer data' — the purpose of a change is often the correct option.", "vi": "chỉ mục đích: 'in order to protect customer data' — mục đích của thay đổi thường là đáp án đúng."},
+        {"term": "is/are being + V3", "en": "present passive progressive: work happening now ('The road is being widened'); the subject is what changes.", "vi": "bị động tiếp diễn: việc đang diễn ra ('The road is being widened'); chủ ngữ là thứ đang được thay đổi."},
+        {"term": "won't be available until next month", "en": "a delay: the part named is not ready yet. Graphic questions ask which floor or area this is.", "vi": "diễn tả sự chậm trễ: bộ phận được nhắc chưa sẵn sàng. Câu có hình sẽ hỏi đó là tầng hay khu nào."}
+      ],
+      "example": {
+        "prompt": "Excerpt from a meeting:\nStarting next Monday, the staff cafeteria will be closed until the kitchen renovation is completed in March. Since many of you eat lunch on site, we'll be bringing food trucks to the north parking area every weekday. Please vote for your favorite trucks on the intranet before Friday so we can book them.\n\nWhat will happen starting next Monday?\n(A) The kitchen renovation will be finished.\n(B) Food trucks will be available on weekdays.\n(C) The north parking area will close.\n(D) Employees will vote on a new menu.",
+        "answer": "(B) Food trucks will be available on weekdays.",
+        "en": "The cafeteria closes from Monday, and 'we'll be bringing food trucks... every weekday' is the replacement that starts then. (A) is due in March, not Monday. (C) the parking area is where the trucks go; it doesn't close. (D) the vote happens before Friday and is about trucks, not a menu.",
+        "vi": "Căng tin đóng cửa từ thứ Hai, và 'we'll be bringing food trucks... every weekday' là phương án thay thế bắt đầu từ lúc đó. (A) xong vào tháng Ba, không phải thứ Hai. (C) bãi đỗ xe là nơi xe bán đồ ăn đến, không bị đóng. (D) việc bình chọn diễn ra trước thứ Sáu và là chọn xe, không phải chọn thực đơn."
+      },
+      "traps": [
+        {"en": "Two time markers in one sentence (Monday ... March): match the time in the question, not the first one you hear.", "vi": "Hai mốc thời gian trong một câu (Monday ... March): khớp với mốc trong câu hỏi, không phải mốc nghe thấy đầu tiên."},
+        {"en": "Change vs reason: 'Why is the change made?' wants the clause after since/because/to, not a description of the change itself.", "vi": "Thay đổi và lý do: 'Why is the change made?' cần mệnh đề sau since/because/to, không phải phần mô tả thay đổi."},
+        {"en": "Cost charts: the speaker may mention the rejected option's price first. The answer is the option finally chosen.", "vi": "Biểu đồ chi phí: người nói có thể nhắc giá của phương án bị loại trước. Đáp án là phương án được chọn cuối cùng."},
+        {"en": "When someone is introduced to explain the next step, infer their department from the task (installing software → IT).", "vi": "Khi một người được giới thiệu để giải thích bước tiếp theo, suy ra phòng ban từ công việc (cài phần mềm → IT)."}
+      ],
+      "checklist": [
+        {"en": "Did I link each action to its own time marker?", "vi": "Mình đã gắn mỗi hành động với đúng mốc thời gian của nó chưa?"},
+        {"en": "For 'why' questions, did I pick the reason clause, not the change?", "vi": "Với câu 'why', mình đã chọn mệnh đề lý do chứ không phải bản thân thay đổi chưa?"},
+        {"en": "For the chart or floor plan, did I use the option the speaker finally confirmed?", "vi": "Với biểu đồ hoặc sơ đồ tầng, mình đã dùng phương án mà người nói xác nhận sau cùng chưa?"}
+      ]
+    },
+    {
+      "test": 5,
+      "topic": {"en": "Telephone messages: problem, offer, request", "vi": "Tin nhắn điện thoại: vấn đề, đề nghị, yêu cầu"},
+      "summary": {
+        "en": "Test 5 has four telephone messages (an out-of-stock order, a forgotten phone number, packages held too long, a business call) plus talks with a supply-shelf graphic and a flowchart.",
+        "vi": "Đề 5 có bốn tin nhắn điện thoại (đơn hàng hết màu, quên số điện thoại, bưu kiện bị giữ quá lâu, cuộc gọi công việc) cùng các bài có hình kệ đồ dùng và sơ đồ quy trình."
+      },
+      "focus": {
+        "en": "Test 5 voicemails follow one pattern: problem → apology or explanation → offer → request (call back, confirm, come downstairs). Three implied-meaning items turn facts into feelings: a long wait signals a rule was broken, a note on finished studies answers a concern. The graphic sets ask you to locate a product by shelf position and a step in a flowchart.",
+        "vi": "Voicemail ở đề 5 theo một khuôn: vấn đề → xin lỗi hoặc giải thích → đề nghị → yêu cầu (gọi lại, xác nhận, xuống lấy). Ba câu hàm ý biến sự kiện thành thái độ: chờ quá lâu ngầm báo đã vượt quy định, nói nghiên cứu đã làm xong là để đáp lại mối lo. Hai bài có hình yêu cầu tìm sản phẩm theo vị trí trên kệ và một bước trong sơ đồ quy trình."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {"term": "out of stock / in stock", "en": "not available / available in the store now; often the 'problem' in a supplier's call.", "vi": "hết hàng / còn hàng; thường là 'vấn đề' trong cuộc gọi của nhà cung cấp."},
+        {"term": "set aside / hold", "en": "keep an item reserved for a customer: 'We'll hold the blue ones for you until Friday.'", "vi": "giữ hàng riêng cho khách: 'We'll hold the blue ones for you until Friday.'"},
+        {"term": "to make up for / to apologize, we're offering", "en": "compensation phrase; what follows answers 'What does the speaker offer?'.", "vi": "cụm bù đắp; phần theo sau trả lời câu 'What does the speaker offer?'."},
+        {"term": "claim (a package / a prize)", "en": "come and collect something that belongs to you.", "vi": "đến nhận thứ thuộc về mình."},
+        {"term": "lease agreement", "en": "a rental contract; it sets rules such as how long mail or parcels are held.", "vi": "hợp đồng thuê; quy định các điều như giữ thư, bưu kiện trong bao lâu."},
+        {"term": "complimentary / eligible for", "en": "free / allowed to receive: 'Volunteers are eligible for a complimentary pass.'", "vi": "miễn phí / đủ điều kiện nhận: 'Volunteers are eligible for a complimentary pass.'"},
+        {"term": "directly under / on the top shelf / to the left of", "en": "position words for shelf or layout graphics: find the first item named, then move.", "vi": "từ chỉ vị trí cho hình kệ hoặc sơ đồ: tìm món được nhắc đầu tiên rồi dịch chuyển theo."}
+      ],
+      "example": {
+        "prompt": "Telephone message:\nHello, Mr. Banerjee. This is Lena from Copperfield Office Supply. You ordered thirty black desk chairs on Tuesday, but the factory has stopped making that color. We do have the same model in gray. Since the delay is our fault, we'll deliver the gray chairs free of charge. Please call me by Thursday to let me know if gray is acceptable.\n\nWhat will Lena's store provide to make up for the problem?\n(A) A full refund\n(B) Free delivery\n(C) A different chair model\n(D) A tour of the factory",
+        "answer": "(B) Free delivery",
+        "en": "'We'll deliver the gray chairs free of charge' = free delivery. (A) a refund is never mentioned. (C) the model is the same; only the color changes. (D) the factory is mentioned only as the cause of the problem.",
+        "vi": "'We'll deliver the gray chairs free of charge' = giao hàng miễn phí. (A) không nhắc đến hoàn tiền. (C) vẫn là mẫu ghế cũ, chỉ đổi màu. (D) nhà máy chỉ được nhắc như nguyên nhân của vấn đề."
+      },
+      "traps": [
+        {"en": "Problem vs offer: 'What problem is mentioned?' and 'What is offered?' come from different sentences. Don't swap them.", "vi": "Vấn đề và đề nghị: 'What problem is mentioned?' và 'What is offered?' nằm ở hai câu khác nhau. Đừng nhầm lẫn."},
+        {"en": "Implied complaint: a plain fact about time or numbers (it has been two weeks) often means a limit was passed and action is needed.", "vi": "Lời phàn nàn ngầm: một sự thật đơn giản về thời gian hay con số (it has been two weeks) thường nghĩa là đã quá hạn và cần hành động."},
+        {"en": "Shelf graphics: 'directly under the spray bottle' means locate the bottle first, then go one shelf down.", "vi": "Hình kệ: 'directly under the spray bottle' nghĩa là tìm bình xịt trước rồi xuống một tầng kệ."},
+        {"en": "When a question asks what the speaker volunteers to do, the answer is the speaker's action (open a room, hold an item), not the listener's task.", "vi": "Khi câu hỏi hỏi người nói sẵn lòng làm gì, đáp án là hành động của người nói (mở phòng, giữ hàng), không phải việc của người nghe."}
+      ],
+      "checklist": [
+        {"en": "Did I identify the problem, the offer and the request as three separate pieces?", "vi": "Mình đã tách riêng vấn đề, đề nghị và yêu cầu thành ba phần chưa?"},
+        {"en": "For the implied item, did I ask what feeling or purpose the fact shows?", "vi": "Với câu hàm ý, mình đã tự hỏi sự thật đó thể hiện thái độ hay mục đích gì chưa?"},
+        {"en": "For the shelf or flowchart, did I start from the item or step the speaker actually named?", "vi": "Với hình kệ hoặc sơ đồ, mình đã bắt đầu từ món hoặc bước mà người nói thực sự nhắc chưa?"}
+      ]
+    },
+    {
+      "test": 6,
+      "topic": {"en": "Unavailable plans and what replaces them", "vi": "Kế hoạch bị hủy và phương án thay thế"},
+      "summary": {
+        "en": "Test 6 keeps cancelling or replacing something: sold-out theater sections, a closed museum stop, delayed deliveries, and says what listeners get instead.",
+        "vi": "Đề 6 liên tục có thứ bị hủy hoặc thay thế: khu ghế nhà hát hết vé, điểm dừng bảo tàng đóng cửa, giao hàng bị chậm, và cho biết người nghe được nhận gì bù lại."
+      },
+      "focus": {
+        "en": "Test 6's key move is 'not X, but Y': the requested seats are gone but another section is free, a museum stop is cancelled after a pipe burst, late orders earn a discount. Both graphic sets (seating chart, harbor tour map) ask about the replacement or the cancelled item. Listen for unfortunately, instead, I do have and to make up for this.",
+        "vi": "Mấu chốt của đề 6 là 'không X mà là Y': ghế khách muốn đã hết nhưng còn khu khác, điểm dừng bảo tàng bị hủy vì vỡ ống nước, đơn hàng trễ được giảm giá. Cả hai bài có hình (sơ đồ ghế, bản đồ tour bến cảng) hỏi về phương án thay thế hoặc thứ bị hủy. Nghe kỹ unfortunately, instead, I do have và to make up for this."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {"term": "sold out", "en": "no tickets or items left; the section named here is usually NOT the answer to 'Which section is available?'.", "vi": "đã bán hết; khu được nhắc ở đây thường KHÔNG phải đáp án của câu 'Which section is available?'."},
+        {"term": "wait list", "en": "a list of people waiting in case a place becomes free.", "vi": "danh sách chờ, phòng khi có chỗ trống."},
+        {"term": "itinerary", "en": "the planned list of stops on a trip or tour.", "vi": "lịch trình các điểm dừng của chuyến đi hoặc tour."},
+        {"term": "voucher", "en": "a paper or code you exchange for something free: 'a meal voucher' = a free meal.", "vi": "phiếu hoặc mã đổi lấy thứ miễn phí: 'a meal voucher' = một bữa ăn miễn phí."},
+        {"term": "unfortunately ... but", "en": "bad news first, then the alternative; the answer to 'what is offered' follows 'but'.", "vi": "tin xấu trước, phương án thay thế sau; đáp án 'what is offered' nằm sau 'but'."},
+        {"term": "resume", "en": "start again after stopping: 'Deliveries have resumed.'", "vi": "bắt đầu lại sau khi dừng: 'Deliveries have resumed.'"},
+        {"term": "box office", "en": "the place at a theater where tickets are sold or held.", "vi": "quầy vé của nhà hát, nơi bán hoặc giữ vé."}
+      ],
+      "example": {
+        "prompt": "Telephone message and price list:\n[Riverside Concert Hall — Floor $80 | Front Circle $65 | Upper Circle $40 | Side Boxes $95]\nHi, Ms. Tanaka, this is Omar from the Riverside Concert Hall box office. You asked for two floor seats for Saturday's show. I'm afraid the floor is sold out, and so is the front circle. I can, however, offer you two seats together in the side boxes. I'll hold them until noon tomorrow.\n\nLook at the graphic. Which price applies to the seats Omar offers?\n(A) $80\n(B) $65\n(C) $40\n(D) $95",
+        "answer": "(D) $95",
+        "en": "The offered seats are 'in the side boxes', which cost $95 on the list. (A) is the floor price, the section she asked for but sold out. (B) the front circle is also sold out. (C) the upper circle is never mentioned.",
+        "vi": "Ghế được đề nghị nằm ở 'side boxes', giá $95 trong bảng. (A) là giá khu floor, khu khách yêu cầu nhưng đã hết vé. (B) front circle cũng đã hết. (C) upper circle không hề được nhắc."
+      },
+      "traps": [
+        {"en": "Graphic trap: the requested or sold-out section is named first, and its price is always an option.", "vi": "Bẫy hình: khu được yêu cầu hoặc đã hết vé được nhắc trước, và giá của nó luôn có trong đáp án."},
+        {"en": "A cancelled stop may be described, not named (the place with the fish exhibit). Match the description to the map label.", "vi": "Điểm dừng bị hủy có thể chỉ được mô tả chứ không gọi tên (nơi có triển lãm cá). Khớp mô tả với nhãn trên bản đồ."},
+        {"en": "Reason vs compensation: 'Why was it cancelled?' (a burst pipe) and 'What will listeners receive?' (vouchers) are different sentences.", "vi": "Lý do và bồi thường: 'Why was it cancelled?' (vỡ ống nước) và 'What will listeners receive?' (phiếu ăn) nằm ở hai câu khác nhau."},
+        {"en": "Deadlines like 'within 24 hours' or 'until noon' are often tested in the last question; note them.", "vi": "Hạn chót như 'within 24 hours' hay 'until noon' hay được hỏi ở câu cuối; hãy ghi nhớ."}
+      ],
+      "checklist": [
+        {"en": "Did I take the answer from after 'but / however / instead', not from the bad news?", "vi": "Mình đã lấy đáp án từ phần sau 'but / however / instead', không phải từ tin xấu chưa?"},
+        {"en": "On the graphic, did I eliminate every section or stop the speaker ruled out?", "vi": "Trên hình, mình đã loại mọi khu hoặc điểm dừng mà người nói đã gạt đi chưa?"},
+        {"en": "Did I note any deadline or condition the listener must meet?", "vi": "Mình đã ghi lại hạn chót hay điều kiện người nghe phải đáp ứng chưa?"}
+      ]
+    },
+    {
+      "test": 7,
+      "topic": {"en": "Implied meaning: why the speaker says it", "vi": "Câu hàm ý: vì sao người nói nói vậy"},
+      "summary": {
+        "en": "Test 7's three implied-meaning items come from a research team meeting, a delayed concert and an online session; each quoted line works as an invitation or an explanation, not as plain information.",
+        "vi": "Ba câu hàm ý ở đề 7 đến từ cuộc họp nhóm nghiên cứu, buổi hòa nhạc bị trễ và một buổi học online; mỗi câu trích dẫn đóng vai trò lời mời hoặc lời giải thích, không chỉ là thông tin."
+      },
+      "focus": {
+        "en": "In Test 7 every quoted line hides a purpose: saying everyone has your email invites ideas, mentioning broken microphones explains why a show starts late, praising the group's knowledge invites people to share. Ask what the speaker wants listeners to do or understand at that moment. Graphic sets add a table of cargo lengths and a parade route map.",
+        "vi": "Ở đề 7, mỗi câu được trích dẫn đều có mục đích ẩn: nói ai cũng có email của mình là mời góp ý, nhắc micro hỏng là giải thích vì sao buổi diễn trễ, khen nhóm có nhiều kiến thức là mời mọi người chia sẻ. Hãy hỏi: lúc đó người nói muốn người nghe làm gì hoặc hiểu điều gì. Hai bài có hình là bảng chiều dài hàng hóa và bản đồ tuyến diễu hành."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {"term": "imply / mean", "en": "the question wants the purpose of a line, so correct options start with a function verb: to invite, to explain, to reassure.", "vi": "câu hỏi cần mục đích của câu nói, nên đáp án đúng thường bắt đầu bằng động từ chức năng: to invite, to explain, to reassure."},
+        {"term": "to explain a delay", "en": "a stated problem just before an event (equipment not working) usually explains why it hasn't started.", "vi": "một sự cố được nêu ngay trước sự kiện (thiết bị hỏng) thường để giải thích vì sao chưa bắt đầu."},
+        {"term": "to invite suggestions", "en": "lines like 'my door is always open' or 'you know where to find me' ask listeners to send ideas.", "vi": "các câu như 'my door is always open' hay 'you know where to find me' là mời người nghe gửi ý kiến."},
+        {"term": "to encourage participation", "en": "praising the group ('so much experience in this room') leads to a request to share or comment.", "vi": "khen cả nhóm ('so much experience in this room') dẫn tới lời mời chia sẻ hoặc bình luận."},
+        {"term": "to express concern", "en": "a worried remark about size, cost or time ('this load looks too long') warns of a problem.", "vi": "nhận xét lo ngại về kích thước, chi phí hay thời gian ('this load looks too long') là cảnh báo vấn đề."},
+        {"term": "debrief", "en": "a meeting after a trial or event to review what happened.", "vi": "buổi họp sau một đợt chạy thử hoặc sự kiện để rút kinh nghiệm."},
+        {"term": "brainstorm", "en": "share many ideas quickly in a group; often what listeners do next in a meeting.", "vi": "cùng nhau đưa ra thật nhiều ý tưởng; thường là việc người nghe làm tiếp theo trong cuộc họp."}
+      ],
+      "example": {
+        "prompt": "Excerpt from a meeting:\nThanks for staying after the sales meeting. As you know, the new pricing system goes live on the first of the month. I've written a short guide, but I'm sure it doesn't cover every situation. I'm in the office all afternoon.\n\nWhy does the speaker say, \"I'm in the office all afternoon\"?\n(A) To refuse a request for time off\n(B) To explain why she missed a meeting\n(C) To offer to answer questions\n(D) To announce a schedule change",
+        "answer": "(C) To offer to answer questions",
+        "en": "Right before, she admits the guide may not cover everything, so being available means 'come to me with questions'. (A) and (D) are not connected to the guide. (B) is the opposite: she is at the meeting now. Literal options that only restate 'office' or 'afternoon' are traps.",
+        "vi": "Ngay trước đó, cô thừa nhận tài liệu chưa bao quát hết, nên việc ở văn phòng nghĩa là 'cứ đến hỏi tôi'. (A) và (D) không liên quan tới tài liệu. (B) ngược lại: cô đang có mặt ở buổi họp. Các lựa chọn chỉ lặp lại 'office' hay 'afternoon' theo nghĩa đen là bẫy."
+      },
+      "traps": [
+        {"en": "Literal trap: an option restates the quoted words (e.g. 'She works in an office'). The question asks for the purpose, not the fact.", "vi": "Bẫy nghĩa đen: lựa chọn lặp lại đúng câu trích (vd 'She works in an office'). Câu hỏi cần mục đích, không cần sự thật."},
+        {"en": "The meaning comes from the 1-2 sentences before the line. Preview the quoted line so you know when it is coming and listen just ahead of it.", "vi": "Ý nghĩa đến từ 1-2 câu trước câu trích. Đọc trước câu trích để biết khi nào nó xuất hiện và nghe kỹ phần ngay trước đó."},
+        {"en": "Check the sentence after it too: a request that follows (send me your ideas, post in the chat) confirms the purpose.", "vi": "Kiểm tra cả câu sau: một lời đề nghị theo sau (send me your ideas, post in the chat) sẽ xác nhận mục đích."},
+        {"en": "Table graphics: the speaker names the cargo and the worry, not the number. Find that cargo's row, then read its length.", "vi": "Bảng số liệu: người nói nêu loại hàng và mối lo, không đọc con số. Tìm dòng của loại hàng đó rồi đọc chiều dài."}
+      ],
+      "checklist": [
+        {"en": "Does my answer describe a purpose (invite, explain, reassure), not just repeat the quote?", "vi": "Đáp án của mình có mô tả mục đích (mời, giải thích, trấn an) chứ không chỉ lặp lại câu trích không?"},
+        {"en": "Does it fit both the sentence before and the sentence after the quoted line?", "vi": "Nó có khớp với cả câu trước và câu sau câu trích không?"},
+        {"en": "For the table or route map, did I read the row or road the speaker described?", "vi": "Với bảng hoặc bản đồ tuyến đường, mình đã đọc đúng dòng hoặc con đường người nói mô tả chưa?"}
+      ]
+    },
+    {
+      "test": 8,
+      "topic": {"en": "Broadcasts and speeches: main topic and what comes next", "vi": "Bản tin và bài phát biểu: chủ đề chính và việc tiếp theo"},
+      "summary": {
+        "en": "Test 8 includes a weather report, a retirement speech, a hospital Wi-Fi outage and a community festival, with questions on the main topic and what listeners will hear or do next.",
+        "vi": "Đề 8 có bản tin thời tiết, bài phát biểu chia tay người nghỉ hưu, sự cố Wi-Fi ở bệnh viện và lễ hội cộng đồng, với câu hỏi về chủ đề chính và việc người nghe sẽ nghe hoặc làm tiếp theo."
+      },
+      "focus": {
+        "en": "Test 8's broadcasts and speeches give the main topic in the opening lines (the weather, a retirement, a network outage) and the 'next' answer in the closing line (sports news, a highlight video). Implied items include a warning about noisy repair work and a worry that most income depends on two clients. The graphic sets are a festival map and a schedule board showing a room change.",
+        "vi": "Bản tin và bài phát biểu ở đề 8 nêu chủ đề chính ngay mấy câu đầu (thời tiết, người nghỉ hưu, sự cố mạng) và đáp án 'next' ở câu cuối (tin thể thao, video kỷ niệm). Câu hàm ý gồm lời cảnh báo về tiếng ồn sửa chữa và mối lo phần lớn doanh thu phụ thuộc hai khách hàng. Hai bài có hình là bản đồ lễ hội và bảng lịch có phòng bị đổi."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {"term": "up next / coming up", "en": "introduces the next segment of a broadcast; the answer to 'What will listeners hear next?'.", "vi": "giới thiệu phần tiếp theo của chương trình; là đáp án của câu 'What will listeners hear next?'."},
+        {"term": "stay tuned (after the break)", "en": "keep listening; the item announced after it comes after an advertisement break.", "vi": "tiếp tục theo dõi; mục được giới thiệu sau cụm này sẽ phát sau quảng cáo."},
+        {"term": "on the eve of", "en": "just before an important event: 'on the eve of her retirement'.", "vi": "ngay trước một sự kiện quan trọng: 'on the eve of her retirement'."},
+        {"term": "since its inception", "en": "since the company or project started; shows long service.", "vi": "kể từ khi công ty hay dự án ra đời; cho thấy gắn bó lâu năm."},
+        {"term": "forecast", "en": "a prediction of the weather; options often paraphrase it as 'weather conditions'.", "vi": "dự báo thời tiết; đáp án thường diễn đạt lại thành 'weather conditions'."},
+        {"term": "restore (service)", "en": "bring a service back after an outage: 'Power should be restored by noon.'", "vi": "khôi phục dịch vụ sau sự cố: 'Power should be restored by noon.'"},
+        {"term": "Now I'd like to show / share...", "en": "in a speech, signals what the audience will do next (watch a video, hear a guest).", "vi": "trong bài phát biểu, báo hiệu việc khán giả làm tiếp theo (xem video, nghe khách mời)."}
+      ],
+      "example": {
+        "prompt": "Radio broadcast:\nGood morning, this is Radio Coastline. Heavy rain overnight has flooded part of Harbor Road, so drivers should take Pine Avenue until at least noon. City crews are already pumping water off the road. Coming up next, our reporter Mia Fox talks with the owners of a new bakery on Market Street.\n\nWhat will be broadcast after this news item?\n(A) More road information\n(B) Tomorrow's weather\n(C) A city council meeting\n(D) An interview",
+        "answer": "(D) An interview",
+        "en": "'Coming up next, our reporter... talks with the owners' = an interview. (A) road news was already covered. (B) rain is mentioned as past news, not a forecast. (C) city crews are mentioned, but no meeting is.",
+        "vi": "'Coming up next, our reporter... talks with the owners' = một cuộc phỏng vấn. (A) tin đường sá đã nói xong rồi. (B) mưa được nhắc như tin đã xảy ra, không phải dự báo. (C) có nhắc đội công nhân thành phố nhưng không có cuộc họp nào."
+      },
+      "traps": [
+        {"en": "'Next' trap: options describe topics already covered. The answer is only what is announced for later.", "vi": "Bẫy 'next': lựa chọn mô tả nội dung đã nói xong. Đáp án chỉ là phần được báo sẽ phát sau."},
+        {"en": "Main purpose vs detail: in a farewell speech, the purpose is to honor the person, not a fact about the company's products.", "vi": "Mục đích chính và chi tiết: trong bài phát biểu chia tay, mục đích là vinh danh người đó, không phải một chi tiết về sản phẩm công ty."},
+        {"en": "Weather talks jump between today, tomorrow and next week; tie the recommendation (wear a coat) to the right day.", "vi": "Bản tin thời tiết nhảy giữa hôm nay, ngày mai và tuần sau; gắn lời khuyên (mặc áo khoác) với đúng ngày."},
+        {"en": "Schedule boards: when a session 'has been moved', the board already shows the new room; find the session by its time.", "vi": "Bảng lịch: khi một phiên 'has been moved', bảng đã hiện phòng mới; hãy tìm phiên đó theo giờ."}
+      ],
+      "checklist": [
+        {"en": "Did I take the main topic from the opening lines, not from a later detail?", "vi": "Mình đã lấy chủ đề chính từ mấy câu đầu, không phải từ chi tiết phía sau chưa?"},
+        {"en": "For 'next', did I use the closing line only?", "vi": "Với câu 'next', mình đã chỉ dựa vào câu cuối chưa?"},
+        {"en": "For the map or board, did I locate the item by the clue the speaker gave (next to, time slot)?", "vi": "Với bản đồ hoặc bảng lịch, mình đã định vị theo manh mối người nói đưa ra (next to, khung giờ) chưa?"}
+      ]
+    },
+    {
+      "test": 9,
+      "topic": {"en": "Reasons, apologies and reassurance in staff talks", "vi": "Lý do, lời xin lỗi và trấn an trong thông báo cho nhân viên"},
+      "summary": {
+        "en": "Test 9's staff announcements explain why things change: a store closing sale, a jewelry ban on a factory floor, shorter evening hours, a hiring push; questions ask why the speaker apologizes or what she reassures listeners about.",
+        "vi": "Các thông báo nội bộ ở đề 9 giải thích vì sao có thay đổi: cửa hàng xả hàng đóng cửa, cấm đeo trang sức trong xưởng, rút ngắn giờ mở buổi tối, tuyển thêm người; câu hỏi hỏi vì sao người nói xin lỗi hoặc trấn an điều gì."
+      },
+      "focus": {
+        "en": "Test 9 has many why-questions and nine 'most likely' items about where listeners work (bookstore, factory, airport, restaurant). Answers follow cause and purpose markers: since, because of, so that, therefore. Note each apology or reassurance and the exact fact it refers to. Graphic sets: a farm activity schedule and a map of city projects.",
+        "vi": "Đề 9 có nhiều câu hỏi why và chín câu 'most likely' về nơi người nghe làm việc (hiệu sách, nhà máy, sân bay, nhà hàng). Đáp án đi sau các từ chỉ nguyên nhân và mục đích: since, because of, so that, therefore. Ghi nhận từng lời xin lỗi hay trấn an và đúng sự việc mà nó nói tới. Hai bài có hình: lịch hoạt động của nông trại và bản đồ các dự án thành phố."
+      },
+      "knowledgeKind": "grammar",
+      "knowledge": [
+        {"term": "Since + clause, ...", "en": "gives a reason: 'Since days are shorter, we'll close at eight.' The clause after Since answers 'Why...?'.", "vi": "nêu lý do: 'Since days are shorter, we'll close at eight.' Mệnh đề sau Since trả lời câu 'Why...?'."},
+        {"term": "because of + noun", "en": "reason as a noun phrase: 'closed because of road work'. Options often turn it into a clause.", "vi": "lý do dạng cụm danh từ: 'closed because of road work'. Đáp án hay đổi nó thành mệnh đề."},
+        {"term": "Therefore / As a result, ...", "en": "the result comes after the marker; the sentence before is the cause.", "vi": "kết quả nằm sau từ nối; câu đứng trước là nguyên nhân."},
+        {"term": "so that + S + can", "en": "purpose: 'We'll add lockers so that you can store your rings.'", "vi": "chỉ mục đích: 'We'll add lockers so that you can store your rings.'"},
+        {"term": "I'm sorry for + noun / Sorry, I know + clause", "en": "an apology points to the nearest inconvenience; that inconvenience answers 'Why does the speaker apologize?'.", "vi": "lời xin lỗi chỉ vào điều bất tiện gần nhất; điều đó trả lời câu 'Why does the speaker apologize?'."},
+        {"term": "There's no need to worry / Rest assured (that)", "en": "reassurance; the clause around it answers 'What does the speaker reassure listeners about?'.", "vi": "lời trấn an; mệnh đề xung quanh trả lời câu 'What does the speaker reassure listeners about?'."}
+      ],
+      "example": {
+        "prompt": "Announcement to staff:\nGood morning, team. Because of the new fire code, boxes may no longer be stored in the hallway behind the kitchen. I know that space was convenient, and I'm sorry for the extra walking this will mean. To make things easier, we've cleared two shelves in the basement so that you can keep deliveries there.\n\nWhat is the speaker sorry about?\n(A) A delivery arrived late.\n(B) Staff will have to walk farther.\n(C) The kitchen will close early.\n(D) A fire alarm went off.",
+        "answer": "(B) Staff will have to walk farther.",
+        "en": "'I'm sorry for the extra walking' points to the inconvenience: staff must carry boxes farther, to the basement. (A) deliveries are mentioned only as what goes on the shelves. (C) no closing time is given. (D) 'fire' comes from 'fire code', the reason for the rule, not an alarm.",
+        "vi": "'I'm sorry for the extra walking' chỉ vào điều bất tiện: nhân viên phải mang thùng đi xa hơn, xuống tầng hầm. (A) hàng giao chỉ được nhắc là thứ đặt lên kệ. (C) không nói giờ đóng cửa. (D) 'fire' đến từ 'fire code', là lý do của quy định, không phải chuông báo cháy."
+      },
+      "traps": [
+        {"en": "Rule vs reason: 'Why does the speaker apologize?' wants the inconvenience, not the rule's reason (fire code, safety standard).", "vi": "Quy định và lý do: 'Why does the speaker apologize?' cần điều bất tiện, không cần lý do của quy định (fire code, tiêu chuẩn an toàn)."},
+        {"en": "Reassurance trap: the worry and the comfort are both mentioned. The answer is what listeners should not worry about (e.g. losing customers).", "vi": "Bẫy trấn an: cả mối lo lẫn lời an ủi đều được nhắc. Đáp án là điều người nghe không cần lo (vd mất khách)."},
+        {"en": "'Most likely' workplace items come first in a set; one strong clue (assembly line, baggage handlers) is enough when it is specific.", "vi": "Câu 'most likely' về nơi làm việc thường là câu đầu của bộ; một manh mối mạnh và cụ thể (assembly line, baggage handlers) là đủ."},
+        {"en": "Activity schedules: a closed entrance or new manager is not the answer to a date question; find the activity name, then its date.", "vi": "Lịch hoạt động: lối vào đóng hay quản lý mới không phải đáp án câu hỏi ngày; tìm tên hoạt động rồi đọc ngày của nó."}
+      ],
+      "checklist": [
+        {"en": "For each 'why', did I find the clause after since / because (of) / so that?", "vi": "Với mỗi câu 'why', mình đã tìm mệnh đề sau since / because (of) / so that chưa?"},
+        {"en": "Did I link the apology or reassurance to the exact fact it refers to?", "vi": "Mình đã gắn lời xin lỗi hoặc trấn an với đúng sự việc nó nói tới chưa?"},
+        {"en": "For the schedule or map, did I find the item first and then read its date or label?", "vi": "Với lịch hoặc bản đồ, mình đã tìm mục cần hỏi trước rồi mới đọc ngày hoặc nhãn chưa?"}
+      ]
+    },
+    {
+      "test": 10,
+      "topic": {"en": "Matching needs to charts and spotting the industry", "vi": "Đối chiếu nhu cầu với bảng và nhận ra ngành nghề"},
+      "summary": {
+        "en": "Test 10 asks twelve who/where/industry questions across a restaurant, a magazine, a dental clinic, a farm and a grocery store, and ends with a backpack feature chart and a store sign.",
+        "vi": "Đề 10 có mười hai câu hỏi ai/ở đâu/ngành gì, trải từ nhà hàng, tạp chí, phòng khám nha khoa, nông trại đến cửa hàng tạp hóa, và kết thúc bằng bảng tính năng ba lô cùng biển giờ mở cửa."
+      },
+      "focus": {
+        "en": "Many Test 10 sets open with 'What industry...' or 'Where do the listeners work?', so catch job words early (walk-in refrigerator → restaurant; hygienists → dental clinic; mowers and tractors → farm). The backpack graphic is a requirement-matching task: the caller lists must-have features and only one product has all of them. A budget meeting's implied line hints at finding cheaper suppliers.",
+        "vi": "Nhiều bộ câu ở đề 10 mở đầu bằng 'What industry...' hoặc 'Where do the listeners work?', nên phải bắt từ nghề nghiệp sớm (kho lạnh → nhà hàng; hygienists → phòng khám nha; máy cắt cỏ và máy kéo → nông trại). Hình ba lô là bài đối chiếu yêu cầu: người gọi nêu các tính năng bắt buộc và chỉ một sản phẩm có đủ. Câu hàm ý trong cuộc họp ngân sách gợi ý tìm nhà cung cấp rẻ hơn."
+      },
+      "knowledgeKind": "vocabulary",
+      "knowledge": [
+        {"term": "bulk discount", "en": "a lower price per item for a large order: 'Is there a bulk discount on 50 units?'", "vi": "giá mỗi món thấp hơn khi mua số lượng lớn: 'Is there a bulk discount on 50 units?'"},
+        {"term": "promotional gift", "en": "an item given free to customers to advertise a business.", "vi": "món quà tặng khách miễn phí để quảng bá doanh nghiệp."},
+        {"term": "sturdy / padded", "en": "strong and hard to break / with soft material for comfort; typical features in a product chart.", "vi": "chắc chắn, khó hỏng / có lớp đệm êm; các tính năng hay gặp trong bảng sản phẩm."},
+        {"term": "void the warranty", "en": "make the warranty no longer valid, e.g. by repairing equipment yourself.", "vi": "làm mất hiệu lực bảo hành, vd khi tự sửa thiết bị."},
+        {"term": "monthly expenses", "en": "regular costs such as wages, rent and supplies; budget charts show their shares.", "vi": "chi phí định kỳ như lương, tiền thuê, vật tư; biểu đồ ngân sách thể hiện tỷ lệ của chúng."},
+        {"term": "closing duties", "en": "tasks staff do before leaving (clean, lock doors, turn off equipment); a restaurant or shop clue.", "vi": "các việc nhân viên làm trước khi về (dọn dẹp, khóa cửa, tắt thiết bị); manh mối về nhà hàng hoặc cửa hàng."},
+        {"term": "raffle", "en": "a prize draw using numbered tickets; at events, 'keep your ticket' usually links to it.", "vi": "bốc thăm trúng thưởng bằng vé có số; ở sự kiện, 'keep your ticket' thường liên quan đến nó."}
+      ],
+      "example": {
+        "prompt": "Telephone message and chart:\n[Water bottles — Model A: 500 ml, plastic, lock lid | Model B: 750 ml, steel, lock lid | Model C: 750 ml, plastic, lock lid | Model D: 750 ml, plastic, open lid]\nHi, I'm calling from Northway Fitness. We'd like to give water bottles to new gym members. They need to hold at least 700 milliliters, and since members carry them in sports bags, the lid must lock. We'd prefer plastic to keep them light. Please call me back with a price for 200 bottles.\n\nLook at the graphic. Which model does the speaker want?\n(A) Model A\n(B) Model B\n(C) Model C\n(D) Model D",
+        "answer": "(C) Model C",
+        "en": "Three requirements: at least 700 ml, a locking lid, plastic. Only Model C has all three. (A) is too small. (B) is steel, not plastic. (D) fits size and material but has an open lid, so it fails the bag requirement.",
+        "vi": "Ba yêu cầu: tối thiểu 700 ml, nắp khóa, bằng nhựa. Chỉ Model C đáp ứng cả ba. (A) quá nhỏ. (B) bằng thép, không phải nhựa. (D) đúng dung tích và chất liệu nhưng nắp mở, nên không đạt yêu cầu bỏ túi."
+      },
+      "traps": [
+        {"en": "Partial-match trap: a chart item meets two of three needs. Tick each requirement against every row before choosing.", "vi": "Bẫy khớp một phần: một mục trong bảng đáp ứng hai trên ba yêu cầu. Đối chiếu từng yêu cầu với mọi dòng rồi mới chọn."},
+        {"en": "Requirements can hide in reasons ('since members carry them in bags' = must lock). Turn every 'because/since' into a feature.", "vi": "Yêu cầu có thể nằm trong lý do ('since members carry them in bags' = phải có khóa). Biến mỗi 'because/since' thành một tính năng."},
+        {"en": "Industry questions: the client's industry and the speaker's industry differ (an ad agency making a hotel commercial works in advertising).", "vi": "Câu hỏi ngành nghề: ngành của khách hàng khác ngành của người nói (công ty quảng cáo làm phim cho khách sạn thì thuộc ngành quảng cáo)."},
+        {"en": "Budget implied lines: a remark that you haven't compared suppliers lately means current supply costs are too high.", "vi": "Câu hàm ý về ngân sách: nhận xét đã lâu chưa so sánh nhà cung cấp nghĩa là chi phí vật tư hiện tại quá cao."}
+      ],
+      "checklist": [
+        {"en": "Did I list every requirement the caller gave and check them all on the chart?", "vi": "Mình đã liệt kê mọi yêu cầu của người gọi và kiểm tra hết trên bảng chưa?"},
+        {"en": "For 'what industry', did I answer about the speaker's company, not the client's?", "vi": "Với câu 'what industry', mình đã trả lời về công ty của người nói chứ không phải của khách hàng chưa?"},
+        {"en": "For the sign or schedule, did I find the day or item the speaker said would change?", "vi": "Với biển báo hoặc lịch, mình đã tìm đúng ngày hoặc mục người nói bảo sẽ thay đổi chưa?"}
+      ]
+    }
+  ]
+}

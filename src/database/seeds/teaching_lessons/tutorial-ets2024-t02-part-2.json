@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t02-part-2",
+    "title": "Tutorial · Part 2 · Progress checks: already, not yet, still",
+    "description": "Test 2 asks a lot about whether something has been done or when it will happen. Learn the present perfect question forms and the short replies that report progress.",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 2 (Question-Response) has 25 items, numbers 7-31. You hear a question or statement followed by three spoken responses (A)-(C); nothing is printed and each item is played only once. There are only about 5 seconds before the next number, so decide fast and move on. It tests whether you catch the question type in the first few words and recognise natural, often indirect, replies.\n\nThis gig: Many items here check the status of a task: has something been cleaned, rescheduled, tried or hired, and when will something start or be ordered. Correct replies often report progress instead of a plain yes or no: not yet, I already did it, we're still planning, we're waiting for confirmation. Several prompts are statements about a problem or a change, answered with a follow-up question or an offer.\n\nGame plan:\n1. Catch the first words: the question word (Who, When, Where, Why, How, Which) or the form (Do/Did, Can/Could, Isn't, A or B, statement) tells you what kind of reply fits.\n2. Listen to (A), (B) and (C) and mark each O or X in your head: drop Yes/No for Wh- questions, replies of the wrong type, and replies that only repeat a word you heard.\n3. Pick the reply that makes a natural mini-dialogue, even if it is indirect. If unsure, guess and reset your focus before the next number.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• Has/Have + subject + been + V3 ...? — Passive present perfect: asks whether an action is finished (Has the report been approved?). Natural replies: Yes, this morning / No, not yet.\n• not yet — Short reply for an unfinished action: Not yet. / It hasn't been sent yet. It is a full, correct answer on its own.\n• already + V3 / V2 — The action is done: I already booked one. A typical correct reply to Aren't you going to...? or Don't you need to...?\n• still + -ing / still being + V3 — Ongoing, not finished: We're still reviewing it. / It's still being tested. Also answers When questions: no date is fixed yet.\n• be waiting for + noun — We're waiting for approval / a reply. A common indirect answer meaning the decision or schedule is not final.\n• be covered by/under a warranty — The customer pays nothing: a smart indirect reply to How much will the repair cost?\n• has been + V3 (statement) — The timetable has been updated. A statement like this is often answered with a follow-up question: Which part changed?",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Question: Has the new staff rota been posted?\n(A) At the post office on Elm Road.\n(B) Our manager is still making changes to it.\n(C) Six people on the night shift.\n\nAnswer: (B) Our manager is still making changes to it.\nWhy: (B) reports progress: the rota is not finished, so it has not been posted. (A) echoes post with another meaning (post office). (C) gives a number of people, which the question did not ask for.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Waiting for a literal Yes or No. Progress questions are often answered with still, not yet, already or a reason, and those replies are correct.\n• Echo on the main verb: posted/post office, cleaned/clean room, tried/try to make it. Reject the reply that only reuses the verb.\n• Statement prompts: when a speaker reports a change or a problem, the best reply often asks for details or offers help, not a fact about something else.\n• Cost questions: a reply about a warranty or free service is valid even without a number.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ I identified whether the question asks about a finished, unfinished or future action.\n☐ I accepted an indirect progress reply (still, not yet, waiting for) when it fits.\n☐ For a statement, my choice reacts logically: a question, an offer or agreement.",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t02-part-2"
+}

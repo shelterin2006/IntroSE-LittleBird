@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t10-part-6",
+    "title": "Tutorial · Part 6 · Service notices: closing lines, apologies and the passive",
+    "description": "Test 10 has a museum-opening news story, an IT network alert, a planned power-outage letter and a patient-portal invitation. Many texts announce a problem or a new service.",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 6 (Text Completion) has 16 questions, numbered 131-146: four short texts such as e-mails, memos, notices, ads and news articles, each with four blanks. Three blanks per text test a word or phrase (word form, tense, vocabulary, connector); one asks you to insert a whole sentence. Aim for about 8 minutes in total, roughly 2 minutes per text, so you keep enough time for Part 7.\n\nThis gig: Notices about outages or network problems end politely: 'Thank you for your patience' or 'We apologize for the inconvenience'. The bad-news sentence is often introduced by 'Unfortunately'. Expect service words (internal, issues, system, registration) and the passive for a purpose: 'The portal is intended to help you...'.\n\nGame plan:\n1. Read the header and first two lines: who is writing to whom, and why (order update, invitation, warning, news). This context decides many answers.\n2. At each blank, scan the four options first. Same root word = grammar, read only that sentence. Different meanings or connectors = read the sentence before and after too.\n3. For the sentence blank, test each option against both neighbours: pronouns, repeated ideas and connectors must link. If stuck, guess and move on at 2 minutes.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• outage / disruption — A time when a service (power, internet) stops; 'minimize disruptions' = reduce problems.\n• issues — Problems to fix: 'Our team is addressing these issues.' Pairs with 'address' or 'resolve'.\n• internal — Inside an organization: 'internal network', 'internal memo'. Adjective before a noun.\n• be intended to + V — Is designed for a purpose; present passive for a current service: 'The app is intended to save time.'\n• registration process — The steps to create an account or sign up; 'registration' is the noun.\n• Unfortunately — Introduces bad news the reader must accept: 'Unfortunately, the lift will be closed.'\n• Thank you for your patience — Standard closing after asking people to wait or avoid a service.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "To: All tenants\nThe elevator in Building B will be serviced on Monday from 8 a.m. to noon. During this time, please use the stairs or the elevator in Building A. _____.\n(A) The elevator was installed ten years ago.\n(B) We apologize for any inconvenience this may cause.\n(C) Rent is due on the first of each month.\n(D) Our maintenance team is hiring new workers.\n\nAnswer: (B) We apologize for any inconvenience this may cause.\nWhy: The notice asks tenants to accept a temporary problem, so a polite apology is the natural closing, and 'this' refers to the service work. (A) is background, (C) and (D) introduce unrelated topics.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Choosing a closing sentence that adds a new worry (your computer may be damaged) instead of thanking or apologizing.\n• Using a past or future passive (was intended, will be intended) for a service that exists now; use 'is intended'.\n• Choosing 'Nonetheless' or 'On the other hand' before bad news that follows naturally; 'Unfortunately' fits.\n• After 'by', choosing 'sent' or 'to send'; prepositions take V-ing (by sending this notice).",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ The final sentence of each notice is polite and on topic.\n☐ Passive verbs match the time of the service (now vs. later).\n☐ Service nouns (system, issues, registration) fit the paragraph topic.",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t10-part-6"
+}

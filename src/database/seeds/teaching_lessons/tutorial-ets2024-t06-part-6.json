@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t06-part-6",
+    "title": "Tutorial · Part 6 · Conjunctions vs prepositions: though, upon, starting",
+    "description": "Test 6 has a music-lesson ad, delivery information, a subscription e-mail and kitchen safety rules. Short linking words decide many answers.",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 6 (Text Completion) has 16 questions, numbered 131-146: four short texts such as e-mails, memos, notices, ads and news articles, each with four blanks. Three blanks per text test a word or phrase (word form, tense, vocabulary, connector); one asks you to insert a whole sentence. Aim for about 8 minutes in total, roughly 2 minutes per text, so you keep enough time for Part 7.\n\nThis gig: Check what follows the blank. A full clause (subject + verb) needs a conjunction such as 'though' or 'or'; a noun or V-ing needs a preposition such as 'upon checkout' or 'Starting June 1'. Pairs matter too: 'whether A or B'. A purpose after a noun uses 'to + V' ('work with a carrier to schedule...'). Possessive 'our' comes before a noun.\n\nGame plan:\n1. Read the header and first two lines: who is writing to whom, and why (order update, invitation, warning, news). This context decides many answers.\n2. At each blank, scan the four options first. Same root word = grammar, read only that sentence. Different meanings or connectors = read the sentence before and after too.\n3. For the sentence blank, test each option against both neighbours: pronouns, repeated ideas and connectors must link. If stuck, guess and move on at 2 minutes.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• whether A or B — Two choices, both are fine: 'whether you sing or dance'. Do not replace 'or' with 'and'.\n• ..., though + clause — Adds a contrast after a comma: 'Hours are 9 to 5, though weekends can be arranged.'\n• upon + noun — At the moment of: 'upon arrival', 'upon checkout'. Formal and common in instructions.\n• Starting + date — From that date on: 'Starting March 3, the office will open at 8.' Works like a preposition.\n• noun + to V (purpose) — Shows why: 'We will call you to arrange a time.'\n• With that in mind — Because of the idea just stated: introduces an action based on it.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Your new library card will be ready in five days. Please bring a photo ID when you pick it up. _____ arrival, a staff member will check your details and activate the card.\n(A) During\n(B) Upon\n(C) While\n(D) Since\n\nAnswer: (B) Upon\nWhy: 'Arrival' is a noun, and the meaning is 'at the moment you arrive', so 'Upon' is right. (C) 'While' needs a clause, (A) 'During' fits a period such as 'during the visit', and (D) 'Since' needs a time point leading up to now.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Putting a conjunction (when, if so) before a noun, or a preposition before a full clause.\n• Choosing 'ours' or 'us' before a noun phrase; only 'our' can stand before a noun.\n• Choosing 'Starts' or 'Started' at the beginning of a sentence before a date; use 'Starting'.\n• In rule texts, inserting a sentence that repeats an earlier rule instead of answering 'where' or 'how'.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ I checked whether a clause or a noun follows each linking blank.\n☐ Paired words are complete (whether...or, both...and).\n☐ A sentence with a date at the start uses 'Starting'.",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t06-part-6"
+}

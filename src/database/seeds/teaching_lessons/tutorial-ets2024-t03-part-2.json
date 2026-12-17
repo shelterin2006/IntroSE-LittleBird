@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t03-part-2",
+    "title": "Tutorial · Part 2 · When or where? Matching time and place answers",
+    "description": "Test 3 leans on When, Where and How much questions. Learn to pair each question word with the right type of answer and catch time expressions quickly.",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 2 (Question-Response) has 25 items, numbers 7-31. You hear a question or statement followed by three spoken responses (A)-(C); nothing is printed and each item is played only once. There are only about 5 seconds before the next number, so decide fast and move on. It tests whether you catch the question type in the first few words and recognise natural, often indirect, replies.\n\nThis gig: This test has a cluster of When questions (arrivals, meetings, festivals, appointments) plus Where and How much items, and a few choice questions about dates. Distractors are often the wrong category: a place for When, a time for Where, or a past time for a future When. Correct time answers can be relative (right after lunch, a week from Friday) or a counter-question that suggests a time.\n\nGame plan:\n1. Catch the first words: the question word (Who, When, Where, Why, How, Which) or the form (Do/Did, Can/Could, Isn't, A or B, statement) tells you what kind of reply fits.\n2. Listen to (A), (B) and (C) and mark each O or X in your head: drop Yes/No for Wh- questions, replies of the wrong type, and replies that only repeat a word you heard.\n3. Pick the reply that makes a natural mini-dialogue, even if it is indirect. If unsure, guess and reset your focus before the next number.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• right after lunch / first thing tomorrow — Relative time expressions that answer When without a clock time.\n• a week from + day — a week from Monday = seven days after Monday. It places the event in the future.\n• How about + time? — Suggests a time with a counter-question: How about Thursday morning? A correct reply to When can I come in?\n• by the stairs / next to / across from — Place phrases that answer Where. If you hear them after a When question, eliminate.\n• ago vs in — three days ago = past; in three days = future. Match the tense: When will...? needs a future time, When did...? a past one.\n• out of stock — The shop has none left. A typical reason answer to Why is there nothing on this shelf?\n• around / about + amount — Around $50, about ten percent: approximate answers to How much.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Question: When is the training room available?\n(A) On the third floor, next to the lounge.\n(B) It's free after three o'clock.\n(C) I trained there for two years.\n\nAnswer: (B) It's free after three o'clock.\nWhy: (B) gives a time, which is what When asks for. (A) gives a place, so it would answer Where. (C) reuses train in the past tense and says nothing about availability.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• A place answer for a When question, or a time answer for Where. Lock the question word in the first second.\n• Tense mismatch: When will it start? answered by I started years ago echoes the verb but points to the past.\n• Duration is not a time point: an hour long or a one-hour session answers How long, not When.\n• Missing the opening: if you only catch '...the caterers arrive?' you lose When versus Why. Be fully focused as soon as the number is read.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Question word matched: When = time, Where = place, How much = price or amount.\n☐ The tense of my answer fits the question (will versus did).\n☐ I considered counter-question replies like How about...? before rejecting them.",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t03-part-2"
+}

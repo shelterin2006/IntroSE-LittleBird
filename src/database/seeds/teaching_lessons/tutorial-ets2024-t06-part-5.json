@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t06-part-5",
+    "title": "Tutorial · Part 5 · Connectors: preposition, conjunction or transition word",
+    "description": "Test 6 tests what kind of linking word fits: a preposition before a noun, a conjunction before a clause, or a transition like however after a semicolon.",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 5 (Incomplete Sentences) opens the 75-minute Reading section with 30 single sentences, questions 101-130. Each sentence has one blank and four options. Roughly half the items test grammar (word form, verb tense and voice, pronouns, prepositions vs conjunctions) and the rest test vocabulary and collocations. Aim to finish all 30 in about 10 minutes, around 20 seconds per item, so you save time for the long Part 7 passages.\n\nThis gig: Test 6 has 8 connector items: after (not although) before a noun phrase, however after a semicolon, in case before a clause, besides meaning in addition to, plus for, during, over and none of. It adds 2 determiner items (each with a singular noun, whichever comes first), 7 word forms, 2 verb items, 1 pronoun and 10 vocabulary items. Always check what follows the blank before thinking about meaning.\n\nGame plan:\n1. Scan the four options first and name the type: same root in different forms (word form), one verb in different forms (tense/voice), pronouns, connectors, or four different words (vocabulary).\n2. For grammar types, read just the words on both sides of the blank. For vocabulary and connectors, read the whole sentence and underline the clue word that decides the meaning.\n3. Commit within 20-30 seconds. If unsure, eliminate what you can, pick the best remaining option, mark the number and move on. Never leave an item blank.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• preposition + noun / -ing: after, during, despite, besides, because of — These must be followed by a noun phrase or -ing, never by subject + verb: after a short delay.\n• conjunction + clause: although, because, in case, as long as, whereas — These join a full clause with its own subject and verb: in case the courier arrives early.\n• ; however, / ; therefore, / . In addition, — Transition adverbs link two complete sentences and sit after a semicolon or period, followed by a comma.\n• in case + clause — As a precaution if something happens: Bring an umbrella in case it rains.\n• besides (in addition to) vs beside (next to) — Besides its main menu, the cafe sells cakes. The printer is beside the door.\n• whichever / whatever + clause — Any one of the options: payment by card or cash, whichever is easier. Whoever is only for people.\n• each / every + singular noun; all / most + plural — Each client is assigned... but All clients are assigned... Match the noun and the verb.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Ms. Tran had planned to fly to the trade fair; ____, an airport closure forced her to take the train.\n(A) however\n(B) although\n(C) despite\n(D) because\n\nAnswer: (A) however\nWhy: The blank sits between a semicolon and a comma, the typical place for a transition adverb, and the second clause contrasts with the first. Although and because are conjunctions and do not stand alone between commas. Despite is a preposition and needs a noun after it.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Choosing by meaning only. After and although can both seem to fit, but only after can be followed by a noun phrase.\n• Using however like but inside one sentence without a semicolon or period.\n• Confusing besides and beside, or whichever and whoever.\n• Putting each or every before a plural noun, or all before a singular countable noun.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Does a subject + verb follow the blank (conjunction) or only a noun phrase (preposition)?\n☐ Is there a semicolon or comma pattern that signals a transition word?\n☐ Does the logic fit: contrast, cause, condition, addition or time?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t06-part-5"
+}
