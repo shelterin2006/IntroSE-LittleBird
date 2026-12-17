@@ -8,6 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	lessoncontent "littlebird/server/modules/lessons/content"
 )
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -361,7 +363,7 @@ func (s *Service) publish(ctx context.Context, id string, revision *PublicationR
 			if len(draft.Questions) == 0 && len(draft.Teachings) > 0 {
 				field = "teachings"
 			}
-			return &ValidationError{Code: "PUBLICATION_INVALID", Message: "Fix the lesson content before publishing.", Fields: FieldErrors{field: err.Error()}}
+			return &ValidationError{Code: "PUBLICATION_INVALID", Message: "Fix the lesson content before publishing.", Fields: publicationValidationFields(field, err)}
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO fg04_lesson_manifests (lesson_id,content_version,payload) VALUES ($1,$2,$3)
          ON CONFLICT (lesson_id) DO UPDATE SET content_version=EXCLUDED.content_version,payload=EXCLUDED.payload,updated_at=now()`, id, l.Version, compiled); err != nil {
@@ -403,4 +405,24 @@ func (s *Service) Archive(ctx context.Context, id string) (Lesson, error) {
 		return err
 	})
 	return out, err
+}
+
+func publicationValidationFields(defaultField string, err error) FieldErrors {
+	var contentErr *lessoncontent.ValidationError
+	if errors.As(err, &contentErr) && len(contentErr.Issues) > 0 {
+		fields := make(FieldErrors, len(contentErr.Issues))
+		for _, issue := range contentErr.Issues {
+			path := issue.Path
+			if path == "" {
+				path = defaultField
+			}
+			if prev, exists := fields[path]; exists {
+				fields[path] = prev + "; " + issue.Message
+			} else {
+				fields[path] = issue.Message
+			}
+		}
+		return fields
+	}
+	return FieldErrors{defaultField: err.Error()}
 }

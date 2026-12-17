@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../shared/api";
 import { LessonEditorRoute } from "./lesson-editor-page";
 import * as contentApi from "./content-api";
 import type { LessonDetail, Teaching } from "./types";
@@ -15,6 +16,7 @@ vi.mock("./content-api", async (importOriginal) => {
     patchDraftDefinition: vi.fn(),
     listDraftMedia: vi.fn(),
     listTrainingMaps: vi.fn(),
+    publishLessonRevision: vi.fn(),
   };
 });
 
@@ -147,5 +149,39 @@ describe("LessonEditorRoute", () => {
     });
     expect(await screen.findByText("Draft saved.")).toBeTruthy();
     expect(await screen.findByText(/Saved Tip/)).toBeTruthy();
+  });
+
+  it("defaults new Part 1 questions to 4 options (A–D) and displays specific group publish errors", async () => {
+    vi.mocked(contentApi.getLesson).mockResolvedValue({
+      data: makeLesson({ status: "draft", toeicPart: 1, skill: "listening", draftRevision: 7, questions: [] }),
+    });
+    vi.mocked(contentApi.getDraftDefinition).mockResolvedValue({
+      data: { id: "lesson-100", revision: 7, composition: "empty", toeicPart: 1, groups: [], teachings: [] },
+    });
+    vi.mocked(contentApi.listDraftMedia).mockResolvedValue({ data: [] });
+    vi.mocked(contentApi.listTrainingMaps).mockResolvedValue({
+      data: [{ id: "map-1", title: "Night City", slug: "night-city", locations: [{ id: "loc-1", title: "Street Market" }] }],
+    });
+    vi.mocked(contentApi.publishLessonRevision).mockRejectedValueOnce(
+      new ApiError(422, "PUBLICATION_INVALID", "Fix the lesson content before publishing.", {
+        "groups[0].questions[0].options": "Part 1 requires 4 options",
+        "groups[0].resources": "format requires exactly 1 photo resource(s); format requires exactly 1 audio resource(s)",
+      }),
+    );
+
+    renderEditor();
+
+    // Step 2: Add question on Part 1 defaults to 4 options A-D.
+    fireEvent.click(await screen.findByRole("button", { name: "Add question" }));
+    expect(screen.getByText(/Part 1 requires 4 options A–D/)).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Option D is correct" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    // Step 4: Failed publish shows formatted, specific group/question issues instead of opaque error.
+    fireEvent.change(screen.getByLabelText("Training location"), { target: { value: "loc-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publish to location" }));
+
+    expect(await screen.findByText("Group 1 · Question 1 · Options: Part 1 requires 4 options")).toBeTruthy();
+    expect(screen.getByText(/Group 1 · Resources: format requires exactly 1 photo resource\(s\)/)).toBeTruthy();
   });
 });

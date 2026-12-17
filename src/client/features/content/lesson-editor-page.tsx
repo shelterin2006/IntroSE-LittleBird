@@ -18,11 +18,33 @@ type LoadState = { status: "loading" } | { status: "error"; message: string; not
 const FIELD_NAMES: Record<string, string> = {
   options: "Options",
   correctOptionLabel: "Correct answer",
+  correctOptionId: "Correct answer",
   explanation: "Explanation",
   audioUrl: "Audio",
   skill: "Skill",
   questions: "Questions",
+  resources: "Resources",
+  prompt: "Prompt",
+  blankRef: "Blank mapping",
+  speakerCount: "Speaker count",
 };
+
+function formatPublishFieldKey(key: string): string {
+  const groupQuestion = /^groups\[(\d+)\]\.questions\[(\d+)\](?:\.(.+))?$/.exec(key);
+  if (groupQuestion) {
+    const gNum = Number(groupQuestion[1]) + 1;
+    const qNum = Number(groupQuestion[2]) + 1;
+    const tail = groupQuestion[3];
+    return tail ? `Group ${gNum} · Question ${qNum} · ${FIELD_NAMES[tail] ?? tail}` : `Group ${gNum} · Question ${qNum}`;
+  }
+  const groupField = /^groups\[(\d+)\]\.(.+)$/.exec(key);
+  if (groupField) {
+    const gNum = Number(groupField[1]) + 1;
+    const tail = groupField[2] ?? "";
+    return `Group ${gNum} · ${FIELD_NAMES[tail] ?? tail}`;
+  }
+  return FIELD_NAMES[key] ?? key;
+}
 
 interface PublishErrors {
   lesson: string[];
@@ -46,7 +68,7 @@ function mapPublishErrors(fields: Record<string, string>, questions: AuthoringQu
       const field = match[2] ?? "";
       byQuestion.set(question.id, { ...byQuestion.get(question.id), [field]: message });
     } else {
-      lesson.push(`${FIELD_NAMES[key] ?? key}: ${message}`);
+      lesson.push(`${formatPublishFieldKey(key)}: ${message}`);
     }
   }
   return { lesson, byQuestion };
@@ -307,6 +329,7 @@ function LessonEditorPage({ id }: { id: string }) {
             lessonId={lesson.id}
             baseRevision={lesson.draftRevision}
             skill={lesson.skill}
+            toeicPart={lesson.toeicPart}
             defaultPosition={nextPosition}
             onSaved={() => void onQuestionSaved()}
             onCancel={() => setEditing(null)}
@@ -329,6 +352,7 @@ function LessonEditorPage({ id }: { id: string }) {
                     lessonId={lesson.id}
                     baseRevision={lesson.draftRevision}
                     skill={lesson.skill}
+                    toeicPart={lesson.toeicPart}
                     question={question}
                     defaultPosition={question.position}
                     initialErrors={problems}
@@ -398,6 +422,7 @@ function LessonEditorPage({ id }: { id: string }) {
             questions={lesson.questions}
             activeSection={resolvedStep === "groups-publish" ? "groups-publish" : "teaching-media"}
             onDraftSaved={async (message) => {
+              setPublishErrors(NO_PUBLISH_ERRORS);
               if (message) setNotice({ kind: "success", text: message });
               await load();
             }}

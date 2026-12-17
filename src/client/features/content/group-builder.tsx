@@ -8,6 +8,29 @@ const formats: Record<number, string[]> = {
   7: ["SINGLE_PASSAGE", "DOUBLE_PASSAGE", "TRIPLE_PASSAGE"],
 };
 
+function formatRequirementHint(part: number, format: string): string {
+  switch (part) {
+    case 1:
+      return "Requires 1 question (4 options A–D), 1 photo, and 1 audio.";
+    case 2:
+      return "Requires 1 question (3 options A–C) and 1 audio.";
+    case 3:
+      return "Requires 3 questions (4 options A–D) and 1 audio (optional graphic).";
+    case 4:
+      return "Requires 3 questions (4 options A–D) and 1 audio (optional graphic).";
+    case 5:
+      return "Requires 1 question (4 options A–D).";
+    case 6:
+      return "Requires 4 questions (4 options A–D) and 1 passage/document.";
+    case 7:
+      if (format === "DOUBLE_PASSAGE") return "Requires 2 documents and questions (4 options A–D).";
+      if (format === "TRIPLE_PASSAGE") return "Requires 3 documents and questions (4 options A–D).";
+      return "Requires 1 document and questions (4 options A–D).";
+    default:
+      return "";
+  }
+}
+
 function moveEarlier<T>(items: T[], index: number): T[] {
   const order = [...items];
   order.splice(index - 1, 2, order[index]!, order[index - 1]!);
@@ -53,8 +76,10 @@ function GroupFields({ index, group, groupFormats, questions, assets, change, mo
   const [question, setQuestion] = useState("");
   const [assetIndex, setAssetIndex] = useState("");
   const availableAssets = assets.filter((asset) => !group.resources.some((row) => row.id === asset.id && row.version === asset.version));
+  const hint = formatRequirementHint(group.toeicPart, group.format);
   return <fieldset className="draft-group-card">
     <legend>Group {index + 1}</legend>
+    {hint && <p className="field-hint">{hint}</p>}
     <div className="draft-group-controls">
       <div className="inline-actions draft-group-picker">
         <Field id={`${fieldId}-format`} label="Format">

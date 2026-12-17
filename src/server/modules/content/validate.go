@@ -146,11 +146,20 @@ func ValidateQuestionWrite(in QuestionWrite, audio AudioPolicy) FieldErrors {
 	if len(in.Options) < minOptions || len(in.Options) > maxOptions {
 		fe["options"] = "Provide 3 or 4 options"
 	} else {
+		seenText := map[string]bool{}
 		for i, o := range in.Options {
 			if o.Label != optionLabels[i] {
 				fe[fmt.Sprintf("options[%d].label", i)] = fmt.Sprintf("Option %d must be labeled %s", i+1, optionLabels[i])
 			}
-			checkText(fe, fmt.Sprintf("options[%d].text", i), o.Text, true, maxOptionText)
+			textField := fmt.Sprintf("options[%d].text", i)
+			checkText(fe, textField, o.Text, true, maxOptionText)
+			if _, hasErr := fe[textField]; !hasErr {
+				key := strings.ToLower(strings.TrimSpace(o.Text))
+				if seenText[key] {
+					fe[textField] = "Option text must be distinct"
+				}
+				seenText[key] = true
+			}
 		}
 		found := false
 		for _, o := range in.Options {
