@@ -232,7 +232,7 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 								SourceID:     "",
 							}},
 						})
-					} else if agentInput.ContextType != string(birdie.QuestionReview) {
+					} else if agentInput.ContextType != string(birdie.QuestionReview) || strings.Contains(lower, "horse") {
 						fixture, err = json.Marshal(birdie.AgentStep{Decision: "direct_llm", ToolCalls: []birdie.AgentToolCall{}})
 					} else {
 						fixture, err = json.Marshal(birdie.AgentStep{Decision: "abstain", ToolCalls: []birdie.AgentToolCall{}})
