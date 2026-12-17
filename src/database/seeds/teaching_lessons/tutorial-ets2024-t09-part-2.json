@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t09-part-2",
+    "title": "Tutorial · Part 2 · Reacting to news and correcting assumptions",
+    "description": "Test 9 has statements to react to and confirmation questions to confirm or correct. Learn natural follow-ups and how negative and tag questions are answered.",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 2 (Question-Response) has 25 items, numbers 7-31. You hear a question or statement followed by three spoken responses (A)-(C); nothing is printed and each item is played only once. There are only about 5 seconds before the next number, so decide fast and move on. It tests whether you catch the question type in the first few words and recognise natural, often indirect, replies.\n\nThis gig: Several prompts are pieces of news or plans (a car has finally arrived, a colleague is starting a programme, the office needs new equipment), and the right reply asks a natural follow-up, agrees, or offers help. Other prompts check an assumption (Isn't this the last...? / ..., right?) and the right reply corrects it with the real fact. Some yes/no questions are answered with evidence, such as a person's bag being on the desk to mean he is in.\n\nGame plan:\n1. Catch the first words: the question word (Who, When, Where, Why, How, Which) or the form (Do/Did, Can/Could, Isn't, A or B, statement) tells you what kind of reply fits.\n2. Listen to (A), (B) and (C) and mark each O or X in your head: drop Yes/No for Wh- questions, replies of the wrong type, and replies that only repeat a word you heard.\n3. Pick the reply that makes a natural mini-dialogue, even if it is indirect. If unsure, guess and reset your focus before the next number.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• Isn't / Aren't / Doesn't + subject ...? — Negative question: the speaker expects yes. Answer by the facts, ignoring the negative: Yes, it is / No, there's another one.\n• statement + right? / isn't it? — Checks an assumption. Correct replies confirm or correct with a detail: No, it was moved to Friday.\n• Actually, + correct fact — Signals a correction without saying no: Actually, it starts at seven.\n• Oh, did/does + subject + V? — A follow-up question that reacts to news: Oh, did it break down again? Common correct reply to a statement.\n• Can I give you a hand with + noun? — An offer that reacts to someone's plan or project.\n• Evidence reply — Is Mia in today? → Her coat is on the chair. The fact stands for yes; do not wait for the word yes.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Statement: The new coffee machine finally arrived.\n(A) Great, does it make tea as well?\n(B) He arrived late this morning.\n(C) No, I prefer it without sugar.\n\nAnswer: (A) Great, does it make tea as well?\nWhy: (A) welcomes the news and asks a natural follow-up about the machine. (B) echoes arrived but changes the subject to a person. (C) answers a coffee preference question that nobody asked and starts with an illogical No.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Answering the grammar, not the facts: for Isn't this the last bus?, No means another bus is coming. Decide by the real situation.\n• Treating a statement as a question: news has no question word, so the reply should react, not give data.\n• Pronoun mismatch: a reply with he or she when the prompt is about a thing, or the reverse, is usually a trap.\n• Sound echoes: final/finally, safe/safety, train/training. Reject replies built only on them.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ I identified whether the prompt was news, a plan, a check or a real question.\n☐ For checks, my reply confirms or corrects with a matching fact.\n☐ The subject and pronoun in my reply refer to the same thing as the prompt.",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t09-part-2"
+}

@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t07-part-3",
+    "title": "Tutorial · Part 3 · Getting around: directories, departure boards and maps",
+    "description": "Handle place and route questions: which floor, which train, which site, and the next move once a street or room is unavailable.",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 3 plays 13 short conversations (questions 32-70, 39 questions in total). Each conversation is heard only once and is followed by three printed questions, with about 8 seconds to answer each one, so you have to read ahead while you listen. In every ETS 2024 test here, two conversations have three speakers, two questions ask what a speaker means by a quoted line, and the last three sets add a graphic such as a map, list, schedule or sign.\n\nThis gig: Test 7 is about places and access. Its graphics are a department store directory (which floor?), a train departure board (what time will she leave?) and a city map of stadium sites, and the first graphic question comes first in its set. Other sets involve a street closed by construction (customers must park elsewhere), a meeting room already taken, a nature preserve, a hotel, a crowded new restaurant (order to go) and a gym opening a second site.\n\nGame plan:\n1. Preview: while the directions or the previous answers play, read the three questions (stems first) and mark the key word in each: who/where, problem, next step, or graphic.\n2. Listen in order: answers usually come in question order (Q1 early, Q2 middle, Q3 near the end). Mark each answer as soon as you hear it instead of waiting for the end.\n3. Close and move on: when the questions are read aloud, confirm your marks, guess any blank, and start previewing the next set. Never let one hard question cost you the next three.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• store directory — A list showing which department is on which floor. The speaker names the product (coffee tables); you find its department and floor.\n• departure board / platform — A screen with times, destinations and platforms. Listen for limits (must arrive before 11, avoid the slow train) to choose the row.\n• wheelchair accessible — Usable by people in wheelchairs (ramps, elevators). Staff often 'assure' a caller about it.\n• traffic is being redirected / detour — Cars are sent another way because of roadwork. Consequence questions: customers must park in a different area.\n• order (food) to go — To take food away instead of eating in. Often the solution when the speakers are in a hurry.\n• densely populated area — A place where many people live. Used to justify a business decision, such as opening another branch nearby.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Graphic (departure board): 8:15 Express to Lyon, Platform 2, CANCELLED | 8:40 Local to Lyon, Platform 5 | 9:05 Express to Lyon, Platform 3 | 9:30 Local to Dijon, Platform 1\n\nWoman: My meeting in Lyon starts at eleven, and the express I booked was just cancelled.\nMan: You could take the local, but it stops in every small town. It actually gets in later than the next express.\nWoman: Then I'll wait for the express.\n\nLook at the graphic. Which platform will the woman most likely go to?\n(A) Platform 2\n(B) Platform 5\n(C) Platform 3\n(D) Platform 1\n\nAnswer: (C) Platform 3\nWhy: She chooses the next express to Lyon, which is the 9:05 from Platform 3. (A) is the cancelled train she originally booked. (B) is the local train she decides against. (D) goes to a different city.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Question order can change: in some graphic sets the 'Look at the graphic' item is the first question. Read all three stems before the audio, not only the last one.\n• Cancelled or closed rows: the option for the original plan is still on the graphic and is a deliberate trap.\n• Directory questions need two steps: product → department → floor. Do not stop at the first word that sounds similar.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I note every condition (time limit, cancelled option, accessibility) before choosing a row on the graphic?\n☐ Did I check whether the graphic question is first, second or third in the set?\n☐ For consequence questions, did I pick what customers or staff must now do, not the cause?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t07-part-3"
+}

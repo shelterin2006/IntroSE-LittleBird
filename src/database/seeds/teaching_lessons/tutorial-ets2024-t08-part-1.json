@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t08-part-1",
+    "title": "Tutorial · Part 1 · Attached, hanging and pinned: how objects are fixed",
+    "description": "Test 8 asks how things are fixed or positioned: wires over a road, papers on a board, workers behind a counter. Learn the verbs for attaching and hanging.",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 1 (Photographs) has 6 questions. For each photo you hear four statements, (A) to (D), only once; none are printed. Choose the one that best describes what you can actually see. There are about 5 seconds between questions, so study the photo before the audio starts and decide quickly. Most errors come from words that sound right but describe an action, object or place that is not in the picture.\n\nThis gig: Several answers in this gig depend on a fixing verb (suspended over, pinned to) or a position (behind a counter). The people photos use clear single actions such as lifting, climbing and rowing, and the distractors swap in a related object (railing, ladder, roof) or a person in the wrong place (swimming instead of rowing). Expect workplace and office objects like badges, bins and display cases.\n\nGame plan:\n1. Before the audio: name who is in the photo, what they are doing with their hands and body, and the 2-3 biggest objects and where they are.\n2. While listening: check each statement word by word (subject, verb, object, place) and cross it out in your head as soon as one part is wrong.\n3. After (D): pick the only statement that is fully true. If unsure, choose the safest general description, mark it and move to the next photo.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• be suspended over / hang above — Hanging in the air above something. Cables suspended over a street are high and stretched across.\n• be pinned / tacked to a bulletin board — Fixed with pins to a notice board. Typical in offices, schools and clinics.\n• be propped against / lean against — Standing at an angle, supported by something: a board propped against a wall. Wrong if the item hangs or lies flat.\n• behind a counter / at a counter — Behind = on the staff side; at = standing next to it, often as a customer. A simple position answer for shop workers.\n• lift / climb / row — Clear single actions: lift = raise with the hands; climb stairs = go up steps; row = move a boat with oars.\n• badge / bin / display case — Workplace objects: badge = ID card worn on clothes; bin = container for rubbish or storage; display case = glass box showing goods.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Photo: A school hallway. Several flyers are attached with pins to a cork board on the wall. A wooden chair stands under the board and a mop leans in the corner.\n(A) A mop is hanging from a hook.\n(B) Some flyers have been pinned to a board.\n(C) A chair is propped against a door.\n(D) Some posters are being taken down.\n\nAnswer: (B) Some flyers have been pinned to a board.\nWhy: (B) gives the correct fixing verb and place. (A) changes how the mop is positioned: it leans, it does not hang. (C) has a chair but the wrong place and position. (D) needs someone removing posters, and no one is there.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Hanging vs leaning vs lying. The same object can be described in three ways; only one matches the photo.\n• A related object in place of the real one: carrying a ladder when he is climbing stairs, a railing when there is only a step.\n• Water scenes: swimming vs rowing vs fishing. Check whether the person is in the water or in a boat.\n• Greeting or serving customers when no customers are visible. A simple behind a counter statement may be the answer.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I match the fixing verb (pinned, suspended, propped) to the photo?\n☐ Is the person's location (in the water, behind the counter) right?\n☐ Are all the people the statement mentions (customers, workers) in the photo?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t08-part-1"
+}

@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t10-part-4",
+    "title": "Tutorial · Part 4 · Matching needs to charts and spotting the industry",
+    "description": "Test 10 asks twelve who/where/industry questions across a restaurant, a magazine, a dental clinic, a farm and a grocery store, and ends with a backpack feature chart and a store sign.",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 4 (Short Talks, Questions 71-100) plays 10 talks by a single speaker, each with 3 questions: voicemails, recorded messages, announcements, tours, broadcasts, podcasts, ads and meeting excerpts. Every ETS 2024 test has 3 implied-meaning questions and 2 graphic sets (map, chart, schedule). The audio plays once and you get about 8 seconds per question, so the 3 questions must be read before each talk starts.\n\nThis gig: Many Test 10 sets open with 'What industry...' or 'Where do the listeners work?', so catch job words early (walk-in refrigerator → restaurant; hygienists → dental clinic; mowers and tractors → farm). The backpack graphic is a requirement-matching task: the caller lists must-have features and only one product has all of them. A budget meeting's implied line hints at finding cheaper suppliers.\n\nGame plan:\n1. Before the talk: read the 3 questions and scan the options; underline who, where, why, next, the quoted line and any 'Look at the graphic'.\n2. While listening: answers come in question order. The opening gives speaker, place and purpose; the middle gives details and requests; the closing line usually answers 'what next'.\n3. Mark each answer as you hear it, choosing the paraphrase rather than the repeated word. If you miss one, guess, then read the next set of questions at once.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• bulk discount — a lower price per item for a large order: 'Is there a bulk discount on 50 units?'\n• promotional gift — an item given free to customers to advertise a business.\n• sturdy / padded — strong and hard to break / with soft material for comfort; typical features in a product chart.\n• void the warranty — make the warranty no longer valid, e.g. by repairing equipment yourself.\n• monthly expenses — regular costs such as wages, rent and supplies; budget charts show their shares.\n• closing duties — tasks staff do before leaving (clean, lock doors, turn off equipment); a restaurant or shop clue.\n• raffle — a prize draw using numbered tickets; at events, 'keep your ticket' usually links to it.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Telephone message and chart:\n[Water bottles — Model A: 500 ml, plastic, lock lid | Model B: 750 ml, steel, lock lid | Model C: 750 ml, plastic, lock lid | Model D: 750 ml, plastic, open lid]\nHi, I'm calling from Northway Fitness. We'd like to give water bottles to new gym members. They need to hold at least 700 milliliters, and since members carry them in sports bags, the lid must lock. We'd prefer plastic to keep them light. Please call me back with a price for 200 bottles.\n\nLook at the graphic. Which model does the speaker want?\n(A) Model A\n(B) Model B\n(C) Model C\n(D) Model D\n\nAnswer: (C) Model C\nWhy: Three requirements: at least 700 ml, a locking lid, plastic. Only Model C has all three. (A) is too small. (B) is steel, not plastic. (D) fits size and material but has an open lid, so it fails the bag requirement.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Partial-match trap: a chart item meets two of three needs. Tick each requirement against every row before choosing.\n• Requirements can hide in reasons ('since members carry them in bags' = must lock). Turn every 'because/since' into a feature.\n• Industry questions: the client's industry and the speaker's industry differ (an ad agency making a hotel commercial works in advertising).\n• Budget implied lines: a remark that you haven't compared suppliers lately means current supply costs are too high.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I list every requirement the caller gave and check them all on the chart?\n☐ For 'what industry', did I answer about the speaker's company, not the client's?\n☐ For the sign or schedule, did I find the day or item the speaker said would change?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t10-part-4"
+}

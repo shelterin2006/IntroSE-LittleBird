@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t08-part-6",
+    "title": "Tutorial · Part 6 · Completed changes: present perfect and comparatives",
+    "description": "Test 8 has an out-of-office reply, a coffee-shop announcement, a hotel staff memo and a company-move press release. Several blanks report results that are already done.",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 6 (Text Completion) has 16 questions, numbered 131-146: four short texts such as e-mails, memos, notices, ads and news articles, each with four blanks. Three blanks per text test a word or phrase (word form, tense, vocabulary, connector); one asks you to insert a whole sentence. Aim for about 8 minutes in total, roughly 2 minutes per text, so you keep enough time for Part 7.\n\nThis gig: Announcements of news that just happened use the present perfect ('we have opened', 'has completed the purchase'), while promises about the future use 'will continue'. Comparisons need the -er form, often after 'substantially' or 'much'. Inserted sentences here usually add a second, related fact (where the new store is, which area will also be busy).\n\nGame plan:\n1. Read the header and first two lines: who is writing to whom, and why (order update, invitation, warning, news). This context decides many answers.\n2. At each blank, scan the four options first. Same root word = grammar, read only that sentence. Different meanings or connectors = read the sentence before and after too.\n3. For the sentence blank, test each option against both neighbours: pronouns, repeated ideas and connectors must link. If stuck, guess and move on at 2 minutes.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• have/has + V3 for news — Finished recently and important now: 'We have moved to a bigger office!'\n• much / substantially + -er — Strengthens a comparison: 'much smaller', 'substantially cheaper'. Not with the base form.\n• adjective before noun: immediate — 'immediate help', 'primary office': adjectives describe the noun after them.\n• will continue to + V — A promise about the future: 'We will continue to offer free delivery.'\n• Therefore / As a result — Introduces a result of the previous fact: 'A conference is coming. Therefore, we expect more guests.'\n• can also + V — Gives a second option: 'You can also reach her by phone.'",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Notice to all members:\nWe are happy to report that the gym _____ its renovation. Thanks to the new windows, the weight room is now much _____ and has twice as many machines.\nBlank 1: (A) completes (B) will complete (C) has completed (D) completing\nBlank 2: (A) bright (B) brighter (C) brightly (D) brightest\n\nAnswer: Blank 1: (C) has completed; Blank 2: (B) brighter\nWhy: 'Is now' shows the work is finished and the result matters today, so the present perfect fits. 'Much' plus 'twice as many' signals a comparison with before, so the -er form 'brighter' is right; 'brightest' needs 'the', and 'brightly' is an adverb.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Choosing 'will open' when the text says 'stop by today' or 'is now'; the event has already happened.\n• Picking the base adjective after 'substantially' or 'much'; these words need a comparative.\n• Inserting a pleasant fact about the company's history when the next sentence talks about the new space.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ News already finished uses have/has + V3.\n☐ Every comparison has an -er form or 'more'.\n☐ The pronoun after 'ensure that' matches the writer's team (we).",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t08-part-6"
+}

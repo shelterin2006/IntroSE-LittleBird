@@ -9,6 +9,32 @@ Performed by: Nguyễn Diệp Thân, Sử Trường Giang, Lê Trần Nguyên Ng
 The original `AI-LOG.md` header credited Anti Gravity as the performer/editor and Nguyễn Diệp Thân
 as reviewer. Individual entries below retain their original tool and review records.
 
+## 2026-12-17: Add a shared-format tutorial to every lesson on every map
+
+Performed by: Claude Code (AI-assisted draft) | Reviewed by: Pending (Tạ Đức Dũng) | Edited by: Claude Code
+
+- **Request:** Tạ Đức Dũng asked: "Thêm toàn bộ tutorial cho từng lession ở mọi map cho tôi, dùng
+  chung một format tutorial nhé" (add a full tutorial for every lesson on every map, all in one
+  shared tutorial format).
+- **Tool:** Claude Code, Claude Opus 5.5, with seven parallel sub-agents (one per TOEIC Part) that
+  analysed the local ETS 2024 exports and wrote original tutorial content.
+- **Changes:** 70 tutorials, one per ETS gig (Test 01–10 × Part 1–7, which covers all 10 maps). Each
+  uses the same five sections: goal and game plan, key vocabulary or grammar, worked example, tips
+  and traps, checklist before submitting; English and Vietnamese. Source data is in
+  `scripts/lesson_tutorials/part1..7.json`, rendered by `scripts/generate_lesson_tutorials.py`.
+  Migration `0026_lesson_tutorials` links each tutorial to its gig and archives the 61 older
+  teaching-only Sprint 5 guides it replaces (the nine guides with practice questions stay). The
+  migrate command seeds the tutorials and their links; the lesson API returns the tutorial with
+  the gig; the briefing page shows it before "Accept gig"; sector libraries no longer list linked
+  tutorials. No ETS text is committed: an automated 6-word overlap check against all ETS text
+  found only stock phrases, and two Part 6 examples that reused ETS option sets were rewritten.
+- **Validation:** `go vet` and `go test` for database, migrate, lessons and world packages against
+  PostgreSQL 18.7 (new tests for the 0026 archive/down migration, tutorial seeding and linking,
+  tutorial delivery and localization, and libraries hiding linked tutorials); generator unit tests;
+  Vitest for lessons and world (133 tests); `npm run build`. Local browser run with the 10 ETS
+  bundles: 70/70 gigs on the 10 maps return a five-section tutorial, the briefing page shows it in
+  English and, after reload, in Vietnamese.
+
 ## 2026-12-15 · Implement Birdie Agentic RAG with DeepSeek and non-AI prompt blocking
 
 - **Tool** — Antigravity (Spec Kit implementation for `010-birdie-rag` T019–T028).

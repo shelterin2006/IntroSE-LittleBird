@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t05-part-7",
+    "title": "Tutorial · Part 7 · NOT questions: tick off three facts, the fourth is the answer",
+    "description": "Test 5 contains five NOT questions, the most in this series, on product lists, job duties and event speakers. Verify each option against the text instead of hunting for one answer.",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 7 is the last and longest reading section: 54 questions (147-200) on single passages (147-175), double passages (176-185) and triple passages (186-200). Texts are e-mails, notices, ads, Web pages, articles, forms and text-message chats. If Parts 5-6 take about 20 minutes, you have roughly 55 minutes left, so about one minute per question. Most items ask for details or inferences; every test also has vocabulary, NOT/true, writer's-intent and sentence-insertion items.\n\nThis gig: NOT items ask which bag colour is unavailable, which duty is missing from a job ad, who is not presenting at a fair, what a clinic does not include and which feature a freezer lacks. The three true options are always paraphrased, and in double passages they can be spread over both texts. The test also has four vocabulary items, so read slowly where lists and features cluster.\n\nGame plan:\n1. Skim the title, sender, receiver and date lines, then read the question stems (not the options) so you know exactly what to hunt for.\n2. Scan for the key word or its synonym, read the whole sentence around it, then choose the option that paraphrases it; reject options that only repeat words.\n3. Keep to about one minute per question. If an answer needs two passages, link them through a shared name, date, price or item, then move on.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• feature — A useful part or function of a product: key features include...\n• come with / include — Be supplied together with: The printer comes with two ink cartridges.\n• responsibilities include — Lists the duties of a job; NOT questions often target this list.\n• currently unavailable / out of stock — Cannot be bought now; the answer to 'which item is NOT available'.\n• except / excluding — Removes one item from a list: open daily except Sundays.\n• on-site — Available at the location itself: on-site parking, on-site training.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Brightline Desk Lamp, model DL-20\n- Three brightness settings\n- USB charging port in the base\n- Arm bends in any direction\n- Two-year warranty when registered online\nAvailable in black and silver.\n\nWhat is NOT mentioned as a feature of the DL-20?\n(A) It can charge a phone.\n(B) It has adjustable light levels.\n(C) It runs on batteries.\n(D) It comes with warranty coverage.\n\nAnswer: (C) It runs on batteries.\nWhy: Tick off the three stated facts: USB charging port = (A), three brightness settings = (B), two-year warranty = (D). Nothing mentions batteries, so (C) is left. Each true option is reworded, which is why matching meaning matters more than matching words.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Forgetting the word NOT halfway through and choosing the first true statement you find.\n• Rejecting a true option because it is paraphrased (USB port = can charge a phone).\n• In double passages, marking an option as 'not mentioned' before checking the second text.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Have I found a line in the text for three of the options?\n☐ Did I check every passage in the set before choosing the NOT answer?\n☐ Am I still answering a NOT question, not a 'what is true' question?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t05-part-7"
+}

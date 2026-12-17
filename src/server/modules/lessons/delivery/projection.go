@@ -16,6 +16,15 @@ type LessonPublic struct {
 	LessonSummary
 	Teachings []attempts.Teaching `json:"teachings,omitempty"`
 	Groups    []GroupPublic       `json:"groups"`
+	Tutorial  *TutorialPublic     `json:"tutorial,omitempty"`
+}
+
+// TutorialPublic is the teaching-only lesson linked to a gig, shown on the gig's briefing page.
+type TutorialPublic struct {
+	ID          string              `json:"id"`
+	Title       string              `json:"title"`
+	Description string              `json:"description"`
+	Teachings   []attempts.Teaching `json:"teachings"`
 }
 
 type ResourcePublic struct {

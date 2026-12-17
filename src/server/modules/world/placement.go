@@ -148,6 +148,10 @@ const selectActivitiesFromEligible = `
  WHERE NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
  ORDER BY e.map_required_level,e.map_slug,e.zone_position,e.position,e.placement_id,l.title,l.id`
 
+// notGigTutorial keeps tutorials out of sector libraries: they are shown on their gig's briefing.
+const notGigTutorial = `
+ AND NOT EXISTS (SELECT 1 FROM lesson_tutorials lt WHERE lt.tutorial_lesson_id=l.id)`
+
 func SectorActivities(ctx context.Context, db Queryer, part int, locationID string) ([]Activity, error) {
 	rows, err := db.Query(ctx, `WITH eligible AS (
   SELECT l.id AS lesson_id,lp.id AS placement_id,gm.required_level AS map_required_level,gm.slug AS map_slug,ml.position AS zone_position,lp.position
@@ -157,7 +161,7 @@ func SectorActivities(ctx context.Context, db Queryer, part int, locationID stri
   UNION ALL
   SELECT l.id,NULL,NULL,NULL,NULL,NULL FROM lessons l
   WHERE l.status='published' AND l.toeic_part=$1
-    AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)
+    AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)`+notGigTutorial+`
     AND EXISTS (
       SELECT 1 FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
       WHERE loc.id=nullif($2,'')::uuid AND loc.toeic_part=$1 AND loc.kind='training'
@@ -223,7 +227,7 @@ func SectorActivitiesForLearner(ctx context.Context, pool *pgxpool.Pool, ownerID
 			UNION ALL
 			SELECT l.id,NULL,NULL,NULL,NULL,NULL FROM lessons l
 			WHERE l.status='published' AND l.toeic_part=$1
-				AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)
+				AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)`+notGigTutorial+`
 				AND EXISTS (
 					SELECT 1 FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
 					WHERE loc.id=$2 AND loc.toeic_part=$1 AND loc.kind='training'
@@ -244,7 +248,7 @@ func SectorActivitiesForLearner(ctx context.Context, pool *pgxpool.Pool, ownerID
 			UNION ALL
 			SELECT l.id,NULL,NULL,NULL,NULL,NULL FROM lessons l
 			WHERE l.status='published' AND l.toeic_part=$1
-				AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)
+				AND NOT EXISTS (SELECT 1 FROM lesson_placements p WHERE p.lesson_id=l.id)`+notGigTutorial+`
 				AND EXISTS (
 					SELECT 1 FROM game_maps m
 					JOIN learner_map_unlocks u ON u.map_id=m.id AND u.owner_id=$2

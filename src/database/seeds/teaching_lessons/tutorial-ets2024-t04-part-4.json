@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t04-part-4",
+    "title": "Tutorial · Part 4 · Announcing changes: time markers and future forms",
+    "description": "Test 4 is about change: new security software, a closed entrance with a shuttle van, a parcel-tracking app, a new walking tour and a cheaper train station design.",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 4 (Short Talks, Questions 71-100) plays 10 talks by a single speaker, each with 3 questions: voicemails, recorded messages, announcements, tours, broadcasts, podcasts, ads and meeting excerpts. Every ETS 2024 test has 3 implied-meaning questions and 2 graphic sets (map, chart, schedule). The audio plays once and you get about 8 seconds per question, so the 3 questions must be read before each talk starts.\n\nThis gig: Most Test 4 talks announce a change with a reason and a timeline (this weekend, before Friday, starting Monday, next month, over the coming year). Questions ask why the change is made, what begins when, and what listeners must do first. The graphic sets use a cost chart and a floor plan, so link numbers and floor names to the right time.\n\nGame plan:\n1. Before the talk: read the 3 questions and scan the options; underline who, where, why, next, the quoted line and any 'Look at the graphic'.\n2. While listening: answers come in question order. The opening gives speaker, place and purpose; the middle gives details and requests; the closing line usually answers 'what next'.\n3. Mark each answer as you hear it, choosing the paraphrase rather than the repeated word. If you miss one, guess, then read the next set of questions at once.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• starting (on) + time / effective + time — marks when a change begins: 'Starting Monday, the lobby will be closed.' Match it to 'What will begin on Monday?'.\n• will be + V-ing — a planned future activity: 'We'll be installing new software this weekend.' It answers 'What will happen this weekend?'.\n• until + time / until ... is completed — shows how long a temporary arrangement lasts; the arrangement itself, not the end date, is usually tested.\n• Since / As + reason, ... — a reason clause placed first: 'Since customers prefer apps, we're adding one.' It answers 'Why is a change being made?'.\n• in order to / so that — purpose: 'in order to protect customer data' — the purpose of a change is often the correct option.\n• is/are being + V3 — present passive progressive: work happening now ('The road is being widened'); the subject is what changes.\n• won't be available until next month — a delay: the part named is not ready yet. Graphic questions ask which floor or area this is.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Excerpt from a meeting:\nStarting next Monday, the staff cafeteria will be closed until the kitchen renovation is completed in March. Since many of you eat lunch on site, we'll be bringing food trucks to the north parking area every weekday. Please vote for your favorite trucks on the intranet before Friday so we can book them.\n\nWhat will happen starting next Monday?\n(A) The kitchen renovation will be finished.\n(B) Food trucks will be available on weekdays.\n(C) The north parking area will close.\n(D) Employees will vote on a new menu.\n\nAnswer: (B) Food trucks will be available on weekdays.\nWhy: The cafeteria closes from Monday, and 'we'll be bringing food trucks... every weekday' is the replacement that starts then. (A) is due in March, not Monday. (C) the parking area is where the trucks go; it doesn't close. (D) the vote happens before Friday and is about trucks, not a menu.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Two time markers in one sentence (Monday ... March): match the time in the question, not the first one you hear.\n• Change vs reason: 'Why is the change made?' wants the clause after since/because/to, not a description of the change itself.\n• Cost charts: the speaker may mention the rejected option's price first. The answer is the option finally chosen.\n• When someone is introduced to explain the next step, infer their department from the task (installing software → IT).",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I link each action to its own time marker?\n☐ For 'why' questions, did I pick the reason clause, not the change?\n☐ For the chart or floor plan, did I use the option the speaker finally confirmed?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t04-part-4"
+}

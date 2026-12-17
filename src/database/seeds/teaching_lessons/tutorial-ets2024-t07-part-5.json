@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t07-part-5",
+    "title": "Tutorial · Part 5 · Fixed phrases locked to a preposition",
+    "description": "Many Test 7 answers depend on a word that always travels with a certain preposition or partner. Learn the whole chunk, such as responsible for or in recognition of.",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 5 (Incomplete Sentences) opens the 75-minute Reading section with 30 single sentences, questions 101-130. Each sentence has one blank and four options. Roughly half the items test grammar (word form, verb tense and voice, pronouns, prepositions vs conjunctions) and the rest test vocabulary and collocations. Aim to finish all 30 in about 10 minutes, around 20 seconds per item, so you save time for the long Part 7 passages.\n\nThis gig: Test 7 has 11 vocabulary items, and several are decided by a fixed partner: a verb followed by from, a noun inside in ... of, an adjective before access, a verb before the status. It also has 8 word forms, 6 connectors (both ... and, by a deadline, aside from, as long as, within), 3 verb items, 1 pronoun and 1 determiner. When the options are four different words, look right after the blank for the preposition.\n\nGame plan:\n1. Scan the four options first and name the type: same root in different forms (word form), one verb in different forms (tense/voice), pronouns, connectors, or four different words (vocabulary).\n2. For grammar types, read just the words on both sides of the blank. For vocabulary and connectors, read the whole sentence and underline the clue word that decides the meaning.\n3. Commit within 20-30 seconds. If unsure, eliminate what you can, pick the best remaining option, mark the number and move on. Never leave an item blank.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• be responsible for + noun / -ing — Having the duty to do something: Technicians are responsible for servicing the printers.\n• refrain from + -ing — A polite, formal way to say do not: Please refrain from eating in the lab.\n• in recognition of — As a way of showing thanks or respect for: a bonus in recognition of her hard work.\n• exclusive access to — Access only for a certain group: Members get exclusive access to the rooftop lounge.\n• aside from / apart from + noun — Except for, or in addition to: Aside from parking, the event is free.\n• both A and B / either A or B — Paired connectors: both must meet and; either must meet or. Spot the second half to choose the first.\n• as long as + clause — On the condition that: We will keep the shop open as long as sales stay strong.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Mr. Ito is ____ for approving all travel expenses in the sales division.\n(A) responsible\n(B) capable\n(C) eligible\n(D) aware\n\nAnswer: (A) responsible\nWhy: Responsible for + -ing means having the duty, which fits approving expenses. Capable and aware take of, not for. Eligible for exists, but it means qualified to receive something (eligible for a discount), which does not fit approving expenses.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Picking a word with the right meaning but the wrong preposition, such as capable for or aware for.\n• Treating refrain like avoid or stop. Refrain needs from + -ing; avoid takes -ing directly.\n• Answering the first half of a paired connector without checking the second half (both ... or is wrong).",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ What preposition comes right after the blank, and does my word take that preposition?\n☐ If I see and, or, nor later in the sentence, did I match both, either, neither?\n☐ Have I read the full chunk aloud in my head to test if it sounds natural?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t07-part-5"
+}

@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t07-part-7",
+    "title": "Tutorial · Part 7 · Cross-referencing: match a need in one text to an option in another",
+    "description": "Test 7 has nine of the hardest-rated Part 7 items, mostly in double and triple sets. Many ask which service, plan or rule applies to a person, so you must join two texts.",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 7 is the last and longest reading section: 54 questions (147-200) on single passages (147-175), double passages (176-185) and triple passages (186-200). Texts are e-mails, notices, ads, Web pages, articles, forms and text-message chats. If Parts 5-6 take about 20 minutes, you have roughly 55 minutes left, so about one minute per question. Most items ask for details or inferences; every test also has vocabulary, NOT/true, writer's-intent and sentence-insertion items.\n\nThis gig: Hard items ask why a hotel guest was charged a fee (policy page + guest e-mail), which art service suits an office (manager's e-mail + service list), which extra vending service is recommended, and which survey suggestion a manager acted on. Each needs a condition from one text and an option from another. One article also asks why the writer mentions another industry, a comparison purpose question.\n\nGame plan:\n1. Skim the title, sender, receiver and date lines, then read the question stems (not the options) so you know exactly what to hunt for.\n2. Scan for the key word or its synonym, read the whole sentence around it, then choose the option that paraphrases it; reject options that only repeat words.\n3. Keep to about one minute per question. If an answer needs two passages, link them through a shared name, date, price or item, then move on.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• plan / package / tier — Named service levels; each adds or removes features. Build a quick mental table.\n• suitable for / best suits — Asks which option meets ALL stated needs and none of the unwanted extras.\n• cancellation policy — Rules on fees or refunds when a booking is cancelled, often with a time limit (24 hours before).\n• credit to an account — Money returned as balance instead of cash; a common request after an unfair charge.\n• in accordance with — Following a rule or agreement: in accordance with our policy.\n• by comparison / similarly — Signals that a writer mentions another group to compare, a frequent 'why mention' answer.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Text 1 (Web page): Greenline Office Cleaning\nBasic: trash removal and vacuuming every week\nPlus: Basic + window washing once a month\nPremium: Plus + carpet shampooing every three months\n\nText 2 (E-mail from Dana Price): Our trash needs to go out weekly, and the windows facing the street get dusty fast. We have tile floors only, so please don't charge us for carpet care.\n\nWhich plan best suits Ms. Price's office?\n(A) Basic\n(B) Plus\n(C) Premium\n(D) A custom plan\n\nAnswer: (B) Plus\nWhy: Her needs are weekly trash and window washing; Plus covers both. Basic lacks windows, Premium adds carpet care she refuses, and nothing in either text says a custom plan exists. The answer only appears when you put the needs from Text 2 against the table in Text 1.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Picking the most complete or expensive option. 'Best suits' also means no unwanted extras.\n• Missing a negative need ('we don't want', 'no carpets') that rules an option out.\n• For fees, not checking the time limit in the policy against the date in the e-mail.\n• Answering a 'why does the writer mention X' question with a fact about X instead of the reason for mentioning it.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I write down every need, including what the person does NOT want?\n☐ Did I compare each option against all the needs, not just the first one?\n☐ Did I match dates and times across texts before deciding on a fee or deadline?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t07-part-7"
+}

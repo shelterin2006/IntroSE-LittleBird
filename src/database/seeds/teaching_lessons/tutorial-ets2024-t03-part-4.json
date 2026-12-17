@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t03-part-4",
+    "title": "Tutorial · Part 4 · Inferring the speaker's workplace from clues",
+    "description": "Test 3 asks eight 'most likely' questions about who is speaking or where they work: a car repair shop, a furniture showroom, a rideshare driver, a transportation agency and a nutrition researcher.",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 4 (Short Talks, Questions 71-100) plays 10 talks by a single speaker, each with 3 questions: voicemails, recorded messages, announcements, tours, broadcasts, podcasts, ads and meeting excerpts. Every ETS 2024 test has 3 implied-meaning questions and 2 graphic sets (map, chart, schedule). The audio plays once and you get about 8 seconds per question, so the 3 questions must be read before each talk starts.\n\nThis gig: In Test 3 the workplace is rarely named; you build it from job words (sluggish sedan, oil filter → car repair; showroom with bedroom sets → furniture store; pickup point chosen in an app → rideshare driver). Implied-meaning items also depend on the setting: a late bridge project, a slow sales day during a parade. Wait for two or three matching clues before choosing.\n\nGame plan:\n1. Before the talk: read the 3 questions and scan the options; underline who, where, why, next, the quoted line and any 'Look at the graphic'.\n2. While listening: answers come in question order. The opening gives speaker, place and purpose; the middle gives details and requests; the closing line usually answers 'what next'.\n3. Mark each answer as you hear it, choosing the paraphrase rather than the repeated word. If you miss one, guess, then read the next set of questions at once.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• mechanic / oil change / tire rotation — car-service words; together they point to an auto repair shop or garage.\n• showroom / floor display — a space where products such as furniture or cars are shown to customers.\n• rideshare / pickup location — an app-based car service; a speaker who mentions both is most likely a driver.\n• concourse — a large open hall inside a station or airport, often a meeting point.\n• developer — a person or company that buys land or buildings and turns them into housing or offices.\n• press conference — an event where officials answer reporters' questions; listeners are then journalists.\n• most likely — an inference question: no exact word is given, so the answer must fit several clues at once.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Telephone message:\nHi, Ms. Ortiz. I've finished checking the bike you dropped off on Monday. The rear brake cable was worn out, so I replaced it, and I also adjusted the gears. Your total comes to 45 dollars. We close at six today, but you can pick it up any time tomorrow.\n\nWhat kind of business is the caller probably from?\n(A) A car dealership\n(B) A bicycle repair shop\n(C) A sporting goods factory\n(D) A delivery company\n\nAnswer: (B) A bicycle repair shop\nWhy: Bike + dropped off + brake cable replaced + pick it up = a shop that repairs bicycles. (A) sells cars, not repairs bikes. (C) a factory makes products; customers don't drop items off. (D) 'pick it up' sounds like delivery, but the customer collects the item herself.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• One-word trap: 'gears' alone could suggest a factory. Combine every clue before deciding.\n• 'Who are the listeners?' differs from 'Who is the speaker?'. Listen for how the speaker addresses them (as drivers, as staff, thanks for shopping).\n• Implied lines need the setting: in a store meeting, saying a day will be slow anyway means the time-off requests can be approved.\n• Company names can mislead (a 'Speedy' firm may not be a courier). Trust the activities described, not the name.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Do at least two clues in the talk support my 'most likely' choice?\n☐ Did I answer about the right person (speaker vs listeners vs a third person)?\n☐ Did I reject options that only match a single word I heard?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t03-part-4"
+}

@@ -18,33 +18,18 @@ from generate_teaching_lessons import (
 
 
 class GenerateTeachingLessonsTest(unittest.TestCase):
-    def test_generated_70_packages_cover_10_tests_across_all_7_parts(self) -> None:
+    def test_generated_nine_mixed_reading_packages_cover_parts_5_to_7(self) -> None:
         packages = build_lesson_packages()
-        self.assertEqual(len(packages), 70)
         parts_covered: dict[int, int] = {}
-        mixed_reading_count = 0
-        teaching_only_count = 0
         for filename, pkg in packages.items():
             errors = validate_package(pkg, filename)
             self.assertEqual(errors, [], f"unexpected errors for {filename}: {errors}")
             part = pkg["lesson"]["toeicPart"]
             parts_covered[part] = parts_covered.get(part, 0) + 1
             self.assertGreaterEqual(len(pkg["teachings"]), 2)
-            if part <= 4:
-                self.assertEqual(pkg["lesson"]["skill"], "listening")
-                self.assertEqual(pkg["questions"], [])
-                teaching_only_count += 1
-            else:
-                self.assertEqual(pkg["lesson"]["skill"], "reading")
-                if pkg["questions"]:
-                    mixed_reading_count += 1
-                    expected_q = 4 if part == 6 else 5
-                    self.assertEqual(len(pkg["questions"]), expected_q)
-                else:
-                    teaching_only_count += 1
-        self.assertEqual(parts_covered, {1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10})
-        self.assertEqual(mixed_reading_count, 9)
-        self.assertEqual(teaching_only_count, 61)
+            self.assertEqual(pkg["lesson"]["skill"], "reading")
+            self.assertEqual(len(pkg["questions"]), 4 if part == 6 else 5)
+        self.assertEqual(parts_covered, {5: 3, 6: 3, 7: 3})
 
     def test_cli_generate_and_validate_preserves_vietnamese_utf8(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -105,9 +90,9 @@ class GenerateTeachingLessonsTest(unittest.TestCase):
         errors7 = validate_package(part7)
         self.assertTrue(any("passage: must be non-empty" in e for e in errors7))
 
-        part1 = copy.deepcopy(build_lesson_packages()["teaching-part1-photos.json"])
+        part1 = copy.deepcopy(build_lesson_packages()["grammar-part5-tenses-connectors.json"])
+        part1["lesson"]["toeicPart"] = 1
         part1["lesson"]["skill"] = "reading"
-        part1["questions"] = [{"position": 1}]
         errors1 = validate_package(part1)
         self.assertTrue(any("must be 'listening' for Part 1" in e for e in errors1))
         self.assertTrue(any("must have 0 questions" in e for e in errors1))
