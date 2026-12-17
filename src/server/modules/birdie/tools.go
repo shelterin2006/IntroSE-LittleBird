@@ -80,12 +80,12 @@ func newAgentToolSession(actor string, resource Context, sources *lessonSources,
 		defs = []ToolDefinition{
 			{
 				Name:        ToolSearchReviewEvidence,
-				Description: "Search the pinned question prompt, stored explanation, approved linked passages, and matching-edition review teaching for this submitted question.",
+				Description: "Search the pinned question prompt, options, answer key, stored explanation, evidence, transcript, approved linked passages, and matching-edition lesson teachings for this submitted question.",
 				Parameters:  `{"query":"1-200 chars"}`,
 			},
 			{
 				Name:        ToolGetSourceExcerpt,
-				Description: "Fetch a specific approved excerpt by exact sourceId strictly inside this submitted question's pinned evidence.",
+				Description: "Fetch a specific approved excerpt by exact sourceId from lessonSources strictly inside this submitted question's pinned review evidence and matching-edition lesson teachings.",
 				Parameters:  `{"sourceId":"exact excerpt ID"}`,
 			},
 		}
@@ -121,12 +121,17 @@ func (s *agentToolSession) AllowedToolNames() map[string]bool {
 }
 
 // LessonOutline exposes only verified IDs and titles (never raw bodies or answers)
-// so the planner on LESSON_TEACHING knows what sections exist on the current page.
+// so the planner on LESSON_TEACHING and QUESTION_REVIEW knows what sections exist on the current page.
 func (s *agentToolSession) LessonOutline() []KnowledgeSource {
-	if s.resource.Type != LessonTeaching || len(s.lessonPassages) == 0 {
+	if (s.resource.Type != LessonTeaching && s.resource.Type != QuestionReview) || len(s.lessonPassages) == 0 {
 		return nil
 	}
-	ordered := prioritizeLessonPassages(s.lessonPassages)
+	var ordered []knowledgePassage
+	if s.resource.Type == QuestionReview {
+		ordered = prioritizeReviewPassages(s.lessonPassages)
+	} else {
+		ordered = prioritizeLessonPassages(s.lessonPassages)
+	}
 	limit := min(len(ordered), maxLessonOutline)
 	outline := make([]KnowledgeSource, 0, limit)
 	for _, passage := range ordered[:limit] {
@@ -198,14 +203,18 @@ func (s *agentToolSession) Execute(ctx context.Context, call AgentToolCall) ([]k
 		}
 		return retrieveKnowledge(call.Query, candidates), nil
 	case ToolSearchReviewEvidence:
-		passages, err := s.sources.fromReview(ctx, s.actor, s.resource)
-		if err != nil {
-			return nil, err
+		passages := s.lessonPassages
+		if len(passages) == 0 {
+			var err error
+			passages, err = s.sources.fromReview(ctx, s.actor, s.resource)
+			if err != nil {
+				return nil, err
+			}
 		}
 		return retrieveKnowledge(call.Query, passages), nil
 	case ToolGetSourceExcerpt:
 		id := strings.TrimSpace(call.SourceID)
-		if s.resource.Type == LessonTeaching {
+		if s.resource.Type == LessonTeaching || (s.resource.Type == QuestionReview && len(s.lessonPassages) > 0) {
 			for _, passage := range s.lessonPassages {
 				if passage.ID == id {
 					return []knowledgePassage{passage}, nil

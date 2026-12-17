@@ -24,6 +24,10 @@ type AgentGenerator interface {
 }
 
 func allowsDirectLLM(ctxType ContextType) bool {
+	return ctxType == WorldMap || ctxType == LessonTeaching || ctxType == QuestionReview
+}
+
+func allowsPreflightDirectLLM(ctxType ContextType) bool {
 	return ctxType == WorldMap || ctxType == LessonTeaching
 }
 
@@ -53,17 +57,21 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 	}
 
 	overview := asksForLessonOverview(request)
+	reviewOverview := asksForReviewOverview(request)
 	topic := shortLearningTopic(request)
 	scope, preflightErr := s.Resolver.sources.preflight(provider, actor, request.Context, topic)
 	if preflightErr != nil {
 		// On authorized Map or Lesson contexts with zero approved sources, switch directly to LLM mode.
-		if !overview && errors.Is(preflightErr, ErrInsufficientContext) && allowsDirectLLM(request.Context.Type) {
+		if !overview && errors.Is(preflightErr, ErrInsufficientContext) && allowsPreflightDirectLLM(request.Context.Type) {
 			return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, activeModel, &llmCalls, toolCallsUsed, &fallbackUsed)
 		}
 		return ChatResponse{}, preflightErr
 	}
 	if overview {
 		return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, lessonOverviewEvidence(scope.lessonPassages), activeModel, llmCalls, toolCallsUsed, fallbackUsed)
+	}
+	if reviewOverview {
+		return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, reviewOverviewEvidence(scope.lessonPassages, request), activeModel, llmCalls, toolCallsUsed, fallbackUsed)
 	}
 	if len(scope.initialEvidence) > 0 {
 		return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, scope.initialEvidence, activeModel, llmCalls, toolCallsUsed, fallbackUsed)

@@ -66,11 +66,13 @@ func (s lessonSources) fromReview(ctx context.Context, actor string, resource Co
 		return pinned.passages, nil
 	}
 	for _, teaching := range lesson.Teachings {
-		if teaching.DisplayPhase == "after" || teaching.DisplayPhase == "both" {
+		if teaching.DisplayPhase == "before" || teaching.DisplayPhase == "after" || teaching.DisplayPhase == "both" {
 			pinned.passages = appendKnowledge(pinned.passages,
 				fmt.Sprintf("teaching:%s@%d", teaching.ID, lesson.Version), teaching.Title, teaching.Body)
 		}
 	}
+	pinned.passages = appendKnowledge(pinned.passages,
+		fmt.Sprintf("lesson:%s@%d", lesson.ID, lesson.Version), lesson.Title, lesson.Description)
 	return pinned.passages, nil
 }
 
@@ -196,7 +198,7 @@ func (s lessonSources) preflight(ctx context.Context, actor string, resource Con
 		if len(passages) == 0 {
 			return sourceScope{}, ErrInsufficientContext
 		}
-		return sourceScope{}, nil
+		return sourceScope{lessonPassages: passages}, nil
 	case LessonTeaching:
 		passages, err := s.fromTeaching(ctx, actor, resource.ID)
 		if err != nil {

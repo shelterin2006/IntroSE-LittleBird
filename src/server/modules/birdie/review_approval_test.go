@@ -77,6 +77,43 @@ func TestApproveReviewQuestion(t *testing.T) {
 	}
 }
 
+func TestApproveReviewResource(t *testing.T) {
+	ref := attempts.VersionRef{ID: "resource-id", Version: 2}
+	manual := approvedVersions{resources: versionList("resource-id@2")}
+	tests := []struct {
+		name, lessonID               string
+		auto, exists, query, wantOK  bool
+		approval                     ReviewApproval
+		dbErr, wantErr               error
+	}{
+		{name: "manual approval", lessonID: "lesson-id", auto: false, approval: manual, wantOK: true},
+		{name: "automatic approval disabled", lessonID: "lesson-id", auto: false, wantOK: false},
+		{name: "published lesson contains pinned resource version", lessonID: "lesson-id", auto: true, exists: true, query: true, wantOK: true},
+		{name: "pinned resource version not published", lessonID: "lesson-id", auto: true, exists: false, query: true, wantOK: false},
+		{name: "database failure", lessonID: "lesson-id", auto: true, query: true, dbErr: errors.New("database unavailable"), wantErr: ErrPolicyUnavailable},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reader := SubmittedReviewReader{Approval: tt.approval, autoApprovePublished: tt.auto}
+			queried := false
+			db := approvalQuery(func(_ context.Context, _ string, args ...any) pgx.Row {
+				queried = true
+				if len(args) != 3 || args[0] != tt.lessonID || args[1] != ref.ID || args[2] != ref.Version {
+					t.Fatalf("query used unexpected lesson or resource version: %v", args)
+				}
+				return approvalRow(func(dest ...any) error {
+					*dest[0].(*bool) = tt.exists
+					return tt.dbErr
+				})
+			})
+			ok, err := reader.approveReviewResource(t.Context(), db, tt.lessonID, ref)
+			if ok != tt.wantOK || !errors.Is(err, tt.wantErr) || queried != tt.query {
+				t.Fatalf("resource approval = %v, %v (queried=%v); want %v, %v (queried=%v)", ok, err, queried, tt.wantOK, tt.wantErr, tt.query)
+			}
+		})
+	}
+}
+
 type approvalQuery func(context.Context, string, ...any) pgx.Row
 
 func (f approvalQuery) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {

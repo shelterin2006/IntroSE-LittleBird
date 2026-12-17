@@ -32,6 +32,55 @@ func TestLessonOverviewRequiresCurrentLessonContext(t *testing.T) {
 	}
 }
 
+func TestReviewOverviewDetectionAndPriority(t *testing.T) {
+	for _, tc := range []struct {
+		context ContextType
+		message string
+		want    bool
+	}{
+		{QuestionReview, "Why is this answer correct?", true},
+		{QuestionReview, "Tại sao đáp án này đúng?", true},
+		{QuestionReview, "Giải thích câu này giúp mình", true},
+		{QuestionReview, "Phân tích ngữ pháp câu này", true},
+		{QuestionReview, "Explain my stored choice and the correct answer briefly.", true},
+		{QuestionReview, "Tóm tắt bài này", true},
+		{QuestionReview, "Summarize this lesson", true},
+		{QuestionReview, "Explain invoice due dates", false},
+		{QuestionReview, "Explain heliotrope greenhouse", false},
+		{QuestionReview, "Horse là gì?", false},
+		{QuestionReview, "What is Mercury?", false},
+		{LessonTeaching, "Why is this answer correct?", false},
+		{WorldMap, "Why is this answer correct?", false},
+	} {
+		if got := asksForReviewOverview(ChatRequest{Context: Context{Type: tc.context}, Message: tc.message}); got != tc.want {
+			t.Errorf("context=%s message=%q: got %t, want %t", tc.context, tc.message, got, tc.want)
+		}
+	}
+
+	passages := []knowledgePassage{
+		{KnowledgeSource: KnowledgeSource{ID: "lesson:l1@1:1", Title: "Part 5 Grammar"}, Text: "Lesson summary"},
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:1", Title: "Connectors"}, Text: "Despite + noun phrase"},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:prompt:1", Title: "Question prompt"}, Text: "____ the delay..."},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:options:1", Title: "Question options and answer key"}, Text: "Options: A | B"},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:explanation:1", Title: "Question explanation"}, Text: "Use Despite."},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:passage:p1@1:1", Title: "Question passage"}, Text: "Passage body."},
+	}
+	qEv := reviewOverviewEvidence(passages, ChatRequest{Context: Context{Type: QuestionReview}, Message: "Why is this answer correct?"})
+	wantQ := []string{"question:q1@1:explanation:1", "question:q1@1:prompt:1", "question:q1@1:options:1", "question:q1@1:passage:p1@1:1"}
+	if len(qEv) != len(wantQ) {
+		t.Fatalf("got %+v, want %v", qEv, wantQ)
+	}
+	for i, id := range wantQ {
+		if qEv[i].ID != id {
+			t.Fatalf("question overview[%d]=%q, want %q", i, qEv[i].ID, id)
+		}
+	}
+	lEv := reviewOverviewEvidence(passages, ChatRequest{Context: Context{Type: QuestionReview}, Message: "Tóm tắt bài này"})
+	if len(lEv) == 0 || lEv[0].ID != "teaching:t1@1:1" || lEv[1].ID != "lesson:l1@1:1" {
+		t.Fatalf("lesson overview on review should prioritize teaching and lesson metadata, got %+v", lEv)
+	}
+}
+
 func TestLessonOverviewPrioritizesContiguousTeachingChunks(t *testing.T) {
 	passages := []knowledgePassage{
 		{KnowledgeSource: KnowledgeSource{ID: "lesson:l1@1:1", Title: "Part 1"}, Text: "Lesson summary"},

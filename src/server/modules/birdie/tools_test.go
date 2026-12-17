@@ -185,13 +185,40 @@ func TestAgentToolSessionLessonOutline(t *testing.T) {
 			t.Fatalf("outline[%d] = %+v, want ID %q", i, outline[i], wantID)
 		}
 	}
-	// Non-lesson contexts must not expose a lesson outline.
+	// Non-lesson/non-review contexts must not expose a lesson outline.
 	mapSession, err := newAgentToolSession("learner", Context{Type: WorldMap}, sources, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := mapSession.LessonOutline(); len(got) != 0 {
 		t.Fatalf("WORLD_MAP must not expose lessonOutline, got %+v", got)
+	}
+	// QUESTION_REVIEW exposes prioritized review outline and stays bounded to its own passages.
+	reviewPassages := []knowledgePassage{
+		{KnowledgeSource: KnowledgeSource{ID: "teaching:t1@1:1", Title: "Grammar"}, Text: "Rule"},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:prompt:1", Title: "Question prompt"}, Text: "Prompt"},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:explanation:1", Title: "Question explanation"}, Text: "Explanation"},
+		{KnowledgeSource: KnowledgeSource{ID: "question:q1@1:options:1", Title: "Question options and answer key"}, Text: "Options"},
+	}
+	reviewSession, err := newAgentToolSession("learner", Context{Type: QuestionReview, ID: "q1", AttemptID: "a1"}, sources, reviewPassages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reviewOutline := reviewSession.LessonOutline()
+	wantReviewIDs := []string{"question:q1@1:explanation:1", "question:q1@1:prompt:1", "question:q1@1:options:1", "teaching:t1@1:1"}
+	if len(reviewOutline) != len(wantReviewIDs) {
+		t.Fatalf("got review outline %+v, want %v", reviewOutline, wantReviewIDs)
+	}
+	for i, wantID := range wantReviewIDs {
+		if reviewOutline[i].ID != wantID {
+			t.Fatalf("reviewOutline[%d] = %+v, want ID %q", i, reviewOutline[i], wantID)
+		}
+	}
+	if got, err := reviewSession.Execute(t.Context(), AgentToolCall{Tool: ToolGetSourceExcerpt, SourceID: "question:q1@1:explanation:1"}); err != nil || len(got) != 1 {
+		t.Fatalf("review get_source_excerpt failed: got=%+v err=%v", got, err)
+	}
+	if got, err := reviewSession.Execute(t.Context(), AgentToolCall{Tool: ToolGetSourceExcerpt, SourceID: "question:other@1:explanation:1"}); err != nil || len(got) != 0 {
+		t.Fatalf("review get_source_excerpt leaked out-of-scope ID: got=%+v err=%v", got, err)
 	}
 	// Cap at maxLessonOutline entries.
 	many := make([]knowledgePassage, maxLessonOutline+5)
