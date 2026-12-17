@@ -120,6 +120,9 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			return nil, fmt.Errorf("compile publication: group %q has wrong Part", source.ID)
 		}
 		group := source
+		if group.Format == attempts.FormatConversation && group.SpeakerCount == 0 {
+			group.SpeakerCount = 2
+		}
 		group.Questions = nil
 		for _, member := range source.Questions {
 			q, ok := byID[member.ID]
@@ -150,8 +153,11 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			if member.Position < 1 {
 				return nil, fmt.Errorf("compile publication: question %q requires ordered position", member.ID)
 			}
-			if draft.ToeicPart == 5 && member.BlankRef == "" && strings.Contains(q.Prompt, "__") {
+			if draft.ToeicPart == 5 && member.BlankRef == "" {
 				member.BlankRef = "__"
+			}
+			if draft.ToeicPart == 6 && member.BlankRef == "" {
+				member.BlankRef = fmt.Sprintf("[%d]", member.Position)
 			}
 			group.Questions = append(group.Questions, member)
 		}

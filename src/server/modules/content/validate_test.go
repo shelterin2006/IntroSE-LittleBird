@@ -93,6 +93,7 @@ func TestValidateQuestionWrite(t *testing.T) {
 		{"duplicate label", func(q *QuestionWrite) { q.Options[2].Label = "B" }, "options[2].label"},
 		{"labels out of order", func(q *QuestionWrite) { q.Options[0].Label, q.Options[1].Label = "B", "A" }, "options[0].label"},
 		{"blank option text", func(q *QuestionWrite) { q.Options[1].Text = "" }, "options[1].text"},
+		{"duplicate option text", func(q *QuestionWrite) { q.Options[1].Text = " RUN " }, "options[1].text"},
 		{"correct label not among options", func(q *QuestionWrite) { q.CorrectOptionLabel = "D" }, "correctOptionLabel"},
 		{"missing correct label", func(q *QuestionWrite) { q.CorrectOptionLabel = "" }, "correctOptionLabel"},
 		{"missing explanation", func(q *QuestionWrite) { q.Explanation = "" }, "explanation"},
