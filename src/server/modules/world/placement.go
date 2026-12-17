@@ -135,12 +135,13 @@ type Activity struct {
 	LessonID    string `json:"lessonId"`
 	PlacementID string `json:"placementId,omitempty"`
 	Title       string `json:"title"`
+	Slug        string `json:"slug"`
 	Kind        string `json:"kind"`
 	Composition string `json:"composition"`
 }
 
 const selectActivitiesFromEligible = `
- SELECT l.id::text,coalesce(e.placement_id::text,''),l.title,
+ SELECT l.id::text,coalesce(e.placement_id::text,''),l.title,l.slug,
    EXISTS(SELECT 1 FROM questions q WHERE q.lesson_id=l.id),
    EXISTS(SELECT 1 FROM teachings t WHERE t.lesson_id=l.id)
  FROM eligible e JOIN lessons l ON l.id=e.lesson_id
@@ -178,7 +179,7 @@ func SectorActivities(ctx context.Context, db Queryer, part int, locationID stri
 
 // SectorActivitiesForLearner returns regular training activities visible to ownerID.
 // When locationID is provided, it enforces map publication and unlock state in a
-// single snapshot and limits legacy unplaced lessons to Lv 1 maps.
+// single snapshot. Unplaced question lessons remain specific to Lv 1 maps.
 func SectorActivitiesForLearner(ctx context.Context, pool *pgxpool.Pool, ownerID string, part int, locationID string) ([]Activity, error) {
 	var locUUID pgtype.UUID
 	if locationID != "" {
@@ -272,7 +273,7 @@ func scanActivities(rows pgx.Rows) ([]Activity, error) {
 	for rows.Next() {
 		var a Activity
 		var graded, teaching bool
-		if err := rows.Scan(&a.LessonID, &a.PlacementID, &a.Title, &graded, &teaching); err != nil {
+		if err := rows.Scan(&a.LessonID, &a.PlacementID, &a.Title, &a.Slug, &graded, &teaching); err != nil {
 			return nil, err
 		}
 		if seen[a.LessonID] || (!graded && !teaching) {

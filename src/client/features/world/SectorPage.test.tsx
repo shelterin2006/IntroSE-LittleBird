@@ -77,6 +77,35 @@ it("keeps published unplaced lessons separate from a zone's generated practice a
   expect(await screen.findByText("0 / 1")).toBeTruthy();
 });
 
+it("shows an assigned ETS test in gigs and matches the guide to the next unfinished test", async () => {
+  const first = {
+    lessonId: "ets-2", placementId: "placed-2", title: "ETS 2024 — Test 2 · Part 5", kind: "question",
+  };
+  const next = {
+    lessonId: "ets-10", placementId: "placed-10", title: "ETS 2024 — Test 10 · Part 5", kind: "question",
+  };
+  renderSector([], {
+    progress: [{
+      lessonId: first.lessonId, submittedCount: 1, bestCorrectCount: 1, bestTotalCount: 1,
+      lastSubmittedAttemptId: "submitted-attempt", activeAttemptId: null,
+    }],
+    activities: () => Response.json({ data: [
+      first, next,
+      { lessonId: "guide-2", slug: "s5-p5-t02-forms", title: "Word Forms", kind: "teaching" },
+      { lessonId: "guide-10", slug: "s5-p5-t10-pacing", title: "Pacing Plan", kind: "teaching" },
+      { lessonId: "legacy-5", title: "Additional practice", kind: "question" },
+    ] }),
+  });
+
+  expect(await screen.findByRole("link", { name: "Pacing Plan" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Word Forms" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Additional practice" })).toBeTruthy();
+
+  const gigs = screen.getByRole("list", { name: "Net Café gigs" });
+  expect(gigs.textContent?.indexOf(first.title)).toBeLessThan(gigs.textContent?.indexOf(next.title) ?? -1);
+  expect(gigs.querySelector('a[href="/learn/lessons/ets-10?placementId=placed-10"]')).toBeTruthy();
+});
+
 it("refuses a withdrawn zone instead of falling back to generic lessons", async () => {
   const calls = renderSector([], { published: false });
   expect(await screen.findByText(/This sector is not available/)).toBeTruthy();

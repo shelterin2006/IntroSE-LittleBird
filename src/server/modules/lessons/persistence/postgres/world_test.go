@@ -944,7 +944,7 @@ func TestSectorActivitiesForLearnerEnforcesMapLocksAndLegacyUnplacedScope(t *tes
 		args []any
 	}{
 		{`INSERT INTO lessons(id,slug,title,toeic_part,skill,status,version,created_by,published_at)
-		  VALUES ($1,'teaching-p5-guide','Part 5 Teaching Guide',5,'reading','published',1,$2,now())`, []any{teachingLessonID, storeAdmin}},
+		  VALUES ($1,'s5-p5-t02-grammar','Part 5 Teaching Guide',5,'reading','published',1,$2,now())`, []any{teachingLessonID, storeAdmin}},
 		{`INSERT INTO teachings(id,lesson_id,kind,title,body_md,display_phase,position)
 		  VALUES ('99000000-0000-4000-8000-000000000009',$1,'tips_tricks','Part 5 Tips','Check word forms.','before',1)`, []any{teachingLessonID}},
 		{`INSERT INTO fg04_lesson_manifests(lesson_id,content_version,payload) VALUES ($1,1,'{}')`, []any{teachingLessonID}},
@@ -956,7 +956,8 @@ func TestSectorActivitiesForLearnerEnforcesMapLocksAndLegacyUnplacedScope(t *tes
 	lv2WithTeaching, err := world.SectorActivitiesForLearner(ctx, pool, storeLearnerA, 5, neonDocksP5)
 	if err != nil || len(lv2WithTeaching) != 2 ||
 		lv2WithTeaching[0].LessonID != ndLessonID ||
-		lv2WithTeaching[1].LessonID != teachingLessonID || lv2WithTeaching[1].Kind != "teaching" {
+		lv2WithTeaching[1].LessonID != teachingLessonID || lv2WithTeaching[1].Kind != "teaching" ||
+		lv2WithTeaching[1].Slug != "s5-p5-t02-grammar" {
 		t.Fatalf("Lv2 neon-docks with teaching=%+v err=%v", lv2WithTeaching, err)
 	}
 }

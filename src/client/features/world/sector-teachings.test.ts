@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { selectRelevantUnplacedActivities, type SectorActivityItem } from "./sector-teachings";
 
-const teaching = (id: string, title: string): SectorActivityItem => ({
+const teaching = (id: string, title: string, slug?: string): SectorActivityItem => ({
   lessonId: id,
   title,
+  slug,
   kind: "teaching",
 });
 
@@ -14,67 +15,34 @@ const question = (id: string, title: string): SectorActivityItem => ({
 });
 
 describe("selectRelevantUnplacedActivities", () => {
-  it("shows only the teaching explicitly matching the upcoming test number", () => {
-    const unplaced: SectorActivityItem[] = [
-      teaching("t4", "TOEIC Part 1 (Test 04): Office & Meeting Room Scenes"),
-      teaching("t5", "TOEIC Part 1 (Test 05): Outdoor Streets"),
-      teaching("t6", "TOEIC Part 1 (Test 06): Dining & Shopping"),
-      teaching("g1", "TOEIC Part 1 Teaching: Photograph Description"),
+  it("matches seeded guides by their test slug and authored guides by title", () => {
+    const activities = [
+      teaching("t4", "Office & Meeting Room Scenes", "s5-p1-t04-office"),
+      teaching("t10", "TOEIC Part 1 (Test 10): Outdoor Streets"),
+      teaching("general", "TOEIC Part 1: Photograph Description"),
+      question("legacy", "Published practice"),
     ];
 
-    const result = selectRelevantUnplacedActivities(unplaced, [
-      { id: "l4", title: "ETS 2024 — Test 4 · Part 1" },
-    ]);
-
-    expect(result.map((item) => item.lessonId)).toEqual(["t4"]);
+    expect(selectRelevantUnplacedActivities(activities, "ETS 2024 — Test 4 · Part 1")
+      .map((item) => item.lessonId)).toEqual(["legacy", "t4"]);
+    expect(selectRelevantUnplacedActivities(activities, "ETS 2024 — Test 10 · Part 1")
+      .map((item) => item.lessonId)).toEqual(["legacy", "t10"]);
   });
 
-  it("filters out teachings tagged for other tests and shows one matching guide for the upcoming test", () => {
-    const unplaced: SectorActivityItem[] = [
-      teaching("t4", "TOEIC Part 1 (Test 04): Office & Meeting Room Scenes"),
-      teaching("t5", "TOEIC Part 1 (Test 05): Outdoor Streets"),
-      teaching("g1", "TOEIC Part 1 Teaching: Photograph Description"),
-      teaching("g2", "TOEIC Part 1 Teaching: Similar-Sounding Word Traps"),
-      teaching("g3", "TOEIC Part 1 Teaching: Spatial Prepositions & Objects"),
-    ];
-
-    const result = selectRelevantUnplacedActivities(unplaced, [
-      { id: "l2", title: "ETS 2024 — Test 2 · Part 1" },
-    ]);
-
-    expect(result).toHaveLength(1);
-    expect(result[0]?.lessonId).toBe("g2");
+  it("keeps general guides when a matching test guide is unavailable", () => {
+    const wrongTest = teaching("t1", "Guide", "s5-p5-t01-guide");
+    const general = teaching("general", "Word Forms");
+    expect(selectRelevantUnplacedActivities([wrongTest, general], "Test 2")).toEqual([general]);
+    expect(selectRelevantUnplacedActivities([wrongTest], "Test 2")).toEqual([]);
+    expect(selectRelevantUnplacedActivities([wrongTest, general], undefined)).toEqual([general]);
+    expect(selectRelevantUnplacedActivities([], undefined)).toEqual([]);
   });
 
-  it("shows only one focused teaching when many unnumbered guides exist for a test", () => {
-    const unplaced: SectorActivityItem[] = Array.from({ length: 10 }, (_, i) =>
-      teaching(`guide-${i + 1}`, `TOEIC Part 1 Guide ${i + 1}`),
-    );
-
-    const result = selectRelevantUnplacedActivities(unplaced, [
-      { id: "l3", title: "ETS 2024 — Test 3 · Part 1" },
-    ]);
-
-    expect(result).toHaveLength(1);
-    expect(result[0]?.lessonId).toBe("guide-3");
-  });
-
-  it("preserves non-teaching unplaced practice lessons alongside the matched teaching", () => {
-    const unplaced: SectorActivityItem[] = [
-      question("legacy-5", "Published sentence completion"),
-      teaching("g1", "TOEIC Part 5 Guide 1"),
-      teaching("g2", "TOEIC Part 5 Guide 2"),
-    ];
-
-    const result = selectRelevantUnplacedActivities(unplaced, [
-      { id: "l1", title: "ETS 2024 — Test 1 · Part 5" },
-    ]);
-
-    expect(result.map((item) => item.lessonId)).toEqual(["legacy-5", "g1"]);
-  });
-
-  it("handles empty inputs safely", () => {
-    expect(selectRelevantUnplacedActivities([], [{ id: "l1", title: "Test 1" }])).toEqual([]);
-    expect(selectRelevantUnplacedActivities([teaching("g1", "Guide 1"), teaching("g2", "Guide 2")], [])).toHaveLength(1);
+  it("orders unplaced practice by numeric title without mutating the input", () => {
+    const titles = [1, 10, 2, 3, 4, 5, 6, 7, 8, 9];
+    const activities = titles.map((test) => question(String(test), `ETS 2024 — Test ${test} · Part 5`));
+    expect(selectRelevantUnplacedActivities(activities, undefined).map((item) => Number(item.lessonId)))
+      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(activities.map((item) => Number(item.lessonId))).toEqual(titles);
   });
 });

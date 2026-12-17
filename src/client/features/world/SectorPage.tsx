@@ -9,7 +9,7 @@ import { getMapDefinition } from "./maps/registry";
 import { readProgress, type LearnerProgress, type LessonProgress } from "./progress-api";
 import { CANONICAL_PARTS, TILE, canonicalPartMeta, sectorPath } from "./sectors";
 import { readWorldState, type WorldMapState, type WorldZone } from "./world-api";
-import { selectRelevantUnplacedActivities } from "./sector-teachings";
+import { selectRelevantUnplacedActivities, type SectorActivityItem } from "./sector-teachings";
 import { WorldLoadingScreen } from "./WorldLoadingScreen";
 
 type SectorLesson = Pick<LessonSummary, "id" | "title"> &
@@ -17,7 +17,6 @@ type SectorLesson = Pick<LessonSummary, "id" | "title"> &
     placementId: string;
     kind: "teaching" | "question" | "practice";
   };
-type Activity = { lessonId: string; placementId?: string; title: string; kind: "teaching" | "question" };
 
 type Catalog<T> =
   | { status: "loading" }
@@ -38,7 +37,7 @@ type State =
       zones: WorldZone[];
       practice: Catalog<SectorLesson>;
       progress: LearnerProgress;
-      activities: Catalog<Activity>;
+      activities: Catalog<SectorActivityItem>;
     };
 
 function GigStep({
@@ -244,7 +243,7 @@ export function SectorPage() {
       signal: controller.signal,
       isCurrent: () => current && !controller.signal.aborted,
     };
-    function updateActivities(activities: Catalog<Activity>) {
+    function updateActivities(activities: Catalog<SectorActivityItem>) {
       if (current) {
         setState((value) =>
           value.status === "ready" && value.key === readyKey ? { ...value, activities } : value,
@@ -253,7 +252,7 @@ export function SectorPage() {
     }
     updateActivities({ status: "loading" });
     const query = new URLSearchParams({ locationId });
-    void request<Activity[]>("GET", `/world/sectors/${part}/activities?${query}`, undefined, scope).then(
+    void request<SectorActivityItem[]>("GET", `/world/sectors/${part}/activities?${query}`, undefined, scope).then(
       ({ data }) => updateActivities({ status: "ready", items: data }),
       (error) => {
         if (!current) return;
@@ -359,13 +358,15 @@ export function SectorPage() {
     placementId && !practiceIds.has(lessonId) ? [{ id: lessonId, title, placementId, kind }] : [],
   );
   const lessons = [...placed, ...practice];
+  const byLesson = new Map(ready?.progress.lessons.map((item) => [item.lessonId, item]));
+  const upcoming = lessons.find((lesson) => lesson.kind !== "teaching" &&
+    (byLesson.get(lesson.id)?.submittedCount ?? 0) === 0);
   const unplaced = selectRelevantUnplacedActivities(
     activityItems.filter((item) => !item.placementId),
-    lessons,
+    upcoming?.title,
   );
   const catalogsLoaded = activities?.status === "ready" && practiceCatalog?.status === "ready";
   const empty = catalogsLoaded && lessons.length === 0;
-  const byLesson = new Map(ready?.progress.lessons.map((item) => [item.lessonId, item]));
   const completed = lessons.filter((lesson) => (byLesson.get(lesson.id)?.submittedCount ?? 0) > 0).length;
   const checkingCatalogs =
     state.status === "loading" ||
