@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { CharacterPortrait, MapBackdrop, PixelIcon } from "../world/art/PixelCanvas";
 import { clearQuestSubmitHint, questReturnPath, readQuestSubmitHint, storeQuestSubmitHint } from "../quests/quest-activity-reference";
 import { submitDevQuest } from "../quests/quest-api";
@@ -445,7 +446,7 @@ function AttemptStudyScreen({ attemptId, search, sessionSignal, createScope }: {
     takeMedia(attemptId);
     return () => { if (media) releaseAttemptMedia(attemptId); };
   }, [attemptId, media]);
-  if (state.status === "loading") return <main className="app-main" id="main"><StatusBanner kind="info">Loading your saved attempt…</StatusBanner></main>;
+  if (state.status === "loading") return <main className="app-main" id="main"><WorldLoadingScreen label="Loading your saved attempt…" /></main>;
   if (state.status === "error") return <main className="app-main" id="main">
     <StatusBanner kind="error">
       <span>{state.message}</span>

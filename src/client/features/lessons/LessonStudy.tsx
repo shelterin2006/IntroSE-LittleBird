@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { getLesson, getPracticeSet, prepareLesson, preparePracticeSet, startPreparedLesson, startPreparedPracticeSet } from "./lesson-api";
 import { QuestionGroup } from "./QuestionGroup";
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "./media-readiness";
@@ -132,7 +133,7 @@ function LessonBriefing() {
     }
   }
 
-  if (state.status === "loading") return <StatusBanner kind="info">Loading gig briefing…</StatusBanner>;
+  if (state.status === "loading") return <WorldLoadingScreen label="Loading gig briefing…" />;
   if (state.status === "error") return <StatusBanner kind="error">
     <span>{state.message}</span>
     <button className="btn btn-small" onClick={() => void load()}>Retry</button>

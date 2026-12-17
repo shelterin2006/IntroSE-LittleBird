@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { readTower, startTowerFloor, type TowerFloor, type TowerState } from "./tower-api";
 
 type State =
@@ -75,7 +76,7 @@ export function TowerPage() {
         </p>
       </div>
 
-      {state.status === "loading" && <StatusBanner kind="info">Loading NEXUS Tower floors…</StatusBanner>}
+      {state.status === "loading" && <WorldLoadingScreen label="Loading NEXUS Tower floors…" />}
       {state.status === "error" && (
         <StatusBanner kind="error">
           <span>{state.message}</span>

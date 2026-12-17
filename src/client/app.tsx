@@ -21,13 +21,14 @@ import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebook
 import { VocabularyReviewPage } from "./features/vocabulary/VocabularyReviewPage";
 import { TowerPage } from "./features/tower/TowerPage";
 import { SectorPage } from "./features/world/SectorPage";
+import { WorldLoadingScreen } from "./features/world/WorldLoadingScreen";
 import { WorldMap } from "./features/world/WorldMap";
 import { PublicOnly, RequireRole } from "./shared/route-guards";
 import { StatusBanner } from "./shared/status-banner";
 
 function HomeRoute() {
   const auth = useAuth();
-  if (auth.status === "loading") return <main className="auth-page" id="main"><StatusBanner kind="info">Syncing neural link…</StatusBanner></main>;
+  if (auth.status === "loading") return <main className="auth-page" id="main"><WorldLoadingScreen label="Syncing neural link…" /></main>;
   if (auth.status === "error") {
     return (
       <main className="auth-page" id="main">

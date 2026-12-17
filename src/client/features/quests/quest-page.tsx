@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import {
   availableQuestActions,
   pendingQuestRewards,
@@ -225,7 +226,7 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
         <Link className="btn" to="/learn/map">Return to District Map</Link>
       </header>
 
-      {view.status === "loading" && <StatusBanner kind="info">Loading quests…</StatusBanner>}
+      {view.status === "loading" && <WorldLoadingScreen label="Loading quests…" />}
       {view.status === "unverified" && (
         <StatusBanner kind="error">
           <div className="quest-banner-content">

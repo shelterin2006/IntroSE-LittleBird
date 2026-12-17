@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { CharacterPicker } from "./CharacterPicker";
 import { StudyRecommendations } from "./StudyRecommendations";
 import { listCharacters, readProfile, updateProfile, type CharacterAsset, type ProfileOverview } from "./profile-api";
@@ -115,7 +116,7 @@ export function ProfilePage() {
     } finally { setSaving(false); }
   }
 
-  if (loading) return <StatusBanner kind="info">Loading profile…</StatusBanner>;
+  if (loading) return <WorldLoadingScreen label="Loading profile…" />;
   if (!profile || !progress) return <StatusBanner kind="error"><p>{failure ?? "Profile is unavailable."}</p><button className="btn" onClick={() => void load()}>Retry</button></StatusBanner>;
   const diagnostic = profile.nexusDiagnostic;
   const { parts, totalExp, level, levelName, levelMinExp, nextLevelExp, skills } = progress;

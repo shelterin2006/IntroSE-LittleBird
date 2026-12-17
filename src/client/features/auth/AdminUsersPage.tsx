@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, describeError } from "../../shared/api";
 import { isDialogBackdropClick } from "../../shared/dialog-backdrop";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import {
   createAccount, deleteAccount, listAccounts, revokeAccountSessions, updateAccount,
   type Account, type AccountRole, type AccountStatus,
@@ -58,7 +59,7 @@ export function AdminUsersPage() {
       <span>{loadError}</span>
       <button type="button" onClick={() => setReload(reload + 1)}>Retry</button>
     </StatusBanner>}
-    {!result && !loadError && <p role="status">Loading accounts...</p>}
+    {!result && !loadError && <WorldLoadingScreen label="Loading accounts..." />}
     {result && <>
       {result.accounts.length === 0 ? <p>No accounts found.</p> : <div style={{ overflowX: "auto" }}>
         <table aria-label="Accounts">

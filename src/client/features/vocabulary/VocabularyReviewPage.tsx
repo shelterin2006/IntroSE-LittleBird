@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { getReviewQueue, submitVocabularyReview } from "./api";
 import type { ReviewCard, ReviewRating, ReviewResult } from "./types";
 
@@ -141,7 +142,7 @@ export function VocabularyReviewPage() {
       </header>
 
       {queueState.status === "loading" && (
-        <StatusBanner kind="info">Loading your due vocabulary cards…</StatusBanner>
+        <WorldLoadingScreen label="Loading your due vocabulary cards…" />
       )}
 
       {queueState.status === "error" && (
