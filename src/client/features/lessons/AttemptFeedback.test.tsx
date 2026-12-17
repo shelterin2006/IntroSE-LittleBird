@@ -215,3 +215,69 @@ it("puts explanations first and keeps a lesson's score breakdown available on de
   expect(screen.getAllByText("Unavailable: estimation is not configured")).toHaveLength(1);
   expect(screen.getByText("By TOEIC part")).toBeTruthy();
 });
+
+it("supports both RAG lesson-grounded review and Direct LLM mode on the submitted results page", async () => {
+  const requests: unknown[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === "/api/birdie/chat") {
+      const payload = JSON.parse(String(options?.body)) as { message: string };
+      requests.push(payload);
+      if (payload.message.includes("Why is this answer correct")) {
+        return Response.json({
+          data: {
+            answer: "Chủ ngữ 'The report' là số ít nên dùng động từ 'is'.",
+            examples: [{ english: "The report is ready.", vietnamese: "Báo cáo đã sẵn sàng." }],
+            keyTakeaway: "Chủ ngữ số ít đi với is.",
+            relatedConcepts: ["Subject-verb agreement"],
+            evidenceRefs: ["question:question-1@1:explanation:1"],
+            sources: [{ id: "question:question-1@1:explanation:1", title: "Question explanation" }],
+            mode: "rag",
+            followUpQuestions: [],
+          },
+        });
+      }
+      return Response.json({
+        data: {
+          answer: "\"Horse\" nghĩa là con ngựa.",
+          examples: [{ english: "The horse ran fast.", vietnamese: "Con ngựa chạy nhanh." }],
+          keyTakeaway: "Từ vựng tiếng Anh cơ bản.",
+          relatedConcepts: [],
+          evidenceRefs: [],
+          sources: [],
+          mode: "llm",
+          followUpQuestions: [],
+        },
+      });
+    }
+    return Response.json({ data: { available: true, knowledgeAvailable: true } });
+  }));
+  try {
+    vi.mocked(readAttemptReward).mockResolvedValue({ data: { attemptId: "attempt-1", expAwarded: 15 } });
+    render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind: "lesson" }} /></MemoryRouter>);
+    fireEvent.click(screen.getByText("Q1.").closest("summary")!);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Birdie about question 1" }));
+    const panel = screen.getByRole("region", { name: "Birdie" });
+    const textbox = within(panel).getByRole("textbox") as HTMLTextAreaElement;
+    await waitFor(() => expect(textbox.disabled).toBe(false));
+
+    // 1. Ask about the submitted question -> RAG mode with source citations.
+    fireEvent.change(textbox, { target: { value: "Why is this answer correct?" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Ask Birdie" }));
+    expect(await within(panel).findByText("RAG · Từ nguồn bài học")).toBeTruthy();
+    expect(within(panel).getByText("Chủ ngữ 'The report' là số ít nên dùng động từ 'is'.")).toBeTruthy();
+    expect(within(panel).getByRole("list", { name: "Sources" }).textContent).toContain("Question explanation");
+
+    // 2. Ask an out-of-source vocabulary question in the same results-page review -> Direct LLM mode.
+    await waitFor(() => expect(textbox.disabled).toBe(false));
+    fireEvent.change(textbox, { target: { value: "Horse là gì?" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Ask Birdie" }));
+    expect(await within(panel).findByText("LLM mode · Ngoài nguồn bài học")).toBeTruthy();
+    expect(within(panel).getByText("\"Horse\" nghĩa là con ngựa.")).toBeTruthy();
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).toMatchObject({ action: "EXPLAIN_WITH_SOURCES", context: { type: "QUESTION_REVIEW", attemptId: "attempt-1", id: "question-1" } });
+    expect(requests[1]).toMatchObject({ action: "EXPLAIN_WITH_SOURCES", context: { type: "QUESTION_REVIEW", attemptId: "attempt-1", id: "question-1" } });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

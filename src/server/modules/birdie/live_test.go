@@ -43,6 +43,85 @@ func TestExperientialLiveSmoke(t *testing.T) {
 			t.Fatal("grounded response did not identify the expected source")
 		}
 	})
+	t.Run("question-review-rag-and-llm", func(t *testing.T) {
+		quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 20, testBudgets(60000))
+		if err != nil {
+			t.Fatal(err)
+		}
+		reviewPassages := appendKnowledge(nil, "question:q1@1:prompt", "Question prompt", "____ the unexpected delay in customs clearance, the shipment arrived ahead of the client's deadline.")
+		reviewPassages = appendKnowledge(reviewPassages, "question:q1@1:explanation", "Question explanation", "Theo sau chỗ trống là cụm danh từ 'the unexpected delay in customs clearance' (không có động từ chia thì), và hai vế mang nghĩa tương phản. Do đó chọn giới từ 'Despite'. Although cần theo sau bởi mệnh đề S + V.")
+		reviewPassages = appendKnowledge(reviewPassages, "question:q1@1:options", "Question options and answer key", "Options: A. Although | B. Despite | C. Because | D. Unless\nCorrect answer: B. Despite")
+		service := Service{
+			Resolver: ContextResolver{sources: &lessonSources{
+				review: func(context.Context, string, Context) (reviewSources, error) {
+					return reviewSources{lesson: fixtureLessonVersion, passages: reviewPassages}, nil
+				},
+				lesson: func(context.Context, string, string) (attempts.Lesson, error) {
+					return attempts.Lesson{
+						VersionRef:  fixtureLessonVersion,
+						Published:   true,
+						Title:       "TOEIC Part 5 Grammar: Verb Tenses & Connectors",
+						Description: "Ngữ pháp trọng tâm TOEIC 650 (Part 5): liên từ vs. giới từ.",
+						Teachings: []attempts.Teaching{
+							{ID: "t-conn", Title: "Liên từ vs. Giới từ chỉ sự nhượng bộ", Body: "Although / Even though + Mệnh đề (S + V). Despite / In spite of + Cụm danh từ / V-ing.", DisplayPhase: "before"},
+						},
+					}, nil
+				},
+				allowLesson: func(ref attempts.VersionRef) bool { return ref == fixtureLessonVersion },
+			}},
+			Generator: client,
+			Quota:     quota,
+		}
+		reviewCtx := Context{Type: QuestionReview, ID: "q1", AttemptID: "a1"}
+
+		// 1. Direct review question -> RAG
+		ragDirect, err := service.Chat(t.Context(), "fixture-learner", ChatRequest{
+			Action: ExplainWithSources, Context: reviewCtx, Message: "Tại sao đáp án này đúng?",
+		})
+		if err != nil {
+			t.Fatalf("live review direct RAG failed: %v", err)
+		}
+		if ragDirect.Mode != ResponseModeRAG || len(ragDirect.Sources) == 0 {
+			t.Fatalf("expected RAG mode with sources for direct review question, got: %+v", ragDirect)
+		}
+		t.Logf("live review direct RAG OK: mode=%s sources=%d answer=%q", ragDirect.Mode, len(ragDirect.Sources), ragDirect.Answer)
+
+		// 2. Implicit option comparison -> Agentic RAG via outline + get_source_excerpt
+		ragImplicit, err := service.Chat(t.Context(), "fixture-learner", ChatRequest{
+			Action: ExplainWithSources, Context: reviewCtx, Message: "Tại sao chọn B mà không chọn A?",
+		})
+		if err != nil {
+			t.Fatalf("live review implicit RAG failed: %v", err)
+		}
+		if ragImplicit.Mode != ResponseModeRAG || len(ragImplicit.Sources) == 0 {
+			t.Fatalf("expected RAG mode with sources for option comparison, got: %+v", ragImplicit)
+		}
+		t.Logf("live review implicit RAG OK: mode=%s sources=%d answer=%q", ragImplicit.Mode, len(ragImplicit.Sources), ragImplicit.Answer)
+
+		// 3. Lesson summary from results page -> RAG citing matching-edition teaching
+		ragLesson, err := service.Chat(t.Context(), "fixture-learner", ChatRequest{
+			Action: ExplainWithSources, Context: reviewCtx, Message: "Tóm tắt bài này",
+		})
+		if err != nil {
+			t.Fatalf("live review lesson summary RAG failed: %v", err)
+		}
+		if ragLesson.Mode != ResponseModeRAG || len(ragLesson.Sources) == 0 {
+			t.Fatalf("expected RAG mode with sources for lesson summary, got: %+v", ragLesson)
+		}
+		t.Logf("live review lesson summary RAG OK: mode=%s sources=%d answer=%q", ragLesson.Mode, len(ragLesson.Sources), ragLesson.Answer)
+
+		// 4. General vocabulary question outside lesson sources -> Direct LLM mode
+		llmReply, err := service.Chat(t.Context(), "fixture-learner", ChatRequest{
+			Action: ExplainWithSources, Context: reviewCtx, Message: "Horse là gì?",
+		})
+		if err != nil {
+			t.Fatalf("live review direct LLM failed: %v", err)
+		}
+		if llmReply.Mode != ResponseModeLLM || len(llmReply.Sources) != 0 {
+			t.Fatalf("expected LLM mode without sources for general vocabulary question on review page, got: %+v", llmReply)
+		}
+		t.Logf("live review direct LLM OK: mode=%s answer=%q", llmReply.Mode, llmReply.Answer)
+	})
 	for _, model := range []string{PrimaryModel, FallbackModel} {
 		t.Run(model, func(t *testing.T) {
 			request := ChatRequest{Action: ExplainContent, Message: "Give one short example using since."}

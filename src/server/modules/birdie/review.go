@@ -148,15 +148,65 @@ func (r SubmittedReviewReader) ResolveSourceReview(ctx context.Context, actor st
 	}
 	passages := appendKnowledge(nil, id+":prompt", "Question prompt", prompt)
 	passages = appendKnowledge(passages, id+":explanation", "Question explanation", pinned.feedback.Explanation)
+	if optionsSummary := formatReviewOptions(q.Options, pinned.feedback.CorrectOptionID); optionsSummary != "" {
+		passages = appendKnowledge(passages, id+":options", "Question options and answer key", optionsSummary)
+	}
+	if strings.TrimSpace(pinned.feedback.Evidence) != "" {
+		passages = appendKnowledge(passages, id+":evidence", "Question evidence", pinned.feedback.Evidence)
+	}
+	if strings.TrimSpace(q.Transcript) != "" {
+		passages = appendKnowledge(passages, id+":transcript", "Question transcript", q.Transcript)
+	}
 	for _, resource := range pinned.group.Resources {
 		if (resource.Kind == attempts.ResourcePassage || resource.Kind == attempts.ResourceDocument) &&
-			resource.Available && r.Approval != nil && r.Approval.AllowResource(resource.VersionRef) &&
+			resource.Available &&
 			(containsRef(q.ResourceRefs, resource.VersionRef) || containsRef(pinned.feedback.ReviewResourceRefs, resource.VersionRef)) {
+			approved, err := r.approveReviewResource(ctx, r.Pool, pinned.lesson.ID, resource.VersionRef)
+			if err != nil {
+				return reviewSources{}, err
+			}
+			if !approved {
+				continue
+			}
 			passageID := fmt.Sprintf("%s:passage:%s@%d", id, resource.ID, resource.Version)
 			passages = appendKnowledge(passages, passageID, "Question passage", resource.Body)
 		}
 	}
 	return reviewSources{lesson: pinned.lesson, passages: passages}, nil
+}
+
+func formatReviewOptions(options []attempts.Option, correctOptionID string) string {
+	if len(options) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(options))
+	var correct string
+	for _, opt := range options {
+		label := strings.TrimSpace(opt.Label)
+		text := strings.TrimSpace(opt.Text)
+		entry := label
+		if text != "" {
+			if label != "" {
+				entry = label + ". " + text
+			} else {
+				entry = text
+			}
+		}
+		if entry != "" {
+			parts = append(parts, entry)
+		}
+		if opt.ID != "" && opt.ID == correctOptionID && entry != "" {
+			correct = entry
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	summary := "Options: " + strings.Join(parts, " | ")
+	if correct != "" {
+		summary += "\nCorrect answer: " + correct
+	}
+	return summary
 }
 
 func (r SubmittedReviewReader) project(ctx context.Context, group attempts.Group, question attempts.Question, feedback attempts.ItemFeedback) (ReviewEvidence, error) {

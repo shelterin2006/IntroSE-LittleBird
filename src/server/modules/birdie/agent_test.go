@@ -390,6 +390,112 @@ func TestAgenticRAGDirectLLMFallbackAndReviewGrounding(t *testing.T) {
 	})
 }
 
+func TestAgenticRAGQuestionReviewSupportsRAGAndDirectLLM(t *testing.T) {
+	reviewFixture := func() *lessonSources {
+		passages := appendKnowledge(nil, "question:q1@1:prompt", "Question prompt", "____ the delay, the shipment arrived early.")
+		passages = appendKnowledge(passages, "question:q1@1:explanation", "Question explanation", "Use Despite before a noun phrase.")
+		passages = appendKnowledge(passages, "question:q1@1:options", "Question options and answer key", "Options: A. Although | B. Despite | C. Because | D. Unless\nCorrect answer: B. Despite")
+		passages = appendKnowledge(passages, "question:q1@1:passage:p1@1", "Question passage", "The shipment cleared customs ahead of schedule.")
+		return &lessonSources{
+			review: func(context.Context, string, Context) (reviewSources, error) {
+				return reviewSources{lesson: fixtureLessonVersion, passages: passages}, nil
+			},
+			lesson:      sourceTeachingFixture,
+			allowLesson: func(attempts.VersionRef) bool { return true },
+		}
+	}
+
+	t.Run("direct review question uses 1-call RAG with prioritized question evidence", func(t *testing.T) {
+		for _, msg := range []string{"Why is this answer correct?", "Tại sao đáp án này đúng?"} {
+			gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+				{model: PrimaryModel, tokens: 24, content: agentAnswerJSON("Chọn B (Despite) vì sau chỗ trống là cụm danh từ.", "question:q1@1:explanation:1", "question:q1@1:options:1")},
+			}}
+			q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+			svc := Service{Resolver: ContextResolver{sources: reviewFixture()}, Generator: gen, Quota: q}
+			reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
+				Action: ExplainWithSources, Context: Context{Type: QuestionReview, ID: "q1", AttemptID: "a1"}, Message: msg,
+			})
+			if err != nil || reply.Mode != ResponseModeRAG || len(reply.Sources) != 2 || !slices.Equal(gen.stages, []string{"final"}) {
+				t.Fatalf("message=%q expected 1-call RAG review, got reply=%+v err=%v stages=%v", msg, reply, err, gen.stages)
+			}
+			if len(gen.evidence) != 1 || len(gen.evidence[0]) != 4 ||
+				gen.evidence[0][0].ID != "question:q1@1:explanation:1" ||
+				gen.evidence[0][1].ID != "question:q1@1:prompt:1" ||
+				gen.evidence[0][2].ID != "question:q1@1:options:1" ||
+				gen.evidence[0][3].ID != "question:q1@1:passage:p1@1:1" {
+				t.Fatalf("message=%q unexpected prioritized review evidence: %+v", msg, gen.evidence)
+			}
+		}
+	})
+
+	t.Run("lesson summary from results page cites matching-edition lesson teachings including before phase", func(t *testing.T) {
+		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: PrimaryModel, tokens: 26, content: agentAnswerJSON("Bài học ôn cách dùng since/for và câu bị động.", "teaching:t1@1:1", "teaching:t2@1:1")},
+		}}
+		q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		svc := Service{Resolver: ContextResolver{sources: reviewFixture()}, Generator: gen, Quota: q}
+		reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: QuestionReview, ID: "q1", AttemptID: "a1"}, Message: "Tóm tắt bài này",
+		})
+		if err != nil || reply.Mode != ResponseModeRAG || len(reply.Sources) != 2 || !slices.Equal(gen.stages, []string{"final"}) {
+			t.Fatalf("expected 1-call lesson summary RAG from results page, got reply=%+v err=%v stages=%v", reply, err, gen.stages)
+		}
+		if len(gen.evidence) != 1 || gen.evidence[0][0].ID != "teaching:t1@1:1" {
+			t.Fatalf("expected before-phase teaching t1 in lesson overview evidence, got %+v", gen.evidence)
+		}
+	})
+
+	t.Run("implicit review question uses review outline and get_source_excerpt", func(t *testing.T) {
+		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: PrimaryModel, tokens: 12, content: `{"decision":"retrieve","toolCalls":[{"tool":"get_source_excerpt","query":"","contentTypes":[],"sourceId":"question:q1@1:explanation:1"},{"tool":"get_source_excerpt","query":"","contentTypes":[],"sourceId":"question:q1@1:options:1"}]}`},
+			{model: PrimaryModel, tokens: 10, content: `{"decision":"answer","toolCalls":[]}`},
+			{model: PrimaryModel, tokens: 24, content: agentAnswerJSON("Chọn B (Despite) thay vì A (Although) vì sau chỗ trống là cụm danh từ.", "question:q1@1:explanation:1", "question:q1@1:options:1")},
+		}}
+		q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		svc := Service{Resolver: ContextResolver{sources: reviewFixture()}, Generator: gen, Quota: q}
+		reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: QuestionReview, ID: "q1", AttemptID: "a1"}, Message: "Tại sao chọn B mà không chọn A?",
+		})
+		if err != nil || reply.Mode != ResponseModeRAG || len(reply.Sources) != 2 || !slices.Equal(gen.stages, []string{"plan", "step", "final"}) {
+			t.Fatalf("expected outline-guided RAG on question review, got reply=%+v err=%v stages=%v", reply, err, gen.stages)
+		}
+		if len(gen.outlines) != 1 || len(gen.outlines[0]) < 4 || gen.outlines[0][0].ID != "question:q1@1:explanation:1" {
+			t.Fatalf("expected prioritized review outline in planner prompt, got %+v", gen.outlines)
+		}
+	})
+
+	t.Run("general English question on results page switches to Direct LLM mode", func(t *testing.T) {
+		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: PrimaryModel, tokens: 10, content: `{"decision":"direct_llm","toolCalls":[]}`},
+			{model: PrimaryModel, tokens: 20, content: agentAnswerJSON("Horse nghĩa là con ngựa.")},
+		}}
+		q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		svc := Service{Resolver: ContextResolver{sources: reviewFixture()}, Generator: gen, Quota: q}
+		reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: QuestionReview, ID: "q1", AttemptID: "a1"}, Message: "Horse là gì?",
+		})
+		if err != nil || reply.Mode != ResponseModeLLM || len(reply.Sources) != 0 || len(reply.EvidenceRefs) != 0 || !slices.Equal(gen.stages, []string{"plan", "direct_llm"}) {
+			t.Fatalf("expected plan+direct_llm on results page, got reply=%+v err=%v stages=%v", reply, err, gen.stages)
+		}
+	})
+
+	t.Run("unmatched search on results page switches cleanly to Direct LLM when grader picks direct_llm", func(t *testing.T) {
+		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: PrimaryModel, tokens: 10, content: `{"decision":"retrieve","toolCalls":[{"tool":"search_review_evidence","query":"affect effect","contentTypes":[],"sourceId":""}]}`},
+			{model: PrimaryModel, tokens: 10, content: `{"decision":"direct_llm","toolCalls":[]}`},
+			{model: PrimaryModel, tokens: 22, content: agentAnswerJSON("Affect là động từ (ảnh hưởng), effect là danh từ (tác động).")},
+		}}
+		q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		svc := Service{Resolver: ContextResolver{sources: reviewFixture()}, Generator: gen, Quota: q}
+		reply, err := svc.Chat(t.Context(), "learner", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: QuestionReview, ID: "q1", AttemptID: "a1"}, Message: "Phân biệt affect và effect?",
+		})
+		if err != nil || reply.Mode != ResponseModeLLM || len(reply.Sources) != 0 || !slices.Equal(gen.stages, []string{"plan", "step", "direct_llm"}) {
+			t.Fatalf("expected plan+step+direct_llm on results page, got reply=%+v err=%v stages=%v", reply, err, gen.stages)
+		}
+	})
+}
+
 func TestAgentAbstainsWithoutDirectLLM(t *testing.T) {
 	abstain := scriptedAgentReply{content: `{"decision":"abstain","toolCalls":[]}`}
 	retrieve := scriptedAgentReply{content: `{"decision":"retrieve","toolCalls":[{"tool":"search_catalogue","query":"since and for"}]}`}

@@ -105,8 +105,71 @@ var lessonOverviewMessage = regexp.MustCompile(`^(?:` +
 	`|(?:(?:please|can you|could you) )?(?:summari[sz]e|explain|give me (?:a |an )?(?:summary|overview) of) (?:this|the|the current) (?:lesson|section|part)(?: please)?` +
 	`|what is this (?:lesson|section|part) about)$`)
 
+var reviewQuestionMessage = regexp.MustCompile(`^(?:` +
+	`(?:(?:tai|vi|lam) )?sao (?:dap an|cau tra loi|phuong an|lua chon)(?: (?:nay|dung))?(?: lai)? dung(?: vay| the| nhi| a)?` +
+	`|(?:(?:hay|vui long|ban co the) )?(?:giai thich|phan tich)(?: lai| ro| them| ngan gon| chi tiet)?(?: (?:giup|cho)(?: toi| minh| em)?)?(?: (?:ngu phap|nghia|ly do|vi sao|tai sao))? (?:(?:cua )?(?:dap an|cau(?: hoi)?|phuong an)(?: (?:nay|dung|hien tai))?)(?: (?:giup toi|cho toi|giup minh|cho minh|voi|nhe|nha))?(?: (?:duoc khong|khong))?` +
+	`|(?:(?:please|can you|could you) )?(?:why is (?:this|the|that)(?: keyed| correct)? (?:answer|option|choice) (?:correct|right)|(?:explain|break down|analyze|analyse) (?:(?:why )?(?:this|the|my|that)(?: stored| keyed| correct)? (?:question|answer|option|choice)(?: is correct)?|my (?:stored )?choice and the correct answer)(?: briefly| please)?)` +
+	`)$`)
+
 func asksForLessonOverview(request ChatRequest) bool {
 	return request.Context.Type == LessonTeaching && lessonOverviewMessage.MatchString(normalizeTopic(request.Message))
+}
+
+func asksForReviewOverview(request ChatRequest) bool {
+	if request.Context.Type != QuestionReview {
+		return false
+	}
+	normalized := normalizeTopic(request.Message)
+	return reviewQuestionMessage.MatchString(normalized) || lessonOverviewMessage.MatchString(normalized)
+}
+
+func reviewPassagePriority(id string) int {
+	kind, _, _ := strings.Cut(id, ":")
+	switch kind {
+	case "question":
+		switch {
+		case strings.Contains(id, ":explanation:"):
+			return 0
+		case strings.Contains(id, ":prompt:"):
+			return 1
+		case strings.Contains(id, ":options:"):
+			return 2
+		case strings.Contains(id, ":passage:"):
+			return 3
+		case strings.Contains(id, ":transcript:"):
+			return 4
+		case strings.Contains(id, ":evidence:"):
+			return 5
+		default:
+			return 6
+		}
+	case "teaching":
+		return 7
+	case "lesson":
+		return 8
+	default:
+		return 9
+	}
+}
+
+func prioritizeReviewPassages(passages []knowledgePassage) []knowledgePassage {
+	if len(passages) <= 1 {
+		return passages
+	}
+	ordered := make([]knowledgePassage, len(passages))
+	copy(ordered, passages)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		return reviewPassagePriority(ordered[i].ID) < reviewPassagePriority(ordered[j].ID)
+	})
+	return ordered
+}
+
+func reviewOverviewEvidence(passages []knowledgePassage, request ChatRequest) []knowledgePassage {
+	if lessonOverviewMessage.MatchString(normalizeTopic(request.Message)) {
+		return lessonOverviewEvidence(passages)
+	}
+	ordered := prioritizeReviewPassages(passages)
+	return selectSectionBalanced(ordered, maxWorkingExcerpts)
 }
 
 func lessonPassagePriority(id string) int {
@@ -192,7 +255,7 @@ func selectSectionBalanced(passages []knowledgePassage, limit int) []knowledgePa
 
 // shortLearningTopic extracts a literal topic only from a standalone, short question.
 func shortLearningTopic(request ChatRequest) string {
-	if len(request.History) != 0 || !allowsDirectLLM(request.Context.Type) {
+	if len(request.History) != 0 || (request.Context.Type != WorldMap && request.Context.Type != LessonTeaching) {
 		return ""
 	}
 	message := strings.TrimRight(strings.TrimSpace(request.Message), "?!.")
