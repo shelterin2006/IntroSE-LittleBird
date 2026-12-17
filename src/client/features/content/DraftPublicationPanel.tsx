@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { describeError } from "../../shared/api";
+import { Field } from "../../shared/field";
 import { StatusBanner } from "../../shared/status-banner";
 import {
   deleteTeaching, getDraftDefinition, patchDraftDefinition, publishLessonRevision, listDraftMedia, listTrainingMaps, uploadDraftMedia,
@@ -149,96 +150,137 @@ export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished
   const selectedMap = maps.find(({ id }) => id === mapId);
   const unsavedGroups = draft !== undefined && JSON.stringify(groups) !== JSON.stringify(draft.groups);
   const uploadRoles = draft ? allowedUploadRoles(draft.toeicPart) : [];
-  return <section aria-labelledby="draft-publication-heading" className="panel">
-    <h2 id="draft-publication-heading">Teaching, groups and placement</h2>
-    {error && <StatusBanner kind="error">{error}</StatusBanner>}
-    <button type="button" disabled={busy || uploading} onClick={() => void load()}>Refresh draft and locations</button>
-    {!draft && busy && <p role="status">Loading draft...</p>}
-    {draft && <fieldset disabled={busy || uploading || disabled}>
-      <legend>Draft composition: {draft.composition}</legend>
-      <ul>{draft.teachings.map((item) => <li key={item.id}>
-        <div className="status-inline">
-          <span>{item.title}</span>
-          <button type="button" onClick={() => setTeaching({ ...item })}>Edit teaching</button>
-          {item.id && <button type="button" onClick={() => void removeTeaching(item)}>Delete teaching</button>}
-        </div>
-      </li>)}</ul>
-      <form className="status-inline" onSubmit={(event) => { event.preventDefault(); void save({ teachings: [teaching] }); }}>
-        <label className="inline-actions">Teaching kind <select value={teaching.kind} onChange={(event) => setTeaching({ ...teaching, kind: event.target.value })}>
-          {kinds.map((kind) => <option key={kind} value={kind}>{kind.replaceAll("_", " ")}</option>)}
-        </select></label>
-        <label className="inline-actions">Teaching title <input required value={teaching.title} onChange={(event) => setTeaching({ ...teaching, title: event.target.value })} /></label>
-        <label className="inline-actions">Teaching body <textarea required value={teaching.body} onChange={(event) => setTeaching({ ...teaching, body: event.target.value })} /></label>
-        <label className="inline-actions">Position <input type="number" min={1} required value={teaching.position} onChange={(event) => setTeaching({ ...teaching, position: Number(event.target.value) })} /></label>
-        <label className="inline-actions">Display phase <select value={teaching.displayPhase} onChange={(event) => setTeaching({ ...teaching, displayPhase: event.target.value as TeachingDraft["displayPhase"] })}>
-          <option value="before">Before</option><option value="after">After</option><option value="both">Both</option>
-        </select></label>
-        <button type="submit">{teaching.id ? "Save teaching" : "Add teaching"}</button>
-      </form>
-      <div className="vstack">
-        <GroupBuilder part={draft.toeicPart} questions={questions} groups={groups} assets={assets} onChange={setGroups} />
-        <div className="inline-actions"><button type="button" disabled={!unsavedGroups} onClick={() => void save({ groups })}>Save groups</button></div>
+  return (
+    <section aria-labelledby="draft-publication-heading" className="panel form draft-publication">
+      <div className="page-header">
+        <h2 id="draft-publication-heading">Teaching, groups and placement</h2>
+        <button className="btn btn-small" type="button" disabled={busy || uploading} onClick={() => void load()}>
+          Refresh draft and locations
+        </button>
       </div>
-      {uploadRoles.length > 0 && (
-        <form onSubmit={(event) => void handleUploadMedia(event)}>
-          <fieldset className="status-inline">
-            <legend>Upload new media</legend>
-            {uploadError && <StatusBanner kind="error">{uploadError}</StatusBanner>}
-            {uploadStatus && <p role="status">{uploadStatus}</p>}
-            <label className="inline-actions">
-              Media role{" "}
-              <select
-                value={uploadRole}
-                onChange={(event) => {
-                  setUploadRole(event.target.value as MediaUploadRole);
-                  setUploadError("");
-                  setUploadStatus("");
-                }}
-              >
-                {uploadRoles.map((role) => (
-                  <option key={role} value={role}>{ROLE_LABELS[role]}</option>
+      {error && <StatusBanner kind="error">{error}</StatusBanner>}
+      {!draft && busy && <p role="status">Loading draft…</p>}
+      {draft && (
+        <fieldset className="draft-publication-sections" disabled={busy || uploading || disabled}>
+          <legend className="muted">Draft composition: {draft.composition}</legend>
+          <form className="draft-publication-card" aria-labelledby="draft-teaching-heading" onSubmit={(event) => {
+            event.preventDefault();
+            void save({ teachings: [teaching] });
+          }}>
+            <h3 id="draft-teaching-heading">Teaching</h3>
+            {draft.teachings.length > 0 && (
+              <ul className="draft-publication-list">
+                {draft.teachings.map((item) => (
+                  <li key={item.id}>
+                    <div className="inline-actions">
+                      <span>{item.title}</span>
+                      <button className="btn btn-small" type="button" onClick={() => setTeaching({ ...item })}>
+                        Edit teaching
+                      </button>
+                      {item.id && (
+                        <button className="btn btn-small btn-danger" type="button" onClick={() => void removeTeaching(item)}>
+                          Delete teaching
+                        </button>
+                      )}
+                    </div>
+                  </li>
                 ))}
-              </select>
-            </label>
-            <label className="inline-actions">
-              Media file{" "}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={acceptForRole(uploadRole)}
-                onChange={(event) => {
-                  setUploadFile(event.target.files?.[0] ?? null);
-                  setUploadError("");
-                  setUploadStatus("");
-                }}
-              />
-            </label>
-            <label className="inline-actions">
-              Media description{" "}
-              <input
-                value={uploadDescription}
-                onChange={(event) => setUploadDescription(event.target.value)}
-                placeholder="Optional label"
-              />
-            </label>
-            <button type="submit" disabled={!uploadFile || uploading}>
-              {uploading ? "Uploading…" : "Upload media"}
-            </button>
-          </fieldset>
-        </form>
+              </ul>
+            )}
+            <div className="grid-2">
+              <Field id="draft-teaching-kind" label="Teaching kind">
+                <select id="draft-teaching-kind" value={teaching.kind} onChange={(event) => setTeaching({ ...teaching, kind: event.target.value })}>
+                  {kinds.map((kind) => <option key={kind} value={kind}>{kind.replaceAll("_", " ")}</option>)}
+                </select>
+              </Field>
+              <Field id="draft-teaching-title" label="Teaching title">
+                <input id="draft-teaching-title" required value={teaching.title} onChange={(event) => setTeaching({ ...teaching, title: event.target.value })} />
+              </Field>
+            </div>
+            <Field id="draft-teaching-body" label="Teaching body">
+              <textarea id="draft-teaching-body" rows={3} required value={teaching.body} onChange={(event) => setTeaching({ ...teaching, body: event.target.value })} />
+            </Field>
+            <div className="grid-2">
+              <Field id="draft-teaching-position" label="Position">
+                <input id="draft-teaching-position" type="number" min={1} required value={teaching.position} onChange={(event) => setTeaching({ ...teaching, position: Number(event.target.value) })} />
+              </Field>
+              <Field id="draft-teaching-phase" label="Display phase">
+                <select id="draft-teaching-phase" value={teaching.displayPhase} onChange={(event) => setTeaching({ ...teaching, displayPhase: event.target.value as TeachingDraft["displayPhase"] })}>
+                  <option value="before">Before</option>
+                  <option value="after">After</option>
+                  <option value="both">Both</option>
+                </select>
+              </Field>
+            </div>
+            <div className="actions actions-inline">
+              <button className="btn btn-primary" type="submit">{teaching.id ? "Save teaching" : "Add teaching"}</button>
+            </div>
+          </form>
+          {uploadRoles.length > 0 && (
+            <form className="draft-publication-card" aria-labelledby="draft-upload-heading" onSubmit={(event) => void handleUploadMedia(event)}>
+              <h3 id="draft-upload-heading">Upload new media</h3>
+              {uploadError && <StatusBanner kind="error">{uploadError}</StatusBanner>}
+              {uploadStatus && <StatusBanner kind="success">{uploadStatus}</StatusBanner>}
+              <div className="grid-2">
+                <Field id="draft-media-role" label="Media role">
+                  <select id="draft-media-role" value={uploadRole} onChange={(event) => {
+                    setUploadRole(event.target.value as MediaUploadRole);
+                    setUploadError("");
+                    setUploadStatus("");
+                  }}>
+                    {uploadRoles.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
+                  </select>
+                </Field>
+                <Field id="draft-media-file" label="Media file">
+                  <input id="draft-media-file" ref={fileInputRef} type="file" accept={acceptForRole(uploadRole)} onChange={(event) => {
+                    setUploadFile(event.target.files?.[0] ?? null);
+                    setUploadError("");
+                    setUploadStatus("");
+                  }} />
+                </Field>
+              </div>
+              <Field id="draft-media-description" label="Media description">
+                <input id="draft-media-description" value={uploadDescription} onChange={(event) => setUploadDescription(event.target.value)} placeholder="Optional label" />
+              </Field>
+              <div className="actions actions-inline">
+                <button className="btn btn-primary" type="submit" disabled={!uploadFile || uploading}>
+                  {uploading ? "Uploading…" : "Upload media"}
+                </button>
+              </div>
+            </form>
+          )}
+          <section className="draft-publication-card" aria-labelledby="draft-groups-heading">
+            <h3 id="draft-groups-heading">Question groups</h3>
+            <GroupBuilder part={draft.toeicPart} questions={questions} groups={groups} assets={assets} onChange={setGroups} />
+            <div className="actions">
+              <button className="btn btn-primary" type="button" disabled={!unsavedGroups} onClick={() => void save({ groups })}>
+                Save groups
+              </button>
+            </div>
+          </section>
+          <form className="draft-publication-card" aria-labelledby="draft-placement-heading" onSubmit={(event) => void publish(event)}>
+            <h3 id="draft-placement-heading">Placement</h3>
+            <div className="grid-2">
+              <Field id="draft-placement-map" label="Map">
+                <select id="draft-placement-map" value={mapId} onChange={(event) => { setMapId(event.target.value); setLocationId(""); }}>
+                  <option value="">Choose map</option>
+                  {maps.map((map) => <option key={map.id} value={map.id}>{map.title}</option>)}
+                </select>
+              </Field>
+              <Field id="draft-placement-location" label="Training location">
+                <select id="draft-placement-location" required value={locationId} onChange={(event) => setLocationId(event.target.value)}>
+                  <option value="">Choose location</option>
+                  {selectedMap?.locations.map((location) => <option key={location.id} value={location.id}>{location.title}</option>)}
+                </select>
+              </Field>
+            </div>
+            {maps.length === 0 && <p className="field-hint">There is no eligible training location. You can keep working on the draft.</p>}
+            <div className="actions actions-inline">
+              <button className="btn btn-primary" type="submit" disabled={!locationId || unsavedGroups}>Publish to location</button>
+            </div>
+          </form>
+        </fieldset>
       )}
-      <form className="status-inline" onSubmit={(event) => void publish(event)}>
-        <label className="inline-actions">Map <select value={mapId} onChange={(event) => { setMapId(event.target.value); setLocationId(""); }}>
-          <option value="">Choose map</option>
-          {maps.map((map) => <option key={map.id} value={map.id}>{map.title}</option>)}
-        </select></label>
-        <label className="inline-actions">Training location <select required value={locationId} onChange={(event) => setLocationId(event.target.value)}>
-          <option value="">Choose location</option>
-          {selectedMap?.locations.map((location) => <option key={location.id} value={location.id}>{location.title}</option>)}
-        </select></label>
-        {maps.length === 0 && <p>There is no eligible training location. You can keep working on the draft.</p>}
-        <button type="submit" disabled={!locationId || unsavedGroups}>Publish to location</button>
-      </form>
-    </fieldset>}
-  </section>;
+    </section>
+  );
 }
