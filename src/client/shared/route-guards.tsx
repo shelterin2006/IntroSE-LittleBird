@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { defaultPathForRole, safeReturnPath } from "../features/auth/auth-validation";
 import { useAuth } from "../features/auth/auth-context";
 import type { UserRole } from "../features/auth/auth-api";
@@ -27,7 +27,21 @@ export function RequireRole({ role }: { role: UserRole }) {
     const from = safeReturnPath(`${location.pathname}${location.search}${location.hash}`);
     return <Navigate to="/login" replace state={{ from }} />;
   }
-  if (auth.user.role !== role) return <Navigate to={defaultPathForRole(auth.user.role)} replace />;
+  if (auth.user.role !== role) {
+    const destination = defaultPathForRole(auth.user.role);
+    if (role === "admin") {
+      return (
+        <main className="auth-page" id="main">
+          <section className="auth-card" aria-labelledby="access-denied-heading">
+            <h1 id="access-denied-heading">Access denied</h1>
+            <StatusBanner kind="error">This page requires an administrator account.</StatusBanner>
+            <Link className="btn btn-primary" to={destination} replace>Return to learning</Link>
+          </section>
+        </main>
+      );
+    }
+    return <Navigate to={destination} replace />;
+  }
   return <Outlet />;
 }
 
