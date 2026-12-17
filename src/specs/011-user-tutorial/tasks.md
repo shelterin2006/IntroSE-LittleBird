@@ -25,7 +25,7 @@ description: "Task list for TASK-93 Interactive User Tutorial"
 
 ## Phase 4: Full Verification & Polish
 
-- [ ] **T004** Run full client verification (`npm --prefix src/client run typecheck`, `npm --prefix src/client test`, `npm --prefix src/client run build`) and confirm zero regressions across all existing suites.
+- [x] **T004** Run full client verification (`npm --prefix src/client run typecheck`, `npm --prefix src/client test`, `npm --prefix src/client run build`) and confirm zero regressions across all existing suites.
 
 ## Dependencies & Execution Order
 
