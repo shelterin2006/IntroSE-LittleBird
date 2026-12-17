@@ -16,12 +16,17 @@ func TestAutoApprovePublished(t *testing.T) {
 		rag, want, invalid bool
 	}{
 		{name: "staging opt in", appEnv: "staging", flag: "true", rag: true, want: true},
-		{name: "default off", appEnv: "staging", rag: true},
-		{name: "explicitly disabled", appEnv: "staging", flag: "false", rag: true},
-		{name: "RAG disabled", appEnv: "staging", flag: "true"},
-		{name: "production", appEnv: "production", flag: "true", rag: true},
-		{name: "development", appEnv: "development", flag: "true", rag: true},
-		{name: "invalid flag", appEnv: "staging", flag: "all", rag: true, invalid: true},
+		{name: "staging default off", appEnv: "staging", rag: true},
+		{name: "staging explicitly disabled", appEnv: "staging", flag: "false", rag: true},
+		{name: "staging RAG disabled", appEnv: "staging", flag: "true"},
+		{name: "staging invalid flag", appEnv: "staging", flag: "all", rag: true, invalid: true},
+		{name: "production opt in", appEnv: "production", flag: "true", rag: true, want: true},
+		{name: "production default off", appEnv: "production", rag: true},
+		{name: "production explicitly disabled", appEnv: "production", flag: "false", rag: true},
+		{name: "production RAG disabled", appEnv: "production", flag: "true"},
+		{name: "production invalid flag", appEnv: "production", flag: "all", rag: true, invalid: true},
+		{name: "development ignored", appEnv: "development", flag: "true", rag: true},
+		{name: "unset env ignored", appEnv: "", flag: "true", rag: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

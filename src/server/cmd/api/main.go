@@ -200,7 +200,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
 			}
 		}
-		contentService := content.NewService(pool, audio)
+		contentService := content.NewService(pool, audio).WithMediaStorage(content.NewMediaStorageFromEnv(os.Getenv("APP_ENV"), os.Getenv))
 		content.Register(r, contentService, adminGuard)
 		registerWorldAdmin(r, pool, contentService, adminGuard, sessionauth.RecheckAdminSession)
 		nexus.RegisterAdmin(r, nexus.NewFormStore(pool), adminGuard, sessionauth.RecheckAdminSession)
