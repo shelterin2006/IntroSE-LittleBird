@@ -12,22 +12,22 @@ describe("UserTutorialDialog", () => {
     render(<UserTutorialDialog open onComplete={onComplete} onDismiss={onDismiss} />);
 
     const dialog = screen.getByRole("dialog");
-    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
+    expect(screen.getByText(/Step 1 of 5/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: TUTORIAL_STEPS[0]!.title })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("Step 2 of 5")).toBeTruthy();
+    expect(screen.getByText(/Step 2 of 5/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: TUTORIAL_STEPS[1]!.title })).toBeTruthy();
 
     fireEvent.keyDown(dialog, { key: "ArrowRight" });
-    expect(screen.getByText("Step 3 of 5")).toBeTruthy();
+    expect(screen.getByText(/Step 3 of 5/)).toBeTruthy();
 
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
-    expect(screen.getByText("Step 2 of 5")).toBeTruthy();
+    expect(screen.getByText(/Step 2 of 5/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: `Go to step 5: ${TUTORIAL_STEPS[4]!.title}` }));
-    expect(screen.getByText("Step 5 of 5")).toBeTruthy();
+    expect(screen.getByText(/Step 5 of 5/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(onComplete).toHaveBeenCalledOnce();
     expect(onDismiss).not.toHaveBeenCalled();
@@ -54,9 +54,29 @@ describe("UserTutorialDialog", () => {
     expect(onDismiss).toHaveBeenCalledTimes(3);
   });
 
-  it("triggers quick-jump navigation callback for the active step", () => {
+  it("triggers quick-jump navigation and background preview callbacks and verifies interactive keycaps", () => {
     const onNavigate = vi.fn();
-    render(<UserTutorialDialog open onComplete={vi.fn()} onDismiss={vi.fn()} onNavigate={onNavigate} />);
+    const onPreview = vi.fn();
+    render(
+      <UserTutorialDialog
+        open
+        onComplete={vi.fn()}
+        onDismiss={vi.fn()}
+        onNavigate={onNavigate}
+        onPreview={onPreview}
+      />,
+    );
+
+    const wKey = screen.getByRole("button", { name: "W" });
+    expect(wKey.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(wKey);
+    expect(wKey.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "e" });
+    expect(screen.getByRole("button", { name: "E" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Controls verified! Ready to roam.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Preview in background" }));
+    expect(onPreview).toHaveBeenCalledExactlyOnceWith(TUTORIAL_STEPS[0]!.route);
 
     fireEvent.click(screen.getByRole("button", { name: TUTORIAL_STEPS[0]!.ctaLabel }));
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith(TUTORIAL_STEPS[0]!.route);

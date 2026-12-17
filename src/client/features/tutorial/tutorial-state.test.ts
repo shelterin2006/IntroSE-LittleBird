@@ -6,6 +6,7 @@ import {
   nextStepIndex,
   prevStepIndex,
   readTutorialStatus,
+  recordKeyTested,
   shouldAutoOpenTutorial,
   tutorialStorageKey,
   writeTutorialStatus,
@@ -87,5 +88,14 @@ describe("tutorial-state", () => {
     };
     expect(readTutorialStatus("user-a", broken)).toBe("unseen");
     expect(() => writeTutorialStatus("user-a", "completed", broken)).not.toThrow();
+  });
+
+  it("tracks interactive tutorial keys case-insensitively and ignores unrelated keys", () => {
+    const allowed = ["W", "A", "S", "D", "E"] as const;
+    let tested = new Set<string>();
+    tested = recordKeyTested(tested, "w", allowed);
+    tested = recordKeyTested(tested, "e", allowed);
+    tested = recordKeyTested(tested, "x", allowed);
+    expect([...tested]).toEqual(["W", "E"]);
   });
 });

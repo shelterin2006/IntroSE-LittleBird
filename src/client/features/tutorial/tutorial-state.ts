@@ -18,6 +18,9 @@ export interface TutorialStep {
   readonly icon: ArtKey;
   readonly ctaLabel: string;
   readonly route: string;
+  readonly targetSelector?: string;
+  readonly targetLabel?: string;
+  readonly interactiveKeys?: readonly string[];
 }
 
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
@@ -34,6 +37,9 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     icon: "marker",
     ctaLabel: "Open District Map",
     route: "/learn/map",
+    targetSelector: '[data-tutorial-target="map"]',
+    targetLabel: "District Map tab",
+    interactiveKeys: ["W", "A", "S", "D", "E"],
   },
   {
     id: "sectors",
@@ -48,6 +54,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     icon: "chip1",
     ctaLabel: "Browse Part 1 Sector",
     route: "/learn/sectors/1",
+    targetSelector: '[data-tutorial-target="map"]',
+    targetLabel: "Enter sectors from District Map",
   },
   {
     id: "nexus",
@@ -62,6 +70,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     icon: "tower",
     ctaLabel: "Open NEXUS Scan",
     route: "/learn/diagnosis",
+    targetSelector: '[data-tutorial-target="nexus"]',
+    targetLabel: "NEXUS Scan & Mock Tests tab",
   },
   {
     id: "words",
@@ -76,6 +86,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     icon: "memory",
     ctaLabel: "Open Word Vault",
     route: "/vocabulary",
+    targetSelector: '[data-tutorial-target="words"]',
+    targetLabel: "Words Vault tab",
   },
   {
     id: "birdie-hero",
@@ -90,6 +102,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     icon: "bird",
     ctaLabel: "Open Hero Sheet",
     route: "/learn/profile",
+    targetSelector: '[data-tutorial-target="hero"]',
+    targetLabel: "Hero Sheet tab",
   },
 ] as const;
 
@@ -114,6 +128,18 @@ export function prevStepIndex(current: number, total = TUTORIAL_STEPS.length): n
 
 export function isLastStep(current: number, total = TUTORIAL_STEPS.length): boolean {
   return total > 0 && clampStepIndex(current, total) === total - 1;
+}
+
+export function recordKeyTested(
+  tested: ReadonlySet<string>,
+  rawKey: string,
+  allowed: readonly string[],
+): Set<string> {
+  const normalized = rawKey.trim().toUpperCase();
+  if (!allowed.includes(normalized) || tested.has(normalized)) return new Set(tested);
+  const next = new Set(tested);
+  next.add(normalized);
+  return next;
 }
 
 export function shouldAutoOpenTutorial(

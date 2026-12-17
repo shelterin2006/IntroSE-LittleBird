@@ -71,10 +71,10 @@ export function AppShell() {
       <header className="topnav shell-topnav">
         <NavLink className="logo" to={user?.role === "admin" ? "/admin/lessons" : "/learn/map"}><PixelIcon name="bird" aria-hidden="true" />Little Bird</NavLink>
         <nav className="nav" aria-label="Main">
-          {user?.role === "learner" && <NavLink to="/learn/map">District Map</NavLink>}
-          {user?.role === "learner" && <NavLink to="/learn/diagnosis">NEXUS Scan</NavLink>}
-          {user?.role === "learner" && <NavLink to="/learn/profile">Hero</NavLink>}
-          {user?.role === "learner" && <NavLink to="/vocabulary">Words</NavLink>}
+          {user?.role === "learner" && <NavLink data-tutorial-target="map" to="/learn/map">District Map</NavLink>}
+          {user?.role === "learner" && <NavLink data-tutorial-target="nexus" to="/learn/diagnosis">NEXUS Scan</NavLink>}
+          {user?.role === "learner" && <NavLink data-tutorial-target="hero" to="/learn/profile">Hero</NavLink>}
+          {user?.role === "learner" && <NavLink data-tutorial-target="words" to="/vocabulary">Words</NavLink>}
           {user?.role === "admin" && <><NavLink to="/admin/lessons">Gig Editor</NavLink><NavLink to="/admin/assessments/nexus">NEXUS Forms</NavLink><NavLink to="/admin/users">Accounts</NavLink></>}
         </nav>
         <div className="spacer" />
@@ -95,6 +95,7 @@ export function AppShell() {
           onComplete={completeTutorial}
           onDismiss={dismissTutorial}
           onNavigate={navigateFromTutorial}
+          onPreview={(route) => navigate(route)}
         />
       )}
     </>

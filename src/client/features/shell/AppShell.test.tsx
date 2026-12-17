@@ -51,7 +51,7 @@ describe("AppShell tutorial integration", () => {
     renderShell("/learn/map");
 
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
+    expect(screen.getByText(/Step 1 of 5/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Skip tutorial" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -60,7 +60,7 @@ describe("AppShell tutorial integration", () => {
     // Reopen anytime from header
     fireEvent.click(screen.getByRole("button", { name: "Tutorial" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
+    expect(screen.getByText(/Step 1 of 5/)).toBeTruthy();
   });
 
   it("does not auto-open when already completed, on onboarding, or for admin users", () => {
