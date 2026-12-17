@@ -72,6 +72,7 @@ func (r *SQLContentReader) ListPublishedReadOnly(ctx context.Context, ownerID st
 		CROSS JOIN learner
 		WHERE l.status='published' AND ($2=0 OR l.toeic_part=$2)
 			AND NOT EXISTS (SELECT 1 FROM practice_set_series s WHERE s.lesson_id=l.id)
+			AND NOT EXISTS (SELECT 1 FROM lesson_tutorials lt WHERE lt.tutorial_lesson_id=l.id)
 			AND NOT EXISTS (
 				SELECT 1 FROM lesson_placements p JOIN map_locations loc ON loc.id=p.location_id
 				JOIN game_maps map ON map.id=loc.map_id WHERE p.lesson_id=l.id
