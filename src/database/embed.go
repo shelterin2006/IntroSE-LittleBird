@@ -13,3 +13,8 @@ var Migrations embed.FS
 //
 //go:embed seeds/teaching_lessons/*.json
 var TeachingLessons embed.FS
+
+// ContentTranslations holds reviewed EN/VI translations for seeded lessons, teachings, and explanations (TASK-95).
+//
+//go:embed seeds/content_translations.json
+var ContentTranslations []byte

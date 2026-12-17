@@ -525,4 +525,40 @@ describe("startWorldGame", () => {
     window.dispatchEvent(spaceEvent);
     expect(spaceEvent.defaultPrevented).toBe(false);
   });
+
+  it.each(["iron-foundry", "subway-undercity"] as const)(
+    "layers %s bridges/catwalks above sunken rail traffic and below characters walking on them",
+    (mapId) => {
+      const map = getMapDefinition(mapId)!;
+      const api = makeApi();
+      const instance = startWorldGame(container, map, api);
+      const record = phaserRecords[0]!;
+
+      const overpasses = record.objects.filter(
+        (o) => o.kind === "image" && o.textureKey?.startsWith(`world-map-${mapId}-overpass-`),
+      );
+      expect(overpasses).toHaveLength(2);
+      for (const bridge of overpasses) {
+        expect(bridge.depth).toBe(30);
+      }
+
+      const trafficSprites = record.objects.filter(
+        (o) => o.kind === "image" && o.textureKey?.includes("-traffic-"),
+      );
+      expect(trafficSprites.length).toBeGreaterThan(0);
+      for (const train of trafficSprites) {
+        expect(train.depth).toBeGreaterThan(0);
+        expect(train.depth).toBeLessThan(30);
+      }
+
+      record.sceneInstance.update?.(16, 16);
+      const player = record.objects.find((o) => o.kind === "sprite" && o.textureKey?.includes("dung-down-0"))!;
+      expect(player.depth).toBeGreaterThan(30);
+
+      instance.destroy();
+      for (const bridge of overpasses) {
+        expect(record.removedTextures).toContain(bridge.textureKey);
+      }
+    },
+  );
 });

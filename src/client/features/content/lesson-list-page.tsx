@@ -52,10 +52,14 @@ export function LessonListPage() {
   const totalPages = state.status === "ready" ? Math.max(1, Math.ceil(state.meta.total / state.meta.pageSize)) : 1;
 
   return (
-    <section aria-labelledby="lessons-heading">
-      <div className="page-header">
-        <h1 id="lessons-heading">Lessons</h1>
-        <Link className="btn btn-primary" to="/admin/lessons/new">
+    <section className="admin-page" aria-labelledby="lessons-heading">
+      <div className="admin-hero">
+        <div>
+          <p className="admin-eyebrow">CONTENT OPERATIONS · GIG EDITOR</p>
+          <h1 className="d d-lg" id="lessons-heading">Lessons</h1>
+          <p className="admin-lead">Manage draft, published, and archived TOEIC lessons and question groups.</p>
+        </div>
+        <Link className="cb gold" to="/admin/lessons/new">
           New lesson
         </Link>
       </div>
@@ -102,7 +106,8 @@ export function LessonListPage() {
       )}
       {state.status === "ready" && state.items.length > 0 && (
         <>
-          <table className="table">
+          <div className="admin-table-wrap">
+            <table className="table">
             <thead>
               <tr>
                 <th scope="col">Title</th>
@@ -134,7 +139,8 @@ export function LessonListPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </div>
           <nav className="pagination" aria-label="Lesson pages">
             <button type="button" className="btn btn-small" disabled={page <= 1} onClick={() => updateParams({ status: statusFilter, page: page - 1 })}>
               Previous

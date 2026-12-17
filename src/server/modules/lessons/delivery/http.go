@@ -1,6 +1,7 @@
 package delivery
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -10,12 +11,21 @@ import (
 	"littlebird/server/modules/lessons/attempts"
 	lessoncontent "littlebird/server/modules/lessons/content"
 	"littlebird/server/shared/auth"
+	"littlebird/server/shared/contentlang"
 	"littlebird/server/shared/httpx"
 )
 
-type Handler struct{ service *Service }
+type Handler struct {
+	service      *Service
+	translations contentlang.Reader
+}
 
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
+
+func (h *Handler) WithTranslations(translations contentlang.Reader) *Handler {
+	h.translations = translations
+	return h
+}
 
 func (h *Handler) Routes() http.Handler {
 	router := chi.NewRouter()
@@ -42,6 +52,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return mapError(err)
 	}
+	h.localizeSummaries(r.Context(), contentlang.FromRequest(r), items)
 	page, size := filter.Page, filter.PageSize
 	if page == 0 {
 		page = 1
@@ -68,8 +79,68 @@ func (h *Handler) detail(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return mapError(err)
 	}
+	h.localizeLesson(r.Context(), contentlang.FromRequest(r), &lesson)
 	httpx.WriteData(w, http.StatusOK, lesson)
 	return nil
+}
+
+func (h *Handler) localizeSummaries(ctx context.Context, lang string, items []LessonSummary) {
+	if h.translations == nil || lang == "" || len(items) == 0 {
+		return
+	}
+	ids := make([]string, len(items))
+	for i := range items {
+		ids[i] = items[i].ID
+	}
+	byID, err := h.translations.Lookup(ctx, contentlang.EntityLesson, lang, ids)
+	if err != nil || len(byID) == 0 {
+		return
+	}
+	for i := range items {
+		if tr, ok := byID[items[i].ID]; ok {
+			if tr.Title != "" {
+				items[i].Title = tr.Title
+			}
+			if tr.Body != "" {
+				items[i].Description = tr.Body
+			}
+		}
+	}
+}
+
+func (h *Handler) localizeLesson(ctx context.Context, lang string, lesson *LessonPublic) {
+	if h.translations == nil || lang == "" || lesson == nil {
+		return
+	}
+	if byLesson, err := h.translations.Lookup(ctx, contentlang.EntityLesson, lang, []string{lesson.ID}); err == nil {
+		if tr, ok := byLesson[lesson.ID]; ok {
+			if tr.Title != "" {
+				lesson.Title = tr.Title
+			}
+			if tr.Body != "" {
+				lesson.Description = tr.Body
+			}
+		}
+	}
+	if len(lesson.Teachings) == 0 {
+		return
+	}
+	tIDs := make([]string, len(lesson.Teachings))
+	for i := range lesson.Teachings {
+		tIDs[i] = lesson.Teachings[i].ID
+	}
+	if byTeaching, err := h.translations.Lookup(ctx, contentlang.EntityTeaching, lang, tIDs); err == nil {
+		for i := range lesson.Teachings {
+			if tr, ok := byTeaching[lesson.Teachings[i].ID]; ok {
+				if tr.Title != "" {
+					lesson.Teachings[i].Title = tr.Title
+				}
+				if tr.Body != "" {
+					lesson.Teachings[i].Body = tr.Body
+				}
+			}
+		}
+	}
 }
 
 func parseInt(value string) int {

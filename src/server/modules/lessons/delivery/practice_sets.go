@@ -11,6 +11,7 @@ import (
 	lessoncontent "littlebird/server/modules/lessons/content"
 	"littlebird/server/modules/lessons/persistence"
 	"littlebird/server/shared/auth"
+	"littlebird/server/shared/contentlang"
 	"littlebird/server/shared/httpx"
 )
 
@@ -71,8 +72,13 @@ func (h *Handler) practiceList(w http.ResponseWriter, r *http.Request) error {
 		return mapError(err)
 	}
 	summaries := make([]practiceSummary, 0, len(items))
+	baseSummaries := make([]LessonSummary, 0, len(items))
 	for _, item := range items {
-		summaries = append(summaries, practiceSummary{LessonSummary: projectSummary(item.Lesson), PlacementID: item.ID})
+		baseSummaries = append(baseSummaries, projectSummary(item.Lesson))
+	}
+	h.localizeSummaries(r.Context(), contentlang.FromRequest(r), baseSummaries)
+	for i, item := range items {
+		summaries = append(summaries, practiceSummary{LessonSummary: baseSummaries[i], PlacementID: item.ID})
 	}
 	httpx.WriteData(w, http.StatusOK, summaries)
 	return nil
@@ -95,7 +101,9 @@ func (h *Handler) practiceDetail(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return mapError(err)
 	}
-	httpx.WriteData(w, http.StatusOK, ProjectLesson(lesson))
+	projected := ProjectLesson(lesson)
+	h.localizeLesson(r.Context(), contentlang.FromRequest(r), &projected)
+	httpx.WriteData(w, http.StatusOK, projected)
 	return nil
 }
 

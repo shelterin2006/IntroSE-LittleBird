@@ -1,6 +1,7 @@
 import { AdminUsersPage } from "./features/auth/AdminUsersPage";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
 import { AuthProvider, useAuth } from "./features/auth/auth-context";
+import { ContentLanguageProvider } from "./shared/content-language";
 import { defaultPathForRole } from "./features/auth/auth-validation";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
@@ -100,7 +101,9 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
 export function App() {
   return (
     <BrowserRouter>
-      <AuthProvider><AppRoutes /></AuthProvider>
+      <ContentLanguageProvider>
+        <AuthProvider><AppRoutes /></AuthProvider>
+      </ContentLanguageProvider>
     </BrowserRouter>
   );
 }

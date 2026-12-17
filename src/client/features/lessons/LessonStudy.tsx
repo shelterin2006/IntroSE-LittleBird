@@ -2,6 +2,8 @@ import { BirdieWidget } from "../birdie/BirdieWidget";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
+import { localizedTeachingKindLabel } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
 import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { getLesson, getPracticeSet, prepareLesson, preparePracticeSet, startPreparedLesson, startPreparedPracticeSet } from "./lesson-api";
@@ -23,6 +25,7 @@ export function LessonStudy() {
 
 function LessonBriefing() {
   const { lessonId = "", locationId, practicePlacementId } = useParams();
+  const { lang } = useContentLanguage();
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const placementId = query.get("placementId") ?? undefined;
@@ -48,7 +51,7 @@ function LessonBriefing() {
   const attemptKey = `littlebird:lesson:${lessonId}:attempt`;
   const activeAttempt = practicePlacementId ? null : sessionStorage.getItem(attemptKey);
   const load = useCallback(async () => {
-    setState({ status: "loading" });
+    setState((current) => (current.status === "ready" ? current : { status: "loading" }));
     try {
       const { data: lesson } = await (locationId && practicePlacementId
         ? getPracticeSet(locationId, practicePlacementId)
@@ -57,7 +60,7 @@ function LessonBriefing() {
     } catch (error) {
       setState({ status: "error", message: describeError(error) });
     }
-  }, [lessonId, placementId, locationId, practicePlacementId]);
+  }, [lessonId, placementId, locationId, practicePlacementId, lang]);
   useEffect(() => void load(), [load]);
 
   const targetId = state.status === "ready" ? state.lesson.id : undefined;
@@ -180,12 +183,7 @@ function LessonBriefing() {
       {state.lesson.teachings && state.lesson.teachings.length > 0 && (
         <div className="teaching-stack">
           {state.lesson.teachings.map((section) => {
-            const label = section.kind === "tips_tricks" ? "TOEIC Tips & Tricks"
-              : section.kind === "grammar" ? "Grammar Guide"
-              : section.kind === "vocabulary" ? "Vocabulary & Collocations"
-              : section.kind === "strategy" ? "Exam Strategy"
-              : section.kind === "examples" ? "Worked Examples"
-              : "Teaching Note";
+            const label = localizedTeachingKindLabel(section.kind, lang);
             return (
               <article key={section.id} className={`card teaching-card${section.kind === "tips_tricks" ? " is-tips" : ""}`}>
                 <span className={`pill ${section.kind === "tips_tricks" ? "gold" : "listen"}`}>{label}</span>

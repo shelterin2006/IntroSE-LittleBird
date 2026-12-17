@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError, describeError, request } from "../../shared/api";
+import { localizedPartFocus, localizedSectorCopy } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
 import { listPracticeSets, practiceStudyPath } from "../lessons/lesson-api";
 import type { LessonSummary } from "../lessons/types";
@@ -9,6 +11,7 @@ import { getMapDefinition } from "./maps/registry";
 import { readProgress, type LearnerProgress, type LessonProgress } from "./progress-api";
 import { CANONICAL_PARTS, TILE, canonicalPartMeta, sectorPath } from "./sectors";
 import { readWorldState, type WorldMapState, type WorldZone } from "./world-api";
+import { selectRelevantUnplacedActivities } from "./sector-teachings";
 import { WorldLoadingScreen } from "./WorldLoadingScreen";
 
 type SectorLesson = Pick<LessonSummary, "id" | "title"> &
@@ -169,6 +172,7 @@ function resolveZone(
 
 export function SectorPage() {
   const part = Number(useParams().part);
+  const { lang } = useContentLanguage();
   const canonical = canonicalPartMeta(part) ?? CANONICAL_PARTS.find((item) => item.part === part);
   const [params] = useSearchParams();
   const requestedMapId = params.get("mapId");
@@ -250,7 +254,11 @@ export function SectorPage() {
         );
       }
     }
-    updateActivities({ status: "loading" });
+    setState((value) =>
+      value.status === "ready" && value.key === readyKey && value.activities.status !== "ready"
+        ? { ...value, activities: { status: "loading" } }
+        : value,
+    );
     const query = new URLSearchParams({ locationId });
     void request<Activity[]>("GET", `/world/sectors/${part}/activities?${query}`, undefined, scope).then(
       ({ data }) => updateActivities({ status: "ready", items: data }),
@@ -267,7 +275,7 @@ export function SectorPage() {
       current = false;
       controller.abort();
     };
-  }, [readyKey, locationId, part, activitiesVersion]);
+  }, [readyKey, locationId, part, activitiesVersion, lang]);
 
   useEffect(() => {
     if (readyKey === undefined || locationId === undefined) return;
@@ -284,7 +292,11 @@ export function SectorPage() {
         );
       }
     }
-    updatePractice({ status: "loading" });
+    setState((value) =>
+      value.status === "ready" && value.key === readyKey && value.practice.status !== "ready"
+        ? { ...value, practice: { status: "loading" } }
+        : value,
+    );
     void listPracticeSets(locationId, scope).then(
       ({ data }) =>
         updatePractice({
@@ -306,7 +318,7 @@ export function SectorPage() {
       current = false;
       controller.abort();
     };
-  }, [readyKey, locationId, part, practiceVersion]);
+  }, [readyKey, locationId, part, practiceVersion, lang]);
 
   if (!canonical) {
     return (
@@ -357,8 +369,11 @@ export function SectorPage() {
   const placed: SectorLesson[] = activityItems.flatMap(({ lessonId, title, placementId, kind }) =>
     placementId && !practiceIds.has(lessonId) ? [{ id: lessonId, title, placementId, kind }] : [],
   );
-  const unplaced = activityItems.filter((item) => !item.placementId);
   const lessons = [...placed, ...practice];
+  const unplaced = selectRelevantUnplacedActivities(
+    activityItems.filter((item) => !item.placementId),
+    lessons,
+  );
   const catalogsLoaded = activities?.status === "ready" && practiceCatalog?.status === "ready";
   const empty = catalogsLoaded && lessons.length === 0;
   const byLesson = new Map(ready?.progress.lessons.map((item) => [item.lessonId, item]));
@@ -369,6 +384,7 @@ export function SectorPage() {
     practiceCatalog?.status === "loading";
   const partProgress = ready?.progress.parts.find((item) => item.toeicPart === canonical.part);
   const skillClass = canonical.skill === "listening" ? "listen" : "read";
+  const sectorCopy = localizedSectorCopy(canonical.part, lang);
 
   return (
     <section className="sector-page" aria-labelledby="sector-heading">
@@ -390,8 +406,8 @@ export function SectorPage() {
             <Link className="pill sector-map-link" to={mapBackPath}>
               ← {districtName}
             </Link>
-            <span className="pill">Part {canonical.part}</span>
-            <span className={`pill ${skillClass}`}>{canonical.skill}</span>
+            <span className="pill">{sectorCopy.partBadge}</span>
+            <span className={`pill ${skillClass}`}>{canonical.skill === "listening" ? sectorCopy.listening : sectorCopy.reading}</span>
           </div>
           <h1 className="d d-lg" id="sector-heading">
             {zoneName}
@@ -405,14 +421,14 @@ export function SectorPage() {
             />
             <p>
               <b>
-                Part {canonical.part} · {canonical.focus}.
+                {sectorCopy.partBadge} · {localizedPartFocus(canonical.part, canonical.focus, lang)}.
               </b>{" "}
               {lessons.length ? (
                 <>
-                  Clear every gig here to install the <b className="gold">{canonical.chip}</b> chip.
+                  {sectorCopy.clearEveryGigPrefix}<b className="gold">{canonical.chip}</b>{sectorCopy.clearEveryGigSuffix}
                 </>
               ) : (
-                "Explore this open sector."
+                sectorCopy.exploreOpenSector
               )}
             </p>
           </div>
@@ -489,61 +505,62 @@ export function SectorPage() {
               ))}
             </ol>
           )}
-          {unplaced.length > 0 && (
-            <section className="sector-other-lessons" aria-labelledby="other-part-lessons">
-              <div className="sector-library-head">
-                <h2 className="hud-h" id="other-part-lessons">Part {part} Study Guides &amp; Lessons</h2>
-                <p className="sm mute">Read the teaching notes and TOEIC tips first, then sharpen your skills with practice lessons.</p>
-              </div>
-              <ul className="sector-lesson-list">
-                {unplaced.map((lesson) => {
-                  const isTeaching = lesson.kind === "teaching";
-                  const href = `/learn/lessons/${encodeURIComponent(lesson.lessonId)}`;
-                  return (
-                    <li key={lesson.lessonId} className={`sector-lesson-card${isTeaching ? " is-teaching" : ""}`}>
-                      <div className="sector-lesson-meta">
-                        <span className={`pill ${isTeaching ? "listen" : "read"}`}>
-                          {isTeaching ? "Teaching & Tips" : "Practice Lesson"}
-                        </span>
-                        <Link className="sector-lesson-title" to={href}>{lesson.title}</Link>
-                        <p className="sm mute">
-                          {isTeaching
-                            ? `Strategy guide & TOEIC Part ${part} tips — study at your own pace.`
-                            : `Interactive TOEIC Part ${part} practice with detailed explanations after submission.`}
-                        </p>
-                      </div>
-                      <Link className={`cb sm${isTeaching ? "" : " gold"}`} to={href}>
-                        {isTeaching ? "Read Briefing" : "Launch Gig"}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
+          {unplaced.length > 0 && (() => {
+            const copy = localizedSectorCopy(part, lang);
+            return (
+              <section className="sector-other-lessons" aria-labelledby="other-part-lessons">
+                <div className="sector-library-head">
+                  <h2 className="hud-h" id="other-part-lessons">{copy.studyGuidesHeading}</h2>
+                  <p className="sm mute">{copy.studyGuidesIntro}</p>
+                </div>
+                <ul className="sector-lesson-list">
+                  {unplaced.map((lesson) => {
+                    const isTeaching = lesson.kind === "teaching";
+                    const href = `/learn/lessons/${encodeURIComponent(lesson.lessonId)}`;
+                    return (
+                      <li key={lesson.lessonId} className={`sector-lesson-card${isTeaching ? " is-teaching" : ""}`}>
+                        <div className="sector-lesson-meta">
+                          <span className={`pill ${isTeaching ? "listen" : "read"}`}>
+                            {isTeaching ? copy.teachingPill : copy.practicePill}
+                          </span>
+                          <Link className="sector-lesson-title" to={href}>{lesson.title}</Link>
+                          <p className="sm mute">
+                            {isTeaching ? copy.teachingSubtitle : copy.practiceSubtitle}
+                          </p>
+                        </div>
+                        <Link className={`cb sm${isTeaching ? "" : " gold"}`} to={href}>
+                          {isTeaching ? copy.readGuide : copy.startPractice}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })()}
           {empty && unplaced.length === 0 && (
             <div className="sector-empty">
               <p className="mute">
-                {zoneName} is open. No practice sets are available here right now.
+                {zoneName}{sectorCopy.emptySuffix}
               </p>
-              <Link className="cb" to={mapBackPath} aria-label={`Back to ${districtName}`}>
-                Back to {districtName}
+              <Link className="cb" to={mapBackPath} aria-label={`${sectorCopy.backToPrefix}${districtName}`}>
+                {sectorCopy.backToPrefix}{districtName}
               </Link>
             </div>
           )}
         </div>
         <aside className="vstack sector-side">
           <div className="card">
-            <h2 className="hud-h">Sector Clearance</h2>
+            <h2 className="hud-h">{sectorCopy.sectorClearance}</h2>
             <div className="hstack sm">
-              <span>Gigs cleared</span>
+              <span>{sectorCopy.gigsCleared}</span>
               <span className="spacer" />
               <span className="mute">
                 {catalogsLoaded
                   ? `${completed} / ${lessons.length}`
                   : checkingCatalogs
-                    ? "Checking…"
-                    : "Unavailable"}
+                    ? sectorCopy.checking
+                    : sectorCopy.unavailable}
               </span>
             </div>
             {catalogsLoaded && (
@@ -552,11 +569,11 @@ export function SectorPage() {
               </div>
             )}
             <div className="hstack sm">
-              <span>Part {canonical.part} accuracy</span>
+              <span>{sectorCopy.partAccuracy}</span>
               <span className="spacer" />
               <span className="mute">
                 {partProgress?.accuracy == null
-                  ? "no data yet"
+                  ? sectorCopy.noDataYet
                   : `${partProgress.accuracy}% · ${partProgress.correctCount}/${partProgress.totalCount}`}
               </span>
             </div>
@@ -565,7 +582,7 @@ export function SectorPage() {
             </div>
           </div>
           <div className="card">
-            <h2 className="hud-h">Cyberware chip</h2>
+            <h2 className="hud-h">{sectorCopy.cyberwareChip}</h2>
             <div className="hstack">
               <span className={partProgress?.accuracy == null ? "locked-badge" : ""}>
                 <PixelIcon name={canonical.chipArt} aria-hidden="true" />
@@ -575,9 +592,9 @@ export function SectorPage() {
                 <p className="sm mute">
                   {partProgress?.accuracy == null
                     ? empty
-                      ? "Not installed · no gigs available yet"
-                      : "Not installed · finish a gig here"
-                    : "Installed · tuned by your graded answers"}
+                      ? sectorCopy.chipEmpty
+                      : sectorCopy.chipLocked
+                    : sectorCopy.chipInstalled}
                 </p>
               </div>
             </div>
