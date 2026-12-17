@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, describeError } from "../../shared/api";
+import { isDialogBackdropClick } from "../../shared/dialog-backdrop";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import {
   createAccount, deleteAccount, listAccounts, revokeAccountSessions, updateAccount,
   type Account, type AccountRole, type AccountStatus,
@@ -53,8 +55,11 @@ export function AdminUsersPage() {
       {result && <button type="button" className="btn" onClick={() => open({ kind: "create" })}>Create account</button>}
     </header>
     {message && <p role="status">{message}</p>}
-    {loadError && <StatusBanner kind="error">{loadError} <button type="button" onClick={() => setReload(reload + 1)}>Retry</button></StatusBanner>}
-    {!result && !loadError && <p role="status">Loading accounts...</p>}
+    {loadError && <StatusBanner kind="error">
+      <span>{loadError}</span>
+      <button type="button" onClick={() => setReload(reload + 1)}>Retry</button>
+    </StatusBanner>}
+    {!result && !loadError && <WorldLoadingScreen label="Loading accounts..." />}
     {result && <>
       {result.accounts.length === 0 ? <p>No accounts found.</p> : <div style={{ overflowX: "auto" }}>
         <table aria-label="Accounts">
@@ -120,10 +125,13 @@ function AccountDialog({ action, onClose, onSaved }: { action: Action; onClose: 
     }
   }
 
-  return <dialog ref={ref} aria-labelledby="account-action-title" onCancel={(event) => {
-    event.preventDefault();
-    if (!pending) onClose();
-  }}>
+  return <dialog ref={ref} aria-labelledby="account-action-title"
+    onCancel={(event) => {
+      event.preventDefault();
+      if (!pending) onClose();
+    }}
+    onClick={(event) => { if (!pending && isDialogBackdropClick(event)) onClose(); }}
+  >
     <h2 id="account-action-title">{titles[action.kind]}</h2>
     {action.kind !== "create" && <p>{action.account.email}</p>}
     <form onSubmit={(event) => void submit(event)}>

@@ -27,13 +27,14 @@ func Register(r chi.Router, svc *Service, requireAdmin func(http.Handler) http.H
 		r.Method(http.MethodGet, "/lessons/{id}/draft-definition", httpx.HandlerFunc(h.draftDefinition))
 		r.Method(http.MethodPut, "/lessons/{id}/draft-definition", httpx.HandlerFunc(h.patchDraftDefinition))
 		r.Method(http.MethodGet, "/lessons/{id}/media-candidates", httpx.HandlerFunc(h.mediaCandidates))
-		r.Method(http.MethodPost, "/lessons/{id}/media-assets", httpx.HandlerFunc(h.mediaRegistrationUnavailable))
+		r.Method(http.MethodPost, "/lessons/{id}/media-assets", httpx.HandlerFunc(h.registerMediaAsset))
 		r.Method(http.MethodGet, "/lessons/{id}", httpx.HandlerFunc(h.getLesson))
 		r.Method(http.MethodPatch, "/lessons/{id}", httpx.HandlerFunc(h.updateLesson))
 		r.Method(http.MethodDelete, "/lessons/{id}", httpx.HandlerFunc(h.deleteLesson))
 		r.Method(http.MethodGet, "/lessons/{id}/teachings", httpx.HandlerFunc(h.listTeachings))
 		r.Method(http.MethodPost, "/lessons/{id}/teachings", httpx.HandlerFunc(h.saveTeaching))
 		r.Method(http.MethodPut, "/lessons/{id}/teachings/{teachingID}", httpx.HandlerFunc(h.saveTeaching))
+		r.Method(http.MethodDelete, "/lessons/{id}/teachings/{teachingID}", httpx.HandlerFunc(h.deleteTeaching))
 		r.Method(http.MethodPost, "/lessons/{id}/questions", httpx.HandlerFunc(h.createQuestion))
 		r.Method(http.MethodPost, "/lessons/{id}/publish", httpx.HandlerFunc(h.publish))
 		r.Method(http.MethodPost, "/lessons/{id}/archive", httpx.HandlerFunc(h.archive))
@@ -72,6 +73,9 @@ func toHTTP(err error) error {
 	case errors.Is(err, ErrImmutable):
 		return httpx.NewError(http.StatusConflict, "CONTENT_IMMUTABLE",
 			"Published or archived content cannot be changed. Create a new draft instead.", nil)
+	case errors.Is(err, ErrMediaUnavailable):
+		return httpx.NewError(http.StatusServiceUnavailable, "MEDIA_UNAVAILABLE",
+			"New private media registration is unavailable. You can select existing media.", nil)
 	case errors.Is(err, ErrReferenced):
 		return httpx.NewError(http.StatusConflict, "CONTENT_REFERENCED",
 			"This content is used by learner attempts or diagnostics and cannot be deleted. Archive it instead.", nil)
@@ -191,14 +195,21 @@ func (h *handler) updateQuestion(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func parseOptionalBaseRevision(r *http.Request) (*int64, error) {
+	if !r.URL.Query().Has("baseRevision") {
+		return nil, nil
+	}
+	value, err := strconv.ParseInt(r.URL.Query().Get("baseRevision"), 10, 64)
+	if err != nil || value < 1 {
+		return nil, invalid(FieldErrors{"baseRevision": "Required positive integer"})
+	}
+	return &value, nil
+}
+
 func (h *handler) deleteQuestion(w http.ResponseWriter, r *http.Request) error {
-	var base *int64
-	if r.URL.Query().Has("baseRevision") {
-		value, err := strconv.ParseInt(r.URL.Query().Get("baseRevision"), 10, 64)
-		if err != nil || value < 1 {
-			return toHTTP(invalid(FieldErrors{"baseRevision": "Required positive integer"}))
-		}
-		base = &value
+	base, err := parseOptionalBaseRevision(r)
+	if err != nil {
+		return toHTTP(err)
 	}
 	if err := h.svc.deleteQuestion(r.Context(), pathID(r), base); err != nil {
 		return toHTTP(err)
@@ -249,5 +260,17 @@ func (h *handler) saveTeaching(w http.ResponseWriter, r *http.Request) error {
 		status = http.StatusCreated
 	}
 	httpx.WriteData(w, status, item)
+	return nil
+}
+
+func (h *handler) deleteTeaching(w http.ResponseWriter, r *http.Request) error {
+	base, err := parseOptionalBaseRevision(r)
+	if err != nil {
+		return toHTTP(err)
+	}
+	if err := h.svc.DeleteTeaching(r.Context(), pathID(r), chi.URLParam(r, "teachingID"), base); err != nil {
+		return toHTTP(err)
+	}
+	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

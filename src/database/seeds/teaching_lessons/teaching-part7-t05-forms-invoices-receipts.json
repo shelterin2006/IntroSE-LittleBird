@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p7-t05-forms-invoices-receipts",
+    "title": "TOEIC Part 7: Forms, Invoices, Receipts & Order Summaries",
+    "description": "Đọc hiểu bảng biểu, hóa đơn, phiếu đặt hàng và ghi chú chân trang ở Part 7 (Test 05).",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Forms, Invoices, Receipts & Order Summaries",
+      "body": "• Luôn quét 4 vùng của hóa đơn/biểu mẫu: (1) Tên khách hàng & ngày lập, (2) Bảng mặt hàng/số lượng/đơn giá, (3) Chiết khấu/phí vận chuyển/tổng tiền, (4) Dòng ghi chú nhỏ (*Note / Terms) ở cuối trang.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 7: Đọc chú thích và đối chiếu số liệu hóa đơn",
+      "body": "• Mẹo 1: Đáp án câu hỏi suy luận hay ẩn trong dòng ghi chú nhỏ ở cuối bảng (ví dụ: 'Free shipping on orders over $100').\n• Mẹo 2: Kiểm tra kỹ cột Quantity × Unit Price khi đề hỏi mặt hàng nào đắt nhất hoặc mua nhiều nhất.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

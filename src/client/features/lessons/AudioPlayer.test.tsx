@@ -9,6 +9,17 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
+it.each(["unlimited", "restricted"] as const)("pauses %s playback on unmount", (policy) => {
+  const { container, unmount } = render(<AudioPlayer src="/track.mp3" label="Group audio" policy={policy} />);
+  const audio = container.querySelector("audio")!;
+  vi.spyOn(audio, "paused", "get").mockReturnValue(false);
+  const pause = vi.spyOn(audio, "pause").mockImplementation(() => {});
+
+  unmount();
+
+  expect(pause).toHaveBeenCalledOnce();
+});
+
 it("permits a retry before start and restores the consumed state after remount", async () => {
   const key = listeningKey("attempt", "group", "track", 1);
   const play = vi.spyOn(HTMLMediaElement.prototype, "play")

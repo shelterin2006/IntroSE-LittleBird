@@ -31,20 +31,20 @@ What the screens and the story need, and where each need stands today.
 
 | # | Need | Used in (screen / feature) | Status |
 | :--- | :--- | :--- | :--- |
-| A1 | City tiles: streets, sidewalks, buildings, neon signs, street props | World map, sector banners (FG04) | ✅ Drawn in code (`city.js`): 27 × 17-tile Night City map and 8 sector buildings with neon signs, no image files |
+| A1 | City tiles: streets, sidewalks, buildings, neon signs, street props | World map, sector banners (FG04) | ✅ Graduated to production TS + Phaser 4 (`src/client/features/world/maps/map-renderer.ts`, `art/palette.ts`): code-drawn across all 10 level-gated maps (`Lv 1 Night City` through `Lv 10 NEXUS Citadel`), no image files |
 | A2 | Interior and props: walls, doors, desks, signs, street props | Scene views, NEXUS Tower (FG05, FG07) | ✅ Drawn in code for the prototype: scene views show the street in front of the sector (`drawCity(cv, "scene")`) with lamps, vending machines and steam; NEXUS Tower is a code-drawn building. No indoor rooms yet; needed only if scenes move indoors |
 | A3 | UI frames, ribbons, buttons | All world-layer panels (Design System 2.5) | ✅ CSS only (`story.css`): dark glass HUD panels, yellow speaker tag, cut-corner buttons; no image tiles |
 | A4 | Player avatars (6 choices in onboarding) | Onboarding, HUD, Hero sheet (FG02, FG03) | ✅ Drawn in code: 6 avatars (`dung`, `p2`–`p6`) from one body + hair style + face add-on + palette |
-| A5 | 10 story NPCs: the 7 sector hosts (vendor, photographer, dispatcher, archivist, netrunner, receptionist, editor) + Rook + The Examiner + Officer Ben Carter | Sector pages, gigs, dialogue portraits | ⚠️ Partly: drawn in code the same way. Officer Ben Carter, Grace Lee and Rook exist; the other 6 hosts and The Examiner need one `PEOPLE` entry each (Section 4.2) |
+| A5 | 10 story NPCs: the 7 sector hosts (vendor, photographer, dispatcher, archivist, netrunner, receptionist, editor) + Rook + The Examiner + Officer Ben Carter | Sector pages, gigs, dialogue portraits | ✅ Complete in production TS (`PEOPLE` in `src/client/features/world/art/sprites.ts`): all 10 story NPCs (`ben`, `leo`, `nina`, `ava`, `arthur`, `rosa`, `grace`, `max`, `rook`, `examiner`) are drawn in code |
 | A6 | Birdie (scout drone mascot) | Birdie bar, hints, Birdie screen (FG09) | ✅ Drawn in code as a yellow scout drone with antenna, cyan eye and thrusters (`data-art="bird"`) |
 | A7 | NEXUS lock overlay ("NEXUS LOCK · LV N REQUIRED") | World map, locked sectors and cyberware chips | ✅ Made in code (red scan-line overlay, `--sh-lock`, padlock icon), no art file needed |
 | A8 | Icons: heart, star, credit, neon sign, NEXUS Tower, data shard, saved word, marker, padlock, cyberware chips 1–7 | HUD, results, rewards (FG03, FG06) | ✅ Drawn in code in the neon palette (`city.js`, `data-art`) |
-| A8b | Production art for the Phaser / Tiled world | World map, sector banners, gig views | ⚠️ Decision open. The neon look is solved for the prototype (drawn in code). For production the group chooses: (a) keep drawing in code (port `city.js` to Phaser, or export its tiles as a tilesheet for Tiled), or (b) make or obtain a CC0 neon tileset in the same style |
+| A8b | Production art for the Phaser / Tiled world | World map, sector banners, gig views | ✅ Decided & complete (option a): code-drawn pixel-art engine graduated out of `public/prototype/` into production TypeScript + Phaser 4 (`src/client/features/world/art/`, `engine/WorldGameEngine.ts`, `maps/`) across all 10 level-gated maps (`Lv 1 Night City` through `Lv 10 NEXUS Citadel`) |
 | A9 | Character animation (idle, talk, walk) | Map NPCs, scene view | ⚠️ Mostly done in code: in the walkable prototype (`game.js`) people walk (2 poses, front and back), breathe, blink, look around and bob while talking; citizens walk the sidewalks; in the lesson the speaking character bobs. Missing: side views and mouth animation (Section 4.3) |
 | A10 | Fonts with Vietnamese support | Whole app | ⚠️ Problem found with Jersey 10 (Section 5) |
 | A11 | UI sound effects (click, correct, wrong, reward, unlock) | Questions, results, map | ✅ Found: Kenney Interface Sounds |
 | A12 | Background music (town, scene, exam, result) | Map, scenes | ✅ Found: Ninja Adventure music |
-| A13 | Map files | World map, zone layouts | Depends on A8b: Tiled maps need a neon tileset (exported from the code-drawn art or CC0); with option (a) the layout can stay as code data (`SECTORS`, `STREET`, `AVENUE` in `city.js`) |
+| A13 | Map files | World map, zone layouts | ✅ Code-defined in production TS (`src/client/features/world/maps/registry.ts`, `layout-archetypes.ts`, `districts/lv01-night-city.ts`–`lv10-nexus-citadel.ts`): all 10 level-gated maps (`Lv 1 Night City` through `Lv 10 NEXUS Citadel`) rendered directly by the TypeScript + Phaser 4 engine; no Tiled JSON or tilesheet files needed |
 
 ---
 
@@ -84,22 +84,22 @@ The story prototype (`src/client/public/prototype/story.html`) renders the map, 
 
 ### 4.2 NPC characters (A5)
 
-People are drawn in code from one 16 × 16 body, a hair style (short, slick, long, bun, mohawk, cap), a face add-on (visor, glasses, cyber-eye implant) and a palette. A new NPC is one entry in `PEOPLE` in `city.js`:
+People are drawn in code from one 16 × 16 body, a hair style (short, slick, long, bun, mohawk, cap), a face add-on (visor, glasses, cyber-eye implant) and a palette. All 10 story NPCs have graduated from `public/prototype/` into production TypeScript in `PEOPLE` inside `src/client/features/world/art/sprites.ts` and are rendered across all 10 level-gated maps (`Lv 1 Night City` through `Lv 10 NEXUS Citadel`) by the Phaser 4 world engine (`src/client/features/world/`):
 
 | NPC | In code | Look (hair, face, palette) |
 | :--- | :--- | :--- |
-| Officer Ben Carter | ✅ `ben` | Cap, visor, dark navy uniform |
-| Leo Martins | To add | Apron colour, warm orange accent (Night Market) |
-| Nina Park | To add | Bright hair, magenta accent (Pixel Alley) |
-| Ava Reyes | To add | Cap or headset, lime accent (Dispatch Hub) |
-| Arthur Hale | To add | Grey hair, glasses, yellow accent (Data Archive) |
-| Rosa Duarte | To add | Neon hair, visor, blue accent (Net Café) |
-| Grace Lee | ✅ `grace` | Long hair, glasses, office white and navy |
-| Max Okafor | To add | Vest, purple accent (Media Tower) |
-| Rook | ✅ `rook` | Slick grey hair, red cyber-eye implant, dark coat |
-| The Examiner | To add | Faceless proctor AI: visor, red accent |
+| Officer Ben Carter | ✅ `ben` | Cap, cyan visor, dark navy uniform, yellow accent |
+| Leo Martins | ✅ `leo` | Short hair, warm brown top, orange accent (Night Market) |
+| Nina Park | ✅ `nina` | Long neon-pink hair, magenta accent (Pixel Alley) |
+| Ava Reyes | ✅ `ava` | Cap, lime cyber-eye implant, lime accent (Dispatch Hub) |
+| Arthur Hale | ✅ `arthur` | Grey short hair, glasses, yellow accent (Data Archive) |
+| Rosa Duarte | ✅ `rosa` | Neon cyan bun, visor, blue accent (Net Café) |
+| Grace Lee | ✅ `grace` | Long dark hair, glasses, office white and cyan/navy |
+| Max Okafor | ✅ `max` | Slick dark hair, dark coat, purple accent (Media Tower) |
+| Rook | ✅ `rook` | Slick grey hair, red cyber-eye implant, dark crimson coat |
+| The Examiner | ✅ `examiner` | Faceless proctor AI: dark visor, slick silhouette, red accent |
 
-Each entry takes a few minutes and needs no image file. The production art for Phaser is still open (A8b).
+All 10 story NPC entries are complete in `src/client/features/world/art/sprites.ts` with no external image files needed, and the production TypeScript + Phaser 4 pixel-art engine is active across all 10 maps (`Lv 1–10`).
 
 ### 4.3 Animation (A9)
 

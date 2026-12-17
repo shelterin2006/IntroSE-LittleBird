@@ -22,7 +22,7 @@
 
 1. **Read Authority Files First:**
    - Project governance & review gates: [Constitution](src/.specify/memory/constitution.md)
-   - Locked technology versions: [requirements.txt](requirements.txt) (Go `1.27` / `go1.27.3`, Node `24.22.x`, TypeScript `6.0.3` strict, React `19.3.1`, Vite `8.3.6`, Phaser `4.2.1`, PostgreSQL)
+   - Locked technology versions: [requirements.txt](requirements.txt) (Go `1.27` / `go1.27.5`, Node `24.22.x`, TypeScript `6.0.3` strict, React `19.3.1`, Vite `8.3.6`, Phaser `4.2.1`, PostgreSQL)
    - Shared AI skills: `src/.agents/skills/`
    - Feature specifications: `src/specs/<NNN>-<slug>/`
 2. **Git Branching Rule (Overrides Generic Spec Kit Examples):**

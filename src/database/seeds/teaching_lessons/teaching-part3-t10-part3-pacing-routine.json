@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p3-t10-part3-pacing-routine",
+    "title": "TOEIC Part 3: Full Part 3 Pacing & 3-Question Preview Routine",
+    "description": "Chiến lược quản lý nhịp đọc trước cho đủ 13 đoạn hội thoại (39 câu) của Part 3 (Test 10).",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Full Part 3 Pacing & 3-Question Preview Routine",
+      "body": "• Nhịp chuẩn cho mỗi đoạn 3 câu:\n  1. Tô đáp án đoạn cũ trong 4 giây.\n  2. Dùng 10–12 giây còn lại đọc nhanh 3 câu hỏi của đoạn mới (chỉ đọc câu hỏi, gạch từ khóa ai/cái gì).\n  3. Khi băng chạy, mắt bám theo 4 đáp án từng câu theo đúng thứ tự câu 1 → 2 → 3.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 3: Đọc trước ba câu hỏi và giữ nhịp làm bài",
+      "body": "• Mẹo 1: Luôn đọc trước tối thiểu 3 câu hỏi; nếu kịp mới liếc qua 4 đáp án ngắn.\n• Mẹo 2: Không bao giờ dừng lại tô chậm làm trễ nhịp đọc của đoạn tiếp theo.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

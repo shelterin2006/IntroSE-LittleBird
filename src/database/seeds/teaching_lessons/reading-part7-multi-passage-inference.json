@@ -1,0 +1,162 @@
+{
+  "lesson": {
+    "slug": "s5-reading-part7-multi-passage-inference",
+    "title": "TOEIC Part 7 Reading: Multi-Passage Cross-Referencing & Inference",
+    "description": "Kỹ thuật đối chiếu thông tin giữa 2 email/đoạn văn (Double Passage), tính tổng chi phí và trả lời câu hỏi suy luận trong TOEIC Part 7.",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Chiến lược đối chiếu 2 đoạn văn (Cross-Reference) ở Part 7",
+      "body": "Trong bài đọc 2–3 đoạn (Double/Triple Passage), luôn có 1–2 câu buộc bạn ghép dữ kiện từ CẢ HAI đoạn:\n1. Đọc đoạn 1 để nắm bảng giá, điều kiện, lịch gốc (ví dụ: Standard $185 + Rush fee $45).\n2. Đọc đoạn 2 để tìm yêu cầu thay đổi/nâng cấp của khách hàng (ví dụ: nâng cấp sang Rush delivery).\n3. Ghép 2 dữ kiện → tổng chi phí mới = $185 + $45 = $230.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo tránh bẫy tính toán & mốc thời gian ở Double Passage",
+      "body": "• Mẹo 1 — Khi câu hỏi có 'How much will ... pay in total?', kiểm tra xem đoạn 2 có thêm phí phụ thu hoặc mã giảm giá không.\n• Mẹo 2 — Với câu hỏi 'What is NOT mentioned / NOT changed?', đối chiếu từng phương án A-B-C-D bằng kỹ thuật loại trừ.\n• Mẹo 3 — Kiểm tra ngày/giờ gửi ở đầu Email 2 để xác định người gửi có kịp hạn chót nêu ở Email 1 hay không.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "What did Ms. Vo order from Apex Printing Services?",
+      "passage": "EMAIL 1 — FROM: Apex Printing Services (orders@apexprint.example)\nTO: Lan Vo, Marketing Lead, Sunridge Coffee\nDATE: May 3 | SUBJECT: Order #4821 — Promotional Flyers\n\nDear Ms. Vo,\nYour order of 2,500 glossy flyers (Standard 5-Day Turnaround, $185) is scheduled for delivery on Friday, May 8. Please confirm the attached color proof by 3:00 P.M. today so printing can begin on time. Rush 48-hour delivery is available for an additional $45 fee.\n\nEMAIL 2 — FROM: Lan Vo (lan.vo@sunridge.example)\nTO: Apex Printing Services\nDATE: May 3, 1:40 P.M. | SUBJECT: Re: Order #4821 — Promotional Flyers\n\nHello,\nThe colors and logo look great, except the grand-opening discount on page 2 should read 20% instead of 15%. Once that single number is corrected, please proceed with printing. Because our store event was moved up to Thursday, May 7, we would like to upgrade to the rush delivery option.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Coffee mugs with a new logo"
+        },
+        {
+          "label": "B",
+          "text": "2,500 glossy promotional flyers"
+        },
+        {
+          "label": "C",
+          "text": "Event banners for a trade show"
+        },
+        {
+          "label": "D",
+          "text": "Printed menus for a grand opening"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Email 1 nêu trực tiếp: 'Your order of 2,500 glossy flyers (Standard 5-Day Turnaround, $185)'."
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "What correction does Ms. Vo request in Email 2?",
+      "passage": "EMAIL 1 — FROM: Apex Printing Services (orders@apexprint.example)\nTO: Lan Vo, Marketing Lead, Sunridge Coffee\nDATE: May 3 | SUBJECT: Order #4821 — Promotional Flyers\n\nDear Ms. Vo,\nYour order of 2,500 glossy flyers (Standard 5-Day Turnaround, $185) is scheduled for delivery on Friday, May 8. Please confirm the attached color proof by 3:00 P.M. today so printing can begin on time. Rush 48-hour delivery is available for an additional $45 fee.\n\nEMAIL 2 — FROM: Lan Vo (lan.vo@sunridge.example)\nTO: Apex Printing Services\nDATE: May 3, 1:40 P.M. | SUBJECT: Re: Order #4821 — Promotional Flyers\n\nHello,\nThe colors and logo look great, except the grand-opening discount on page 2 should read 20% instead of 15%. Once that single number is corrected, please proceed with printing. Because our store event was moved up to Thursday, May 7, we would like to upgrade to the rush delivery option.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Changing the company logo on page 1"
+        },
+        {
+          "label": "B",
+          "text": "Increasing the order quantity to 3,000 flyers"
+        },
+        {
+          "label": "C",
+          "text": "Updating the discount percentage on page 2 from 15% to 20%"
+        },
+        {
+          "label": "D",
+          "text": "Switching from glossy paper to matte paper"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Email 2 viết: 'except the grand-opening discount on page 2 should read 20% instead of 15%'."
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "How much will Sunridge Coffee most likely pay in total after upgrading delivery?",
+      "passage": "EMAIL 1 — FROM: Apex Printing Services (orders@apexprint.example)\nTO: Lan Vo, Marketing Lead, Sunridge Coffee\nDATE: May 3 | SUBJECT: Order #4821 — Promotional Flyers\n\nDear Ms. Vo,\nYour order of 2,500 glossy flyers (Standard 5-Day Turnaround, $185) is scheduled for delivery on Friday, May 8. Please confirm the attached color proof by 3:00 P.M. today so printing can begin on time. Rush 48-hour delivery is available for an additional $45 fee.\n\nEMAIL 2 — FROM: Lan Vo (lan.vo@sunridge.example)\nTO: Apex Printing Services\nDATE: May 3, 1:40 P.M. | SUBJECT: Re: Order #4821 — Promotional Flyers\n\nHello,\nThe colors and logo look great, except the grand-opening discount on page 2 should read 20% instead of 15%. Once that single number is corrected, please proceed with printing. Because our store event was moved up to Thursday, May 7, we would like to upgrade to the rush delivery option.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "$140"
+        },
+        {
+          "label": "B",
+          "text": "$185"
+        },
+        {
+          "label": "C",
+          "text": "$215"
+        },
+        {
+          "label": "D",
+          "text": "$230"
+        }
+      ],
+      "correctOptionLabel": "D",
+      "explanation": "Ghép 2 email: Email 1 ghi giá gốc $185 và phí giao nhanh (Rush) thêm $45; Email 2 chọn nâng cấp giao nhanh → $185 + $45 = $230."
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "Why does Ms. Vo request rush delivery?",
+      "passage": "EMAIL 1 — FROM: Apex Printing Services (orders@apexprint.example)\nTO: Lan Vo, Marketing Lead, Sunridge Coffee\nDATE: May 3 | SUBJECT: Order #4821 — Promotional Flyers\n\nDear Ms. Vo,\nYour order of 2,500 glossy flyers (Standard 5-Day Turnaround, $185) is scheduled for delivery on Friday, May 8. Please confirm the attached color proof by 3:00 P.M. today so printing can begin on time. Rush 48-hour delivery is available for an additional $45 fee.\n\nEMAIL 2 — FROM: Lan Vo (lan.vo@sunridge.example)\nTO: Apex Printing Services\nDATE: May 3, 1:40 P.M. | SUBJECT: Re: Order #4821 — Promotional Flyers\n\nHello,\nThe colors and logo look great, except the grand-opening discount on page 2 should read 20% instead of 15%. Once that single number is corrected, please proceed with printing. Because our store event was moved up to Thursday, May 7, we would like to upgrade to the rush delivery option.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Her store event was moved to an earlier date."
+        },
+        {
+          "label": "B",
+          "text": "Apex Printing delayed the standard delivery date."
+        },
+        {
+          "label": "C",
+          "text": "She missed the 3:00 P.M. proof confirmation deadline."
+        },
+        {
+          "label": "D",
+          "text": "Rush delivery is included free for orders over 2,000 flyers."
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Email 2 nêu rõ lý do: 'Because our store event was moved up to Thursday, May 7, we would like to upgrade to the rush delivery option.'"
+    },
+    {
+      "position": 5,
+      "type": "single_choice",
+      "prompt": "What can be inferred about Ms. Vo's reply on May 3?",
+      "passage": "EMAIL 1 — FROM: Apex Printing Services (orders@apexprint.example)\nTO: Lan Vo, Marketing Lead, Sunridge Coffee\nDATE: May 3 | SUBJECT: Order #4821 — Promotional Flyers\n\nDear Ms. Vo,\nYour order of 2,500 glossy flyers (Standard 5-Day Turnaround, $185) is scheduled for delivery on Friday, May 8. Please confirm the attached color proof by 3:00 P.M. today so printing can begin on time. Rush 48-hour delivery is available for an additional $45 fee.\n\nEMAIL 2 — FROM: Lan Vo (lan.vo@sunridge.example)\nTO: Apex Printing Services\nDATE: May 3, 1:40 P.M. | SUBJECT: Re: Order #4821 — Promotional Flyers\n\nHello,\nThe colors and logo look great, except the grand-opening discount on page 2 should read 20% instead of 15%. Once that single number is corrected, please proceed with printing. Because our store event was moved up to Thursday, May 7, we would like to upgrade to the rush delivery option.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "It was sent after the confirmation deadline."
+        },
+        {
+          "label": "B",
+          "text": "It was sent before the 3:00 P.M. confirmation deadline."
+        },
+        {
+          "label": "C",
+          "text": "It canceled Order #4821 completely."
+        },
+        {
+          "label": "D",
+          "text": "It requested a different color scheme for the logo."
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Email 1 yêu cầu xác nhận trước 3:00 P.M. ngày May 3; Email 2 được gửi lúc 1:40 P.M. ngày May 3 → gửi trước hạn chót."
+    }
+  ]
+}

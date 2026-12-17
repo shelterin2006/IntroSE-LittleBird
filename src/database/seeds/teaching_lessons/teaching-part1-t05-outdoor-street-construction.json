@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p1-t05-outdoor-street-construction",
+    "title": "TOEIC Part 1: Outdoor Streets, Parks & Construction",
+    "description": "Từ vựng mô tả đường phố, công viên, công trường và hoạt động ngoài trời cho TOEIC Part 1 (Test 05).",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Outdoor Streets, Parks & Construction",
+      "body": "• Cụm hay gặp: crossing an intersection (băng qua ngã tư), paving a walkway (lát lối đi), trimming branches (tỉa cành cây), parked along the curb (đậu dọc lề đường), wearing a safety vest / hard hat (mặc áo phản quang / đội mũ bảo hộ).\n• Cảnh quan: pedestrian bridge, railing, lamppost, shaded area.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 1: Phân biệt hành động trong cảnh ngoài trời",
+      "body": "• Mẹo 1: Nhìn kỹ xem công nhân đang vận hành máy hay chỉ đang đứng quan sát.\n• Mẹo 2: Phân biệt 'walking along a path' với 'standing by a railing'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

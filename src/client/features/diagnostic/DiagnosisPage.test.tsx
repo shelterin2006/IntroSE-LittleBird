@@ -33,6 +33,7 @@ describe("DiagnosisPage", () => {
     render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
     expect(await screen.findByText("SCAN REQUIRED")).toBeTruthy();
     expect(screen.getByText(/No completed diagnostic attempt/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Return to District Map" }).getAttribute("href")).toBe("/learn/map");
   });
 
   it("renders the archived NEXUS result even when a legacy sample was submitted later", async () => {
@@ -48,6 +49,8 @@ describe("DiagnosisPage", () => {
     expect(screen.getByText("0 / 10 correct")).toBeTruthy();
     expect(screen.queryByText("0 / 5 correct")).toBeNull();
     expect(screen.getByText(/foundation-v1/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Enter NEXUS Tower" }).getAttribute("href")).toBe("/learn/tower");
+    expect(screen.getByRole("link", { name: "Open District Map" }).getAttribute("href")).toBe("/learn/map");
   });
   it("skips Teaching-only lesson cards when preparing a graded diagnostic", async () => {
     vi.mocked(readProfile).mockResolvedValue(base);

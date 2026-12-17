@@ -124,6 +124,8 @@ func run() error {
 		slog.Info("serving fixture media", "dir", dir)
 	}
 
+	go expireMockAttempts(ctx, lessonattempts.NewService(lessonpostgres.NewStore(pool), lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{},
+		lessonattempts.WithGrader(grading.Grade), lessonattempts.WithMockEstimator(grading.EstimateMock)))
 	server := &http.Server{
 		Addr: cfg.Address, Handler: newAPIHandler(pool, cfg, devPrincipal, fixture, audio, fixtureMedia, nil, quest), MaxHeaderBytes: 16 * 1024,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
@@ -198,7 +200,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
 			}
 		}
-		contentService := content.NewService(pool, audio)
+		contentService := content.NewService(pool, audio).WithMediaStorage(content.NewMediaStorageFromEnv(os.Getenv("APP_ENV"), os.Getenv))
 		content.Register(r, contentService, adminGuard)
 		registerWorldAdmin(r, pool, contentService, adminGuard, sessionauth.RecheckAdminSession)
 		nexus.RegisterAdmin(r, nexus.NewFormStore(pool), adminGuard, sessionauth.RecheckAdminSession)
@@ -206,6 +208,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 
 		lessonStore := lessonpostgres.NewStore(pool)
 		lessonOptions := []lessonattempts.ServiceOption{
+			lessonattempts.WithMockEstimator(grading.EstimateMock),
 			lessonattempts.WithGrader(grading.Grade),
 			lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()),
 		}
@@ -224,11 +227,14 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			api.Group(func(learner chi.Router) {
 				withSession(learner)
 				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithPreparedMedia(mediaOrigin, mediaReader)).Register(learner)
-				lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader).Register(learner)
+				attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader)
+				attemptHandler.Register(learner)
+				attemptHandler.RegisterMocks(learner)
 				lessonprogress.NewHandler(lessonStore).Register(learner)
 				profile.NewHandler(pool).Register(learner)
 				characters.NewHandler(pool).Register(learner)
-				world.NewHandler(world.NewStore(pool)).Register(learner)
+				worldStore := world.NewStore(pool)
+				world.NewHandler(worldStore).WithTower(worldStore, lessonService).Register(learner)
 				world.RegisterLearner(learner, pool)
 				registerNexusPreflight(learner, pool, mediaOrigin, mediaReader)
 				vocabulary.NewHandler(pool).Register(learner)
@@ -252,7 +258,9 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		birdieRuntime, birdieErr := birdie.NewRuntime(pool,
 			lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient), nil, quest != nil)
 		if birdieErr != nil {
-			slog.Warn("FG08 Birdie disabled: invalid or unverified runtime configuration")
+			slog.Warn("FG08 Birdie disabled", "reason", birdieErr.Error())
+		} else if birdieRuntime == nil {
+			slog.Info("FG08 Birdie disabled", "reason", "BIRDIE_ENABLED is unset or false")
 		}
 		birdie.Register(r.With(func(next http.Handler) http.Handler {
 			authenticated := sessionauth.AuthenticateWithErrors(pool, next, func(w http.ResponseWriter, r *http.Request, status int, _, message string) {
@@ -312,4 +320,22 @@ func checkFixtureUser(ctx context.Context, pool *pgxpool.Pool, p auth.Principal)
 		return fmt.Errorf("DEV_PRINCIPAL user %s has role %q, expected %q", p.UserID, role, p.Role)
 	}
 	return nil
+}
+
+func expireMockAttempts(ctx context.Context, service *lessonattempts.Service) {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		batch, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err := service.ExpireMocks(batch)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			slog.Error("mock expiry batch failed", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

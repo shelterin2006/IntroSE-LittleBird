@@ -12,9 +12,9 @@ COPY src/client/ ./
 RUN npm run build
 
 # Stage 2: Build Go API server and PostgreSQL migrator (src/server + src/database)
-FROM golang:1.27.3-bookworm AS server-builder
+FROM golang:1.27.5-bookworm AS server-builder
 
-RUN test "$(go version | awk '{print $3}')" = "go1.27.3"
+RUN test "$(go version | awk '{print $3}')" = "go1.27.5"
 
 WORKDIR /src
 

@@ -8,7 +8,7 @@ if (process.version !== expectedNode) {
 
 const manifest = JSON.parse(readFileSync('src/client/package.json', 'utf8'));
 const lock = JSON.parse(readFileSync('src/client/package-lock.json', 'utf8'));
-const expected = { typescript: '6.0.3', react: '19.3.1', 'react-dom': '19.3.1', vite: '8.3.6', phaser: '4.2.1' };
+const expected = { typescript: '6.0.3', react: '19.3.1', 'react-dom': '19.3.1', vite: '8.4.4', phaser: '4.2.1' };
 for (const [name, version] of Object.entries(expected)) {
   const declared = manifest.dependencies?.[name] ?? manifest.devDependencies?.[name];
   const locked = lock.packages?.[`node_modules/${name}`]?.version;
