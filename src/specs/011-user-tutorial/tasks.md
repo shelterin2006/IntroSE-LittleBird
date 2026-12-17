@@ -10,7 +10,7 @@ description: "Task list for TASK-93 Interactive User Tutorial"
 
 ## Phase 1: Foundational Business Logic (US1, US3)
 
-- [ ] **T001** [US1][US3] Implement pure tutorial domain logic (`TUTORIAL_STEPS`, step navigation clamping, `shouldAutoOpenTutorial` role/route eligibility, per-user `localStorage` read/write with safe fallbacks) in `src/client/features/tutorial/tutorial-state.ts` with companion unit tests in `src/client/features/tutorial/tutorial-state.test.ts`.
+- [x] **T001** [US1][US3] Implement pure tutorial domain logic (`TUTORIAL_STEPS`, step navigation clamping, `shouldAutoOpenTutorial` role/route eligibility, per-user `localStorage` read/write with safe fallbacks) in `src/client/features/tutorial/tutorial-state.ts` with companion unit tests in `src/client/features/tutorial/tutorial-state.test.ts`.
   - **Verification**: `npm --prefix src/client test -- features/tutorial/tutorial-state.test.ts`
 
 ## Phase 2: Interactive Walkthrough Modal UI (US1, US2)
