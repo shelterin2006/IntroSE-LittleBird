@@ -42,6 +42,7 @@ COPY --from=client-builder /app/dist ./
 COPY --from=server-builder /out/littlebird-api /usr/local/bin/littlebird-api
 COPY --from=server-builder /out/littlebird-migrate /usr/local/bin/littlebird-migrate
 COPY --from=server-builder /out/seedfg07dev /usr/local/bin/seedfg07dev
+COPY src/database/dev/fg07/staging-quest.example.json /usr/local/share/littlebird/staging-quest.example.json
 COPY --from=server-builder /out/littlebird-mockprovision /usr/local/bin/littlebird-mockprovision
 COPY docker/entrypoint.sh /usr/local/bin/littlebird-entrypoint.sh
 RUN chmod +x /usr/local/bin/littlebird-entrypoint.sh

@@ -49,13 +49,13 @@ func CheckSchema(ctx context.Context, pool *pgxpool.Pool) error {
 	err := pool.QueryRow(ctx, `SELECT bool_and(to_regclass('fg07_dev.' || relation) IS NOT NULL)
 		FROM unnest($1::text[]) AS relation`, []string{
 		"quests", "checkpoints", "learner_revisions", "assignments", "activity_visibility",
-		"bindings", "launch_operations", "intents", "evaluations", "outcome_rules", "outcomes",
+		"bindings", "launch_operations", "intents", "evaluations", "outcome_rules", "outcomes", "activation_rules",
 	}).Scan(&migrationReady)
 	if err != nil {
 		return err
 	}
 	if !migrationReady {
-		return errors.New("FG07 development migration 9001 must be applied by seedfg07dev")
+		return errors.New("FG07 schema migrations must be applied before serving Quest")
 	}
 	return nil
 }

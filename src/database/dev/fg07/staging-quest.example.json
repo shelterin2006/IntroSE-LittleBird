@@ -1,0 +1,10 @@
+{
+  "checkpointLessonIds": [
+    "FIRST_PUBLISHED_CHECKPOINT_LESSON_UUID",
+    "SECOND_PUBLISHED_CHECKPOINT_LESSON_UUID"
+  ],
+  "activation": {
+    "lessonId": "PUBLISHED_PREREQUISITE_LESSON_UUID",
+    "minimumCorrectPercent": 100
+  }
+}

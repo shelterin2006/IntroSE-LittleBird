@@ -22,10 +22,16 @@ type committedGrade struct {
 func (s *Service) Run(ctx context.Context) {
 	ticker := time.NewTicker(250 * time.Millisecond)
 	defer ticker.Stop()
+	activationTicker := time.NewTicker(2 * time.Second)
+	defer activationTicker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-activationTicker.C:
+			if err := s.reconcileActivations(ctx); err != nil && ctx.Err() == nil {
+				slog.Warn("FG07 quest activation failed", "error", err)
+			}
 		case <-ticker.C:
 			if err := s.reconcile(ctx); err != nil && ctx.Err() == nil {
 				slog.Warn("FG07 development reconciliation failed", "error", err)

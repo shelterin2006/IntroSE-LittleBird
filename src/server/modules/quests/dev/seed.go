@@ -28,6 +28,27 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, learnerEmails []string) error
 
 // SeedForLessons links the preview catalog to two published lessons in the QA database.
 func SeedForLessons(ctx context.Context, pool *pgxpool.Pool, learnerEmails []string, lessonIDs [2]string) error {
+	return seedCatalog(ctx, pool, learnerEmails, lessonIDs, nil)
+}
+
+type ActivationRule struct {
+	PrerequisiteLessonID  string
+	MinimumCorrectPercent int
+}
+
+// SeedAutomaticQuest configures the catalog once. The worker assigns it to eligible learners.
+func SeedAutomaticQuest(ctx context.Context, pool *pgxpool.Pool, lessonIDs [2]string, rule ActivationRule) error {
+	if !uuidPattern.MatchString(rule.PrerequisiteLessonID) ||
+		rule.PrerequisiteLessonID == lessonIDs[0] || rule.PrerequisiteLessonID == lessonIDs[1] {
+		return errors.New("FG07 requires a separate prerequisite lesson UUID")
+	}
+	if rule.MinimumCorrectPercent < 0 || rule.MinimumCorrectPercent > 100 {
+		return errors.New("FG07 prerequisite score must be between 0 and 100")
+	}
+	return seedCatalog(ctx, pool, nil, lessonIDs, &rule)
+}
+
+func seedCatalog(ctx context.Context, pool *pgxpool.Pool, learnerEmails []string, lessonIDs [2]string, rule *ActivationRule) error {
 	if !uuidPattern.MatchString(lessonIDs[0]) || !uuidPattern.MatchString(lessonIDs[1]) || lessonIDs[0] == lessonIDs[1] {
 		return errors.New("FG07 requires two distinct lesson UUIDs")
 	}
@@ -37,8 +58,12 @@ func SeedForLessons(ctx context.Context, pool *pgxpool.Pool, learnerEmails []str
 	}
 	slices.Sort(emails)
 	emails = slices.Compact(emails)
+	publishedLessons := lessonIDs[:]
+	if rule != nil {
+		publishedLessons = append(publishedLessons, rule.PrerequisiteLessonID)
+	}
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		for _, lessonID := range lessonIDs {
+		for _, lessonID := range publishedLessons {
 			var published bool
 			if err := tx.QueryRow(ctx, `SELECT EXISTS (
 				SELECT 1 FROM public.lessons l JOIN public.fg04_lesson_manifests m ON m.lesson_id = l.id
@@ -79,6 +104,10 @@ func SeedForLessons(ctx context.Context, pool *pgxpool.Pool, learnerEmails []str
 			return err
 		}
 
+		if rule != nil {
+			return seedActivationRule(ctx, tx, *rule)
+		}
+
 		for _, email := range emails {
 			var ownerID string
 			err := tx.QueryRow(ctx, `SELECT id::text FROM public.users WHERE email = $1 AND role = 'learner' AND status = 'active'`,
@@ -89,30 +118,21 @@ func SeedForLessons(ctx context.Context, pool *pgxpool.Pool, learnerEmails []str
 			if err != nil {
 				return err
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO fg07_dev.learner_revisions (owner_id)
-				VALUES ($1) ON CONFLICT DO NOTHING`, ownerID); err != nil {
+			if err := assignQuest(ctx, tx, ownerID, seedQuestID); err != nil {
 				return err
-			}
-			// Use the same owner lock order as live writes, including during a repeated seed.
-			if err := lockOwner(ctx, tx, ownerID); err != nil {
-				return err
-			}
-			assigned, err := tx.Exec(ctx, `INSERT INTO fg07_dev.assignments (owner_id, quest_id)
-				VALUES ($1, $2) ON CONFLICT DO NOTHING`, ownerID, seedQuestID)
-			if err != nil {
-				return err
-			}
-			if assigned.RowsAffected() == 1 {
-				if _, err := tx.Exec(ctx, `INSERT INTO fg07_dev.activity_visibility (owner_id, quest_id, checkpoint_id, published)
-					SELECT $1, quest_id, id, true FROM fg07_dev.checkpoints WHERE quest_id = $2`,
-					ownerID, seedQuestID); err != nil {
-					return err
-				}
-				if err := bumpRevision(ctx, tx, ownerID); err != nil {
-					return err
-				}
 			}
 		}
 		return nil
 	})
+}
+
+func seedActivationRule(ctx context.Context, tx pgx.Tx, rule ActivationRule) error {
+	_, err := tx.Exec(ctx, `INSERT INTO fg07_dev.activation_rules
+		(quest_id, prerequisite_lesson_id, minimum_correct_percent)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (quest_id) DO UPDATE SET
+			prerequisite_lesson_id = EXCLUDED.prerequisite_lesson_id,
+			minimum_correct_percent = EXCLUDED.minimum_correct_percent`,
+		seedQuestID, rule.PrerequisiteLessonID, rule.MinimumCorrectPercent)
+	return err
 }

@@ -18,14 +18,21 @@ import (
 
 func TestParseLearnerEmails(t *testing.T) {
 	want := []string{"one@example.test", "two@example.test"}
-	got, lessons, err := parseSeedOptions([]string{"--learner-email", " one@example.test ", "--learner-email=two@example.test"})
-	if err != nil || len(lessons) != 0 || !reflect.DeepEqual(got, want) {
+	got, err := parseSeedOptions([]string{"--learner-email", " one@example.test ", "--learner-email=two@example.test"})
+	if err != nil || got.configPath != "" || !reflect.DeepEqual(got.learnerEmails, want) {
 		t.Fatalf("learner emails=%v, error=%v", got, err)
 	}
 	for _, arguments := range [][]string{{"one@example.test"}, {"--learner-email= "}} {
-		if _, _, err := parseSeedOptions(arguments); err == nil {
+		if _, err := parseSeedOptions(arguments); err == nil {
 			t.Fatalf("unexpected arguments accepted: %v", arguments)
 		}
+	}
+}
+
+func TestParseAutomaticQuestOptions(t *testing.T) {
+	options, err := parseSeedOptions([]string{"--quest-config=staging-quest.json"})
+	if err != nil || options.configPath != "staging-quest.json" || len(options.learnerEmails) != 0 {
+		t.Fatalf("automatic quest options=%+v, error=%v", options, err)
 	}
 }
 
@@ -43,7 +50,7 @@ func TestBootstrapRejectsUnsafeConfiguration(t *testing.T) {
 			t.Setenv("FG07_STAGING_QA_ENABLED", "false")
 			t.Setenv("DEV_PRINCIPAL", tc.principal)
 			t.Setenv("DATABASE_URL", tc.dsn)
-			if err := run(nil, nil); err == nil || !strings.Contains(err.Error(), tc.errorText) {
+			if err := run(seedOptions{}); err == nil || !strings.Contains(err.Error(), tc.errorText) {
 				t.Fatalf("unexpected configuration result: %v", err)
 			}
 		})
@@ -95,11 +102,11 @@ func TestBootstrapRequiresPublishedLessonsAndKeepsExistingProgress(t *testing.T)
 	if err := bootstrap(ctx, pool, []string{"admin@example.test"}); err == nil {
 		t.Fatal("bootstrap assigned a learner quest to an administrator")
 	}
-	emails, _, err := parseSeedOptions([]string{"--learner-email", "ONE@example.test"})
+	options, err := parseSeedOptions([]string{"--learner-email", "ONE@example.test"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := bootstrap(ctx, pool, emails); err != nil {
+	if err := bootstrap(ctx, pool, options.learnerEmails); err != nil {
 		t.Fatal(err)
 	}
 	var assignmentCount int
@@ -130,10 +137,10 @@ func TestBootstrapRequiresPublishedLessonsAndKeepsExistingProgress(t *testing.T)
 		return attempt, revision
 	}
 	attemptBefore, revisionBefore := recordProgress()
-	if err := bootstrap(ctx, pool, emails); err != nil {
+	if err := bootstrap(ctx, pool, options.learnerEmails); err != nil {
 		t.Fatal(err)
 	}
-	if err := questdev.SeedForLessons(ctx, pool, emails, [2]string{secondLesson, firstLesson}); err == nil {
+	if err := questdev.SeedForLessons(ctx, pool, options.learnerEmails, [2]string{secondLesson, firstLesson}); err == nil {
 		t.Fatal("bootstrap remapped the existing catalog")
 	}
 	attemptAfter, revisionAfter := recordProgress()

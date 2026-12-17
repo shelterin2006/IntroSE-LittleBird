@@ -129,20 +129,32 @@ the Quest tables and advertises the contract to the packaged client. The
 authenticated preview uses `GET /api/v1/quests`. Production ignores the staging
 flag, and disabling it on staging keeps existing Quest attempts protected.
 
-Use existing authorized QA learner accounts and two published graded lessons
-accessible to those learners. Run the following in the staging app container
-with the lesson UUIDs in checkpoint order. Repeat `--learner-email` to assign more
-QA learners. Leave a learner unassigned for the empty-state case.
+Configure the catalog once using three published, graded lessons accessible
+to the staging learners. Copy [the Quest configuration](../../database/dev/fg07/staging-quest.example.json)
+to a writable file and replace the lesson UUIDs. The image includes the same
+example at `/usr/local/share/littlebird/staging-quest.example.json`. Run the
+following in the staging app container with the edited file available there.
 
 ```sh
-seedfg07dev --lesson-id <first-lesson-uuid> --lesson-id <second-lesson-uuid> \
-  --learner-email learner-a@example.test
+seedfg07dev --quest-config /path/to/staging-quest.json
 ```
 
-Open **Quest** from the staging map. Each checkpoint requires 100% correct in
-this QA catalog. The first unlocks the second and allows replay. The second
-confirms the Quest grant and access outcome. Run again with the same lesson IDs
-to add assignments while preserving recorded progress.
+Edit `activation.lessonId` and `activation.minimumCorrectPercent` to change
+the rule. Reapply the file to update eligibility for future assignments.
+Already assigned quests and their checkpoint references are preserved.
+A score of zero requires a stored graded submission regardless of accuracy.
+
+Use a new learner who has no qualifying result for the prerequisite. **Quest**
+on the staging map initially shows an empty list. Submit the prerequisite as
+an ordinary lesson below the configured score, refresh Quest, and confirm it
+stays empty. Submit a qualifying attempt, then reopen Quest after the worker
+reconciles the saved result. The Quest appears without assigning the account.
+
+The worker also finds previously saved qualifying results. Reloading, repeating
+a qualifying submission, or restarting the API preserves a single assignment
+and the existing progress. Quest reads remain read-only. The first checkpoint
+allows replay and unlocks the second on completion. The configured prototype
+Quest outcomes stay in the Quest ledger.
 
 This staging path exercises the current v0 contract and real persisted lesson
 attempts. Official reward and zone rules still need D1–D3 approval. The
