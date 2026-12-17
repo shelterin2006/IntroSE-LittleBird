@@ -15,7 +15,7 @@ description: "Task list for TASK-93 Interactive User Tutorial"
 
 ## Phase 2: Interactive Walkthrough Modal UI (US1, US2)
 
-- [ ] **T002** [US1][US2] Build native `<dialog>` walkthrough component and cyberpunk styles in `src/client/features/tutorial/UserTutorialDialog.tsx` and `src/client/features/tutorial/UserTutorialDialog.module.css` (5 steps, `Next`/`Back`/`Skip`/`Finish`, clickable step dots, `ArrowLeft`/`ArrowRight`/`Escape`, backdrop click dismissal, quick-jump CTA) with companion component tests in `src/client/features/tutorial/UserTutorialDialog.test.tsx`.
+- [x] **T002** [US1][US2] Build native `<dialog>` walkthrough component and cyberpunk styles in `src/client/features/tutorial/UserTutorialDialog.tsx` and `src/client/features/tutorial/UserTutorialDialog.module.css` (5 steps, `Next`/`Back`/`Skip`/`Finish`, clickable step dots, `ArrowLeft`/`ArrowRight`/`Escape`, backdrop click dismissal, quick-jump CTA) with companion component tests in `src/client/features/tutorial/UserTutorialDialog.test.tsx`.
   - **Verification**: `npm --prefix src/client test -- features/tutorial/UserTutorialDialog.test.tsx`
 
 ## Phase 3: AppShell Integration & Role/Route Guards (US1, US2, US3)
