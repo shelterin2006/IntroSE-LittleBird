@@ -115,6 +115,9 @@ until /usr/local/bin/littlebird-migrate; do
   sleep 2
 done
 
+echo "Provisioning Timed Mock Tests from imported exams..."
+/usr/local/bin/littlebird-mockprovision -auto || echo "WARN: mockprovision skipped or failed; continuing startup." >&2
+
 echo "Starting Little Bird Go API on 127.0.0.1:${API_PORT}..."
 PORT="$API_PORT" /usr/local/bin/littlebird-api &
 API_PID=$!

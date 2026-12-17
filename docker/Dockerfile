@@ -25,7 +25,8 @@ COPY src/database ./database
 COPY src/server ./server
 
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/littlebird-api ./server/cmd/api \
-  && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/littlebird-migrate ./server/cmd/migrate
+  && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/littlebird-migrate ./server/cmd/migrate \
+  && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/littlebird-mockprovision ./server/cmd/mockprovision
 
 # Stage 3: Production runtime (Nginx on port 80 + Go API proxy when DATABASE_URL is configured)
 FROM nginx:alpine AS runtime
@@ -39,6 +40,7 @@ RUN rm -rf ./*
 COPY --from=client-builder /app/dist ./
 COPY --from=server-builder /out/littlebird-api /usr/local/bin/littlebird-api
 COPY --from=server-builder /out/littlebird-migrate /usr/local/bin/littlebird-migrate
+COPY --from=server-builder /out/littlebird-mockprovision /usr/local/bin/littlebird-mockprovision
 COPY docker/entrypoint.sh /usr/local/bin/littlebird-entrypoint.sh
 RUN chmod +x /usr/local/bin/littlebird-entrypoint.sh
 
