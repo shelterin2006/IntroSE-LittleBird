@@ -73,15 +73,109 @@ func validateConversion(c conversion) bool {
 	return true
 }
 
+type partSlug struct {
+	slug string
+	part int
+}
+
+func completeExamPrefixes(rows []partSlug) []string {
+	partsByPrefix := map[string]map[int]bool{}
+	for _, row := range rows {
+		if row.part < 1 || row.part > 7 {
+			continue
+		}
+		suffix := fmt.Sprintf("-part-%d", row.part)
+		if !strings.HasSuffix(row.slug, suffix) {
+			continue
+		}
+		prefix := strings.TrimSuffix(row.slug, suffix)
+		if len(prefix) == 0 || len(prefix) > 90 || !prefixPattern.MatchString(prefix) {
+			continue
+		}
+		if partsByPrefix[prefix] == nil {
+			partsByPrefix[prefix] = map[int]bool{}
+		}
+		partsByPrefix[prefix][row.part] = true
+	}
+	var out []string
+	for prefix, parts := range partsByPrefix {
+		if len(parts) == 7 {
+			out = append(out, prefix)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+func runAuto(ctx context.Context, pool *pgxpool.Pool, output io.Writer) error {
+	rows, err := pool.Query(ctx, `
+		SELECT l.slug, l.toeic_part
+		FROM lessons l
+		JOIN fg04_lesson_manifests m ON m.lesson_id = l.id AND m.content_version = l.version
+		WHERE l.status IN ('draft', 'published') AND l.toeic_part BETWEEN 1 AND 7`)
+	if err != nil {
+		return err
+	}
+	var found []partSlug
+	for rows.Next() {
+		var item partSlug
+		if err := rows.Scan(&item.slug, &item.part); err != nil {
+			rows.Close()
+			return err
+		}
+		found = append(found, item)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	prefixes := completeExamPrefixes(found)
+	if len(prefixes) == 0 {
+		fmt.Fprintln(output, "mockprovision: no complete 7-part exams found; skipping")
+		return nil
+	}
+	published := 0
+	for _, prefix := range prefixes {
+		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			return publish(ctx, tx, prefix, conversion{})
+		})
+		if err != nil {
+			fmt.Fprintf(output, "mockprovision: skipping %s: %v\n", prefix, err)
+			continue
+		}
+		published++
+		fmt.Fprintf(output, "Published %s (auto)\n", prefix)
+	}
+	fmt.Fprintf(output, "mockprovision: verified %d/%d complete exam(s)\n", published, len(prefixes))
+	return nil
+}
+
 func run(args []string, dsn string, output io.Writer) error {
 	flags := flag.NewFlagSet("mockprovision", flag.ContinueOnError)
 	flags.SetOutput(output)
+	auto := flags.Bool("auto", false, "auto-discover and idempotently publish all complete 7-part exams from DATABASE_URL")
 	exams := flags.String("exams", "", "comma-separated imported exam prefixes")
 	database := flags.String("database", "", "database name; must match DATABASE_URL")
 	cleanup := flags.Bool("cleanup-placeholders", false, "archive the two seedmock fixtures after successful provisioning")
 	conversionsPath := flags.String("conversions", "", "optional approved per-prefix JSON map: {prefix:{version,listening:[101 scores],reading:[101 scores]}}")
 	if err := flags.Parse(args); err != nil {
 		return err
+	}
+	if *auto {
+		if flags.NArg() != 0 {
+			return errors.New("do not pass positional arguments with -auto")
+		}
+		if strings.TrimSpace(dsn) == "" {
+			return errors.New("DATABASE_URL is missing or invalid")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		pool, err := db.Open(ctx, dsn)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		return runAuto(ctx, pool, output)
 	}
 	if *exams == "" || *database == "" || flags.NArg() != 0 {
 		return errors.New("provide -exams and -database without positional arguments")
