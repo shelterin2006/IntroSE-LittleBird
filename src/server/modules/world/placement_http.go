@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"littlebird/server/shared/auth"
+	"littlebird/server/shared/contentlang"
 	"littlebird/server/shared/httpx"
 )
 
@@ -33,6 +34,19 @@ func RegisterLearner(r chi.Router, pool *pgxpool.Pool) {
 		activities, err := SectorActivitiesForLearner(r.Context(), pool, principal.UserID, part, locationID)
 		if err != nil {
 			return mapError(err)
+		}
+		if lang := contentlang.FromRequest(r); lang != "" && len(activities) > 0 {
+			ids := make([]string, len(activities))
+			for i := range activities {
+				ids[i] = activities[i].LessonID
+			}
+			if byID, err := contentlang.NewStore(pool).Lookup(r.Context(), contentlang.EntityLesson, lang, ids); err == nil {
+				for i := range activities {
+					if tr, ok := byID[activities[i].LessonID]; ok && tr.Title != "" {
+						activities[i].Title = tr.Title
+					}
+				}
+			}
 		}
 		httpx.WriteData(w, 200, activities)
 		return nil
