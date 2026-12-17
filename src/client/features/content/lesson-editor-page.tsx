@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner, type BannerKind } from "../../shared/status-banner";
-import { archiveLesson, deleteLesson, deleteQuestion, getLesson } from "./content-api";
+import { archiveLesson, deleteLesson, deleteQuestion, getLesson, listLessonTeachings } from "./content-api";
 import { DraftPublicationPanel } from "./DraftPublicationPanel";
 import { LessonForm } from "./lesson-form";
 import { QuestionForm } from "./question-form";
+import { ReadOnlyTeachingsPanel } from "./ReadOnlyTeachingsPanel";
 import { SkillBadge, StatusBadge } from "./status-badge";
-import type { AuthoringQuestion, LessonDetail } from "./types";
+import type { AuthoringQuestion, LessonDetail, Teaching } from "./types";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string; notFound: boolean } | { status: "ready"; lesson: LessonDetail };
 
@@ -57,6 +58,8 @@ export function LessonEditorRoute() {
 function LessonEditorPage({ id }: { id: string }) {
   const navigate = useNavigate();
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [teachings, setTeachings] = useState<Teaching[]>([]);
+  const [teachingsError, setTeachingsError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [publishErrors, setPublishErrors] = useState<PublishErrors>(NO_PUBLISH_ERRORS);
   const [notice, setNotice] = useState<{ kind: BannerKind; text: string } | null>(null);
@@ -74,6 +77,21 @@ function LessonEditorPage({ id }: { id: string }) {
       if (seq !== requestSeq.current) return;
       loadedOnce.current = true;
       setState({ status: "ready", lesson: result.data });
+      if (result.data.status !== "draft") {
+        try {
+          const teachingResult = await listLessonTeachings(id);
+          if (seq !== requestSeq.current) return;
+          setTeachings(teachingResult.data);
+          setTeachingsError(null);
+        } catch (teachingErr) {
+          if (seq !== requestSeq.current) return;
+          setTeachings([]);
+          setTeachingsError(describeError(teachingErr));
+        }
+      } else {
+        setTeachings([]);
+        setTeachingsError(null);
+      }
       const ids = new Set(result.data.questions.map((q) => q.id));
       setEditing((current) => (current && current !== "new" && !ids.has(current) ? null : current));
     } catch (err) {
@@ -315,11 +333,30 @@ function LessonEditorPage({ id }: { id: string }) {
           );
         })}
       </ol>
-      {isDraft && <DraftPublicationPanel key={lesson.draftRevision} id={lesson.id} questions={lesson.questions} onDraftSaved={load} onPublished={async () => { setPublishErrors(NO_PUBLISH_ERRORS); await load(); }}
-        onPublishError={(failure) => {
-          if (failure instanceof ApiError && failure.code === "PUBLICATION_INVALID") setPublishErrors(mapPublishErrors(failure.fields, lesson.questions));
-        }}
-        disabled={busy || lessonDirty || editing !== null} />}
+      {lesson.status === "draft" ? (
+        <DraftPublicationPanel
+          key={lesson.draftRevision}
+          id={lesson.id}
+          questions={lesson.questions}
+          onDraftSaved={async (message) => {
+            if (message) setNotice({ kind: "success", text: message });
+            await load();
+          }}
+          onPublished={async () => {
+            setPublishErrors(NO_PUBLISH_ERRORS);
+            setNotice({ kind: "success", text: "Lesson published." });
+            await load();
+          }}
+          onPublishError={(failure) => {
+            if (failure instanceof ApiError && failure.code === "PUBLICATION_INVALID") {
+              setPublishErrors(mapPublishErrors(failure.fields, lesson.questions));
+            }
+          }}
+          disabled={busy || lessonDirty || editing !== null}
+        />
+      ) : (
+        <ReadOnlyTeachingsPanel status={lesson.status} teachings={teachings} error={teachingsError} />
+      )}
 
     </section>
   );

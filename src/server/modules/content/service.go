@@ -20,11 +20,18 @@ func validID(id string) bool { return uuidPattern.MatchString(id) }
 type Service struct {
 	pool  *pgxpool.Pool
 	audio AudioPolicy
+	media MediaStorage
 }
 
 // NewService creates a content service.
 func NewService(pool *pgxpool.Pool, audio AudioPolicy) *Service {
 	return &Service{pool: pool, audio: audio}
+}
+
+// WithMediaStorage attaches an optional binary storage backend for admin media registration.
+func (s *Service) WithMediaStorage(storage MediaStorage) *Service {
+	s.media = storage
+	return s
 }
 
 func invalid(fe FieldErrors) error {

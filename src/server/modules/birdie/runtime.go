@@ -45,7 +45,8 @@ func versionList(value string) map[string]bool {
 }
 
 func autoApprovePublished(env func(string) string, ragEnabled bool) (bool, error) {
-	if !ragEnabled || env("APP_ENV") != "staging" {
+	appEnv := env("APP_ENV")
+	if !ragEnabled || (appEnv != "staging" && appEnv != "production") {
 		return false, nil
 	}
 	enabled, err := settingBool(env("BIRDIE_AUTO_APPROVE_PUBLISHED"))
