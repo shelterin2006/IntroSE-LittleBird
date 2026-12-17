@@ -328,6 +328,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "ORIGIN_DENIED", "Request origin is not allowed.", nil))
 	}))
 	protected := protection.Handler(router)
+	adminQuestPath := "/api/v1" + questdev.AdminQuestPath
 	questPath := "/api/v1" + questdev.RoutePrefix
 	if cfg.QuestQA {
 		questPath = "/api/v1" + questdev.StagingRoutePrefix
@@ -337,7 +338,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			w.Header().Set("Cache-Control", "no-store")
 		}
 		if quest != nil && (r.URL.Path == questPath || strings.HasPrefix(r.URL.Path, questPath+"/") ||
-			(cfg.QuestQA && r.URL.Path == "/api/v1"+questdev.AdminActivationPath)) {
+			(cfg.QuestQA && (r.URL.Path == adminQuestPath || strings.HasPrefix(r.URL.Path, adminQuestPath+"/")))) {
 			w = privateQuestResponse{w}
 		}
 		protected.ServeHTTP(w, r)

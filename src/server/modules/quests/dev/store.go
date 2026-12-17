@@ -46,7 +46,10 @@ func HasBindingsTable(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 
 func CheckSchema(ctx context.Context, pool *pgxpool.Pool) error {
 	var migrationReady bool
-	err := pool.QueryRow(ctx, `SELECT bool_and(to_regclass('fg07_dev.' || relation) IS NOT NULL)
+	err := pool.QueryRow(ctx, `SELECT bool_and(to_regclass('fg07_dev.' || relation) IS NOT NULL) AND EXISTS (
+		SELECT 1 FROM information_schema.columns WHERE table_schema = 'fg07_dev'
+			AND table_name = 'quests' AND column_name = 'status'
+		)
 		FROM unnest($1::text[]) AS relation`, []string{
 		"quests", "checkpoints", "learner_revisions", "assignments", "activity_visibility",
 		"bindings", "launch_operations", "intents", "evaluations", "outcome_rules", "outcomes", "activation_rules",

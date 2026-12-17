@@ -108,6 +108,7 @@ function QuestCard({
   onLaunch?: QuestPageProps["onLaunch"];
   launchBusy?: boolean;
 }) {
+  const { lang } = useContentLanguage();
   const questHasPendingCheckpoint = quest.checkpoints.some((checkpoint) => checkpoint.id === pendingCheckpointId);
 
   return (
@@ -127,6 +128,11 @@ function QuestCard({
                   <h3>{checkpoint.title}</h3>
                   <QuestProgress item={checkpoint} />
                 </div>
+                {checkpoint.minimumCorrectPercent !== undefined && (
+                  <p className="muted">{lang === "vi"
+                    ? `Trả lời đúng ít nhất ${checkpoint.minimumCorrectPercent}% để vượt chặng.`
+                    : `Get at least ${checkpoint.minimumCorrectPercent}% correct to pass.`}</p>
+                )}
                 {checkpoint.status === "locked" && checkpoint.lockReason && (
                   <p className="quest-lock-reason">{checkpoint.lockReason}</p>
                 )}

@@ -1,0 +1,19 @@
+$ test -n "$TEST_DATABASE_URL" && cd src && go test -count=1 ./server/modules/quests/dev ./server/cmd/api -run "TestQuestDefinitionValidation|TestQuestManagementMigrationPreservesLegacyCatalog|TestStaleActivationCandidateCannotAssignArchivedQuest|TestStagingQuestManagementLifecycle|TestStagingAdminManagesManuallySeededQuest"
+mutate fg07-quest-lifecycle
+files src/server/modules/quests/dev/admin_quests.go, src/server/modules/quests/dev/activation.go
+planted 4 edits from the list you wrote.
+killed    4. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     4 of 4 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/server/modules/quests/dev/admin_quests.go:50  edit: A zero-percent checkpoint incorrectly validates.. exit 1
+  killed    src/server/modules/quests/dev/admin_quests.go:179  edit: A stale administrator can overwrite a newer draft.. exit 1
+  killed    src/server/modules/quests/dev/activation.go:61  edit: The worker no longer locks and rechecks publication before assignment.. exit 1
+  killed    src/server/modules/quests/dev/activation.go:92  edit: The final assignment write no longer enforces publication.. exit 1

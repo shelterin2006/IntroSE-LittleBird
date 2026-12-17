@@ -1,0 +1,66 @@
+.quest-draft-form > fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.quest-draft-checkpoint {
+  border: 1px solid var(--sh-line);
+  border-radius: 6px;
+  margin: 0 0 1rem;
+  padding: 1rem;
+  min-width: 0;
+}
+
+.quest-draft-checkpoint legend {
+  font-weight: 700;
+  padding: 0 0.35rem;
+}
+
+.quest-draft-checkpoint .actions,
+.quest-draft-form > fieldset > .field:last-of-type {
+  margin-top: 1rem;
+}
+
+.quest-replay-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+}
+
+.quest-draft-form .quest-replay-field input {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+}
+
+@media (min-width: 780px) {
+  .quest-editor-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 1180px) {
+  .shell-topnav[data-quest-admin] {
+    gap: 12px;
+  }
+}
+
+.quest-draft-actions {
+  margin-bottom: 1rem;
+  background: var(--sh-card);
+  border-bottom: 1px solid var(--sh-line);
+  padding: 0.65rem 0;
+}
+
+@media (min-width: 1024px) {
+  .quest-draft-actions {
+    position: sticky;
+    z-index: 2;
+    top: 56px;
+  }
+}

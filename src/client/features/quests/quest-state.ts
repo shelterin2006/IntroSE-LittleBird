@@ -20,6 +20,7 @@ export interface QuestCheckpoint {
   actions?: readonly QuestAction[];
   lessonId?: string;
   allowedActions?: readonly QuestActionKind[];
+  minimumCorrectPercent?: number;
 }
 
 export interface Quest extends QuestCheckpoint {

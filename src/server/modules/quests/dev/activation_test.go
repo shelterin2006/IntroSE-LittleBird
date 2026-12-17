@@ -101,3 +101,60 @@ func TestAssignQuestOnlyWritesVisibilityAndRevisionOnFirstAssignment(t *testing.
 		})
 	}
 }
+
+func TestStaleActivationCandidateCannotAssignArchivedQuest(t *testing.T) {
+	service := newQuestFixture(t)
+	ctx := t.Context()
+	const prereq = "f7000000-0000-4000-8000-000000000021"
+	const result = "f7000000-0000-4000-8000-000000000022"
+	insertTestLesson(t, service.pool, prereq, 3)
+	if err := SeedAutomaticQuest(ctx, service.pool, [2]string{seedLesson1, seedLesson2},
+		ActivationRule{PrerequisiteLessonID: prereq, MinimumCorrectPercent: 0}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.pool.Exec(ctx, `INSERT INTO public.lesson_attempts
+		(id, owner_id, kind, target_id, content_version, status, manifest, started_at, submitted_at)
+		VALUES ($1, $2, 'lesson', $3, 1, 'submitted', '{}', now(), now())`, result, testLearner2, prereq); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.pool.Exec(ctx, `INSERT INTO public.attempt_results
+		(attempt_id, schema_version, total_count, correct_count, incorrect_answered_count, unanswered_count, payload)
+		VALUES ($1, 1, 4, 0, 4, 0, '{}')`, result); err != nil {
+		t.Fatal(err)
+	}
+	for _, status := range []string{draftQuest, archivedQuest} {
+		if _, err := service.pool.Exec(ctx, `UPDATE fg07_dev.quests SET status = $2 WHERE id = $1`, seedQuestID, status); err != nil {
+			t.Fatal(err)
+		}
+		if err := service.activateQuest(ctx, questCandidate{ownerID: testLearner2, questID: seedQuestID}); err != nil {
+			t.Fatal(err)
+		}
+		var hasRevision bool
+		err := service.pool.QueryRow(ctx, `SELECT EXISTS (
+			SELECT 1 FROM fg07_dev.learner_revisions WHERE owner_id = $1
+		)`, testLearner2).Scan(&hasRevision)
+		if err != nil || hasRevision {
+			t.Fatalf("stale candidate for a %s quest wrote learner state: %v, %v", status, hasRevision, err)
+		}
+		// The local fixture bootstrap can also call assignment without the worker.
+		if err := Seed(ctx, service.pool, []string{"two@fg07.test"}); err != nil {
+			t.Fatal(err)
+		}
+		view := readSnapshot(t, service, testLearner2, scope{})
+		if len(view.Quests) != 0 || view.Revision != 0 {
+			t.Fatalf("a previously selected candidate received a %s quest: %+v", status, view)
+		}
+		if _, err := service.pool.Exec(ctx, `DELETE FROM fg07_dev.learner_revisions WHERE owner_id = $1`, testLearner2); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := service.pool.Exec(ctx, `UPDATE fg07_dev.quests SET status = 'published' WHERE id = $1`, seedQuestID); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.reconcileActivations(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if view := readSnapshot(t, service, testLearner2, scope{}); len(view.Quests) != 1 || view.Revision != 1 {
+		t.Fatalf("publishing did not assign the eligible learner: %+v", view)
+	}
+}

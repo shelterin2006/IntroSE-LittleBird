@@ -98,7 +98,12 @@ function checkpoint(value: unknown): QuestCheckpoint {
   if (new Set(allowedActions).size !== allowedActions.length || (result.status === "locked" && allowedActions.length)) {
     throw invalid();
   }
-  return { ...result, lessonId: activityId(data.lessonId), allowedActions };
+  const minimum = data.minimumCorrectPercent;
+  if (minimum !== undefined && (typeof minimum !== "number" || !Number.isInteger(minimum) || minimum < 1 || minimum > 100)) {
+    throw invalid();
+  }
+  return { ...result, lessonId: activityId(data.lessonId), allowedActions,
+    ...(minimum === undefined ? {} : { minimumCorrectPercent: minimum }) };
 }
 
 function quest(value: unknown): Quest {
