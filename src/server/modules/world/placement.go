@@ -161,7 +161,12 @@ func SectorActivities(ctx context.Context, db Queryer, part int, locationID stri
     AND EXISTS (
       SELECT 1 FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
       WHERE loc.id=nullif($2,'')::uuid AND loc.toeic_part=$1 AND loc.kind='training'
-        AND loc.status='published' AND m.status='published' AND m.required_level=1
+        AND loc.status='published' AND m.status='published'
+        AND (
+          m.required_level=1
+          OR (EXISTS (SELECT 1 FROM teachings t WHERE t.lesson_id=l.id)
+            AND NOT EXISTS (SELECT 1 FROM questions q WHERE q.lesson_id=l.id))
+        )
     )
  )`+selectActivitiesFromEligible, part, locationID)
 	if err != nil {
@@ -222,7 +227,12 @@ func SectorActivitiesForLearner(ctx context.Context, pool *pgxpool.Pool, ownerID
 				AND EXISTS (
 					SELECT 1 FROM map_locations loc JOIN game_maps m ON m.id=loc.map_id
 					WHERE loc.id=$2 AND loc.toeic_part=$1 AND loc.kind='training'
-						AND loc.status='published' AND m.status='published' AND m.required_level=1
+						AND loc.status='published' AND m.status='published'
+						AND (
+							m.required_level=1
+							OR (EXISTS (SELECT 1 FROM teachings t WHERE t.lesson_id=l.id)
+								AND NOT EXISTS (SELECT 1 FROM questions q WHERE q.lesson_id=l.id))
+						)
 				)
 		)`+selectActivitiesFromEligible, part, locUUID)
 	} else {
