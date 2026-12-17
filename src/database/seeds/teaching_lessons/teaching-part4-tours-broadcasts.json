@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-teaching-part4-tours-broadcasts",
+    "title": "TOEIC Part 4 Teaching: Tours, Broadcasts & Graphic Talks",
+    "description": "Chiến lược nghe hướng dẫn tham quan (Tour), bản tin radio / quảng cáo và bài nói kết hợp bảng biểu trong TOEIC Listening Part 4.",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Xử lý Tour Guide, Quảng cáo Radio & Bài nói có Graphic",
+      "body": "1. Hướng dẫn tham quan (Museum / Factory Tour):\n   • Mở đầu: Chào mừng + giới thiệu quy định an toàn (no photography, wear helmets).\n   • Kết thúc: Thông báo điểm dừng tiếp theo (gift shop, cafeteria, main gallery).\n\n2. Bản tin / Quảng cáo Radio:\n   • Nêu tên sản phẩm/dịch vụ, ưu điểm nổi bật (eco-friendly, durable, affordable) và chương trình khuyến mãi.\n\n3. Bài nói có bảng/bản đồ:\n   • Tương tự Part 3: người nói đọc đặc điểm (giờ/vị trí/giá), bạn đối chiếu bảng để chọn tên mục đúng.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo giữ nhịp nghe mượt suốt 30 câu Part 4",
+      "body": "• Mẹo 1 — Tranh thủ 8 giây đọc hướng dẫn đầu Part 4 để đọc trước 3 câu hỏi đầu tiên.\n• Mẹo 2 — Không dừng lại suy nghĩ quá 3 giây cho 1 câu đã trôi qua; giữ nhịp đọc trước cho đoạn kế tiếp.\n• Mẹo 3 — Với bài giới thiệu diễn giả (Introduction), câu 1 hỏi nghề nghiệp/thành tích, câu 3 hỏi diễn giả sắp nói chủ đề gì.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

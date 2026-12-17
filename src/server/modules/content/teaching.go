@@ -42,6 +42,36 @@ func (s *Service) SaveTeaching(ctx context.Context, lessonID, id string, in Teac
 	})
 	return item, err
 }
+
+// DeleteTeaching removes one teaching row from a draft lesson, enforcing optional optimistic concurrency.
+func (s *Service) DeleteTeaching(ctx context.Context, lessonID, teachingID string, base *int64) error {
+	if !validID(lessonID) || !validID(teachingID) {
+		return ErrNotFound
+	}
+	return s.inTx(ctx, func(tx pgx.Tx) error {
+		lesson, err := lockDraft(ctx, tx, lessonID)
+		if err != nil {
+			return err
+		}
+		if base != nil {
+			draft, err := readPublicationDraft(ctx, tx, lesson)
+			if err != nil {
+				return err
+			}
+			if draft.Revision != *base {
+				return ErrStaleDraft
+			}
+		}
+		deleted, err := deleteTeachingRow(ctx, tx, lessonID, teachingID)
+		if err != nil {
+			return mapDeleteError(err)
+		}
+		if !deleted {
+			return ErrNotFound
+		}
+		return nil
+	})
+}
 func writeTeaching(ctx context.Context, tx pgx.Tx, lessonID, id string, in TeachingWrite) (Teaching, error) {
 	in.Title = strings.TrimSpace(in.Title)
 	if in.DisplayPhase == "" {

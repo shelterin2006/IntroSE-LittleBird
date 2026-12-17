@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-teaching-part3-three-speakers-graphics",
+    "title": "TOEIC Part 3 Teaching: 3-Speaker & Graphic Conversations",
+    "description": "Kỹ thuật xử lý hội thoại 3 người nói và câu hỏi kết hợp bảng biểu / sơ đồ (Graphic) trong TOEIC Listening Part 3.",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Cách đọc nhanh biểu đồ & theo dõi hội thoại 3 người",
+      "body": "1. Câu hỏi có hình/bảng (Look at the graphic...):\n   • Trước khi băng phát, đọc tiêu đề bảng và tên các cột (ví dụ: Room / Floor / Fee).\n   • Băng KHÔNG đọc trực tiếp chữ trong đáp án — băng sẽ đọc thông tin ở cột A (ví dụ '$40' hoặc 'next to the stairs') để bạn gióng sang cột B lấy đáp án.\n\n2. Hội thoại 3 người nói (2 nam 1 nữ hoặc 2 nữ 1 nam):\n   • Đừng cố phân biệt tên từng người nếu đề chỉ hỏi 'the speakers' hoặc 'the woman'.\n   • Chú ý ai là người nêu vấn đề và ai là người nhận nhiệm vụ cuối cùng.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo ăn điểm tuyệt đối câu Graphic Part 3",
+      "body": "• Mẹo 1 — Đặt ngón tay lên 4 hàng/ô tương ứng với 4 đáp án A-B-C-D ngay khi nhìn bảng.\n• Mẹo 2 — Loại bỏ các mục bị hủy/hết chỗ ('Room 2 is being painted', 'The 9 AM slot is full') ngay khi nghe thấy.\n• Mẹo 3 — Đáp án đúng thường rơi vào mục được người nói chốt lại sau từ 'Let's go with...' hoặc 'How about...'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

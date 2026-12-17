@@ -15,8 +15,6 @@ import (
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/delivery"
-	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
-	"littlebird/server/modules/profile"
 )
 
 type approvedVersions struct {
@@ -46,6 +44,18 @@ func versionList(value string) map[string]bool {
 	return out
 }
 
+func autoApprovePublished(env func(string) string, ragEnabled bool) (bool, error) {
+	appEnv := env("APP_ENV")
+	if !ragEnabled || (appEnv != "staging" && appEnv != "production") {
+		return false, nil
+	}
+	enabled, err := settingBool(env("BIRDIE_AUTO_APPROVE_PUBLISHED"))
+	if err != nil {
+		return false, fmt.Errorf("%w: BIRDIE_AUTO_APPROVE_PUBLISHED must be a boolean", ErrInvalidConfiguration)
+	}
+	return enabled, nil
+}
+
 func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *http.Client, questAttempts bool) (*Service, error) {
 	cfg, err := LoadConfig(os.Getenv)
 	if err != nil || !cfg.Enabled {
@@ -53,6 +63,14 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	}
 	if pool == nil {
 		return nil, fmt.Errorf("%w: Birdie requires a PostgreSQL pool", ErrInvalidConfiguration)
+	}
+	ragEnabled, err := settingBool(os.Getenv("BIRDIE_RAG_ENABLED"))
+	if err != nil {
+		return nil, err
+	}
+	autoApprove, err := autoApprovePublished(os.Getenv, ragEnabled)
+	if err != nil {
+		return nil, err
 	}
 	var limits []struct {
 		Model    string `json:"model"`
@@ -78,24 +96,38 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	quota, err := newPostgresQuota(ctx, pool, time.Now, cfg.UserDailyLimit, cfg.GlobalDailyLimit, budgets, os.Getenv("BIRDIE_QUOTA_BOOTSTRAP") == "confirmed-clear")
+	quota, err := newPostgresQuota(ctx, pool, time.Now, cfg.GlobalDailyLimit, budgets, os.Getenv("BIRDIE_QUOTA_BOOTSTRAP") == "confirmed-clear")
 	if errors.Is(err, ErrInvalidConfiguration) {
 		return nil, fmt.Errorf("%w: BIRDIE_PROVIDER_WINDOWS requires shared and per-model limits with positive requests and tokens", ErrInvalidConfiguration)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("initialize Birdie quota (check database access and migration 0022): %w", ErrQuotaStorage)
+		return nil, fmt.Errorf("initialize Birdie quota (check database access and migrations 0022 and 0023): %w", ErrQuotaStorage)
 	}
 
-	store := lessonpostgres.NewStore(pool)
-	review := SubmittedReviewReader{Pool: pool, Media: media, QuestAttempts: questAttempts, Approval: approvedVersions{
+	review := SubmittedReviewReader{Pool: pool, Media: media, QuestAttempts: questAttempts, autoApprovePublished: autoApprove, Approval: approvedVersions{
 		questions:        versionList(os.Getenv("BIRDIE_APPROVED_QUESTIONS")),
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
 	}}
-	practice := StoredPracticeReader{Profiles: profile.NewService(pool), Progress: store, Lessons: delivery.NewSQLContentReader(pool)}
+	resolver := ContextResolver{Review: review}
+	if ragEnabled {
+		approvedLessons := versionList(os.Getenv("BIRDIE_APPROVED_LESSONS"))
+		reader := delivery.NewSQLContentReader(pool)
+		resolver.sources = &lessonSources{
+			lesson:    reader.PublishedLessonReadOnly,
+			catalogue: reader.ListPublishedReadOnly,
+			review:    review.ResolveSourceReview,
+			allowQuestion: func(ref attempts.VersionRef) bool {
+				return autoApprove || review.Approval.AllowQuestion(ref)
+			},
+			allowLesson: func(ref attempts.VersionRef) bool {
+				return autoApprove || approvedLessons[ref.ID+"@"+strconv.Itoa(ref.Version)]
+			},
+		}
+	}
 	return &Service{
-		Resolver:  ContextResolver{Review: review, Practice: practice},
-		Generator: NewGeminiClient(cfg.APIKey, client), Quota: quota, ImageTokenCost: cost,
+		Resolver:  resolver,
+		Generator: NewExperientialClient(cfg.Experiential, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil
 }

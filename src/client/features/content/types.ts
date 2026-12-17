@@ -45,6 +45,21 @@ export interface AuthoringQuestion {
   updatedAt: string;
 }
 
+export type TeachingKind = "vocabulary" | "grammar" | "tips_tricks" | "strategy" | "examples";
+export type TeachingDisplayPhase = "before" | "after" | "both";
+
+export interface Teaching {
+  id: string;
+  lessonId: string;
+  kind: TeachingKind | string;
+  title: string;
+  body: string;
+  displayPhase: TeachingDisplayPhase;
+  position: number;
+}
+
+export type MediaUploadRole = "photo" | "audio" | "graphic";
+
 export interface LessonDetail extends Lesson {
   questions: AuthoringQuestion[];
   draftRevision?: number;

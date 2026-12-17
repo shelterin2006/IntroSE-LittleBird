@@ -23,16 +23,16 @@ const PAL = {
 const STREET = { topBot: 96, road1: [112, 134], blockTop: 140, blockRoof: 150, blockBot: 192, road2: [206, 226], roofs: 234 };
 const AVENUE = { x: 162, w: 28 };   // north–south road
 
-// One training sector per level (Lv 1–7) plus the NEXUS Tower. x, y, w in tiles; y = 3 is the top block, y = 9 the bottom block.
+// One training sector per TOEIC Part (part 1-7) plus the NEXUS Tower. x, y, w in tiles; y = 3 is the top block, y = 9 the bottom block.
 const SECTORS = [
-  { name: "Night Market", lv: "LV1", x: 2, y: 3, w: 3, kind: "market", sign: "RAMEN", neon: PAL.orange, state: "done" },
-  { name: "Pixel Alley", lv: "LV2", x: 6, y: 3, w: 3, kind: "alley", sign: "PIXEL", neon: PAL.magenta, state: "done" },
-  { name: "Corpo Plaza", lv: "LV6", x: 12, y: 3, w: 4, kind: "corp", sign: "SKYLINE", neon: PAL.cyan, state: "current" },
-  { name: "Media Tower", lv: "LV7", x: 17, y: 3, w: 3, kind: "media", sign: "FEED", neon: PAL.purple, state: "locked" },
+  { name: "Night Market", part: 1, lv: "LV1", x: 2, y: 3, w: 3, kind: "market", sign: "RAMEN", neon: PAL.orange, state: "done" },
+  { name: "Pixel Alley", part: 2, lv: "LV2", x: 6, y: 3, w: 3, kind: "alley", sign: "PIXEL", neon: PAL.magenta, state: "done" },
+  { name: "Corpo Plaza", part: 6, lv: "LV6", x: 12, y: 3, w: 4, kind: "corp", sign: "SKYLINE", neon: PAL.cyan, state: "current" },
+  { name: "Media Tower", part: 7, lv: "LV7", x: 17, y: 3, w: 3, kind: "media", sign: "FEED", neon: PAL.purple, state: "locked" },
   { name: "NEXUS Tower", lv: "LV8+", x: 1, y: 9, w: 3, kind: "tower", sign: "NEXUS", neon: PAL.red, state: "boss" },
-  { name: "Dispatch Hub", lv: "LV3", x: 5, y: 9, w: 4, kind: "hub", sign: "DISPATCH", neon: PAL.lime, state: "done" },
-  { name: "Data Archive", lv: "LV4", x: 13, y: 9, w: 3, kind: "archive", sign: "ARCHIVE", neon: PAL.yellow, state: "done" },
-  { name: "Net Café", lv: "LV5", x: 17, y: 9, w: 3, kind: "cafe", sign: "NET CAFE", neon: PAL.blue, state: "done" },
+  { name: "Dispatch Hub", part: 3, lv: "LV3", x: 5, y: 9, w: 4, kind: "hub", sign: "DISPATCH", neon: PAL.lime, state: "done" },
+  { name: "Data Archive", part: 4, lv: "LV4", x: 13, y: 9, w: 3, kind: "archive", sign: "ARCHIVE", neon: PAL.yellow, state: "done" },
+  { name: "Net Café", part: 5, lv: "LV5", x: 17, y: 9, w: 3, kind: "cafe", sign: "NET CAFE", neon: PAL.blue, state: "done" },
   // Practice area (not a level): Rook's sim room in the back of the Afterlife bar – word repair and old mistakes.
   { name: "Sim Room", lv: "PRACTICE", x: 20, y: 3, w: 3, kind: "simroom", sign: "AFTERLIFE", neon: "#ff6fae", state: "open" },
 ];

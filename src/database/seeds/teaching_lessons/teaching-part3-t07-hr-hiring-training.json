@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p3-t07-hr-hiring-training",
+    "title": "TOEIC Part 3: Human Resources, Hiring & Training",
+    "description": "Chủ đề tuyển dụng, phỏng vấn, đào tạo nhân viên mới và phúc lợi công sở ở Part 3 (Test 07).",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Human Resources, Hiring & Training",
+      "body": "• Từ vựng & cụm hay gặp: job applicant / candidate (ứng viên), orientation session (buổi định hướng), employee handbook (sổ tay nhân viên), performance evaluation (đánh giá năng lực), cover a shift (trực thay ca).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 3: Xác định vai trò và bước tiếp theo của nhân viên mới",
+      "body": "• Mẹo 1: Xác định nhanh ai là người mới (new hire) và ai là quản lý/HR qua lời hướng dẫn.\n• Mẹo 2: Câu 3 hay hỏi tài liệu cần mang theo hoặc phòng cần đến tiếp theo.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

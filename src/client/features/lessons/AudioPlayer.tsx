@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { rememberPlay, wasPlayed } from "./listening-state";
 
@@ -13,6 +13,17 @@ interface Props {
 
 type PlaybackState = "idle" | "playing" | "paused" | "ended" | "error";
 
+function useAudioElement() {
+  const ref = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const audio = ref.current;
+    return () => {
+      if (audio && !audio.paused) audio.pause();
+    };
+  }, []);
+  return ref;
+}
+
 export function AudioPlayer({ src, label, policy = "unlimited", playbackKey }: Props) {
   return policy === "restricted"
     ? <RestrictedAudio key={playbackKey ?? src} src={src} label={label} playbackKey={playbackKey} />
@@ -20,10 +31,11 @@ export function AudioPlayer({ src, label, policy = "unlimited", playbackKey }: P
 }
 
 function RestrictedAudio({ src, label, playbackKey }: Props) {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [state, setState] = useState<"ready" | "starting" | "played" | "interrupted" | "error">(() => wasPlayed(playbackKey) ? "played" : "ready");
+  const audioRef = useAudioElement();
+  const [state, setState] = useState<"ready" | "starting" | "played" | "ended" | "interrupted" | "error">(() => wasPlayed(playbackKey) ? "played" : "ready");
   const requested = useRef(false);
   const consumed = useRef(state === "played");
+  const playbackTime = useRef(0);
 
   function confirm() {
     if (!requested.current || consumed.current) return;
@@ -51,6 +63,16 @@ function RestrictedAudio({ src, label, playbackKey }: Props) {
 
   return <div className="audio-player" role="group" aria-label={label}>
     <audio ref={audioRef} src={src} preload="metadata" onPlaying={confirm}
+      onEnded={() => {
+        confirm();
+        setState("ended");
+      }}
+      onTimeUpdate={({ currentTarget: audio }) => {
+        if (!audio.seeking) playbackTime.current = audio.currentTime;
+      }}
+      onSeeking={({ currentTarget: audio }) => {
+        if (Math.abs(audio.currentTime - playbackTime.current) > 0.01) audio.currentTime = playbackTime.current;
+      }}
       onPause={(event) => {
         if (consumed.current && !event.currentTarget.ended) setState("interrupted");
       }}
@@ -68,13 +90,14 @@ function RestrictedAudio({ src, label, playbackKey }: Props) {
     </button>}
     <span role="status">{state === "error" ? "Audio could not be played" :
       state === "starting" ? "Starting audio" : state === "played" ? "Playback used" :
-      state === "interrupted" ? "Playback was interrupted. You can continue answering." : "Ready"}</span>
+      state === "interrupted" ? "Playback was interrupted. You can continue answering." :
+      state === "ended" ? "Playback finished. Replay is unavailable." : "Ready"}</span>
     <p className="audio-player-help">Replay is unavailable for this attempt.</p>
   </div>;
 }
 
 function UnlimitedAudio({ src, label }: Props) {
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioRef = useAudioElement();
   const [state, setState] = useState<PlaybackState>("idle");
   const hasStarted = state !== "idle" && state !== "error";
 

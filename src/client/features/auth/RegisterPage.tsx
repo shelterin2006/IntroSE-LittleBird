@@ -6,7 +6,7 @@ import { StatusBanner } from "../../shared/status-banner";
 import { useAuth } from "./auth-context";
 import { validateRegistration, type AuthFieldErrors } from "./auth-validation";
 import { defaultPathForRole } from "./auth-validation";
-import { PrototypeAuthLayout } from "../prototype/PrototypeAuthLayout";
+import { AuthLayout } from "./AuthLayout";
 
 export function RegisterPage() {
   const auth = useAuth();
@@ -37,7 +37,7 @@ export function RegisterPage() {
   }
 
   return (
-    <PrototypeAuthLayout>
+    <AuthLayout>
       <section className="auth-card" aria-labelledby="register-title">
         <p className="eyebrow">New Arrival · Account setup</p>
         <h1 id="register-title">Join the operation</h1>
@@ -57,11 +57,11 @@ export function RegisterPage() {
               onChange={(event) => setPassword(event.target.value)} />
           </Field>
           <button className="btn btn-primary auth-submit" type="submit" disabled={submitting}>
-            {submitting ? "Creating account…" : "Create learner account"}
+            {submitting ? "Creating account…" : "Initialize Learner ID"}
           </button>
         </form>
         <p>Already registered? <Link to="/login">Log in</Link>.</p>
       </section>
-    </PrototypeAuthLayout>
+    </AuthLayout>
   );
 }

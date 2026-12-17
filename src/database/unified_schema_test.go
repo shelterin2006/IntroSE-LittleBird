@@ -2,6 +2,7 @@ package database_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"path"
 	"sort"
@@ -638,5 +639,219 @@ func TestBirdieQuotaMigrationPreservesLegacyReservationsAndCooldown(t *testing.T
 	if n := count(t, pool, `SELECT count(*) FROM birdie_quota_state
 		WHERE scope='provider' AND blocked_until='2026-12-04 00:01:00+00'::timestamptz`); n != 1 {
 		t.Fatalf("legacy cooldown changed: count=%d", n)
+	}
+}
+
+func TestETSLessonsSpreadOverMapLevelsByDifficulty(t *testing.T) {
+	pool := emptySchema(t)
+	ctx := context.Background()
+	if _, err := db.ApplyMigrations(ctx, pool, migrationsBefore(t, "0024"), "migrations"); err != nil {
+		t.Fatal(err)
+	}
+	// Ten unplaced ETS Part 5 lessons whose difficulty order differs from their slug order, one ETS
+	// lesson an admin already placed in Night City, and a team lesson that is not ETS content.
+	// Lesson tNN gets questions of difficulty (a, b): averages 1, 1.5 … 5.5 rank them.
+	pairs := map[string][2]int{"01": {5, 6}, "02": {1, 1}, "03": {3, 3}, "04": {1, 2}, "05": {4, 5},
+		"06": {2, 2}, "07": {5, 5}, "08": {2, 3}, "09": {4, 4}, "10": {3, 4}}
+	mustExec(t, pool, `INSERT INTO users (id, email, password_hash, role) VALUES ('`+adminID+`', 'admin@db.test', '!x', 'admin')`)
+	for test, pair := range pairs {
+		mustExec(t, pool, `INSERT INTO lessons (slug, title, toeic_part, skill, status, created_by)
+			VALUES ('ets2024-t`+test+`-part-5', 'T`+test+`', 5, 'reading', 'published', '`+adminID+`')`,
+			fmt.Sprintf(`INSERT INTO questions (lesson_id, prompt, position, explanation, difficulty_status, difficulty_level)
+			SELECT id, 'Q', n, 'E', 'automatic_estimate', CASE n WHEN 1 THEN %d ELSE %d END
+			FROM lessons, generate_series(1, 2) n WHERE slug = 'ets2024-t%s-part-5'`, pair[0], pair[1], test))
+	}
+	mustExec(t, pool,
+		`INSERT INTO lessons (slug, title, toeic_part, skill, status, created_by) VALUES
+			('ets2024-t11-part-5', 'T11', 5, 'reading', 'published', '`+adminID+`'),
+			('team-part-5', 'Team', 5, 'reading', 'published', '`+adminID+`')`,
+		`INSERT INTO lesson_placements (location_id, lesson_id, position, status)
+			SELECT '72000000-0000-4000-8000-000000000015', id, 1, 'published' FROM lessons WHERE slug = 'ets2024-t11-part-5'`,
+	)
+	up, err := fs.ReadFile(database.Migrations, "migrations/0024_ets_lessons_by_map_level.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	placements := func() string {
+		t.Helper()
+		rows, err := pool.Query(ctx, `SELECT substring(l.slug from 9 for 3) || '@' || m.required_level || ':' || loc.toeic_part || '#' || p.position
+			FROM lesson_placements p JOIN lessons l ON l.id = p.lesson_id
+			JOIN map_locations loc ON loc.id = p.location_id JOIN game_maps m ON m.id = loc.map_id
+			ORDER BY m.required_level, l.slug`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var out []string
+		for rows.Next() {
+			var row string
+			if err := rows.Scan(&row); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, row)
+		}
+		return strings.Join(out, " ")
+	}
+	// Easiest (t02) in Night City after the admin's t11; hardest (t01) in the Lv 10 NEXUS Citadel.
+	const want = "t02@1:5#2 t11@1:5#1 t04@2:5#1 t06@3:5#1 t08@4:5#1 t03@5:5#1 t10@6:5#1 " +
+		"t09@7:5#1 t05@8:5#1 t07@9:5#1 t01@10:5#1"
+	for run := 0; run < 2; run++ {
+		if _, err := pool.Exec(ctx, string(up)); err != nil {
+			t.Fatalf("run %d: %v", run, err)
+		}
+		if got := placements(); got != want {
+			t.Fatalf("run %d placements:\n got %s\nwant %s", run, got, want)
+		}
+	}
+
+	down, err := fs.ReadFile(database.Migrations, "migrations/0024_ets_lessons_by_map_level.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(down)); err != nil {
+		t.Fatal(err)
+	}
+	if got := placements(); got != "" {
+		t.Fatalf("rollback kept ETS placements: %s", got)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM lessons`); n != 12 {
+		t.Fatalf("rollback changed lessons: %d", n)
+	}
+}
+
+func TestMigration0023SeedsTenMapsAndSeventyTrainingZones(t *testing.T) {
+	pool := newSchema(t)
+	ctx := context.Background()
+
+	wantMaps := []struct {
+		id    string
+		slug  string
+		title string
+		level int
+	}{
+		{"72000000-0000-4000-8000-000000000001", "night-city", "Night City", 1},
+		{"72000000-0000-4000-8000-000000000002", "neon-docks", "Neon Docks", 2},
+		{"72000000-0000-4000-8000-000000000003", "iron-foundry", "Iron Foundry", 3},
+		{"72000000-0000-4000-8000-000000000004", "subway-undercity", "Subway Undercity", 4},
+		{"72000000-0000-4000-8000-000000000005", "holo-bazaar", "Holo Bazaar", 5},
+		{"72000000-0000-4000-8000-000000000006", "data-vaults", "Data Vaults", 6},
+		{"72000000-0000-4000-8000-000000000007", "skyway-district", "Skyway District", 7},
+		{"72000000-0000-4000-8000-000000000008", "corpo-spire", "Corpo Spire", 8},
+		{"72000000-0000-4000-8000-000000000009", "orbital-elevator", "Orbital Elevator", 9},
+		{"72000000-0000-4000-8000-000000000010", "nexus-citadel", "NEXUS Citadel", 10},
+	}
+
+	rows, err := pool.Query(ctx, `
+		SELECT id::text, slug, title, asset_key, required_level
+		FROM game_maps
+		WHERE status = 'published'
+		ORDER BY required_level, slug`)
+	if err != nil {
+		t.Fatalf("query game_maps: %v", err)
+	}
+	defer rows.Close()
+
+	var gotCount int
+	for rows.Next() {
+		var id, slug, title, assetKey string
+		var level int
+		if err := rows.Scan(&id, &slug, &title, &assetKey, &level); err != nil {
+			t.Fatalf("scan game_maps: %v", err)
+		}
+		if gotCount >= len(wantMaps) {
+			t.Fatalf("unexpected extra published map %d: %s (%s)", gotCount+1, slug, id)
+		}
+		want := wantMaps[gotCount]
+		if id != want.id || slug != want.slug || title != want.title || assetKey != want.slug || level != want.level {
+			t.Fatalf("map[%d] = (%s, %s, %s, %s, %d), want (%s, %s, %s, %s, %d)",
+				gotCount, id, slug, title, assetKey, level, want.id, want.slug, want.title, want.slug, want.level)
+		}
+		gotCount++
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("iterate game_maps: %v", err)
+	}
+	if gotCount != len(wantMaps) {
+		t.Fatalf("published game_maps count = %d, want %d", gotCount, len(wantMaps))
+	}
+
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE kind = 'tower'`); n != 0 {
+		t.Fatalf("tower rows = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE kind = 'training' AND status = 'published' AND required_level = 1`); n != 70 {
+		t.Fatalf("published training zones = %d, want 70", n)
+	}
+	if n := count(t, pool, `
+		SELECT count(*) FROM (
+			SELECT m.id
+			FROM game_maps m
+			JOIN map_locations loc ON loc.map_id = m.id
+			WHERE m.status = 'published' AND loc.kind = 'training' AND loc.status = 'published'
+			GROUP BY m.id
+			HAVING count(DISTINCT loc.toeic_part) = 7 AND count(*) = 7
+		) covered`); n != 10 {
+		t.Fatalf("maps covering all 7 training parts = %d, want 10", n)
+	}
+	if n := count(t, pool, `
+		SELECT count(*) FROM map_locations
+		WHERE kind = 'training' AND (x < 1 OR x > 23 OR y < 2 OR y > 12)`); n != 0 {
+		t.Fatalf("training zones outside 1..23 x 2..12 = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(DISTINCT slug) FROM map_locations WHERE kind = 'training'`); n != 70 {
+		t.Fatalf("distinct training zone slugs = %d, want 70", n)
+	}
+	if n := count(t, pool, `
+		SELECT count(*) FROM map_locations loc
+		JOIN game_maps m ON m.id = loc.map_id
+		WHERE m.required_level BETWEEN 2 AND 10
+		  AND loc.kind = 'training'
+		  AND loc.id::text = '72000000-0000-4000-8000-0000000000' || to_hex(m.required_level::int) || loc.toeic_part::text`); n != 63 {
+		t.Fatalf("deterministic zone UUID matches = %d, want 63", n)
+	}
+
+	wantNightCityZones := []string{
+		"night-market", "pixel-alley", "dispatch-hub", "data-archive", "net-cafe", "corpo-plaza", "media-tower",
+	}
+	for i, slug := range wantNightCityZones {
+		part := i + 1
+		if n := count(t, pool, `
+			SELECT count(*) FROM map_locations loc
+			JOIN game_maps m ON m.id = loc.map_id
+			WHERE m.id = '72000000-0000-4000-8000-000000000001'
+			  AND loc.slug = '`+slug+`'
+			  AND loc.toeic_part = `+string(rune('0'+part))+`
+			  AND loc.kind = 'training'
+			  AND loc.status = 'published'`); n != 1 {
+			t.Fatalf("night-city part %d slug %q count = %d, want 1", part, slug, n)
+		}
+	}
+
+	// Re-running 0023 up SQL must be idempotent.
+	up, err := fs.ReadFile(database.Migrations, "migrations/0023_world_ten_maps.up.sql")
+	if err != nil {
+		t.Fatalf("read 0023 up: %v", err)
+	}
+	mustExec(t, pool, string(up))
+	if n := count(t, pool, `SELECT count(*) FROM game_maps`); n != 10 {
+		t.Fatalf("game_maps after re-run = %d, want 10", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE kind = 'training'`); n != 70 {
+		t.Fatalf("training zones after re-run = %d, want 70", n)
+	}
+
+	// Running 0023 down removes only maps 2..10 and leaves night-city and its 7 zones intact.
+	down, err := fs.ReadFile(database.Migrations, "migrations/0023_world_ten_maps.down.sql")
+	if err != nil {
+		t.Fatalf("read 0023 down: %v", err)
+	}
+	mustExec(t, pool, string(down))
+	if n := count(t, pool, `SELECT count(*) FROM game_maps`); n != 1 {
+		t.Fatalf("game_maps after 0023 down = %d, want 1", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM game_maps WHERE id = '72000000-0000-4000-8000-000000000001' AND slug = 'night-city'`); n != 1 {
+		t.Fatalf("night-city missing after 0023 down: count=%d", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM map_locations WHERE map_id = '72000000-0000-4000-8000-000000000001' AND kind = 'training'`); n != 7 {
+		t.Fatalf("night-city zones after 0023 down = %d, want 7", n)
 	}
 }

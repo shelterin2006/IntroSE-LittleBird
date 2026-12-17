@@ -1,0 +1,162 @@
+{
+  "lesson": {
+    "slug": "s5-reading-part7-schedule-announcements",
+    "title": "TOEIC Part 7 Reading: Event Schedules & Announcements",
+    "description": "Đọc hiểu thông báo sự kiện, lịch trình hội thảo và điều kiện đăng ký (TOEIC Part 7), kèm chiến lược quét mốc thời gian, mẹo câu hỏi NOT/TRUE và 5 câu thực hành.",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kỹ thuật quét thông tin sự kiện (Thời gian – Địa điểm – Điều kiện)",
+      "body": "Với bài đọc thông báo hội thảo/sự kiện Part 7, thông tin luôn xoay quanh 4 trục:\n1. Thời gian (7:30 A.M., 8:00 A.M., 9:00 A.M., hạn đăng ký November 8).\n2. Địa điểm cụ thể từng hoạt động (East Lobby, Auditorium A, Room 204, West Gate).\n3. Giới hạn & yêu cầu trước (limited to 40 participants, requires advance sign-up).\n4. Miễn phí vs. có thu phí ('complimentary' = miễn phí; 'sold separately' = mua riêng).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo xử lý câu hỏi chi tiết & miễn phí/thu phí ở Part 7",
+      "body": "• Mẹo 1 — Nhớ cặp từ đồng nghĩa kinh điển: 'complimentary' = 'free' (miễn phí), 'advance sign-up' = 'register ahead of time'.\n• Mẹo 2 — Khi đề có nhiều mốc giờ gần nhau (7:30 / 8:00 / 9:00), đối chiếu chính xác tên hoạt động đi kèm giờ đó.\n• Mẹo 3 — Với câu hỏi 'What is NOT included for free?', quét nhanh từ khóa 'separately', 'fee', 'additional cost'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "Where can attendees pick up their program booklets?",
+      "passage": "ANNOUNCEMENT — ANNUAL GREEN TECH SYMPOSIUM\nDate: November 12 | Venue: Riverside Convention Hall\n\nRegistration opens at 8:00 A.M. in the East Lobby, where attendees will receive their printed program booklets and name lanyards. The keynote address on urban solar storage by Dr. Minh Pham begins promptly at 9:00 A.M. in Auditorium A.\n\nAfternoon breakout workshops run from 1:30 P.M. to 3:30 P.M. Seating for the Battery Safety Lab in Room 204 is limited to 40 participants and requires advance sign-up on the event portal by November 8. Complimentary shuttle buses will depart from Central Station every 20 minutes starting at 7:30 A.M.; parking passes are sold separately at the West Gate booth.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "In Auditorium A"
+        },
+        {
+          "label": "B",
+          "text": "In the East Lobby"
+        },
+        {
+          "label": "C",
+          "text": "In Room 204"
+        },
+        {
+          "label": "D",
+          "text": "At the West Gate booth"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Đoạn 1 ghi: 'Registration opens at 8:00 A.M. in the East Lobby, where attendees will receive their printed program booklets and name lanyards.'"
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "What time does Dr. Minh Pham's keynote address start?",
+      "passage": "ANNOUNCEMENT — ANNUAL GREEN TECH SYMPOSIUM\nDate: November 12 | Venue: Riverside Convention Hall\n\nRegistration opens at 8:00 A.M. in the East Lobby, where attendees will receive their printed program booklets and name lanyards. The keynote address on urban solar storage by Dr. Minh Pham begins promptly at 9:00 A.M. in Auditorium A.\n\nAfternoon breakout workshops run from 1:30 P.M. to 3:30 P.M. Seating for the Battery Safety Lab in Room 204 is limited to 40 participants and requires advance sign-up on the event portal by November 8. Complimentary shuttle buses will depart from Central Station every 20 minutes starting at 7:30 A.M.; parking passes are sold separately at the West Gate booth.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "At 7:30 A.M."
+        },
+        {
+          "label": "B",
+          "text": "At 8:00 A.M."
+        },
+        {
+          "label": "C",
+          "text": "At 9:00 A.M."
+        },
+        {
+          "label": "D",
+          "text": "At 1:30 P.M."
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Đoạn 1 nêu rõ: 'The keynote address on urban solar storage by Dr. Minh Pham begins promptly at 9:00 A.M.'"
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "What is required to attend the Battery Safety Lab?",
+      "passage": "ANNOUNCEMENT — ANNUAL GREEN TECH SYMPOSIUM\nDate: November 12 | Venue: Riverside Convention Hall\n\nRegistration opens at 8:00 A.M. in the East Lobby, where attendees will receive their printed program booklets and name lanyards. The keynote address on urban solar storage by Dr. Minh Pham begins promptly at 9:00 A.M. in Auditorium A.\n\nAfternoon breakout workshops run from 1:30 P.M. to 3:30 P.M. Seating for the Battery Safety Lab in Room 204 is limited to 40 participants and requires advance sign-up on the event portal by November 8. Complimentary shuttle buses will depart from Central Station every 20 minutes starting at 7:30 A.M.; parking passes are sold separately at the West Gate booth.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Registering online before the November 8 deadline"
+        },
+        {
+          "label": "B",
+          "text": "Arriving at Central Station at 7:30 A.M."
+        },
+        {
+          "label": "C",
+          "text": "Buying a separate pass at the West Gate booth"
+        },
+        {
+          "label": "D",
+          "text": "Submitting a written request to Dr. Minh Pham"
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Đoạn 2 viết: 'Seating for the Battery Safety Lab in Room 204 ... requires advance sign-up on the event portal by November 8.'"
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "What is offered free of charge to symposium attendees?",
+      "passage": "ANNOUNCEMENT — ANNUAL GREEN TECH SYMPOSIUM\nDate: November 12 | Venue: Riverside Convention Hall\n\nRegistration opens at 8:00 A.M. in the East Lobby, where attendees will receive their printed program booklets and name lanyards. The keynote address on urban solar storage by Dr. Minh Pham begins promptly at 9:00 A.M. in Auditorium A.\n\nAfternoon breakout workshops run from 1:30 P.M. to 3:30 P.M. Seating for the Battery Safety Lab in Room 204 is limited to 40 participants and requires advance sign-up on the event portal by November 8. Complimentary shuttle buses will depart from Central Station every 20 minutes starting at 7:30 A.M.; parking passes are sold separately at the West Gate booth.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Parking passes at the West Gate"
+        },
+        {
+          "label": "B",
+          "text": "Private seats in Room 204 without registration"
+        },
+        {
+          "label": "C",
+          "text": "Hotel accommodations near Riverside Hall"
+        },
+        {
+          "label": "D",
+          "text": "Shuttle bus transportation from Central Station"
+        }
+      ],
+      "correctOptionLabel": "D",
+      "explanation": "Đoạn 2 nêu: 'Complimentary shuttle buses will depart from Central Station every 20 minutes'. 'Complimentary' đồng nghĩa với 'free of charge'."
+    },
+    {
+      "position": 5,
+      "type": "single_choice",
+      "prompt": "According to the announcement, how often do shuttle buses leave Central Station?",
+      "passage": "ANNOUNCEMENT — ANNUAL GREEN TECH SYMPOSIUM\nDate: November 12 | Venue: Riverside Convention Hall\n\nRegistration opens at 8:00 A.M. in the East Lobby, where attendees will receive their printed program booklets and name lanyards. The keynote address on urban solar storage by Dr. Minh Pham begins promptly at 9:00 A.M. in Auditorium A.\n\nAfternoon breakout workshops run from 1:30 P.M. to 3:30 P.M. Seating for the Battery Safety Lab in Room 204 is limited to 40 participants and requires advance sign-up on the event portal by November 8. Complimentary shuttle buses will depart from Central Station every 20 minutes starting at 7:30 A.M.; parking passes are sold separately at the West Gate booth.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Every 10 minutes"
+        },
+        {
+          "label": "B",
+          "text": "Every 20 minutes"
+        },
+        {
+          "label": "C",
+          "text": "Every 40 minutes"
+        },
+        {
+          "label": "D",
+          "text": "Once every hour"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Câu cuối nêu trực tiếp: 'Complimentary shuttle buses will depart from Central Station every 20 minutes'."
+    }
+  ]
+}

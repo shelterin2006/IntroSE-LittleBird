@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p5-t04-pronouns-reflexive-possessive",
+    "title": "TOEIC Part 5: Pronouns, Possessives & Reflexive Forms",
+    "description": "Bảng đại từ nhân xưng, tính từ sở hữu, đại từ sở hữu và đại từ phản thân trong TOEIC Part 5 (Test 04).",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "grammar",
+      "title": "Kiến thức & Chiến lược trọng tâm — Pronouns, Possessives & Reflexive Forms",
+      "body": "• Tính từ sở hữu (my/our/their/its) + Danh từ.\n• Đại từ sở hữu (mine/ours/theirs) đứng độc lập thay thế 'tính từ sở hữu + danh từ'.\n• Đại từ phản thân (myself/themselves): dùng khi chủ ngữ và tân ngữ là cùng một đối tượng, hoặc trong cụm 'by oneself' (tự mình).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 5: Chọn đại từ phản thân và phân biệt its với it's",
+      "body": "• Mẹo 1: Thấy giới từ 'by ____' ở cuối câu → kiểm tra ngay đại từ phản thân khớp với chủ ngữ.\n• Mẹo 2: Phân biệt 'its' (của nó — sở hữu) với 'it's' (it is).",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

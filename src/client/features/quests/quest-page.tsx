@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import {
   availableQuestActions,
   pendingQuestRewards,
@@ -222,10 +223,10 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
     <section className="quest-page" aria-labelledby="quest-page-title">
       <header className="page-header">
         <h1 id="quest-page-title">Quests</h1>
-        <Link className="btn" to="/learn/map">Return to map</Link>
+        <Link className="btn" to="/learn/map">Return to District Map</Link>
       </header>
 
-      {view.status === "loading" && <StatusBanner kind="info">Loading quests…</StatusBanner>}
+      {view.status === "loading" && <WorldLoadingScreen label="Loading quests…" />}
       {view.status === "unverified" && (
         <StatusBanner kind="error">
           <div className="quest-banner-content">
@@ -237,7 +238,8 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
       {unavailable && <StatusBanner kind="error">Quest information is unavailable.</StatusBanner>}
       {ready && launchError && (
         <StatusBanner kind="error">
-          {launchError} <button className="btn btn-small" type="button" onClick={retry}>Check quest status</button>
+          <span>{launchError}</span>
+          <button className="btn btn-small" type="button" onClick={retry}>Check quest status</button>
         </StatusBanner>
       )}
       {pending && (

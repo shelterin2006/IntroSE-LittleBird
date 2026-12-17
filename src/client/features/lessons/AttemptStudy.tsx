@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
+import { CharacterPortrait, MapBackdrop, PixelIcon } from "../world/art/PixelCanvas";
 import { clearQuestSubmitHint, questReturnPath, readQuestSubmitHint, storeQuestSubmitHint } from "../quests/quest-activity-reference";
 import { submitDevQuest } from "../quests/quest-api";
 import { QUEST_ATTEMPT_UNAVAILABLE, QuestAttemptVerificationError, readQuestAttemptReference, verifyQuestAttempt } from "../quests/quest-attempt-route";
@@ -36,10 +37,10 @@ interface GigMeta {
 function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
   const part = steps[0]?.group.toeicPart ?? 0;
   const sector = sectorForPart(part);
-  if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" };
+  if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" as const };
   const zone = attempt.practicePlacement?.locationId;
   const exit = sector ? sectorPath(sector.part, zone) : "/learn/map";
-  return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? "rook" };
+  return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? ("rook" as const) };
 }
 
 interface GigSceneProps {
@@ -57,7 +58,6 @@ function questAttemptUnavailable(error: unknown) {
 }
 
 function GigScene({ initial, meta, media, onBindingUnavailable, binding, sessionSignal, createScope }: GigSceneProps) {
-  usePrototypeArt();
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(initial);
   const [index, setIndex] = useState(0);
@@ -121,6 +121,7 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
   const unanswered = steps.length - lockedCount;
   const interactionDisabled = submitting || submissionHint;
   const resources = orderedGroupResources(group);
+  const reading = group.toeicPart === 6 || group.toeicPart === 7;
   const visibleSteps = group.toeicPart === 3 || group.toeicPart === 4
     ? steps.filter((item) => item.group.id === group.id)
     : [step];
@@ -240,9 +241,9 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
     <div className="gig-scene">
       <header className="topnav gig-topnav">
         {binding ? (
-          <Link className="logo" to={exit} aria-label="Go back to quests"><canvas data-art="bird" aria-hidden="true" /></Link>
+          <Link className="logo" to={exit} aria-label="Go back to quests"><PixelIcon name="bird" aria-hidden="true" /></Link>
         ) : (
-          <button type="button" className="logo text-button" onClick={leave} aria-label={`Back to ${context.place}`}><canvas data-art="bird" aria-hidden="true" /></button>
+          <button type="button" className="logo text-button" onClick={leave} aria-label={`Back to ${context.place}`}><PixelIcon name="bird" aria-hidden="true" /></button>
         )}
         <div className="crumb">{context.place} / <b>{title}</b></div>
         <div className="meter green gig-meter" role="progressbar" aria-label="Answers saved" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={savedCount}>
@@ -280,25 +281,30 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
         </aside>
         <div className="gig-stage">
           <div className="crop gig-world">
-            <canvas data-world="scene" aria-hidden="true" />
+            <MapBackdrop mapId="night-city" mode="scene" aria-hidden="true" />
             <div className="gig-world-shade" />
-            <div className="hud-glass gig-dialog">
-              <div className="gig-portrait"><canvas data-person={context.host} data-scale="6" aria-hidden="true" /></div>
+            <div className="hud-glass gig-panel">
+              <div className="gig-portrait"><CharacterPortrait who={context.host} scale={6} aria-hidden="true" /></div>
               <div className="gig-speaker"><span className="ribbon"><span>{context.place.toUpperCase()}</span></span></div>
-              <p className="gig-line">“{group.instructions || DIRECTIONS[group.format]}”</p>
+              <p key={group.id} className="gig-line" tabIndex={0}>“{group.instructions || DIRECTIONS[group.format]}”</p>
             </div>
           </div>
           <div className="gig-question" data-toeic-part={group.toeicPart}>
-            {message && <StatusBanner kind={uncertainSubmission ? "warning" : "info"}>{message} {uncertainSubmission &&
-              <button className="btn btn-small" type="button" onClick={() => void checkStatus()}>Check server status</button>}</StatusBanner>}
+            {message && <StatusBanner kind={uncertainSubmission ? "warning" : "info"}>
+              <span>{message}</span>
+              {uncertainSubmission && <button className="btn btn-small" type="button" onClick={() => void checkStatus()}>Check server status</button>}
+            </StatusBanner>}
             {binding && submissionHint && (
               <StatusBanner kind="warning">
-                Submission confirmation is pending.{" "}
+                <span>Submission confirmation is pending.</span>
                 <button className="btn btn-small" type="button" disabled={checking || submitting} onClick={() => void checkBoundAttempt()}>Check server status</button>
               </StatusBanner>
             )}
             {resources.length > 0 && (
-              <div className={`group-resources resources-${group.format.toLowerCase()}`}>
+              <div key={reading ? group.id : undefined}
+                className={`group-resources resources-${group.format.toLowerCase()}${reading ? " reading-pane" : ""}`}
+                tabIndex={reading ? 0 : undefined} role={reading ? "region" : undefined}
+                aria-label={reading ? "Reading materials" : undefined}>
                 {resources.map((resource) => <ResourceView key={`${resource.id}@${resource.version}`} resource={resource} attemptId={attempt.id} groupId={group.id} playbackPolicy={attempt.playbackPolicy} createScope={binding ? createScope : undefined} preparedURL={media?.get(mediaKey(resource.id, resource.version))?.objectURL} />)}
               </div>
             )}
@@ -355,8 +361,10 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
         </div>
       </div>
       <footer className="bottombar">
-        <div><div className="gig-bottom-title">{title}</div><div className="xs mute">{context.place} · Part {group.toeicPart}</div></div>
-        <span className="spacer" />
+        <div className="gig-bottom-context">
+          <div className="gig-bottom-title">{title}</div>
+          <div className="xs mute">{context.place} · Part {group.toeicPart}</div>
+        </div>
         <button className="cb sm" type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
         {!currentLocked && <button className="cb gold" type="button" disabled={interactionDisabled} onClick={lock}>Lock answer</button>}
         {!currentLocked && !selected && !isLast && <button className="cb" type="button" disabled={interactionDisabled} onClick={() => setIndex(index + 1)}>Skip question</button>}
@@ -438,8 +446,14 @@ function AttemptStudyScreen({ attemptId, search, sessionSignal, createScope }: {
     takeMedia(attemptId);
     return () => { if (media) releaseAttemptMedia(attemptId); };
   }, [attemptId, media]);
-  if (state.status === "loading") return <main className="app-main" id="main"><StatusBanner kind="info">Loading your saved attempt…</StatusBanner></main>;
-  if (state.status === "error") return <main className="app-main" id="main"><StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner><Link to="/learn/map">Return to the map</Link></main>;
+  if (state.status === "loading") return <main className="app-main" id="main"><WorldLoadingScreen label="Loading your saved attempt…" /></main>;
+  if (state.status === "error") return <main className="app-main" id="main">
+    <StatusBanner kind="error">
+      <span>{state.message}</span>
+      <button className="btn btn-small" onClick={() => void load()}>Retry</button>
+    </StatusBanner>
+    <Link to="/learn/map">Return to the map</Link>
+  </main>;
   return <main id="main"><GigScene key={`${state.attempt.id}:${state.attempt.status}`} initial={state.attempt} meta={meta} media={media}
     onBindingUnavailable={() => setState({ status: "error", message: QUEST_ATTEMPT_UNAVAILABLE })}
     binding={state.binding} sessionSignal={sessionSignal} createScope={createScope} /></main>;
@@ -455,5 +469,5 @@ function DevAttemptStudy({ attemptId }: { attemptId: string }) {
 
 export function AttemptStudy({ enableDevQuests = false }: { enableDevQuests?: boolean } = {}) {
   const { attemptId = "" } = useParams();
-  return enableDevQuests ? <DevAttemptStudy attemptId={attemptId} /> : <AttemptStudyScreen attemptId={attemptId} />;
+  return enableDevQuests ? <DevAttemptStudy attemptId={attemptId} /> : <AttemptStudyScreen key={attemptId} attemptId={attemptId} />;
 }

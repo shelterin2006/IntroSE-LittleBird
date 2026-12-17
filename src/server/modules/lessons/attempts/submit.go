@@ -12,6 +12,9 @@ func (s *Service) Submit(ctx context.Context, ownerID, attemptID string) (Result
 		if err != nil {
 			return err
 		}
+		if attempt.Manifest.Kind == AttemptTest {
+			return ErrNotFound
+		}
 		if attempt.Status == StatusSubmitted {
 			result, err = tx.Result(ctx, attemptID)
 			return err

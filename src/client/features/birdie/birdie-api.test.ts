@@ -10,7 +10,7 @@ describe("Birdie API", () => {
     vi.stubGlobal("fetch", fetchMock);
     const signal = new AbortController().signal;
     expect(await readBirdieAvailability(signal)).toBe(true);
-    const requestBody = { action: "EXPLAIN_CONTENT", context: { type: "FREE_CHAT" }, message: "Hello" } as const;
+    const requestBody = { action: "EXPLAIN_WITH_SOURCES", context: { type: "WORLD_MAP" }, message: "Hello" } as const;
     await askBirdie(requestBody, signal);
     await request("GET", "/health");
     expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/birdie/availability", expect.objectContaining({ signal, credentials: "include" }));

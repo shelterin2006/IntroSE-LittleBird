@@ -1,0 +1,162 @@
+{
+  "lesson": {
+    "slug": "s5-grammar-part5-tenses-connectors",
+    "title": "TOEIC Part 5 Grammar: Verb Tenses & Connectors",
+    "description": "Ngữ pháp trọng tâm TOEIC 650 (Part 5): liên từ vs. giới từ, hòa hợp chủ-vị, thì động từ và câu bị động, kèm bài giảng ngắn, mẹo giải nhanh và 5 câu thực hành.",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "grammar",
+      "title": "4 điểm ngữ pháp hay gặp nhất ở TOEIC Part 5",
+      "body": "1. Liên từ vs. Giới từ chỉ sự nhượng bộ:\n   • Although / Even though + Mệnh đề (S + V)\n   • Despite / In spite of + Cụm danh từ / V-ing\n\n2. Hòa hợp chủ ngữ – động từ (Subject-Verb Agreement):\n   • Bỏ qua cụm giới từ (of / in / with / for ...) để xác định chủ ngữ chính.\n   • Ví dụ: 'The list [of approved vendors] IS available online.'\n\n3. Mệnh đề thời gian tương lai (Before / Once / As soon as):\n   • Mệnh đề phụ chỉ thời gian dùng Hiện tại đơn; mệnh đề chính dùng Tương lai (will + V).\n\n4. Câu bị động (Passive Voice):\n   • Khi chủ ngữ là vật chịu tác động và không có tân ngữ theo sau động từ, dùng be + V3/ed.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo giải nhanh TOEIC Part 5 Ngữ pháp",
+      "body": "• Mẹo 1 — Gạch bỏ cụm giới từ trong đầu: Khi thấy chủ ngữ dài có 'of/for/in', hãy che phần từ giới từ đến trước động từ để chọn đúng động từ số ít/số nhiều.\n• Mẹo 2 — Đếm động từ chia thì: Nếu vế sau chỗ trống KHÔNG có động từ chính chia thì, chọn giới từ (Despite, During, Because of) thay vì liên từ (Although, While, Because).\n• Mẹo 3 — Kiểm tra dấu hiệu 'by + tác nhân' hoặc chủ ngữ chỉ vật để nhận ra câu bị động ngay lập tức.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "____ the unexpected delay in customs clearance, the shipment arrived ahead of the client's deadline.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Although"
+        },
+        {
+          "label": "B",
+          "text": "Despite"
+        },
+        {
+          "label": "C",
+          "text": "Because"
+        },
+        {
+          "label": "D",
+          "text": "Unless"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Theo sau chỗ trống là cụm danh từ 'the unexpected delay in customs clearance' (không có động từ chia thì), và hai vế mang nghĩa tương phản (chậm trễ nhưng vẫn đến sớm hơn hạn). Do đó chọn giới từ 'Despite'. A, C, D đều là liên từ cần theo sau bởi mệnh đề S + V."
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "The updated catalog of kitchen appliances ____ now available on the company's wholesale portal.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "is"
+        },
+        {
+          "label": "B",
+          "text": "are"
+        },
+        {
+          "label": "C",
+          "text": "were"
+        },
+        {
+          "label": "D",
+          "text": "have been"
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Chủ ngữ chính là 'The updated catalog' (số ít); 'of kitchen appliances' chỉ là cụm giới từ bổ nghĩa. Trạng từ 'now' chỉ hiện tại nên dùng động từ số ít ở hiện tại đơn: 'is'."
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "Once the finance director ____ the quarterly budget, department heads will receive their spending limits.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "will approve"
+        },
+        {
+          "label": "B",
+          "text": "approved"
+        },
+        {
+          "label": "C",
+          "text": "approving"
+        },
+        {
+          "label": "D",
+          "text": "approves"
+        }
+      ],
+      "correctOptionLabel": "D",
+      "explanation": "Trong mệnh đề thời gian bắt đầu bằng 'Once' đi với mệnh đề chính chia tương lai ('will receive'), động từ trong mệnh đề phụ chia ở thì Hiện tại đơn. Chủ ngữ 'the finance director' số ít nên chọn 'approves'."
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "All laboratory instruments must be ____ by a certified technician every six months.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "inspect"
+        },
+        {
+          "label": "B",
+          "text": "inspecting"
+        },
+        {
+          "label": "C",
+          "text": "inspected"
+        },
+        {
+          "label": "D",
+          "text": "inspection"
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Chủ ngữ 'All laboratory instruments' chịu tác động và có cụm 'by a certified technician', nên cần cấu trúc bị động với động từ khuyết thiếu: 'must be + V3/ed' → 'inspected'."
+    },
+    {
+      "position": 5,
+      "type": "single_choice",
+      "prompt": "Ms. Tran has worked closely with regional suppliers ____ she joined the procurement team in 2022.",
+      "passage": null,
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "since"
+        },
+        {
+          "label": "B",
+          "text": "during"
+        },
+        {
+          "label": "C",
+          "text": "until"
+        },
+        {
+          "label": "D",
+          "text": "between"
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Mệnh đề chính dùng thì Hiện tại hoàn thành ('has worked') kết hợp mệnh đề quá khứ đơn ('she joined ... in 2022'), dấu hiệu chuẩn của liên từ 'since' (kể từ khi). B và D là giới từ; C không khớp thì hiện tại hoàn thành trong ngữ cảnh này."
+    }
+  ]
+}

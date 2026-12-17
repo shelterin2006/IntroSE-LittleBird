@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p2-t05-when-howlong-questions",
+    "title": "TOEIC Part 2: When & How Long Questions (Time & Duration)",
+    "description": "Phân biệt câu hỏi When (mốc thời gian) và How long (khoảng thời gian) trong TOEIC Part 2 (Test 05).",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — When & How Long Questions (Time & Duration)",
+      "body": "• When → mốc cụ thể (Next Tuesday, by 5:00 P.M., right after lunch, as soon as the parts arrive).\n• How long → khoảng thời gian (for two weeks, about thirty minutes, until Friday).\n• Chú ý thì động từ: 'When did...' (quá khứ: two days ago) ≠ 'When will...' (tương lai: next week).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 2: Dựa vào thì và dấu hiệu về thời gian",
+      "body": "• Mẹo 1: Kiểm tra thì quá khứ vs. tương lai để loại nhanh bẫy sai thì.\n• Mẹo 2: 'How soon' hỏi độ gấp → đáp án hay dùng 'within an hour / right away'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

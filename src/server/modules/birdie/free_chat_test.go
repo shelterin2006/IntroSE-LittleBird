@@ -13,7 +13,7 @@ import (
 	"littlebird/server/shared/auth"
 )
 
-func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
+func TestRetiredFreeChatEndpointDoesNotCallProvider(t *testing.T) {
 	var calls atomic.Int32
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
@@ -26,18 +26,17 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{
 			map[string]any{"message": map[string]string{"content": `{"answer":"Ví dụ.","examples":[],"keyTakeaway":"","relatedConcepts":[],"recommendedLessonIds":[],"evidenceRefs":[],"followUpQuestions":[]}`}},
-		}, "usage": map[string]int{"total_tokens": 50}})
+		}, "usage": map[string]int{"total_tokens": 50, "completion_tokens": 20}})
 	}))
 	defer model.Close()
 	readers := &observedReaders{}
-	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 10, 100, testBudgets(20000))
+	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
 	if err != nil {
 		t.Fatal(err)
 	}
-	gateway := NewGeminiClient("fixture-key", model.Client())
-	gateway.endpoint = model.URL
+	gateway := NewExperientialClient(ExperientialConfig{APIKey: "fixture-key", BaseURL: model.URL, MaxTokens: MaxOutputTokens, ReasoningEffort: "low"}, model.Client())
 	r := chi.NewRouter()
-	Register(r, &Service{Resolver: ContextResolver{Review: readers, Practice: readers}, Generator: gateway, Quota: quota})
+	Register(r, &Service{Resolver: ContextResolver{Review: readers}, Generator: gateway, Quota: quota})
 	for _, message := range []string{"What does promptly mean?", "Explain the pasted words: offer and order", "When do I use the present perfect?", "How should I manage Part 2?"} {
 		body, err := json.Marshal(map[string]any{
 			"action": ExplainContent, "context": map[string]string{"type": "FREE_CHAT"}, "message": message,
@@ -50,11 +49,11 @@ func TestFreeChatEndpointDoesNotReadEducationalRecords(t *testing.T) {
 		req = req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: "learner", Role: auth.RoleLearner}))
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
-		if w.Code != 200 {
+		if w.Code != 400 {
 			t.Fatalf("free chat: %d %s", w.Code, w.Body.String())
 		}
 	}
-	if calls.Load() != 4 || readers.reviewCalls != 0 || readers.practiceCalls != 0 {
-		t.Fatalf("provider calls=%d review reads=%d practice reads=%d", calls.Load(), readers.reviewCalls, readers.practiceCalls)
+	if calls.Load() != 0 || readers.reviewCalls != 0 {
+		t.Fatalf("provider calls=%d review reads=%d", calls.Load(), readers.reviewCalls)
 	}
 }

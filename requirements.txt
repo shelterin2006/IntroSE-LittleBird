@@ -5,7 +5,7 @@
 
 # Backend language and toolchain
 go = 1.27
-go_toolchain = go1.27.3
+go_toolchain = go1.27.5
 
 # Frontend build runtime: Node.js 24 LTS, restricted to the 24.22.x release line
 nodejs = 24.22.x
@@ -16,7 +16,7 @@ typescript_strict = true
 
 # React 19.x and Vite 8.x baselines
 react = 19.3.1
-vite = 8.3.6
+vite = 8.4.4
 
 # 2D world engine
 phaser = 4.2.1

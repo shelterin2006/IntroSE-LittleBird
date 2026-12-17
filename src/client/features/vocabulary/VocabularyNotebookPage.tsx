@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { deleteVocabulary, getReviewQueue, getVocabularyDetail, listVocabulary } from "./api";
 import type { VocabularyItem } from "./types";
 
@@ -165,17 +166,17 @@ export function VocabularyNotebookPage() {
   return (
     <section className="vocab-page" aria-labelledby="vocab-notebook-heading">
       <header className="vocab-header card">
-        <div>
-          <p className="xs gold">MEMORY CHIP · PERSONAL VOCABULARY</p>
-          <h1 className="d d-lg" id="vocab-notebook-heading">Vocabulary Notebook</h1>
-          <p className="sm mute">
+        <div className="vocab-header-copy">
+          <p className="xs vocab-eyebrow">MEMORY CHIP · PERSONAL VOCABULARY</p>
+          <h1 className="d d-lg" id="vocab-notebook-heading">Memory Chip · Word Vault</h1>
+          <p className="sm mute vocab-lead">
             Review words saved from your practice gigs and answer reviews, complete with Vietnamese meanings, personal notes, and original lesson context.
           </p>
-          <div className="vocab-review-bar" style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.85rem", flexWrap: "wrap" }}>
-            <span className="pill" data-testid="vocab-due-badge" style={{ borderColor: "#00f0ff", color: "#00f0ff" }}>
+          <div className="vocab-review-bar">
+            <span className="pill vocab-due-pill" data-testid="vocab-due-badge">
               {dueCount === null ? "Checking due cards…" : `${dueCount} ${dueCount === 1 ? "word" : "words"} due for review`}
             </span>
-            <Link className="btn btn-primary" to="/vocabulary/review">
+            <Link className="cb gold sm" to="/vocabulary/review">
               Start Review
             </Link>
           </div>
@@ -201,7 +202,7 @@ export function VocabularyNotebookPage() {
       )}
 
       {state.status === "loading" && (
-        <StatusBanner kind="info">Loading your Vocabulary Notebook…</StatusBanner>
+        <WorldLoadingScreen label="Loading your Vocabulary Notebook…" />
       )}
 
       {state.status === "error" && (
@@ -226,7 +227,7 @@ export function VocabularyNotebookPage() {
           </p>
           <div className="vocab-empty-actions">
             {activeQuery && <button className="cb sm" type="button" onClick={clearSearch}>Show all words</button>}
-            <Link className="cb gold" to="/learn/map">Explore Map &amp; Lessons</Link>
+            <Link className="cb gold" to="/learn/map">Explore District Map</Link>
           </div>
         </div>
       )}

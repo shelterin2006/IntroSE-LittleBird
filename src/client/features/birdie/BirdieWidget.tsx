@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError, AUTH_UNAUTHORIZED_EVENT } from "../../shared/api";
+import { PixelIcon } from "../world/art/PixelCanvas";
 import { askBirdie, readBirdieStatus, type BirdieQuota, type BirdieContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
 import styles from "./BirdieWidget.module.css";
 
@@ -13,8 +14,10 @@ function notice(error: unknown) {
   if (error instanceof ApiError) {
     if (error.code === "ASSESSMENT_ACTIVE") return "Birdie is unavailable during an active attempt.";
     if (error.status === 401) return "Sign in again to use Birdie.";
+    if (error.code === "LEARNER_TOKEN_LIMIT") return "Your daily Birdie token budget is used up.";
     if (error.status === 429) return "Birdie has reached its usage limit. Try again later.";
-    if (error.code === "INSUFFICIENT_CONTEXT") return "Birdie needs more evidence to explain this question.";
+    if (error.code === "INSUFFICIENT_CONTEXT") return "Birdie found no matching source. Try a more specific TOEIC topic.";
+    if (error.code === "INVALID_PROMPT") return "Nội dung câu hỏi không hợp lệ.";
     if (error.code === "INVALID_REQUEST") return "Check your question and remove any private information.";
   }
   return FALLBACK_NOTICE;
@@ -25,7 +28,7 @@ export function BirdieWidget({ context, initiallyOpen = false, onClose }: {
   initiallyOpen?: boolean;
   onClose?: () => void;
 }) {
-  const key = context.type === "FREE_CHAT" ? context.type : `${context.attemptId}/${context.id}`;
+  const key = JSON.stringify(context);
   return <Conversation key={key} context={context} initiallyOpen={initiallyOpen} onClose={onClose} />;
 }
 
@@ -43,11 +46,19 @@ function Conversation({ context, initiallyOpen, onClose }: {
   const [status, setStatus] = useState("");
   const panelId = useId();
   const draftId = useId();
+  const quotaId = useId();
+  const quotaExhausted = quota?.remainingTokens === 0;
   const active = useRef<AbortController | null>(null);
   const freshAt = useRef<number | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
   const review = context.type === "QUESTION_REVIEW";
+
+  useEffect(() => {
+    const el = historyRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turns, pending]);
 
   const notifyClose = useEffectEvent(() => onClose?.());
   useEffect(() => {
@@ -81,7 +92,7 @@ function Conversation({ context, initiallyOpen, onClose }: {
       timeout = setTimeout(() => controller.abort(), POLICY_TIMEOUT_MS);
       try {
         const availability = await readBirdieStatus(controller.signal);
-        const available = availability.available;
+        const available = availability.available && availability.knowledgeAvailable === true;
         if (disposed || check !== controller) return;
         if (!available || controller.signal.aborted) {
           clear(FALLBACK_NOTICE);
@@ -105,7 +116,10 @@ function Conversation({ context, initiallyOpen, onClose }: {
     };
     const resume = () => {
       cancelCheck();
-      clear("");
+      freshAt.current = null;
+      if (document.visibilityState === "hidden") return;
+      // Re-verify availability on tab return without wiping chat; poll() calls clear() if restricted.
+      setReady(false);
       void poll();
     };
     const signOut = () => {
@@ -148,18 +162,13 @@ function Conversation({ context, initiallyOpen, onClose }: {
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = draft.trim();
-    if (!message || Array.from(message).length > 2000 || active.current || !ready ||
+    if (!message || Array.from(message).length > 2000 || active.current || !ready || quotaExhausted ||
       freshAt.current === null || performance.now() - freshAt.current >= FRESH_MS) return;
     const history = turns.flatMap(({ message, response }): BirdieMessage[] => response ? [
       { role: "user", content: message },
       { role: "assistant", content: response.answer },
     ] : []).slice(-6);
-    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-    const req: BirdieRequest = action === "practice"
-      ? { action: "SUGGEST_PRACTICE", context, message, history }
-      : context.type === "QUESTION_REVIEW"
-        ? { action: "EXPLAIN_MISTAKE", context, message, history }
-        : { action: "EXPLAIN_CONTENT", context, message, history };
+    const req: BirdieRequest = { action: "EXPLAIN_WITH_SOURCES", context, message, history };
     const controller = new AbortController();
     active.current = controller;
     setTurns((previous) => [...previous.slice(-3), { message }]);
@@ -196,10 +205,17 @@ function Conversation({ context, initiallyOpen, onClose }: {
     }
   }
 
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
   return (
     <div className={styles.widget}>
       {!initiallyOpen && <button ref={opener} type="button" className="cb gold sm" aria-controls={open ? panelId : undefined}
-        aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>Ask Birdie</button>}
+        aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>{open ? "Close Birdie" : "Ask Birdie"}</button>}
       {open && <section ref={panel} id={panelId} className={styles.panel} aria-label="Birdie" tabIndex={-1}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -208,31 +224,68 @@ function Conversation({ context, initiallyOpen, onClose }: {
           }
         }}>
         <header className={styles.header}>
-          <div><h3>Birdie</h3><span>{review ? "Submitted answer review" : "TOEIC tutor"}</span></div>
+          <div className={styles.identity}>
+            <div className={styles.avatar} aria-hidden="true">
+              <PixelIcon name="bird" scale={2} />
+            </div>
+            <div>
+              <div className={styles.titleRow}>
+                <h3>Birdie</h3>
+                <span className={`${styles.dot} ${pending ? styles.dotBusy : ready ? styles.dotOnline : ""}`} aria-hidden="true" />
+              </div>
+              <span className={styles.subtitle}>{review ? "Submitted answer review" : "Scout Drone · TOEIC Tutor"}</span>
+            </div>
+          </div>
           <button type="button" className="cb sm" onClick={close}>Close</button>
         </header>
-        {quota && <p className={styles.quota}>AI calls remaining today: <strong>{quota.remaining} / {quota.limit}</strong><br /><small>Resets at midnight UTC. Fallback uses an additional call. Provider limits may apply sooner.</small></p>}
-        <div className={styles.history} role="log" aria-label="Birdie conversation">
+        {quota && quota.limitTokens > 0 && <div className={styles.quota}>
+          <label htmlFor={quotaId}>Birdie Battery <strong>{(quota.remainingTokens * 100 / quota.limitTokens).toFixed(1).replace(/\.0$/, "")}% remaining</strong></label>
+          <progress id={quotaId} value={quota.remainingTokens} max={quota.limitTokens} />
+          <small>{quota.remainingTokens} of {quota.limitTokens} output tokens left. Resets at midnight UTC. Shared limits may apply sooner.</small>
+        </div>}
+        <div ref={historyRef} className={styles.history} role="log" aria-label="Birdie conversation">
+          {turns.length === 0 && ready && (
+            <div className={styles.empty}>
+              <strong>{review ? "Need help understanding this question?" : "Birdie is online."}</strong>
+              {review
+                ? "Ask why the keyed option works, or ask for a quick grammar breakdown."
+                : "Ask about TOEIC grammar, vocabulary, or paste a sentence you want explained."}
+            </div>
+          )}
           {turns.map(({ message, response }, index) => <div key={index} className={styles.turn}>
             <p className={styles.question}>{message}</p>
             {response && <div className={styles.answer}>
+              {response.mode === "llm" && <p className={`${styles.modeBadge} ${styles.modeLlm}`}>LLM mode · Ngoài nguồn bài học</p>}
+              {response.mode === "rag" && <p className={`${styles.modeBadge} ${styles.modeRag}`}>RAG · Từ nguồn bài học</p>}
               <p>{response.answer}</p>
-              {response.examples.map(({ english, vietnamese }, i) => <p key={i}><span lang="en">{english}</span><br />{vietnamese}</p>)}
-              {response.recommendedLessonIds.length > 0 && <ul>
-                {response.recommendedLessonIds.map((id, i) => <li key={id}><a href={`/learn/lessons/${encodeURIComponent(id)}`}>Practice lesson {i + 1}</a></li>)}
-              </ul>}
+              {response.examples.length > 0 && (
+                <div className={styles.examples}>
+                  {response.examples.map(({ english, vietnamese }, i) => (
+                    <p key={i} className={styles.example}><span lang="en">{english}</span><br />{vietnamese}</p>
+                  ))}
+                </div>
+              )}
+              {response.sources && response.sources.length > 0 && (
+                <div className={styles.sourcesBlock}>
+                  <p className={styles.sourcesLabel}>Sources</p>
+                  <ul className={styles.sourcesList} aria-label="Sources">
+                    {response.sources.map(({ id, title }) => <li key={id}>{title}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>}
           </div>)}
         </div>
         <p role="status" className={styles.status}>{status || (pending ? "Birdie is replying…" : !ready ? "Checking availability…" : "")}</p>
-        <form onSubmit={(event) => void send(event)}>
+        <form className={styles.composer} onSubmit={(event) => void send(event)}>
           <label htmlFor={draftId}>Question for Birdie</label>
           <textarea id={draftId} value={draft} maxLength={4000} disabled={!ready || pending}
             placeholder={review ? "Example: Why is this answer correct?" : "Type or paste a TOEIC word, sentence, or question"}
+            onKeyDown={handleKeyDown}
             onChange={(event) => setDraft(Array.from(event.target.value).slice(0, 2000).join(""))} />
           <div className={styles.actions}>
-            <button className="cb gold sm" type="submit" value="explain" disabled={!ready || pending || !draft.trim()}>{review ? "Explain answer" : "Send question"}</button>
-            <button className="cb sm" type="submit" value="practice" disabled={!ready || pending || !draft.trim()}>Suggest practice</button>
+            <span className={styles.hint}>Enter to send · Shift+Enter for new line</span>
+            <button className="cb gold sm" type="submit" disabled={!ready || pending || quotaExhausted || !draft.trim()}>Ask Birdie</button>
           </div>
         </form>
       </section>}

@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p7-t07-articles-reviews-feedback",
+    "title": "TOEIC Part 7: Articles, Reviews & Customer Feedback",
+    "description": "Đọc hiểu bài báo kinh doanh, bài đánh giá sản phẩm/dịch vụ và thư góp ý ở Part 7 (Test 07).",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Articles, Reviews & Customer Feedback",
+      "body": "• Bài báo (Article): đoạn 1 nêu sự kiện chính (Ai/Cái gì/Ở đâu/Khi nào); các đoạn giữa nêu trích dẫn chuyên gia và số liệu; đoạn cuối nêu kế hoạch tương lai.\n• Đánh giá (Review): chú ý điểm khen vs. điểm chê ('Although the room was spacious, the Wi-Fi was unreliable').",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 7: Tìm góp ý qua từ chuyển ý và ý chính",
+      "body": "• Mẹo 1: Câu hỏi 'What does the reviewer suggest improving?' → tìm ngay các từ chuyển hướng 'However / Unfortunately / The only drawback'.\n• Mẹo 2: Không cần hiểu 100% từ chuyên ngành — bám vào chủ ngữ và động từ chính của câu.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

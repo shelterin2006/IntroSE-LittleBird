@@ -5,7 +5,7 @@ import { describedBy, Field } from "../../shared/field";
 import { StatusBanner } from "../../shared/status-banner";
 import { useAuth } from "./auth-context";
 import { defaultPathForRole, safeReturnPath, validateLogin, type AuthFieldErrors } from "./auth-validation";
-import { PrototypeAuthLayout } from "../prototype/PrototypeAuthLayout";
+import { AuthLayout } from "./AuthLayout";
 
 interface LocationState { from?: unknown; accountCreated?: boolean }
 
@@ -39,7 +39,7 @@ export function LoginPage() {
   }
 
   return (
-    <PrototypeAuthLayout>
+    <AuthLayout>
       <section className="auth-card" aria-labelledby="login-title">
         <p className="eyebrow">Operation 650 · Secure access</p>
         <h1 id="login-title">Log in</h1>
@@ -59,8 +59,8 @@ export function LoginPage() {
             {submitting ? "Logging in…" : "Log in"}
           </button>
         </form>
-        <p>New to Little Bird? <Link to="/register">Create an account</Link>.</p>
+        <p>New to Little Bird? <Link to="/register">Register New Arrival</Link>.</p>
       </section>
-    </PrototypeAuthLayout>
+    </AuthLayout>
   );
 }

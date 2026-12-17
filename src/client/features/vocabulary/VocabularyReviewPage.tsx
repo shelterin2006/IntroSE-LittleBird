@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { getReviewQueue, submitVocabularyReview } from "./api";
 import type { ReviewCard, ReviewRating, ReviewResult } from "./types";
 
@@ -141,7 +142,7 @@ export function VocabularyReviewPage() {
       </header>
 
       {queueState.status === "loading" && (
-        <StatusBanner kind="info">Loading your due vocabulary cards…</StatusBanner>
+        <WorldLoadingScreen label="Loading your due vocabulary cards…" />
       )}
 
       {queueState.status === "error" && (
@@ -194,7 +195,9 @@ export function VocabularyReviewPage() {
           {lastScheduleFeedback && (
             <div style={{ marginTop: "1rem" }}>
               <StatusBanner kind="info">
-                <strong>{lastScheduleFeedback.word}:</strong> {lastScheduleFeedback.summary}
+                <span>
+                  <strong>{lastScheduleFeedback.word}:</strong> {lastScheduleFeedback.summary}
+                </span>
               </StatusBanner>
             </div>
           )}
@@ -269,7 +272,7 @@ export function VocabularyReviewPage() {
                 <span className="pill">{card.partOfSpeech}</span>
               </div>
 
-              <h2 className="d d-lg" style={{ marginBottom: "0.75rem" }}>{card.word}</h2>
+              <h2 className="d-lg" style={{ marginBottom: "0.75rem" }}>{card.word}</h2>
 
               {card.context?.contextText && (
                 <blockquote
@@ -298,7 +301,7 @@ export function VocabularyReviewPage() {
                 <div style={{ marginTop: "1.25rem", borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: "1.25rem" }} data-testid="vocab-flashcard-back">
                   <div style={{ marginBottom: "1rem" }}>
                     <p className="xs" style={{ color: "#00f0ff" }}>VIETNAMESE MEANING</p>
-                    <p className="d d-md" style={{ marginTop: "0.25rem" }}>{card.meaningVi}</p>
+                    <p className="vocab-review-meaning" lang="vi" style={{ marginTop: "0.25rem" }}>{card.meaningVi}</p>
                   </div>
 
                   {card.ipa && (

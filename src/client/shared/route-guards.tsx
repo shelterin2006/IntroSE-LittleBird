@@ -2,11 +2,12 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { defaultPathForRole, safeReturnPath } from "../features/auth/auth-validation";
 import { useAuth } from "../features/auth/auth-context";
 import type { UserRole } from "../features/auth/auth-api";
+import { WorldLoadingScreen } from "../features/world/WorldLoadingScreen";
 import { StatusBanner } from "./status-banner";
 
 function AuthResolution() {
   const auth = useAuth();
-  if (auth.status === "loading") return <StatusBanner kind="info">Restoring your session…</StatusBanner>;
+  if (auth.status === "loading") return <WorldLoadingScreen label="Restoring your session…" />;
   if (auth.status === "error") {
     return (
       <StatusBanner kind="error">
