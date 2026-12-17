@@ -40,8 +40,14 @@ function newTeaching(position: number): TeachingDraft {
   return { kind: "grammar", title: "", body: "", position, displayPhase: "before" };
 }
 
-export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished, onPublishError, disabled }: {
-  id: string; questions: { id: string; position: number }[]; onDraftSaved: (message?: string) => Promise<void>; onPublished: () => Promise<void>; onPublishError: (failure: unknown) => void; disabled: boolean;
+export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished, onPublishError, disabled, activeSection = "all" }: {
+  id: string;
+  questions: { id: string; position: number }[];
+  onDraftSaved: (message?: string) => Promise<void>;
+  onPublished: () => Promise<void>;
+  onPublishError: (failure: unknown) => void;
+  disabled: boolean;
+  activeSection?: "all" | "teaching-media" | "groups-publish";
 }) {
   const [draft, setDraft] = useState<DraftDefinition>();
   const [groups, setGroups] = useState<DraftGroup[]>([]);
@@ -150,10 +156,18 @@ export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished
   const selectedMap = maps.find(({ id }) => id === mapId);
   const unsavedGroups = draft !== undefined && JSON.stringify(groups) !== JSON.stringify(draft.groups);
   const uploadRoles = draft ? allowedUploadRoles(draft.toeicPart) : [];
+  const showTeachingMedia = activeSection === "all" || activeSection === "teaching-media";
+  const showGroupsPublish = activeSection === "all" || activeSection === "groups-publish";
   return (
     <section aria-labelledby="draft-publication-heading" className="panel form draft-publication">
       <div className="page-header">
-        <h2 id="draft-publication-heading">Teaching, groups and placement</h2>
+        <h2 id="draft-publication-heading">
+          {activeSection === "teaching-media"
+            ? "Teaching & media"
+            : activeSection === "groups-publish"
+              ? "Question groups & placement"
+              : "Teaching, groups and placement"}
+        </h2>
         <button className="btn btn-small" type="button" disabled={busy || uploading} onClick={() => void load()}>
           Refresh draft and locations
         </button>
@@ -163,7 +177,7 @@ export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished
       {draft && (
         <fieldset className="draft-publication-sections" disabled={busy || uploading || disabled}>
           <legend className="muted">Draft composition: {draft.composition}</legend>
-          <form className="draft-publication-card" aria-labelledby="draft-teaching-heading" onSubmit={(event) => {
+          <form className={`draft-publication-card${showTeachingMedia ? "" : " authoring-step-hidden"}`} aria-labelledby="draft-teaching-heading" onSubmit={(event) => {
             event.preventDefault();
             void save({ teachings: [teaching] });
           }}>
@@ -217,7 +231,7 @@ export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished
             </div>
           </form>
           {uploadRoles.length > 0 && (
-            <form className="draft-publication-card" aria-labelledby="draft-upload-heading" onSubmit={(event) => void handleUploadMedia(event)}>
+            <form className={`draft-publication-card${showTeachingMedia ? "" : " authoring-step-hidden"}`} aria-labelledby="draft-upload-heading" onSubmit={(event) => void handleUploadMedia(event)}>
               <h3 id="draft-upload-heading">Upload new media</h3>
               {uploadError && <StatusBanner kind="error">{uploadError}</StatusBanner>}
               {uploadStatus && <StatusBanner kind="success">{uploadStatus}</StatusBanner>}
@@ -249,7 +263,7 @@ export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished
               </div>
             </form>
           )}
-          <section className="draft-publication-card" aria-labelledby="draft-groups-heading">
+          <section className={`draft-publication-card${showGroupsPublish ? "" : " authoring-step-hidden"}`} aria-labelledby="draft-groups-heading">
             <h3 id="draft-groups-heading">Question groups</h3>
             <GroupBuilder part={draft.toeicPart} questions={questions} groups={groups} assets={assets} onChange={setGroups} />
             <div className="actions">
@@ -258,7 +272,7 @@ export function DraftPublicationPanel({ id, questions, onDraftSaved, onPublished
               </button>
             </div>
           </section>
-          <form className="draft-publication-card" aria-labelledby="draft-placement-heading" onSubmit={(event) => void publish(event)}>
+          <form className={`draft-publication-card${showGroupsPublish ? "" : " authoring-step-hidden"}`} aria-labelledby="draft-placement-heading" onSubmit={(event) => void publish(event)}>
             <h3 id="draft-placement-heading">Placement</h3>
             <div className="grid-2">
               <Field id="draft-placement-map" label="Map">
