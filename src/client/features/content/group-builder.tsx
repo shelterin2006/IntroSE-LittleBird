@@ -52,37 +52,47 @@ function GroupFields({ index, group, groupFormats, questions, assets, change, mo
   const availableAssets = assets.filter((asset) => !group.resources.some((row) => row.id === asset.id && row.version === asset.version));
   return <fieldset>
     <legend>Group {index + 1}</legend>
-    {moveUp && <button type="button" onClick={moveUp}>Move group earlier</button>}
-    <label>Format <select value={group.format} onChange={(event) => change({ ...group, id: crypto.randomUUID(), version: 1, format: event.target.value })}>
-      {groupFormats.map((format) => <option key={format} value={format}>{format.replaceAll("_", " ")}</option>)}
-    </select></label>
+    <div className="status-inline">
+      {moveUp && <button type="button" onClick={moveUp}>Move group earlier</button>}
+      <label className="inline-actions">Format <select value={group.format} onChange={(event) => change({ ...group, id: crypto.randomUUID(), version: 1, format: event.target.value })}>
+        {groupFormats.map((format) => <option key={format} value={format}>{format.replaceAll("_", " ")}</option>)}
+      </select></label>
+    </div>
     <ol aria-label="Question order">{group.questionIds.map((id, position) => <li key={id}>
-      Question {questions.find((q) => q.id === id)?.position ?? id}
-      {position > 0 && <button type="button" onClick={() => change({ ...group, questionIds: moveEarlier(group.questionIds, position) })}>Move question {position + 1} earlier</button>}
-      <button type="button" onClick={() => change({ ...group, questionIds: group.questionIds.filter((item) => item !== id) })}>Remove question</button>
+      <div className="status-inline">
+        <span>Question {questions.find((q) => q.id === id)?.position ?? id}</span>
+        {position > 0 && <button type="button" onClick={() => change({ ...group, questionIds: moveEarlier(group.questionIds, position) })}>Move question {position + 1} earlier</button>}
+        <button type="button" onClick={() => change({ ...group, questionIds: group.questionIds.filter((item) => item !== id) })}>Remove question</button>
+      </div>
     </li>)}</ol>
-    <label>Question <select value={question} onChange={(event) => setQuestion(event.target.value)}>
-      <option value="">Choose question</option>
-      {questions.filter(({ id }) => !group.questionIds.includes(id)).map((q) => <option key={q.id} value={q.id}>Question {q.position}</option>)}
-    </select></label>
-    <button type="button" disabled={!question} onClick={() => {
-      if (questions.some((item) => item.id === question) && !group.questionIds.includes(question)) change({ ...group, questionIds: [...group.questionIds, question] });
-      setQuestion("");
-    }}>Append question</button>
+    <div className="status-inline">
+      <label className="inline-actions">Question <select value={question} onChange={(event) => setQuestion(event.target.value)}>
+        <option value="">Choose question</option>
+        {questions.filter(({ id }) => !group.questionIds.includes(id)).map((q) => <option key={q.id} value={q.id}>Question {q.position}</option>)}
+      </select></label>
+      <button type="button" disabled={!question} onClick={() => {
+        if (questions.some((item) => item.id === question) && !group.questionIds.includes(question)) change({ ...group, questionIds: [...group.questionIds, question] });
+        setQuestion("");
+      }}>Append question</button>
+    </div>
     <ol aria-label="Resource order">{group.resources.map((resource, resourceIndex) => <li key={resource.id + "@" + resource.version}>
-      {assets.find((asset) => asset.id === resource.id && asset.version === resource.version)?.description ?? resource.role}
-      {resourceIndex > 0 && <button type="button" onClick={() => change({ ...group, resources: moveEarlier(group.resources, resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Move resource {resourceIndex + 1} earlier</button>}
-      <button type="button" onClick={() => change({ ...group, resources: group.resources.filter((_, i) => i !== resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Remove resource</button>
+      <div className="status-inline">
+        <span>{assets.find((asset) => asset.id === resource.id && asset.version === resource.version)?.description ?? resource.role}</span>
+        {resourceIndex > 0 && <button type="button" onClick={() => change({ ...group, resources: moveEarlier(group.resources, resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Move resource {resourceIndex + 1} earlier</button>}
+        <button type="button" onClick={() => change({ ...group, resources: group.resources.filter((_, i) => i !== resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Remove resource</button>
+      </div>
     </li>)}</ol>
-    <label>Existing resource <select value={assetIndex} onChange={(event) => setAssetIndex(event.target.value)}>
-      <option value="">Choose resource</option>
-      {availableAssets.map((asset, i) => <option key={asset.id + "@" + asset.version} value={i}>{asset.description ?? asset.role}</option>)}
-    </select></label>
-    <button type="button" disabled={assetIndex === ""} onClick={() => {
-      const asset = availableAssets[Number(assetIndex)];
-      if (asset) change({ ...group, resources: [...group.resources, { id: asset.id, version: asset.version, role: asset.role, position: group.resources.length + 1 }] });
-      setAssetIndex("");
-    }}>Append resource</button>
-    <button type="button" onClick={remove}>Remove group</button>
+    <div className="status-inline">
+      <label className="inline-actions">Existing resource <select value={assetIndex} onChange={(event) => setAssetIndex(event.target.value)}>
+        <option value="">Choose resource</option>
+        {availableAssets.map((asset, i) => <option key={asset.id + "@" + asset.version} value={i}>{asset.description ?? asset.role}</option>)}
+      </select></label>
+      <button type="button" disabled={assetIndex === ""} onClick={() => {
+        const asset = availableAssets[Number(assetIndex)];
+        if (asset) change({ ...group, resources: [...group.resources, { id: asset.id, version: asset.version, role: asset.role, position: group.resources.length + 1 }] });
+        setAssetIndex("");
+      }}>Append resource</button>
+      <button type="button" onClick={remove}>Remove group</button>
+    </div>
   </fieldset>;
 }

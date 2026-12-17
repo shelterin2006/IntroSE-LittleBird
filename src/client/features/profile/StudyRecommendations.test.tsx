@@ -13,9 +13,9 @@ it("keeps the profile usable, retries errors and links a resumed lesson to its a
     { lessonId: "l2", title: "Sentence practice", toeicPart: 5, skill: "reading", action: "review",
       attemptId: null, reason: "placement_weak_skill" },
   ]);
-  render(<MemoryRouter><button>Save profile</button><StudyRecommendations goalsUpdatedAt={null} /></MemoryRouter>);
+  render(<MemoryRouter><button>Sync Dossier</button><StudyRecommendations goalsUpdatedAt={null} /></MemoryRouter>);
   const retry = await screen.findByRole("button", { name: "Retry recommendations" });
-  expect(screen.getByRole("button", { name: "Save profile" }).hasAttribute("disabled")).toBe(false);
+  expect(screen.getByRole("button", { name: "Sync Dossier" }).hasAttribute("disabled")).toBe(false);
   fireEvent.click(retry);
   const resume = await screen.findByRole("link", { name: "Resume: Photo practice" });
   expect(resume.getAttribute("href")).toBe("/learn/attempts/a1");

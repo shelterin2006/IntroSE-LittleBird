@@ -59,7 +59,7 @@ export function LoginPage() {
             {submitting ? "Logging in…" : "Log in"}
           </button>
         </form>
-        <p>New to Little Bird? <Link to="/register">Create an account</Link>.</p>
+        <p>New to Little Bird? <Link to="/register">Register New Arrival</Link>.</p>
       </section>
     </AuthLayout>
   );

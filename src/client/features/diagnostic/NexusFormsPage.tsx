@@ -136,8 +136,10 @@ export function NexusFormsPage() {
     <h1>NEXUS form revisions</h1>
     {error && <StatusBanner kind="error">{error}</StatusBanner>}
     {busy && <p role="status">Loading revision data…</p>}
-    <button className="cb" type="button" disabled={busy} onClick={() => void run(refreshList)}>Refresh list</button>
-    <button className="cb" type="button" disabled={busy || creating} onClick={() => beginDraft()}>New NEXUS draft</button>
+    <div className="inline-actions">
+      <button className="cb" type="button" disabled={busy} onClick={() => void run(refreshList)}>Refresh list</button>
+      <button className="cb" type="button" disabled={busy || creating} onClick={() => beginDraft()}>New NEXUS draft</button>
+    </div>
     {forms.length === 0 && !busy && <p>No revisions are available.</p>}
     <ul>{forms.map((form) => <li key={form.id}>
       <button className="text-button" type="button" disabled={busy} onClick={() => void run(async () => {
@@ -157,9 +159,11 @@ export function NexusFormsPage() {
         onClick={() => beginDraft(selected)}>Create revision draft</button>}
       {editing && <>
         <ol>{slots.map(({ part, level }, index) => <li key={index}>
-          Part {part} · Level {level} {groups[index] && `· ${groups[index].format.replaceAll("_", " ")} · ${groups[index].questionIds[0]}`}
-          <button type="button" disabled={busy} onClick={() => loadCandidates(index)}>Choose question for slot {index + 1}</button>
-          {groups[index] && <button type="button" disabled={busy} onClick={() => choose(index, null)}>Clear slot {index + 1}</button>}
+          <div className="status-inline">
+            <span>Part {part} · Level {level} {groups[index] && `· ${groups[index].format.replaceAll("_", " ")} · ${groups[index].questionIds[0]}`}</span>
+            <button type="button" disabled={busy} onClick={() => loadCandidates(index)}>Choose question for slot {index + 1}</button>
+            {groups[index] && <button type="button" disabled={busy} onClick={() => choose(index, null)}>Clear slot {index + 1}</button>}
+          </div>
         </li>)}</ol>
         {activeSlot !== undefined && <div>
           <h3>Questions for slot {activeSlot + 1}</h3>

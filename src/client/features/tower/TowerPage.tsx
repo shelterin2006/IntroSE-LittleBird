@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { readTower, startTowerFloor, type TowerFloor, type TowerState } from "./tower-api";
 
 type State =
@@ -12,11 +13,11 @@ type State =
 function statusLabel(floor: TowerFloor): string {
   switch (floor.status) {
     case "cleared":
-      return "Cleared";
+      return "Floor Cleared";
     case "in_progress":
-      return "In Progress";
+      return "Active Run";
     case "available":
-      return "Unlocked";
+      return "Access Granted";
     default:
       return `Locked · Requires Lv ${floor.requiredLevel}`;
   }
@@ -62,7 +63,7 @@ export function TowerPage() {
     <section className="tower-page" aria-labelledby="tower-heading">
       <div className="tower-header card">
         <div className="hstack">
-          <Link className="pill" to="/learn/map">← Map</Link>
+          <Link className="pill" to="/learn/map">← District Map</Link>
           <span className="pill read">NEXUS Tower</span>
           {state.status === "ready" && (
             <span className="pill listen">Your Level: Lv {state.tower.level} ({state.tower.exp} EXP)</span>
@@ -75,10 +76,11 @@ export function TowerPage() {
         </p>
       </div>
 
-      {state.status === "loading" && <StatusBanner kind="info">Loading NEXUS Tower floors…</StatusBanner>}
+      {state.status === "loading" && <WorldLoadingScreen label="Loading NEXUS Tower floors…" />}
       {state.status === "error" && (
         <StatusBanner kind="error">
-          {state.message} <button className="btn btn-small" type="button" onClick={() => void load()}>Retry</button>
+          <span>{state.message}</span>
+          <button className="btn btn-small" type="button" onClick={() => void load()}>Retry</button>
         </StatusBanner>
       )}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
@@ -87,8 +89,10 @@ export function TowerPage() {
         <>
           {!state.tower.scanComplete && (
             <StatusBanner kind="info">
-              Diagnostic scan not completed yet.{" "}
-              <Link to="/learn/diagnosis">Complete NEXUS Diagnosis Scan</Link> to record your starting stage, or start Floor 1 below.
+              <span>
+                Diagnostic scan not completed yet.{" "}
+                <Link to="/learn/diagnosis">Complete NEXUS Diagnosis Scan</Link> to record your starting stage, or start Floor 1 below.
+              </span>
             </StatusBanner>
           )}
           <ol className="tower-floors" aria-label="NEXUS Tower floors">
@@ -107,7 +111,7 @@ export function TowerPage() {
                     </div>
                     <h2 className="d d-md">{floor.title}</h2>
                     <p className="sm mute">{floor.description}</p>
-                    {floor.lessonTitle && <p className="xs mute">Test: {floor.lessonTitle}</p>}
+                    {floor.lessonTitle && <p className="xs mute">Floor Challenge: {floor.lessonTitle}</p>}
                     {bestText && <p className="sm green">{bestText}</p>}
                   </div>
                   <div className="tower-floor-actions">

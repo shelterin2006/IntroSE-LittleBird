@@ -215,6 +215,10 @@ it("pauses the walkable map for Birdie and resumes it after either close control
     fireEvent.keyDown(within(dialog).getByRole("textbox"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(world.resume).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: /^Ask Birdie/ }));
+    fireEvent.click(screen.getByRole("dialog", { name: "Chat with Birdie" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(world.resume).toHaveBeenCalledTimes(3);
     unmount();
     expect(world.destroy).toHaveBeenCalledOnce();
   } finally {

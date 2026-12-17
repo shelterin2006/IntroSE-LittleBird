@@ -156,6 +156,7 @@ export function createDialogueOverlay(container: HTMLElement): DialogueOverlay {
   Object.assign(ribbon.style, { left: "132px", top: "-38px" });
 
   const textBox = uiNode("div", "game-text");
+  textBox.tabIndex = 0;
   const choicesBox = uiNode("div", "game-choices");
   const nextTri = uiNode("span", "tri down");
   const arrowWrap = uiNode("div", "abs", nextTri);
@@ -204,7 +205,9 @@ export function createDialogueOverlay(container: HTMLElement): DialogueOverlay {
     const isLast = current.index === current.lines.length - 1;
     const lineText = current.lines[current.index] ?? "";
     renderFormattedText(textBox, lineText);
+    textBox.scrollTop = 0;
     choicesBox.replaceChildren();
+    choicesBox.scrollTop = 0;
 
     if (isLast) {
       current.choices.slice(0, MAX_CHOICES).forEach((choiceText, idx) => {
@@ -245,7 +248,8 @@ export function createDialogueOverlay(container: HTMLElement): DialogueOverlay {
   };
 
   const onDialogClick = (event: MouseEvent) => {
-    if (event.target instanceof Element && event.target.closest(".opt")) return;
+    if (event.target instanceof Element && (event.target.closest(".game-choices") ||
+      (textBox.contains(event.target) && textBox.scrollHeight > textBox.clientHeight))) return;
     advance();
   };
 

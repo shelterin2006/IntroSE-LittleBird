@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../shared/api";
 import * as lessonApi from "./lesson-api";
 import { AttemptStudy } from "./AttemptStudy";
+import { handOffMedia, mediaKey, releaseAttemptMedia } from "./prepared-attempt-media";
 import type { AttemptPublic, QuestionPublic, SavedAnswer } from "./types";
 import { useAttempt } from "./useAttempt";
 
@@ -19,11 +20,11 @@ const attempt: AttemptPublic = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("keeps the same full audio player and required visual across all three questions", async () => {
+it("keeps shared media across questions and switches to prepared media on attempt navigation", async () => {
   const media = { audio: "/media/fixtures/full-conversation-v1.mp3", graphic: "/media/fixtures/conversation-map-v1.png" };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const content = url.includes("/audio?") ? media.audio : media.graphic;
-    return Response.json({ data: { content } });
+    return { ok: true, json: async () => ({ data: { content } }) };
   }));
   const questions: QuestionPublic[] = [1, 2, 3].map((position) => ({
     id: `q-${position}`, version: 1, groupId: "g", position, skill: "listening", toeicPart: 3,
@@ -43,9 +44,12 @@ it("keeps the same full audio player and required visual across all three questi
     }],
   };
   vi.mocked(lessonApi.getAttempt).mockResolvedValueOnce({ data: practice });
-  render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}>
-    <Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes>
-  </MemoryRouter>);
+  await act(async () => {
+    render(<MemoryRouter initialEntries={["/learn/attempts/attempt-1"]}>
+      <Link to="/learn/attempts/attempt-2">Open another attempt</Link>
+      <Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes>
+    </MemoryRouter>);
+  });
   const recording = await screen.findByRole("group", { name: "Full recording" });
   const audio = recording.querySelector("audio");
   expect(audio?.getAttribute("src")).toBe(media.audio);
@@ -55,6 +59,21 @@ it("keeps the same full audio player and required visual across all three questi
     expect(screen.getByText(`Conversation question ${position}`)).toBeTruthy();
     expect(recording.querySelector("audio")).toBe(audio);
     expect(screen.getByRole("img", { name: "Station map" })).toBeTruthy();
+  }
+
+  const preparedURL = "blob:second-attempt-audio";
+  handOffMedia("attempt-2", new Map([[mediaKey("audio", 1), {
+    objectURL: preparedURL, bytes: 4,
+    descriptor: { id: "audio", version: 1, kind: "audio", role: "Full recording", url: media.audio, mimeType: "audio/mpeg" },
+  }]]));
+  try {
+    vi.mocked(lessonApi.getAttempt).mockResolvedValueOnce({ data: { ...practice, id: "attempt-2" } });
+    fireEvent.click(screen.getByRole("link", { name: "Open another attempt" }));
+    const nextRecording = await screen.findByRole("group", { name: "Full recording" });
+    expect(nextRecording.querySelector("audio")?.getAttribute("src")).toBe(preparedURL);
+    expect(nextRecording.querySelector("audio")).not.toBe(audio);
+  } finally {
+    releaseAttemptMedia("attempt-2");
   }
 });
 

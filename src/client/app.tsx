@@ -21,13 +21,14 @@ import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebook
 import { VocabularyReviewPage } from "./features/vocabulary/VocabularyReviewPage";
 import { TowerPage } from "./features/tower/TowerPage";
 import { SectorPage } from "./features/world/SectorPage";
+import { WorldLoadingScreen } from "./features/world/WorldLoadingScreen";
 import { WorldMap } from "./features/world/WorldMap";
 import { PublicOnly, RequireRole } from "./shared/route-guards";
 import { StatusBanner } from "./shared/status-banner";
 
 function HomeRoute() {
   const auth = useAuth();
-  if (auth.status === "loading") return <main className="auth-page" id="main"><StatusBanner kind="info">Restoring your session…</StatusBanner></main>;
+  if (auth.status === "loading") return <main className="auth-page" id="main"><WorldLoadingScreen label="Syncing neural link…" /></main>;
   if (auth.status === "error") {
     return (
       <main className="auth-page" id="main">
@@ -47,8 +48,8 @@ function NotFoundPage() {
   const destination = auth.user ? defaultPathForRole(auth.user.role) : "/";
   return (
     <section>
-      <h1>Page not found</h1>
-      <p><Link to={destination}>Return to Little Bird</Link></p>
+      <h1>Signal Lost · Sector Not Found</h1>
+      <p><Link to={destination}>Return to District Map</Link></p>
     </section>
   );
 }

@@ -31,8 +31,12 @@ it("keeps deletion restricted and presents the alternatives", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Delete learner@example.test" }));
   const dialog = screen.getByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
+  fireEvent.click(dialog);
+  expect(screen.getByRole("dialog")).toBe(dialog);
   await within(dialog).findByText(/disable the account or revoke its sessions/);
   expect((within(dialog).getByRole("button", { name: "Delete account" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(dialog);
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it("clears the password when creation fails", async () => {
