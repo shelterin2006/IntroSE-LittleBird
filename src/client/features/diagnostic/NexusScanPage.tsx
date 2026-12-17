@@ -8,10 +8,16 @@ export function NexusScanPage() {
   const showMockTests = params.get("view") === "mock-tests";
 
   return <>
-    <nav className="nexus-assessment-nav" aria-label="NEXUS Scan assessments">
-      <Link className={`cb${showMockTests ? "" : " gold"}`} aria-current={showMockTests ? undefined : "page"} to="/learn/diagnosis">Placement Test</Link>
-      <Link className={`cb${showMockTests ? " gold" : ""}`} aria-current={showMockTests ? "page" : undefined} to={mockLobbyPath}>Timed Mock Tests</Link>
-    </nav>
+    <div className="nexus-scan-bar">
+      <div className="nexus-scan-bar-meta">
+        <span className="xs cyan">NEXUS SCAN</span>
+        <span className="xs mute">Assessment Deck</span>
+      </div>
+      <nav className="nexus-assessment-nav" aria-label="NEXUS Scan assessments">
+        <Link className={`nexus-tab${showMockTests ? "" : " is-active"}`} aria-current={showMockTests ? undefined : "page"} to="/learn/diagnosis">Placement Test</Link>
+        <Link className={`nexus-tab${showMockTests ? " is-active" : ""}`} aria-current={showMockTests ? "page" : undefined} to={mockLobbyPath}>Timed Mock Tests</Link>
+      </nav>
+    </div>
     {showMockTests ? <MockLobby /> : <DiagnosisPage />}
   </>;
 }

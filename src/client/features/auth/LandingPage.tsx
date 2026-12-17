@@ -18,7 +18,7 @@ export function LandingPage() {
         <Link className="cb sm" to="/login">Log in</Link>
         <Link className="cb gold sm" to="/register">Sign up free</Link>
       </header>
-      <section className="landing-hero" aria-labelledby="landing-title">
+      <section className="landing-hero" id="story" aria-labelledby="landing-title">
         <MapBackdrop mapId="night-city" mode="map" aria-hidden="true" />
         <div className="landing-shade" />
         <div className="scanlines" />
@@ -40,7 +40,7 @@ export function LandingPage() {
         </div>
       </section>
       <section className="landing-feature-grid" id="how" aria-label="How Little Bird works">
-        <article className="card">
+        <article className="card" id="levels">
           <p className="xs mute">Area 1 · Training</p>
           <h2 className="d d-sm">Seven Sectors</h2>
           <p>Published FG04 lessons become server-backed gigs with saved answers and feedback.</p>
@@ -54,7 +54,7 @@ export function LandingPage() {
           <span className="pill gold">Owner only</span>
         </article>
         <article className="card">
-          <p className="xs mute">Area 3 · Test</p>
+          <p className="xs mute">Area 3 · NEXUS Scan</p>
           <h2 className="d d-sm">NEXUS Diagnosis</h2>
           <p>Placement answers are graded by the backend and projected into your Hero sheet.</p>
           <span className="pill boss">Diagnosis</span>

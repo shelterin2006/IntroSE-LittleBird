@@ -149,4 +149,36 @@ describe("Birdie widget", () => {
     expect(screen.getByText("\"Horse\" nghĩa là con ngựa.")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Sources" })).toBeNull();
   });
+
+  it("keeps the conversation when switching tabs and returning while Birdie remains available", async () => {
+    const originalVisibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+    let visibility: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+    try {
+      render(<BirdieWidget context={{ type: "WORLD_MAP" }} initiallyOpen />);
+      await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
+      send("Present perfect?", "Ask Birdie");
+      expect(await screen.findByText(answer.answer)).toBeTruthy();
+
+      visibility = "hidden";
+      fireEvent(document, new Event("visibilitychange"));
+      visibility = "visible";
+      fireEvent(document, new Event("visibilitychange"));
+
+      await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
+      expect(screen.getByText("Present perfect?")).toBeTruthy();
+      expect(screen.getByText(answer.answer)).toBeTruthy();
+
+      vi.mocked(readBirdieStatus).mockRejectedValueOnce(new ApiError(403, "ASSESSMENT_ACTIVE", "restricted"));
+      visibility = "hidden";
+      fireEvent(document, new Event("visibilitychange"));
+      visibility = "visible";
+      fireEvent(document, new Event("visibilitychange"));
+
+      await waitFor(() => expect(screen.queryByText(answer.answer)).toBeNull());
+      expect(screen.getByRole("status").textContent).toContain("unavailable during an active attempt");
+    } finally {
+      if (originalVisibility) Object.defineProperty(document, "visibilityState", originalVisibility);
+    }
+  });
 });

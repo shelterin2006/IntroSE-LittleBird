@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { CharacterPicker } from "./CharacterPicker";
 import { StudyRecommendations } from "./StudyRecommendations";
 import { listCharacters, readProfile, updateProfile, type CharacterAsset, type ProfileOverview } from "./profile-api";
@@ -115,7 +116,7 @@ export function ProfilePage() {
     } finally { setSaving(false); }
   }
 
-  if (loading) return <StatusBanner kind="info">Loading profile…</StatusBanner>;
+  if (loading) return <WorldLoadingScreen label="Loading profile…" />;
   if (!profile || !progress) return <StatusBanner kind="error"><p>{failure ?? "Profile is unavailable."}</p><button className="btn" onClick={() => void load()}>Retry</button></StatusBanner>;
   const diagnostic = profile.nexusDiagnostic;
   const { parts, totalExp, level, levelName, levelMinExp, nextLevelExp, skills } = progress;
@@ -129,11 +130,11 @@ export function ProfilePage() {
   return (
     <section className="hero-sheet" aria-labelledby="hero-heading">
       {failure && <StatusBanner kind="error">{failure}</StatusBanner>}
-      {saved && <StatusBanner kind="success">Profile saved.</StatusBanner>}
+      {saved && <StatusBanner kind="success">Dossier synced.</StatusBanner>}
       <div className="hero-grid">
         <article className="card hero-identity">
           <div className="hero-portrait"><CharacterPortrait who="dung" scale={7} aria-hidden="true" /></div>
-          <h1 className="d d-lg center" id="hero-heading">{profile.displayName || "New Arrival"}</h1>
+          <h1 className="d-lg center" id="hero-heading">{profile.displayName || "New Arrival"}</h1>
           <p className="center gold"><strong>Lv{level} · {levelName}</strong></p>
           <p className="center">{totalExp} EXP</p>
           {levelSpan === null ? <p className="sm mute center">Maximum level reached</p> : <>
@@ -174,11 +175,11 @@ export function ProfilePage() {
               : <><p className="muted">No completed diagnostic test yet.</p><Link className="cb sm" to="/learn/diagnosis">Open NEXUS Scan</Link></>}
           </section>
           <form className="card form" onSubmit={(event) => void save(event)} aria-labelledby="profile-form-heading">
-            <h2 className="hud-h" id="profile-form-heading">Profile details</h2>
+            <h2 className="hud-h" id="profile-form-heading">Hero Dossier</h2>
             <div className="field"><label htmlFor="display-name">Display name</label><input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} aria-invalid={Boolean(errors.displayName)} />{errors.displayName && <p className="field-error">{errors.displayName}</p>}</div>
             <div className="field"><label htmlFor="occupation">Occupation</label><input id="occupation" value={occupation} onChange={(e) => setOccupation(e.target.value)} aria-invalid={Boolean(errors.occupation)} />{errors.occupation && <p className="field-error">{errors.occupation}</p>}</div>
             <CharacterPicker assets={characters} selectedId={characterID} onSelect={setCharacterID} />
-            <button className="cb gold" type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
+            <button className="cb gold" type="submit" disabled={saving}>{saving ? "Syncing…" : "Sync Dossier"}</button>
           </form>
         </div>
       </div>

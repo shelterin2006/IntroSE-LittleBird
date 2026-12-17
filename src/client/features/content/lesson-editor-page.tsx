@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { StatusBanner, type BannerKind } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { archiveLesson, deleteLesson, deleteQuestion, getLesson, listLessonTeachings } from "./content-api";
 import { DraftPublicationPanel } from "./DraftPublicationPanel";
 import { LessonForm } from "./lesson-form";
@@ -127,7 +128,7 @@ function LessonEditorPage({ id }: { id: string }) {
     }
   }
 
-  if (state.status === "loading") return <StatusBanner kind="info">Loading lesson…</StatusBanner>;
+  if (state.status === "loading") return <WorldLoadingScreen label="Loading lesson…" />;
   if (state.status === "error") {
     return (
       <section>

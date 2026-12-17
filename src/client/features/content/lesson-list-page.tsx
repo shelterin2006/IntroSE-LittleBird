@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { describeError, type PageMeta } from "../../shared/api";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { listLessons } from "./content-api";
 import { SkillBadge, StatusBadge } from "./status-badge";
 import { LESSON_STATUSES, type LessonStatus, type LessonSummary } from "./types";
@@ -75,10 +76,10 @@ export function LessonListPage() {
         </select>
       </div>
 
-      {state.status === "loading" && <StatusBanner kind="info">Loading lessons…</StatusBanner>}
+      {state.status === "loading" && <WorldLoadingScreen label="Loading lessons…" />}
       {state.status === "error" && (
         <StatusBanner kind="error">
-          {state.message}{" "}
+          <span>{state.message}</span>
           <button type="button" className="btn btn-small" onClick={() => setReloadKey((k) => k + 1)}>
             Try again
           </button>
@@ -86,8 +87,8 @@ export function LessonListPage() {
       )}
       {state.status === "ready" && state.items.length === 0 && state.meta.total > 0 && (
         <div className="empty panel">
-          <p>
-            This page is past the end of the list.{" "}
+          <p className="status-inline">
+            <span>This page is past the end of the list.</span>
             <button type="button" className="btn btn-small" onClick={() => updateParams({ status: statusFilter, page: 1 })}>
               Go to page 1
             </button>

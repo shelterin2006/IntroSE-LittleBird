@@ -101,7 +101,10 @@ export function DiagnosisPage() {
   }, [navigate]);
 
   if (state.status === "loading") return <WorldLoadingScreen label="Entering NEXUS Tower…" />;
-  if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="cb sm" onClick={() => void load()}>Retry</button></StatusBanner>;
+  if (state.status === "error") return <StatusBanner kind="error">
+    <span>{state.message}</span>
+    <button className="cb sm" onClick={() => void load()}>Retry</button>
+  </StatusBanner>;
   const result = state.profile.nexusDiagnostic;
   return (
     <section className="diagnosis-screen">
@@ -120,9 +123,11 @@ export function DiagnosisPage() {
           <p className="xs green">SCAN COMPLETE</p><h2 className="d d-md">NEXUS evidence verified</h2>
           <div className="diagnosis-score"><strong>{formatAccuracy(result.accuracy)}</strong><span>{result.correctCount} / {result.totalCount} correct</span></div>
           <div className="result-section"><h3>Starting stage</h3><p className="d d-sm gold">{result.startingStage?.replaceAll("_", " ")}</p><p>Focus: {result.weakSkills.length ? result.weakSkills.join(", ") : "no weak skill identified"}</p><p className="mono muted">Scoring rule {result.scoringVersion}</p></div>
-          <Link className="cb gold" to="/learn/tower">Enter NEXUS Tower</Link>
-          <Link className="cb" to="/learn/profile">Open Hero sheet</Link>
-          <Link className="cb" to="/learn/map">Open training map</Link>
+          <div className="inline-actions">
+            <Link className="cb gold" to="/learn/tower">Enter NEXUS Tower</Link>
+            <Link className="cb" to="/learn/profile">Open Hero sheet</Link>
+            <Link className="cb" to="/learn/map">Open District Map</Link>
+          </div>
         </> : <>
           <p className="xs gold">SCAN REQUIRED</p><h2 className="d d-md">Your first NEXUS rating</h2>
           <p>No completed diagnostic attempt yet. Prepare the published NEXUS assessment to load its media before you start.</p>
@@ -132,14 +137,16 @@ export function DiagnosisPage() {
             </button>
             <button className="cb" type="button" disabled={!prepared || preparing || startState.pending} onClick={() => void startDefault()}>Start NEXUS</button>
           </div>
-          {preparing && mediaProgress.total > 0 && <p role="status">{mediaProgress.loaded} of {mediaProgress.total} media ready</p>}
-          {prepared && <p role="status">{prepared.questionCount !== undefined && `${prepared.questionCount} questions · `}Ready to start</p>}
+          {preparing && mediaProgress.total > 0 && <p className="diagnosis-status" role="status">{mediaProgress.loaded} of {mediaProgress.total} media ready</p>}
+          {prepared && <p className="diagnosis-status" role="status">{prepared.questionCount !== undefined && `${prepared.questionCount} questions · `}Ready to start</p>}
           {preparationError && <StatusBanner kind="error">{preparationError}</StatusBanner>}
           {startState.error && <StatusBanner kind="error">{startState.error}</StatusBanner>}
-          <button className="cb" type="button" disabled={preparing || startState.pending} onClick={() => void startScan()}>
-            Open legacy sample
-          </button>
-          <Link className="cb" to="/learn/map">Return to map</Link>
+          <div className="inline-actions">
+            <button className="cb" type="button" disabled={preparing || startState.pending} onClick={() => void startScan()}>
+              Open legacy sample
+            </button>
+            <Link className="cb" to="/learn/map">Return to District Map</Link>
+          </div>
         </>}
       </div>
     </section>

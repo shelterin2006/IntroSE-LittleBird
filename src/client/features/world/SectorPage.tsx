@@ -32,6 +32,7 @@ type State =
       status: "ready";
       key: string;
       mapId: string;
+      mapName: string;
       locationId: string;
       zones: WorldZone[];
       practice: Catalog<SectorLesson>;
@@ -206,6 +207,7 @@ export function SectorPage() {
             status: "ready",
             key: requestKey,
             mapId: resolved.map.id,
+            mapName: resolved.map.name,
             locationId: resolved.selected.locationId,
             zones: resolved.zones,
             progress,
@@ -329,6 +331,12 @@ export function SectorPage() {
   }
 
   const containingMapId = ready?.mapId ?? requestedMapId ?? "night-city";
+  const resolvedMapDef = ready?.mapId
+    ? getMapDefinition(ready.mapId)
+    : requestedMapId
+      ? getMapDefinition(requestedMapId)
+      : undefined;
+  const districtName = ready?.mapName?.trim() || resolvedMapDef?.name?.trim() || "District Map";
   const mapDef = getMapDefinition(containingMapId) ?? getMapDefinition("night-city")!;
   const zoneDef = mapDef.zones.find((item) => item.part === canonical.part)!;
   const selectedZone = ready?.zones.find((zone) => zone.locationId === ready.locationId);
@@ -380,7 +388,7 @@ export function SectorPage() {
         <div className="sector-banner-copy">
           <div className="hstack">
             <Link className="pill sector-map-link" to={mapBackPath}>
-              ← Map
+              ← {districtName}
             </Link>
             <span className="pill">Part {canonical.part}</span>
             <span className={`pill ${skillClass}`}>{canonical.skill}</span>
@@ -429,7 +437,7 @@ export function SectorPage() {
           {state.status === "loading" && <StatusBanner kind="info">Loading gigs…</StatusBanner>}
           {state.status === "error" && (
             <StatusBanner kind="error">
-              {state.message}{" "}
+              <span>{state.message}</span>
               <button
                 className="btn btn-small"
                 onClick={() => setLoadVersion((version) => version + 1)}
@@ -443,7 +451,7 @@ export function SectorPage() {
           )}
           {activities?.status === "error" && (
             <StatusBanner kind="error">
-              {activities.message}{" "}
+              <span>{activities.message}</span>
               <button
                 className="btn btn-small"
                 onClick={() => setActivitiesVersion((version) => version + 1)}
@@ -457,7 +465,7 @@ export function SectorPage() {
           )}
           {practiceCatalog?.status === "error" && (
             <StatusBanner kind="error">
-              {practiceCatalog.message}{" "}
+              <span>{practiceCatalog.message}</span>
               <button
                 className="btn btn-small"
                 onClick={() => setPracticeVersion((version) => version + 1)}
@@ -505,7 +513,7 @@ export function SectorPage() {
                         </p>
                       </div>
                       <Link className={`cb sm${isTeaching ? "" : " gold"}`} to={href}>
-                        {isTeaching ? "Read Guide" : "Start Practice"}
+                        {isTeaching ? "Read Briefing" : "Launch Gig"}
                       </Link>
                     </li>
                   );
@@ -518,15 +526,15 @@ export function SectorPage() {
               <p className="mute">
                 {zoneName} is open. No practice sets are available here right now.
               </p>
-              <Link className="cb" to={mapBackPath} aria-label="Back to sectors">
-                Back to sectors
+              <Link className="cb" to={mapBackPath} aria-label={`Back to ${districtName}`}>
+                Back to {districtName}
               </Link>
             </div>
           )}
         </div>
         <aside className="vstack sector-side">
           <div className="card">
-            <h2 className="hud-h">Sector progress</h2>
+            <h2 className="hud-h">Sector Clearance</h2>
             <div className="hstack sm">
               <span>Gigs cleared</span>
               <span className="spacer" />

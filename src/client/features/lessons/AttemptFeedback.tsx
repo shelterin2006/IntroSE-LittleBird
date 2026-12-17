@@ -131,12 +131,12 @@ function RewardReceipt({ attemptId, createScope }: { attemptId: string; createSc
 
   return <div className="result-section">
     {receipt === "unavailable"
-      ? <p role="alert">Reward unavailable. <button type="button" className="cb sm" onClick={() => {
+      ? <p className="status-inline" role="alert"><span>Reward unavailable.</span><button type="button" className="cb sm" onClick={() => {
           setReceipt(null);
           setRetry((value) => value + 1);
         }}>Retry reward</button></p>
       : <p role="status">{receipt === null ? "Loading reward…" : <strong className="gold">+{receipt} EXP</strong>}</p>}
-    <Link className="cb sm" to="/learn/profile">View profile</Link>
+    <Link className="cb sm" to="/learn/profile">Open Hero Sheet</Link>
   </div>;
 }
 
@@ -177,7 +177,7 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
           )}
         </article>
         <article className="card gig-result-review" aria-labelledby="review-heading">
-          <div className="hstack"><h2 className="d d-md" id="review-heading">Answer review</h2><span className="spacer" />
+          <div className="hstack"><h2 className="d d-md" id="review-heading">Debrief · Answer Review</h2><span className="spacer" />
             <button className="cb sm" type="button" aria-expanded={showMaterials} onClick={() => setShowMaterials((value) => !value)}>{showMaterials ? "Hide materials" : "Show materials"}</button>
           </div>
           <p className="sm mute">Answers are final. Open a question to read its stored explanation.</p>
