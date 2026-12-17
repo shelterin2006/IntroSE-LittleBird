@@ -177,6 +177,28 @@ describe("FG10 screens", () => {
       expect(screen.getByText("Estimate unavailable for this form.")).toBeTruthy();
     } finally { prototype.showModal = originalShow; prototype.close = originalClose; }
   });
+  it("keeps the submit dialog open on Escape while submission is in flight", async () => {
+    const prototype = HTMLDialogElement.prototype;
+    const originalShow = prototype.showModal;
+    const originalClose = prototype.close;
+    prototype.showModal = function(this: HTMLDialogElement) { this.open = true; };
+    prototype.close = function(this: HTMLDialogElement) { this.open = false; };
+    try {
+      let finishSubmit!: (value: Awaited<ReturnType<typeof api.submit>>) => void;
+      vi.mocked(api.read).mockResolvedValue({ data: session });
+      vi.mocked(api.submit).mockImplementation(() => new Promise((resolve) => { finishSubmit = resolve; }));
+      vi.mocked(api.result).mockResolvedValue({ data: { form, groups, grade, scores: { status: "unavailable" } } });
+      await act(async () => { renderRoute(api.attemptPath("a")); });
+      fireEvent.click(screen.getByRole("button", { name: "Submit Mock Test" }));
+      const dialog = screen.getByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm submission" }));
+      const cancel = new Event("cancel", { cancelable: true });
+      fireEvent(dialog, cancel);
+      expect(cancel.defaultPrevented).toBe(true);
+      expect(screen.getByRole("dialog")).toBe(dialog);
+      await act(async () => { finishSubmit({ data: { ...session, status: "submitted" } }); });
+    } finally { prototype.showModal = originalShow; prototype.close = originalClose; }
+  });
   it("shows static review without AI and requests Birdie only after a click", async () => {
     vi.mocked(api.result).mockResolvedValue({ data: { form, groups, grade, scores: { status: "available", listening: 200, reading: 300, total: 500 } } });
     vi.mocked(api.birdie).mockRejectedValue(new ApiError(503, "BIRDIE_UNAVAILABLE", "Birdie is unavailable."));

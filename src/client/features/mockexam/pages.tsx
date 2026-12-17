@@ -210,7 +210,7 @@ function ExamSession({ id }: { id: string }) {
       }}>Previous</button><button className="cb" disabled={last >= items.length - 1 || busy || expired} onClick={() => jump(last + 1)}>Next</button><button className="cb gold" disabled={busy || expired} onClick={() => setWarning(missing)}>Submit Mock Test</button></div>
     </section>}</div>
     <dialog ref={dialog} className="mock-panel mock-dialog" aria-labelledby="mock-submit-title"
-      onCancel={() => setWarning(null)}
+      onCancel={(event) => { event.preventDefault(); if (!running.current) setWarning(null); }}
       onClick={(event) => { if (!running.current && isDialogBackdropClick(event)) setWarning(null); }}
     >
       <h2 id="mock-submit-title">Submit Mock Test?</h2>

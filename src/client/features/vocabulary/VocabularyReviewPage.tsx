@@ -194,7 +194,9 @@ export function VocabularyReviewPage() {
           {lastScheduleFeedback && (
             <div style={{ marginTop: "1rem" }}>
               <StatusBanner kind="info">
-                <strong>{lastScheduleFeedback.word}:</strong> {lastScheduleFeedback.summary}
+                <span>
+                  <strong>{lastScheduleFeedback.word}:</strong> {lastScheduleFeedback.summary}
+                </span>
               </StatusBanner>
             </div>
           )}

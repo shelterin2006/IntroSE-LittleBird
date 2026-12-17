@@ -501,6 +501,9 @@ describe("VocabularyReviewPage & Notebook Due State (U04)", () => {
 
     const summary = await screen.findByTestId("vocab-review-summary");
     expect(within(summary).getByText("Review Session Summary")).toBeTruthy();
+    const summaryBanner = within(summary).getByRole("status");
+    expect(summaryBanner.childNodes).toHaveLength(1);
+    expect(summaryBanner.textContent).toContain("deadline:");
     expect(screen.getByTestId("summary-good").textContent).toBe("1");
     expect(screen.getByTestId("summary-easy").textContent).toBe("1");
   });
