@@ -1,5 +1,5 @@
-// Command seedfg07dev bootstraps the proposed Quest contract in a disposable
-// local development database and assigns the catalog to registered learners.
+// Command seedfg07dev bootstraps the proposed Quest contract in a dedicated
+// development or staging QA database and assigns the catalog to registered learners.
 package main
 
 import (
@@ -21,51 +21,78 @@ import (
 )
 
 func main() {
-	learnerEmails, err := parseLearnerEmails(os.Args[1:])
+	learnerEmails, lessonIDs, err := parseSeedOptions(os.Args[1:])
 	if errors.Is(err, flag.ErrHelp) {
 		return
 	}
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := run(learnerEmails); err != nil {
+	if err := run(learnerEmails, lessonIDs); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func parseLearnerEmails(arguments []string) ([]string, error) {
-	var learnerEmails []string
+func parseSeedOptions(arguments []string) ([]string, []string, error) {
+	var learnerEmails, lessonIDs []string
 	options := flag.NewFlagSet("seedfg07dev", flag.ContinueOnError)
-	options.Func("learner-email", "email of an existing local learner (repeatable)", func(value string) error {
+	options.Func("learner-email", "email of an existing learner (repeatable)", func(value string) error {
 		if value = strings.TrimSpace(value); value == "" {
 			return fmt.Errorf("learner email is empty")
 		}
 		learnerEmails = append(learnerEmails, value)
 		return nil
 	})
+	options.Func("lesson-id", "published staging QA lesson UUID (twice, in checkpoint order)", func(value string) error {
+		lessonIDs = append(lessonIDs, strings.TrimSpace(value))
+		return nil
+	})
 	if err := options.Parse(arguments); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if options.NArg() != 0 {
-		return nil, fmt.Errorf("seedfg07dev only accepts --learner-email options")
+		return nil, nil, fmt.Errorf("seedfg07dev only accepts --learner-email and --lesson-id options")
 	}
-	return learnerEmails, nil
+	return learnerEmails, lessonIDs, nil
 }
 
-func run(learnerEmails []string) error {
-	enabled, err := fg07devconfig.Enabled(os.Getenv("APP_ENV"), os.Getenv("FG07_DEV_ENABLED"), os.Getenv("DEV_PRINCIPAL"))
+func run(learnerEmails, lessonIDs []string) error {
+	appEnv, devPrincipal := os.Getenv("APP_ENV"), os.Getenv("DEV_PRINCIPAL")
+	databaseURL := os.Getenv("DATABASE_URL")
+	qa, err := fg07devconfig.QAEnabled(appEnv, os.Getenv("FG07_STAGING_QA_ENABLED"), devPrincipal)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	if qa {
+		if err := fg07devconfig.CheckQADatabase(databaseURL); err != nil {
+			return err
+		}
+		if len(lessonIDs) != 2 {
+			return fmt.Errorf("staging QA requires two --lesson-id values")
+		}
+		pool, err := db.Open(ctx, databaseURL)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		return questdev.SeedForLessons(ctx, pool, learnerEmails, [2]string{lessonIDs[0], lessonIDs[1]})
+	}
+	if len(lessonIDs) > 0 {
+		return fmt.Errorf("--lesson-id requires staging QA mode")
+	}
+	enabled, err := fg07devconfig.Enabled(appEnv, os.Getenv("FG07_DEV_ENABLED"), devPrincipal)
 	if err != nil {
 		return err
 	}
 	if !enabled {
 		return fmt.Errorf("seedfg07dev requires FG07_DEV_ENABLED=true")
 	}
-	cfg, err := fg07devconfig.LocalDatabaseConfig(os.Getenv("DATABASE_URL"))
+	cfg, err := fg07devconfig.LocalDatabaseConfig(databaseURL)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
 	pool, err := fg07devconfig.OpenLocalDatabase(ctx, cfg)
 	if err != nil {
 		return err

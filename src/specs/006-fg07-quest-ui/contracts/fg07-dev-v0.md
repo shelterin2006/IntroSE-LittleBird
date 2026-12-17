@@ -1,6 +1,6 @@
 # Proposed FG07 Development Contract v0
 
-**Status** Development proposal for U06. The authorized demo flow uses this interface only when both local opt-ins are enabled. The official contract and Staging acceptance await D1–D3. [Spec clarification](../spec.md#contract-decisions-for-clarification) · [Official integration boundary](quest-ui.md#evidence-needed-for-the-live-adapter)
+**Status** Development proposal for U06. Use both local opt-ins for the development demo. The [staging QA preview](../quickstart.md#staging-qa-preview) exposes the same version on a dedicated QA database. The official contract and Staging acceptance await D1–D3. [Spec clarification](../spec.md#contract-decisions-for-clarification) · [Official integration boundary](quest-ui.md#evidence-needed-for-the-live-adapter)
 
 ## Transport and Authorization
 

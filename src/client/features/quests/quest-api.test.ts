@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { launchDevQuest, readDevQuest, submitDevQuest } from "./quest-api";
+import { launchDevQuest, readDevQuest, readQuestQAAvailability, submitDevQuest } from "./quest-api";
 import { devAttemptId, devBinding, devSnapshot } from "./test/dev-fixtures";
 
 const scope = { isCurrent: () => true };
@@ -7,6 +7,20 @@ const reply = (data: unknown, status = 200) => Response.json({ data }, { status 
 
 describe("proposed FG07 development transport", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("enables the packaged Quest route only for the advertised contract", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(reply({ status: "ok", questContract: "fg07-dev/v0" }))
+      .mockResolvedValueOnce(reply({ status: "ok" }))
+      .mockResolvedValueOnce(reply({ questContract: "future" }))
+      .mockResolvedValueOnce(reply({}, 503));
+    vi.stubGlobal("fetch", fetch);
+    const signal = new AbortController().signal;
+    await expect(readQuestQAAvailability(signal)).resolves.toBe(true);
+    for (let index = 0; index < 3; index++) {
+      await expect(readQuestQAAvailability(signal)).resolves.toBe(false);
+    }
+    expect(fetch).toHaveBeenCalledWith("/api/v1/health", expect.objectContaining({ method: "GET", signal }));
+  });
 
   it("repeats the exact bodyless GET for a selected read and Retry", async () => {
     const binding = devBinding();

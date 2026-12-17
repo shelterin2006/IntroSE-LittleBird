@@ -61,6 +61,17 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 		t.Fatal(err)
 	}
 	handler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, quest)
+	if strings.Contains(apiRequest(handler, http.MethodGet, "/api/v1/health", "", "").Body.String(), "questContract") {
+		t.Fatal("the local dev opt-in advertised the packaged QA route")
+	}
+	options.QuestQA = true
+	qaHandler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, quest)
+	health := apiRequest(qaHandler, http.MethodGet, "/api/v1/health", "", "")
+	requireStatus(t, health, http.StatusOK)
+	if health.Header().Get("Cache-Control") != "no-store" ||
+		!strings.Contains(health.Body.String(), `"questContract":"fg07-dev/v0"`) {
+		t.Fatal("QA runtime did not advertise its active Quest contract")
+	}
 	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, collection, "", ""), http.StatusUnauthorized)
 	requireStatus(t, apiRequest(handler, http.MethodGet, collection, "", "", admin), http.StatusForbidden)
 	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, collection, "", "", owner), http.StatusOK)

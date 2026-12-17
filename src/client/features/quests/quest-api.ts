@@ -1,12 +1,21 @@
 import { request, type RequestScope } from "../../shared/api";
 import { QuestAttemptVerificationError } from "./quest-attempt-route";
 import {
-  decodeQuestLaunch, decodeQuestSnapshot, decodeQuestSubmit, questReferenceSearch,
+  decodeQuestLaunch, decodeQuestSnapshot, decodeQuestSubmit, questReferenceSearch, QUEST_DEV_VERSION,
   type QuestAttemptContext, type QuestReadReference,
 } from "./quest-contract-v0";
 import type { QuestActionKind } from "./quest-state";
 
 const path = "/dev/fg07/v0";
+
+export async function readQuestQAAvailability(signal: AbortSignal): Promise<boolean> {
+  try {
+    const { data } = await request<{ questContract?: string }>("GET", "/health", undefined, { signal });
+    return data?.questContract === QUEST_DEV_VERSION;
+  } catch {
+    return false;
+  }
+}
 
 export async function readDevQuest(reference: QuestReadReference, scope: RequestScope) {
   const query = questReferenceSearch(reference).toString();

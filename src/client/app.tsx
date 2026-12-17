@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { AdminUsersPage } from "./features/auth/AdminUsersPage";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
 import { AuthProvider, useAuth } from "./features/auth/auth-context";
@@ -16,6 +17,7 @@ import { NexusScanPage } from "./features/diagnostic/NexusScanPage";
 import { MockExam, MockLobby, MockResultPage } from "./features/mockexam/pages";
 import { NexusFormsPage } from "./features/diagnostic/NexusFormsPage";
 import { LandingPage } from "./features/auth/LandingPage";
+import { readQuestQAAvailability } from "./features/quests/quest-api";
 import { QuestDevRoute, questDevelopmentEnabled } from "./features/quests/quest-dev-route";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebookPage";
@@ -99,10 +101,23 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled }: { enabl
 }
 
 export function App() {
+  const [questEnabled, setQuestEnabled] = useState<boolean | undefined>(
+    import.meta.env.DEV ? questDevelopmentEnabled : undefined,
+  );
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2000)]);
+    void readQuestQAAvailability(signal).then((enabled) => {
+      if (!controller.signal.aborted) setQuestEnabled(enabled);
+    });
+    return () => controller.abort();
+  }, []);
+  if (questEnabled === undefined) return <WorldLoadingScreen label="Connecting to Little Bird…" />;
   return (
     <BrowserRouter>
       <ContentLanguageProvider>
-        <AuthProvider><AppRoutes /></AuthProvider>
+        <AuthProvider><AppRoutes enableDevQuests={questEnabled} /></AuthProvider>
       </ContentLanguageProvider>
     </BrowserRouter>
   );

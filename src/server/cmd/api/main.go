@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"littlebird/database/dev/fg07"
 	"littlebird/server/app"
 	"littlebird/server/internal/fg07devconfig"
 	sessionauth "littlebird/server/modules/auth"
@@ -70,6 +71,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	cfg.QuestQA, err = fg07devconfig.QAEnabled(appEnv, os.Getenv("FG07_STAGING_QA_ENABLED"), principalSetting)
+	if err != nil {
+		return err
+	}
 	devPrincipal, fixture, err := auth.DevPrincipal(appEnv, principalSetting)
 	if err != nil {
 		return err
@@ -82,6 +87,11 @@ func run() error {
 	openCtx, cancelOpen := context.WithTimeout(ctx, 10*time.Second)
 	defer cancelOpen()
 	databaseURL := os.Getenv("DATABASE_URL")
+	if cfg.QuestQA {
+		if err := fg07devconfig.CheckQADatabase(databaseURL); err != nil {
+			return err
+		}
+	}
 	var pool *pgxpool.Pool
 	if questEnabled {
 		var local *pgxpool.Config
@@ -99,7 +109,12 @@ func run() error {
 	}
 	defer pool.Close()
 
-	quest, err := configureQuestDevelopment(openCtx, pool, questEnabled)
+	if cfg.QuestQA {
+		if _, err := db.ApplyMigrations(openCtx, pool, fg07.Migrations, "migrations"); err != nil {
+			return fmt.Errorf("prepare FG07 staging QA schema: %w", err)
+		}
+	}
+	quest, err := configureQuestDevelopment(openCtx, pool, questEnabled || cfg.QuestQA)
 	if err != nil {
 		return err
 	}
@@ -170,11 +185,12 @@ func configureQuestDevelopment(ctx context.Context, pool *pgxpool.Pool, enabled 
 		}
 		return questdev.New(pool), nil
 	}
-	if pool.Config().ConnConfig.Database == fg07devconfig.DatabaseName {
+	switch name := pool.Config().ConnConfig.Database; name {
+	case fg07devconfig.DatabaseName, fg07devconfig.QADatabaseName:
 		// The dedicated database may contain Quest-bound attempts, or be
 		// bootstrapped while this process is running. Their FG04 routes
 		// always require the Quest access guard.
-		return nil, fmt.Errorf("the disposable %s database requires FG07 development mode", fg07devconfig.DatabaseName)
+		return nil, fmt.Errorf("the dedicated %s database requires its FG07 mode", name)
 	}
 	return nil, nil
 }
@@ -193,7 +209,12 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 	router.Group(func(r chi.Router) {
 		r.Use(httpx.RequestID, httpx.Recover, devPrincipal)
 		r.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
-			httpx.WriteData(w, http.StatusOK, map[string]string{"status": "ok"})
+			status := map[string]string{"status": "ok"}
+			if cfg.QuestQA && quest != nil && fixture == nil {
+				status["questContract"] = questdev.ContractVersion
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			httpx.WriteData(w, http.StatusOK, status)
 		})
 		adminGuard := auth.RequireAdmin
 		if fixture == nil {
