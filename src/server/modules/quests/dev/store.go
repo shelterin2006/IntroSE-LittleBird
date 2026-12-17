@@ -38,6 +38,12 @@ type stateWriter interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }
 
+func HasBindingsTable(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
+	var exists bool
+	err := pool.QueryRow(ctx, `SELECT to_regclass('fg07_dev.bindings') IS NOT NULL`).Scan(&exists)
+	return exists, err
+}
+
 func CheckSchema(ctx context.Context, pool *pgxpool.Pool) error {
 	var migrationReady bool
 	err := pool.QueryRow(ctx, `SELECT bool_and(to_regclass('fg07_dev.' || relation) IS NOT NULL)

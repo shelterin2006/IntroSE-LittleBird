@@ -32,8 +32,8 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 		t.Fatal(err)
 	}
 	passThrough := func(next http.Handler) http.Handler { return next }
-	const base = "/api/v1/dev/fg07/v0"
-	const collection = base + "/quests"
+	const collection = "/api/v1/quests"
+	const devCollection = "/api/v1/dev/fg07/v0/quests"
 	if _, err := configureQuestDevelopment(ctx, pool, true); err == nil {
 		t.Fatal("configured Quest development without its schema")
 	}
@@ -61,12 +61,15 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 		t.Fatal(err)
 	}
 	handler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, quest)
+	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, devCollection, "", "", owner), http.StatusOK)
+	requireStatus(t, apiRequest(handler, http.MethodGet, collection, "", "", owner), http.StatusNotFound)
 	if strings.Contains(apiRequest(handler, http.MethodGet, "/api/v1/health", "", "").Body.String(), "questContract") {
 		t.Fatal("the local dev opt-in advertised the packaged QA route")
 	}
 	options.QuestQA = true
-	qaHandler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, quest)
-	health := apiRequest(qaHandler, http.MethodGet, "/api/v1/health", "", "")
+	handler = newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, quest)
+	requireStatus(t, apiRequest(handler, http.MethodGet, devCollection, "", "", owner), http.StatusNotFound)
+	health := apiRequest(handler, http.MethodGet, "/api/v1/health", "", "")
 	requireStatus(t, health, http.StatusOK)
 	if health.Header().Get("Cache-Control") != "no-store" ||
 		!strings.Contains(health.Body.String(), `"questContract":"fg07-dev/v0"`) {
@@ -105,7 +108,7 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 	}
 	requireStatus(t, apiRequest(handler, http.MethodGet, attemptPath, "", "", foreign), http.StatusNotFound)
 	requireStatus(t, apiRequest(handler, http.MethodPost, attemptPath+"/submit", "", "http://example.com", owner), http.StatusNotFound)
-	boundSubmit := base + "/attempts/" + launched.Data.AttemptID + "/submit"
+	boundSubmit := collection + "/attempts/" + launched.Data.AttemptID + "/submit"
 	requireStatus(t, apiRequest(handler, http.MethodPost, boundSubmit, "", "http://example.com", foreign), http.StatusNotFound)
 	requireStatus(t, apiRequest(handler, http.MethodGet, collection+"?attemptId="+launched.Data.AttemptID, "", "", foreign), http.StatusNotFound)
 	var intents int
@@ -136,6 +139,16 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 		t.Fatalf("standalone start changed: %s (%v)", start.Body, err)
 	}
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+standalone.Data.ID+"/submit", "", "http://example.com", owner), http.StatusOK)
+	paused, err := configureQuestDevelopment(ctx, pool, false)
+	if err != nil || paused == nil {
+		t.Fatalf("disabling Quest lost the guard for existing bindings: %v", err)
+	}
+	options.QuestQA, options.QuestPaused = false, true
+	pausedHandler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, paused)
+	requireStatus(t, apiRequest(pausedHandler, http.MethodGet, collection, "", "", owner), http.StatusNotFound)
+	requireStatus(t, apiRequest(pausedHandler, http.MethodGet, attemptPath, "", "", owner), http.StatusNotFound)
+	requireStatus(t, apiRequest(pausedHandler, http.MethodPost, attemptPath+"/submit", "", "http://example.com", owner), http.StatusNotFound)
+	requireStatus(t, apiRequest(pausedHandler, http.MethodGet, "/api/v1/attempts/"+standalone.Data.ID, "", "", owner), http.StatusOK)
 	if _, err := pool.Exec(ctx, "UPDATE sessions SET expires_at = now() WHERE user_id = (SELECT id FROM users WHERE email = 'quest-owner@example.test')"); err != nil {
 		t.Fatal(err)
 	}

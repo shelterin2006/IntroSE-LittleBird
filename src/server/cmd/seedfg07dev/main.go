@@ -1,5 +1,5 @@
-// Command seedfg07dev bootstraps the proposed Quest contract in a dedicated
-// development or staging QA database and assigns the catalog to registered learners.
+// Command seedfg07dev assigns the Quest catalog to registered learners.
+// Local development uses the disposable database; staging uses published lessons.
 package main
 
 import (
@@ -18,6 +18,7 @@ import (
 	"littlebird/server/internal/fg07devconfig"
 	questdev "littlebird/server/modules/quests/dev"
 	"littlebird/server/shared/db"
+	"littlebird/server/shared/media"
 )
 
 func main() {
@@ -66,7 +67,7 @@ func run(learnerEmails, lessonIDs []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	if qa {
-		if err := fg07devconfig.CheckQADatabase(databaseURL); err != nil {
+		if err := media.ValidateConfigFromEnv(); err != nil {
 			return err
 		}
 		if len(lessonIDs) != 2 {
@@ -77,6 +78,9 @@ func run(learnerEmails, lessonIDs []string) error {
 			return err
 		}
 		defer pool.Close()
+		if err := questdev.CheckSchema(ctx, pool); err != nil {
+			return fmt.Errorf("start the staging API with FG07 enabled before assigning quests: %w", err)
+		}
 		return questdev.SeedForLessons(ctx, pool, learnerEmails, [2]string{lessonIDs[0], lessonIDs[1]})
 	}
 	if len(lessonIDs) > 0 {

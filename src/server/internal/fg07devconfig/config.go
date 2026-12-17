@@ -17,25 +17,20 @@ const (
 )
 
 func QAEnabled(appEnv, flag, devPrincipal string) (bool, error) {
+	if appEnv != "staging" {
+		return false, nil
+	}
 	switch flag {
 	case "", "false":
 		return false, nil
 	case "true":
-		if appEnv != "staging" || devPrincipal != "" {
+		if devPrincipal != "" {
 			return false, fmt.Errorf("FG07_STAGING_QA_ENABLED requires APP_ENV=staging and real sessions")
 		}
 		return true, nil
 	default:
 		return false, fmt.Errorf("FG07_STAGING_QA_ENABLED must be true or false")
 	}
-}
-
-func CheckQADatabase(databaseURL string) error {
-	cfg, err := pgxpool.ParseConfig(databaseURL)
-	if databaseURL == "" || err != nil || cfg.ConnConfig.Database != QADatabaseName {
-		return fmt.Errorf("FG07 staging QA requires the dedicated %s database", QADatabaseName)
-	}
-	return nil
 }
 
 func Enabled(appEnv, flag, devPrincipal string) (bool, error) {

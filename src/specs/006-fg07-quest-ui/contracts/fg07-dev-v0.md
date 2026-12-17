@@ -1,10 +1,10 @@
 # Proposed FG07 Development Contract v0
 
-**Status** Development proposal for U06. Use both local opt-ins for the development demo. The [staging QA preview](../quickstart.md#staging-qa-preview) exposes the same version on a dedicated QA database. The official contract and Staging acceptance await D1–D3. [Spec clarification](../spec.md#contract-decisions-for-clarification) · [Official integration boundary](quest-ui.md#evidence-needed-for-the-live-adapter)
+**Status** Development proposal for U06. Use both local opt-ins for the development demo. The [staging integration](../quickstart.md#test-quest-on-staging) uses the same contract through `/api/v1/quests` and the staging database. The official contract and Staging acceptance await D1–D3. [Spec clarification](../spec.md#contract-decisions-for-clarification) · [Official integration boundary](quest-ui.md#evidence-needed-for-the-live-adapter)
 
 ## Transport and Authorization
 
-All operations are same-origin under `/api/v1/dev/fg07/v0` and reuse FG01 session authentication and the learner role guard. The server derives ownership from the session and checks references and action permissions. Writes use the existing same-origin guard. Private responses use `Cache-Control: private, no-store`. Vite exposes the UI only in development with `VITE_FG07_DEV_ENABLED=true`. The API requires `APP_ENV=development`, `FG07_DEV_ENABLED=true`, an empty `DEV_PRINCIPAL`, the local `littlebird_fg07_dev` database and its dev migration. The API binds to `127.0.0.1` in this mode. It refuses to serve that database with the opt-in disabled so persisted Quest attempts stay guarded.
+Local operations are same-origin under `/api/v1/dev/fg07/v0`. On staging, use `/api/v1/quests` for reads and launches and `/api/v1/quests/attempts/{attemptId}/submit` for Quest submission. Both use FG01 session authentication and the learner role guard. The server derives ownership from the session and checks references and action permissions. Writes use the existing same-origin guard. Private responses use `Cache-Control: private, no-store`. Vite exposes the UI only in development with `VITE_FG07_DEV_ENABLED=true`. The API requires `APP_ENV=development`, `FG07_DEV_ENABLED=true`, an empty `DEV_PRINCIPAL`, the local `littlebird_fg07_dev` database and its dev migration. The API binds to `127.0.0.1` in this mode. It refuses to serve that database with the opt-in disabled so persisted Quest attempts stay guarded.
 
 | Status | Meaning |
 | --- | --- |

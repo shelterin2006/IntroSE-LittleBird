@@ -120,31 +120,31 @@ The test filenames in the unit column are proposed companion files under `src/cl
 | AC3-03 Learner changes during read | `use-quest.test.tsx` rejects obsolete contexts. `src/client/shared/api.test.ts` suppresses stale 401 broadcast. `src/client/features/auth/auth-context.test.tsx` checks session generation changes. | Drive AuthProvider and RequireRole with deferred fetch. Test late A success and late A 401 after B signs in and a same-learner re-login. | Switch between QA learners during a controlled read. Check no A data or actions appear, and B stays signed in after A's late response. |
 
 
-## Staging QA preview
+## Test Quest on staging
 
-Deploy the normal application image to an HTTPS staging QA instance using a separate
-PostgreSQL database named `littlebird_fg07_qa`. Set `APP_ENV=staging` and
-`FG07_STAGING_QA_ENABLED=true`. Leave `DEV_PRINCIPAL` empty and use real FG01
-sessions. The API installs the preview schema and the packaged client reads its
-contract version from `/api/v1/health`. Keep database and session settings
-separate from shared staging and production. Keep the approved staging app
-and media settings documented in `.env.example`.
+Deploy the normal application image to staging with its existing PostgreSQL
+database and HTTPS application origin. Set `APP_ENV=staging` and
+`FG07_STAGING_QA_ENABLED=true`. Leave `DEV_PRINCIPAL` empty. The API installs
+the Quest tables and advertises the contract to the packaged client. The
+authenticated preview uses `GET /api/v1/quests`. Production ignores the staging
+flag, and disabling it on staging keeps existing Quest attempts protected.
 
-Create synthetic learner accounts in the QA instance and publish two synthetic
-graded lessons there. Run the following inside the QA app container, using their
-actual lesson UUIDs in checkpoint order. Repeat `--learner-email` to assign more
-learners. Leave a learner unassigned for the empty-state case.
+Use existing authorized QA learner accounts and two published graded lessons
+accessible to those learners. Run the following in the staging app container
+with the lesson UUIDs in checkpoint order. Repeat `--learner-email` to assign more
+QA learners. Leave a learner unassigned for the empty-state case.
 
 ```sh
 seedfg07dev --lesson-id <first-lesson-uuid> --lesson-id <second-lesson-uuid> \
   --learner-email learner-a@example.test
 ```
 
-Open **Quest** from the map as the assigned learner. Both checkpoints require
-100% correct. The first unlocks the second and allows review and replay. The
-second issues the preview grant and access confirmation. Existing attempts are
-preserved when the seed command is repeated with the same lesson IDs.
+Open **Quest** from the staging map. Each checkpoint requires 100% correct in
+this QA catalog. The first unlocks the second and allows replay. The second
+confirms the Quest grant and access outcome. Run again with the same lesson IDs
+to add assignments while preserving recorded progress.
 
-The preview runs the proposed v0 contract. Official staging acceptance still
-requires D1–D3 approval and the remaining fixtures and fault controls listed in
-the [staging checklist](../../../docs/test/fg07-quest-ui-staging.md).
+This staging path exercises the current v0 contract and real persisted lesson
+attempts. Official reward and zone rules still need D1–D3 approval. The
+[staging checklist](../../../docs/test/fg07-quest-ui-staging.md) lists the
+extra fixtures and fault controls for formal acceptance.

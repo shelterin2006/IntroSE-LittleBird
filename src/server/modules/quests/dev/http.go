@@ -14,14 +14,25 @@ import (
 	"littlebird/server/shared/httpx"
 )
 
-const RoutePrefix = "/dev/fg07/v0"
+const (
+	RoutePrefix        = "/dev/fg07/v0"
+	StagingRoutePrefix = "/quests"
+)
 
 func (s *Service) Register(router chi.Router) {
-	router.Route(RoutePrefix, func(r chi.Router) {
+	s.registerRoutes(router, RoutePrefix+"/quests", RoutePrefix+"/attempts")
+}
+
+func (s *Service) RegisterStaging(router chi.Router) {
+	s.registerRoutes(router, StagingRoutePrefix, StagingRoutePrefix+"/attempts")
+}
+
+func (s *Service) registerRoutes(router chi.Router, questPath, attemptPath string) {
+	router.Group(func(r chi.Router) {
 		r.Use(requireLearner)
-		r.Get("/quests", httpx.HandlerFunc(s.readHTTP).ServeHTTP)
-		r.Post("/quests/{questID}/checkpoints/{checkpointID}/launch", httpx.HandlerFunc(s.launchHTTP).ServeHTTP)
-		r.Post("/attempts/{attemptID}/submit", httpx.HandlerFunc(s.submitHTTP).ServeHTTP)
+		r.Get(questPath, httpx.HandlerFunc(s.readHTTP).ServeHTTP)
+		r.Post(questPath+"/{questID}/checkpoints/{checkpointID}/launch", httpx.HandlerFunc(s.launchHTTP).ServeHTTP)
+		r.Post(attemptPath+"/{attemptID}/submit", httpx.HandlerFunc(s.submitHTTP).ServeHTTP)
 	})
 }
 

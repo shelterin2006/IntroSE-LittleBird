@@ -87,11 +87,6 @@ func run() error {
 	openCtx, cancelOpen := context.WithTimeout(ctx, 10*time.Second)
 	defer cancelOpen()
 	databaseURL := os.Getenv("DATABASE_URL")
-	if cfg.QuestQA {
-		if err := fg07devconfig.CheckQADatabase(databaseURL); err != nil {
-			return err
-		}
-	}
 	var pool *pgxpool.Pool
 	if questEnabled {
 		var local *pgxpool.Config
@@ -114,10 +109,12 @@ func run() error {
 			return fmt.Errorf("prepare FG07 staging QA schema: %w", err)
 		}
 	}
-	quest, err := configureQuestDevelopment(openCtx, pool, questEnabled || cfg.QuestQA)
+	questActive := questEnabled || cfg.QuestQA
+	quest, err := configureQuestDevelopment(openCtx, pool, questActive)
 	if err != nil {
 		return err
 	}
+	cfg.QuestPaused = quest != nil && !questActive
 	cancelOpen()
 
 	if fixture != nil {
@@ -147,7 +144,7 @@ func run() error {
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute,
 	}
-	if quest != nil {
+	if quest != nil && questActive {
 		workerCtx, stopWorker := context.WithCancel(ctx)
 		workerDone := make(chan struct{})
 		go func() {
@@ -192,6 +189,15 @@ func configureQuestDevelopment(ctx context.Context, pool *pgxpool.Pool, enabled 
 		// always require the Quest access guard.
 		return nil, fmt.Errorf("the dedicated %s database requires its FG07 mode", name)
 	}
+	// Disabling the routes must not turn a previously bound Quest attempt
+	// into a standalone lesson with access to the generic submit endpoint.
+	exists, err := questdev.HasBindingsTable(ctx, pool)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return questdev.New(pool), nil
+	}
 	return nil, nil
 }
 
@@ -210,7 +216,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		r.Use(httpx.RequestID, httpx.Recover, devPrincipal)
 		r.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 			status := map[string]string{"status": "ok"}
-			if cfg.QuestQA && quest != nil && fixture == nil {
+			if cfg.QuestQA && !cfg.QuestPaused && quest != nil && fixture == nil {
 				status["questContract"] = questdev.ContractVersion
 			}
 			w.Header().Set("Cache-Control", "no-store")
@@ -235,7 +241,11 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			lessonattempts.WithDiagnosticExtension(lessonattempts.NewFoundationDiagnosticAdapter()),
 		}
 		if quest != nil {
-			lessonOptions = append(lessonOptions, lessonattempts.WithAccessGuard(quest.GuardAttempt))
+			guard := quest.GuardAttempt
+			if cfg.QuestPaused {
+				guard = quest.GuardPausedAttempt
+			}
+			lessonOptions = append(lessonOptions, lessonattempts.WithAccessGuard(guard))
 		}
 		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{}, lessonOptions...)
 		mediaOrigin := os.Getenv("R2_PUBLIC_URL")
@@ -261,8 +271,12 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				world.RegisterLearner(learner, pool)
 				registerNexusPreflight(learner, pool, mediaOrigin, mediaReader)
 				vocabulary.NewHandler(pool).Register(learner)
-				if quest != nil && fixture == nil {
-					quest.Register(learner)
+				if quest != nil && fixture == nil && !cfg.QuestPaused {
+					if cfg.QuestQA {
+						quest.RegisterStaging(learner)
+					} else {
+						quest.Register(learner)
+					}
 				}
 			})
 			api.Group(func(private chi.Router) {
@@ -310,6 +324,9 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 	}))
 	protected := protection.Handler(router)
 	questPath := "/api/v1" + questdev.RoutePrefix
+	if cfg.QuestQA {
+		questPath = "/api/v1" + questdev.StagingRoutePrefix
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/birdie" || strings.HasPrefix(r.URL.Path, "/api/birdie/") {
 			w.Header().Set("Cache-Control", "no-store")
