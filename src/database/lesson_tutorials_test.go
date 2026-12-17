@@ -54,12 +54,23 @@ func TestTutorialMigrationArchivesOnlySprint5TeachingOnlyGuides(t *testing.T) {
 		}
 	}
 
+	mustExec(t, pool,
+		`INSERT INTO lessons (id,slug,title,toeic_part,skill,status,created_by) VALUES
+			('00000000-0000-4000-8000-0000000000b4','tutorial-ets2024-t01-part-5','Tutorial',5,'reading','published','00000000-0000-4000-8000-0000000000a1')`,
+		`INSERT INTO lesson_tutorials (lesson_id,tutorial_lesson_id) VALUES
+			('00000000-0000-4000-8000-0000000000b2','00000000-0000-4000-8000-0000000000b4')`,
+	)
+
 	down, err := fs.ReadFile(database.Migrations, "migrations/0026_lesson_tutorials.down.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 	mustExec(t, pool, string(down))
-	if got := statuses()["s5-p1-t04-office"]; got != "published" {
+	afterDown := statuses()
+	if got := afterDown["s5-p1-t04-office"]; got != "published" {
 		t.Fatalf("after down migration the guide is %q, want published", got)
+	}
+	if got := afterDown["tutorial-ets2024-t01-part-5"]; got != "archived" {
+		t.Fatalf("after down migration the linked tutorial is %q, want archived", got)
 	}
 }

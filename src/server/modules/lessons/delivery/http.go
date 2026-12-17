@@ -112,50 +112,62 @@ func (h *Handler) localizeLesson(ctx context.Context, lang string, lesson *Lesso
 	if h.translations == nil || lang == "" || lesson == nil {
 		return
 	}
-	h.localizeHeader(ctx, lang, lesson.ID, &lesson.Title, &lesson.Description)
-	h.localizeTeachings(ctx, lang, lesson.Teachings)
-	if tutorial := lesson.Tutorial; tutorial != nil {
-		h.localizeHeader(ctx, lang, tutorial.ID, &tutorial.Title, &tutorial.Description)
-		h.localizeTeachings(ctx, lang, tutorial.Teachings)
+	lessonIDs := []string{lesson.ID}
+	if lesson.Tutorial != nil {
+		lessonIDs = append(lessonIDs, lesson.Tutorial.ID)
 	}
-}
-
-func (h *Handler) localizeHeader(ctx context.Context, lang, lessonID string, title, description *string) {
-	byLesson, err := h.translations.Lookup(ctx, contentlang.EntityLesson, lang, []string{lessonID})
-	if err != nil {
-		return
-	}
-	if tr, ok := byLesson[lessonID]; ok {
-		if tr.Title != "" {
-			*title = tr.Title
+	if byLesson, err := h.translations.Lookup(ctx, contentlang.EntityLesson, lang, lessonIDs); err == nil {
+		applyHeader := func(id string, title, description *string) {
+			if tr, ok := byLesson[id]; ok {
+				if tr.Title != "" {
+					*title = tr.Title
+				}
+				if tr.Body != "" {
+					*description = tr.Body
+				}
+			}
 		}
-		if tr.Body != "" {
-			*description = tr.Body
+		applyHeader(lesson.ID, &lesson.Title, &lesson.Description)
+		if lesson.Tutorial != nil {
+			applyHeader(lesson.Tutorial.ID, &lesson.Tutorial.Title, &lesson.Tutorial.Description)
 		}
 	}
-}
-
-func (h *Handler) localizeTeachings(ctx context.Context, lang string, teachings []attempts.Teaching) {
-	if len(teachings) == 0 {
-		return
+	tIDs := make([]string, 0, len(lesson.Teachings)+func() int {
+		if lesson.Tutorial != nil {
+			return len(lesson.Tutorial.Teachings)
+		}
+		return 0
+	}())
+	for i := range lesson.Teachings {
+		tIDs = append(tIDs, lesson.Teachings[i].ID)
 	}
-	tIDs := make([]string, len(teachings))
-	for i := range teachings {
-		tIDs[i] = teachings[i].ID
+	if lesson.Tutorial != nil {
+		for i := range lesson.Tutorial.Teachings {
+			tIDs = append(tIDs, lesson.Tutorial.Teachings[i].ID)
+		}
+	}
+	if len(tIDs) == 0 {
+		return
 	}
 	byTeaching, err := h.translations.Lookup(ctx, contentlang.EntityTeaching, lang, tIDs)
 	if err != nil {
 		return
 	}
-	for i := range teachings {
-		if tr, ok := byTeaching[teachings[i].ID]; ok {
-			if tr.Title != "" {
-				teachings[i].Title = tr.Title
-			}
-			if tr.Body != "" {
-				teachings[i].Body = tr.Body
+	applyTeachings := func(teachings []attempts.Teaching) {
+		for i := range teachings {
+			if tr, ok := byTeaching[teachings[i].ID]; ok {
+				if tr.Title != "" {
+					teachings[i].Title = tr.Title
+				}
+				if tr.Body != "" {
+					teachings[i].Body = tr.Body
+				}
 			}
 		}
+	}
+	applyTeachings(lesson.Teachings)
+	if lesson.Tutorial != nil {
+		applyTeachings(lesson.Tutorial.Teachings)
 	}
 }
 

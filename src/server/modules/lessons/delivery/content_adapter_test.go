@@ -261,3 +261,33 @@ func TestSQLContentReaderRetainsVersionsAndProtectedFieldsPrivately(t *testing.T
 		t.Fatalf("missing err=%v", err)
 	}
 }
+
+func TestListPublishedExcludesLinkedGigTutorials(t *testing.T) {
+	pool := sqlContentPool(t)
+	ctx := context.Background()
+	lessons := seedSQLContent(t, pool)
+	if len(lessons) < 2 {
+		t.Fatalf("expected at least 2 seeded lessons, got %d", len(lessons))
+	}
+	const learner = "00000000-0000-4000-8000-0000000000d9"
+	if _, err := pool.Exec(ctx, `INSERT INTO users(id,email,password_hash,role)
+		VALUES ($1,'tutorial-filter@fg04.test','!x','learner')`, learner); err != nil {
+		t.Fatal(err)
+	}
+	gigID, tutorialID := lessons[0].ID, lessons[1].ID
+	if _, err := pool.Exec(ctx, `INSERT INTO lesson_tutorials(lesson_id,tutorial_lesson_id) VALUES ($1,$2)`, gigID, tutorialID); err != nil {
+		t.Fatal(err)
+	}
+	page, err := delivery.NewSQLContentReader(pool).ListPublishedReadOnly(ctx, learner, delivery.ListFilter{Page: 1, PageSize: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Total != len(lessons)-1 || len(page.Lessons) != len(lessons)-1 {
+		t.Fatalf("total=%d len=%d want=%d (linked tutorial must be excluded)", page.Total, len(page.Lessons), len(lessons)-1)
+	}
+	for _, lesson := range page.Lessons {
+		if lesson.ID == tutorialID {
+			t.Fatalf("linked tutorial %s leaked into ListPublishedReadOnly", tutorialID)
+		}
+	}
+}

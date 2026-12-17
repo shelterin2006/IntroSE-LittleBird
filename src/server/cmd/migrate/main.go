@@ -108,20 +108,27 @@ func seedTeachingLessons(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 // this database yet (for example ETS content on a fresh development database) are skipped and
 // linked by a later run.
 func linkTutorials(ctx context.Context, pool *pgxpool.Pool, packages []teachingPackage) error {
+	gigSlugs := make([]string, 0, len(packages))
+	tutorialSlugs := make([]string, 0, len(packages))
 	for _, pkg := range packages {
 		if pkg.TutorialFor == "" {
 			continue
 		}
-		if _, err := pool.Exec(ctx, `
-			INSERT INTO lesson_tutorials (lesson_id, tutorial_lesson_id)
-			SELECT gig.id, tutorial.id FROM lessons gig, lessons tutorial
-			WHERE gig.slug = $1 AND tutorial.slug = $2 AND tutorial.status = 'published'
-			ON CONFLICT (lesson_id) DO UPDATE SET tutorial_lesson_id = EXCLUDED.tutorial_lesson_id`,
-			pkg.TutorialFor, pkg.Lesson.Slug); err != nil {
-			return err
-		}
+		gigSlugs = append(gigSlugs, pkg.TutorialFor)
+		tutorialSlugs = append(tutorialSlugs, pkg.Lesson.Slug)
 	}
-	return nil
+	if len(gigSlugs) == 0 {
+		return nil
+	}
+	_, err := pool.Exec(ctx, `
+		INSERT INTO lesson_tutorials (lesson_id, tutorial_lesson_id)
+		SELECT gig.id, tutorial.id
+		FROM unnest($1::text[], $2::text[]) AS pairs(gig_slug, tutorial_slug)
+		JOIN lessons gig ON gig.slug = pairs.gig_slug
+		JOIN lessons tutorial ON tutorial.slug = pairs.tutorial_slug AND tutorial.status = 'published'
+		ON CONFLICT (lesson_id) DO UPDATE SET tutorial_lesson_id = EXCLUDED.tutorial_lesson_id`,
+		gigSlugs, tutorialSlugs)
+	return err
 }
 
 type translationSeed struct {
