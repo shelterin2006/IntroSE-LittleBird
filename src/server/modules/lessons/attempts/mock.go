@@ -12,8 +12,16 @@ import (
 const AttemptTest AttemptKind = "test"
 const mockPolicyVersion = "form-lookup-v1"
 const MockMaxSeconds = 86400
+const MockRequiredLevel = LevelNightCityLegend
 
-var errMockActive = errors.New("another mock is active")
+var (
+	errMockActive = errors.New("another mock is active")
+	errMockLocked = errors.New("timed mock tests require level 10")
+)
+
+type mockLevelReader interface {
+	LearnerExperience(ctx context.Context, owner string) (int, error)
+}
 
 type MockPolicy struct {
 	LimitSeconds       int             `json:"limitSeconds"`

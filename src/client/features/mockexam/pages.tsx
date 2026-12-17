@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
+import { useContentLanguage } from "../../shared/content-language";
 import { isDialogBackdropClick } from "../../shared/dialog-backdrop";
 import { StatusBanner } from "../../shared/status-banner";
 import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
@@ -15,7 +16,9 @@ const scope = (form: api.MockForm) => form.scope === "mock_full" ? "Full Mock Te
 const itemsFor = (groups: QuestionGroup[]) => groups.flatMap((group) => group.questions.map((question) => ({ question, group })));
 
 export function MockLobby() {
-  const [data, setData] = useState<Awaited<ReturnType<typeof api.lobby>>["data"]>();
+  const { lang } = useContentLanguage();
+  const vi = lang === "vi";
+  const [data, setData] = useState<api.MockLobbyData>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -26,6 +29,11 @@ export function MockLobby() {
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  const lockedByLevel = data?.unlocked === false;
+  const reqLevel = data?.requiredLevel ?? 10;
+  const curLevel = data?.level ?? 1;
+  const curExp = data?.exp ?? 0;
+  const reqExp = data?.requiredExp ?? 7500;
   async function start(formId: string) {
     setStarting(true); setError("");
     try {
@@ -52,25 +60,42 @@ export function MockLobby() {
         <p>Resume and submit your active test before starting another Mock Test.</p></div>
       <Link className="cb gold" to={api.attemptPath(data.active.id)}>Resume Active Test</Link>
     </section>}
+    {lockedByLevel && !data?.active && <section className="mock-panel mock-active-notice" aria-labelledby="mock-level-lock-title">
+      <div>
+        <h2 id="mock-level-lock-title">{vi ? `Bài thi thử tính giờ mở khóa ở Cấp ${reqLevel}` : `Timed Mock Tests unlock at Level ${reqLevel}`}</h2>
+        <p>{vi
+          ? `Đạt Cấp ${reqLevel} (Night City Legend · ${reqExp} EXP) để mở khóa bài thi thử tính giờ. Tiến độ hiện tại: Lv ${curLevel} (${curExp} / ${reqExp} EXP).`
+          : `Reach Level ${reqLevel} (Night City Legend · ${reqExp} EXP) to unlock Timed Mock Tests. Current progress: Lv ${curLevel} (${curExp} / ${reqExp} EXP).`}</p>
+      </div>
+      <Link className="cb gold" to="/learn/map">{vi ? "Luyện tập trên Bản đồ" : "Train in District Map"}</Link>
+    </section>}
     {data?.forms.length === 0 && <div className="mock-panel mock-empty"><p>No published Mock Tests are available.</p></div>}
-    <div className="mock-cards">{data?.forms.map((form) => <article className={`mock-panel mock-card${data.active?.formId === form.id ? " mock-card-active" : ""}`} key={form.id}>
-      <div className="mock-card-head">
-        <span className={`pill ${form.scope === "mock_full" ? "gold" : "read"}`}>{scope(form)}</span>
-        {data.active?.formId === form.id && <span className="pill listen">In Progress</span>}
-      </div>
-      <h2 className="d d-md">{form.title}</h2>
-      <div className="mock-card-meta">
-        <p className="mock-meta-row">{form.parts.some((p) => p <= 4) && "Listening "}{form.parts.some((p) => p >= 5) && "Reading "}· Parts {form.parts.join(", ")}</p>
-        <p className="mock-meta-row mock-meta-stat">{form.questionCount} questions · Time limit {countdown(form.limitSeconds)}</p>
-      </div>
-      <div className="mock-card-foot">
-        {data.active?.formId === form.id
-          ? <Link className="cb gold" to={api.attemptPath(data.active.id)}>Resume Test</Link>
-          : <><button className={`cb gold${data.active ? " mock-start-locked" : ""}`} disabled={starting || !!data.active}
-              aria-describedby={data.active ? `mock-locked-${form.id}` : undefined} onClick={() => void start(form.id)}>Start Mock Test</button>
-            {data.active && <p className="mock-lock-hint" id={`mock-locked-${form.id}`}>Submit your active test to unlock Start.</p>}</>}
-      </div>
-    </article>)}</div>
+    <div className="mock-cards">{data?.forms.map((form) => {
+      const startLocked = !!data.active || lockedByLevel;
+      const lockHint = data.active
+        ? "Submit your active test to unlock Start."
+        : lockedByLevel
+          ? (vi ? `Cần đạt Cấp ${reqLevel} để bắt đầu thi thử.` : `Reach Level ${reqLevel} to unlock Start.`)
+          : undefined;
+      return <article className={`mock-panel mock-card${data.active?.formId === form.id ? " mock-card-active" : ""}`} key={form.id}>
+        <div className="mock-card-head">
+          <span className={`pill ${form.scope === "mock_full" ? "gold" : "read"}`}>{scope(form)}</span>
+          {data.active?.formId === form.id && <span className="pill listen">In Progress</span>}
+        </div>
+        <h2 className="d d-md">{form.title}</h2>
+        <div className="mock-card-meta">
+          <p className="mock-meta-row">{form.parts.some((p) => p <= 4) && "Listening "}{form.parts.some((p) => p >= 5) && "Reading "}· Parts {form.parts.join(", ")}</p>
+          <p className="mock-meta-row mock-meta-stat">{form.questionCount} questions · Time limit {countdown(form.limitSeconds)}</p>
+        </div>
+        <div className="mock-card-foot">
+          {data.active?.formId === form.id
+            ? <Link className="cb gold" to={api.attemptPath(data.active.id)}>Resume Test</Link>
+            : <><button className={`cb gold${startLocked ? " mock-start-locked" : ""}`} disabled={starting || startLocked}
+                aria-describedby={lockHint ? `mock-locked-${form.id}` : undefined} onClick={() => void start(form.id)}>Start Mock Test</button>
+              {lockHint && <p className="mock-lock-hint" id={`mock-locked-${form.id}`}>{lockHint}</p>}</>}
+        </div>
+      </article>;
+    })}</div>
   </section>;
 }
 

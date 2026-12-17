@@ -49,6 +49,20 @@ describe("FG10 screens", () => {
     expect(api.start).not.toHaveBeenCalled();
   });
 
+  it("locks Start Mock Test and explains the Level 10 requirement when below Level 10", async () => {
+    vi.mocked(api.lobby).mockResolvedValue({
+      data: { forms: [form], active: null, level: 9, requiredLevel: 10, exp: 7499, requiredExp: 7500, unlocked: false },
+    });
+    renderRoute(api.mockPath);
+    const notice = await screen.findByRole("region", { name: "Timed Mock Tests unlock at Level 10" });
+    expect(within(notice).getByText(/Lv 9 \(7499 \/ 7500 EXP\)/)).toBeTruthy();
+    expect(within(notice).getByRole("link", { name: "Train in District Map" }).getAttribute("href")).toBe("/learn/map");
+    const locked = screen.getByRole<HTMLButtonElement>("button", { name: "Start Mock Test", description: "Reach Level 10 to unlock Start." });
+    expect(locked.disabled).toBe(true);
+    fireEvent.click(locked);
+    expect(api.start).not.toHaveBeenCalled();
+  });
+
   it("groups by Part, counts saved answers, and keeps original question numbers when jumping", async () => {
     const originalGroup = groups[0];
     const originalQuestion = originalGroup?.questions[0];
