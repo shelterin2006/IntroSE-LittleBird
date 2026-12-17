@@ -26,9 +26,6 @@ export interface AmbientEffectsController {
 
 interface SignState {
   glow: Phaser.GameObjects.Image;
-  cover: Phaser.GameObjects.Rectangle;
-  next: number;
-  flicks: number;
   phase: number;
 }
 
@@ -438,13 +435,6 @@ export function createAmbientEffects(options: AmbientEffectsOptions): AmbientEff
       .setDisplaySize(w * SCALE * 1.5, 22 * SCALE)
       .setAlpha(0.45)
       .setDepth(depthInsideOccluder(x, y, occludingSlots, 5)),
-    cover: scene.add
-      .rectangle((x - w / 2) * SCALE, (y - 5) * SCALE, w * SCALE, 10 * SCALE, 0x07060d, 0.82)
-      .setOrigin(0, 0)
-      .setVisible(false)
-      .setDepth(depthInsideOccluder(x, y, occludingSlots, 4)),
-    next: randRange(800, 6000),
-    flicks: 0,
     phase: Math.random() * 6,
   }));
 
@@ -544,21 +534,7 @@ export function createAmbientEffects(options: AmbientEffectsOptions): AmbientEff
       const timeSec = time / 1000;
 
       for (const s of signs) {
-        s.next -= delta;
-        if (s.next <= 0) {
-          if (!s.flicks) s.flicks = 2 + Math.floor(Math.random() * 5);
-          const off = s.flicks % 2 === 1;
-          s.cover.setVisible(off);
-          s.glow.setAlpha(off ? 0.05 : 0.45);
-          s.flicks -= 1;
-          s.next = s.flicks ? randRange(50, 140) : randRange(2500, 9000);
-          if (!s.flicks) {
-            s.cover.setVisible(false);
-            s.glow.setAlpha(0.45);
-          }
-        } else if (!s.cover.visible) {
-          s.glow.setAlpha(0.4 + Math.sin(time / 400 + s.phase) * 0.06);
-        }
+        s.glow.setAlpha(0.4 + Math.sin(time / 400 + s.phase) * 0.06);
       }
 
       for (const w of windows) {
@@ -625,7 +601,6 @@ export function createAmbientEffects(options: AmbientEffectsOptions): AmbientEff
 
       for (const s of signs) {
         s.glow.destroy();
-        s.cover.destroy();
       }
       signs.length = 0;
 
