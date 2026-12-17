@@ -33,14 +33,15 @@ const ownedReview = `
 	JOIN attempt_items i ON i.attempt_id=a.id
 	JOIN attempt_results r ON r.attempt_id=a.id
 	WHERE a.id::text=$1 AND a.owner_id::text=$2 AND i.question_id::text=$3
-		AND a.status='submitted' AND a.submitted_at IS NOT NULL
-		AND a.kind IN ('lesson','diagnostic')`
+		AND a.status='submitted' AND a.submitted_at IS NOT NULL`
 
-func (r SubmittedReviewReader) ownedReview(lessonOnly bool) string {
-	query := ownedReview
-	if lessonOnly {
-		query += " AND a.kind='lesson'"
+func (r SubmittedReviewReader) ownedReview(resource Context) string {
+	if resource.Type == mockQuestionReview {
+		return ownedReview + ` AND a.kind='test' AND EXISTS (
+			SELECT 1 FROM assessment_attempt_details d JOIN assessment_forms f ON f.id=d.form_id
+			WHERE d.attempt_id=a.id AND d.form_id=a.target_id AND f.kind IN ('mock_full','mock_partial'))`
 	}
+	query := ownedReview + " AND a.kind IN ('lesson','diagnostic')"
 	if r.QuestAttempts {
 		query += ` AND NOT EXISTS (
 			SELECT 1 FROM fg07_dev.bindings b WHERE b.attempt_id=a.id)`
@@ -57,7 +58,10 @@ func (r SubmittedReviewReader) RecheckReview(ctx context.Context, actor string, 
 }
 
 func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, actor string, resource Context, lockRows, lessonOnly bool) error {
-	query := "SELECT i.question_version, CASE WHEN a.kind='lesson' THEN a.target_id::text ELSE '' END " + r.ownedReview(lessonOnly)
+	query := "SELECT i.question_version, CASE WHEN a.kind='lesson' THEN a.target_id::text ELSE '' END " + r.ownedReview(resource)
+	if lessonOnly {
+		query += " AND a.kind='lesson'"
+	}
 	if lockRows {
 		// Keep ownership, submission, and the pinned review rows stable until the write ends.
 		query += " FOR SHARE OF a, i, r"
@@ -71,18 +75,24 @@ func (r SubmittedReviewReader) recheck(ctx context.Context, db reviewQuery, acto
 	if err != nil {
 		return ErrPolicyUnavailable
 	}
-	return r.approveReviewQuestion(ctx, db, lessonID, attempts.VersionRef{ID: resource.ID, Version: version})
+	ref := attempts.VersionRef{ID: resource.ID, Version: version}
+	return r.approveReviewQuestion(ctx, db, lessonID, ref)
 }
 
 func (r SubmittedReviewReader) ResolveReview(ctx context.Context, actor string, resource Context) (ReviewEvidence, error) {
 	if err := r.RecheckReview(ctx, actor, resource); err != nil {
 		return ReviewEvidence{}, err
 	}
-	pinned, err := r.readPinnedReview(ctx, actor, resource, false)
+	pinned, err := r.readPinnedReview(ctx, actor, resource)
 	if err != nil {
 		return ReviewEvidence{}, err
 	}
-	return r.project(ctx, pinned.group, pinned.question, pinned.feedback)
+	evidence, err := r.project(ctx, pinned.group, pinned.question, pinned.feedback)
+	if resource.Type == mockQuestionReview {
+		// Mock review explains the stored key, with no details about the learner's answer.
+		evidence.Selected = ""
+	}
+	return evidence, err
 }
 
 type pinnedReview struct {
@@ -92,11 +102,12 @@ type pinnedReview struct {
 	feedback attempts.ItemFeedback
 }
 
-func (r SubmittedReviewReader) readPinnedReview(ctx context.Context, actor string, resource Context, lessonOnly bool) (pinnedReview, error) {
+func (r SubmittedReviewReader) readPinnedReview(ctx context.Context, actor string, resource Context) (pinnedReview, error) {
 	var manifestBytes, resultBytes []byte
 	var version int
-	query := "SELECT a.manifest,r.payload,i.question_version " + r.ownedReview(lessonOnly)
-	err := r.Pool.QueryRow(ctx, query, resource.AttemptID, actor, resource.ID).Scan(&manifestBytes, &resultBytes, &version)
+	var kind attempts.AttemptKind
+	query := "SELECT a.manifest,r.payload,i.question_version,a.kind " + r.ownedReview(resource)
+	err := r.Pool.QueryRow(ctx, query, resource.AttemptID, actor, resource.ID).Scan(&manifestBytes, &resultBytes, &version, &kind)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return pinnedReview{}, ErrContextNotFound
 	}
@@ -119,7 +130,11 @@ func (r SubmittedReviewReader) readPinnedReview(ctx context.Context, actor strin
 			for _, feedback := range result.Feedback {
 				if feedback.QuestionID == question.ID && feedback.QuestionVersion == question.Version &&
 					feedback.GroupID == group.ID && feedback.GroupVersion == group.Version {
-					return pinnedReview{manifest.Target, group, question, feedback}, nil
+					var lesson attempts.VersionRef
+					if kind == attempts.AttemptLesson {
+						lesson = manifest.Target
+					}
+					return pinnedReview{lesson, group, question, feedback}, nil
 				}
 			}
 		}
@@ -132,8 +147,25 @@ type reviewSources struct {
 	passages []knowledgePassage
 }
 
+func (r SubmittedReviewReader) NeedsVisualReview(ctx context.Context, actor string, resource Context) (bool, error) {
+	pinned, err := r.readPinnedReview(ctx, actor, resource)
+	if err != nil {
+		return false, err
+	}
+	if pinned.question.ToeicPart == 1 {
+		return true, nil
+	}
+	for _, item := range pinned.group.Resources {
+		if (item.Kind == attempts.ResourceGraphic || item.Kind == attempts.ResourcePhoto) &&
+			(containsRef(pinned.question.ResourceRefs, item.VersionRef) || containsRef(pinned.feedback.ReviewResourceRefs, item.VersionRef)) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (r SubmittedReviewReader) ResolveSourceReview(ctx context.Context, actor string, resource Context) (reviewSources, error) {
-	pinned, err := r.readPinnedReview(ctx, actor, resource, true)
+	pinned, err := r.readPinnedReview(ctx, actor, resource)
 	if err != nil {
 		return reviewSources{}, err
 	}
@@ -148,6 +180,7 @@ func (r SubmittedReviewReader) ResolveSourceReview(ctx context.Context, actor st
 	}
 	passages := appendKnowledge(nil, id+":prompt", "Question prompt", prompt)
 	passages = appendKnowledge(passages, id+":explanation", "Question explanation", pinned.feedback.Explanation)
+	passages = appendKnowledge(passages, id+":transcript", "Pinned listening transcript", q.Transcript)
 	for _, resource := range pinned.group.Resources {
 		if (resource.Kind == attempts.ResourcePassage || resource.Kind == attempts.ResourceDocument) &&
 			resource.Available && r.Approval != nil && r.Approval.AllowResource(resource.VersionRef) &&
@@ -166,7 +199,6 @@ func (r SubmittedReviewReader) project(ctx context.Context, group attempts.Group
 		out.Prompt = question.SpokenPrompt
 	}
 	if question.ToeicPart >= 1 && question.ToeicPart <= 4 && out.Transcript == "" {
-
 		return ReviewEvidence{}, ErrInsufficientContext
 	}
 	if feedback.SelectedOptionID == nil {
@@ -191,12 +223,12 @@ func (r SubmittedReviewReader) project(ctx context.Context, group attempts.Group
 		}
 		switch media.Kind {
 		case attempts.ResourcePassage, attempts.ResourceDocument:
-			if !media.Available || !r.Approval.AllowResource(media.VersionRef) || strings.TrimSpace(media.Body) == "" {
+			if !media.Available || r.Approval == nil || !r.Approval.AllowResource(media.VersionRef) || strings.TrimSpace(media.Body) == "" {
 				return ReviewEvidence{}, ErrInsufficientContext
 			}
 			out.Passage += media.Body + "\n"
 		case attempts.ResourcePhoto, attempts.ResourceGraphic:
-			if !media.Available || r.Media == nil || !r.Approval.AllowResource(media.VersionRef) || len(out.Images) >= 3 {
+			if !media.Available || r.Media == nil || r.Approval == nil || !r.Approval.AllowResource(media.VersionRef) || len(out.Images) >= 3 {
 				return ReviewEvidence{}, ErrInsufficientContext
 			}
 			data, _, err := r.Media.ReadPinnedMedia(ctx, media)

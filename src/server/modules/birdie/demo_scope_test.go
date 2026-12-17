@@ -250,23 +250,11 @@ func TestBirdieDemoMapAndLessonRouting(t *testing.T) {
 	var client *ExperientialClient
 	live := strings.EqualFold(strings.TrimSpace(os.Getenv("BIRDIE_LIVE_TEST")), "true")
 	if live {
-		apiKey := strings.TrimSpace(os.Getenv("LLM_API_KEY"))
-		if apiKey == "" {
-			apiKey = strings.TrimSpace(os.Getenv("EXPLABS_API_KEY"))
+		cfg, err := loadExperientialConfig(os.Getenv)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if apiKey == "" {
-			t.Fatal("BIRDIE_LIVE_TEST=true requires LLM_API_KEY (or EXPLABS_API_KEY)")
-		}
-		baseURL := strings.TrimSpace(os.Getenv("LLM_BASE_URL"))
-		if baseURL == "" {
-			baseURL = defaultProviderBaseURL
-		}
-		client = NewExperientialClient(ExperientialConfig{
-			APIKey:          apiKey,
-			BaseURL:         baseURL,
-			MaxTokens:       MaxOutputTokens,
-			ReasoningEffort: "low",
-		}, &http.Client{Timeout: 45 * time.Second})
+		client = NewExperientialClient(cfg, &http.Client{Timeout: 45 * time.Second})
 	} else {
 		srv := newMockDemoDeepSeekServer(t)
 		defer srv.Close()

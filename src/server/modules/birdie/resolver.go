@@ -52,7 +52,7 @@ func (s lessonSources) fromReview(ctx context.Context, actor string, resource Co
 	if err != nil {
 		return nil, err
 	}
-	if s.lesson == nil {
+	if s.lesson == nil || pinned.lesson.ID == "" {
 		return pinned.passages, nil
 	}
 	lesson, err := s.lesson(ctx, actor, pinned.lesson.ID)

@@ -15,6 +15,7 @@ import (
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/modules/lessons/delivery"
+	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 )
 
 type approvedVersions struct {
@@ -129,5 +130,6 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		Resolver:  resolver,
 		Generator: NewExperientialClient(cfg.Experiential, client), Quota: quota, ImageTokenCost: cost,
 		DispatchFallback: PostgresFallback(pool, review),
+		HasActiveMock:    lessonpostgres.NewStore(pool).HasActiveMock,
 	}, nil
 }

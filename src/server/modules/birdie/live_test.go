@@ -16,9 +16,7 @@ import (
 )
 
 func TestExperientialLiveSmoke(t *testing.T) {
-	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
-		t.Skip("opt-in Free Tier smoke")
-	}
+	requireLiveProvider(t)
 	cfg, err := loadExperientialConfig(os.Getenv)
 	if err != nil {
 		t.Fatal(err)
@@ -37,7 +35,7 @@ func TestExperientialLiveSmoke(t *testing.T) {
 			Action: ExplainWithSources, Context: Context{Type: LessonTeaching, ID: "lesson"}, Message: "When do I use since and for?",
 		})
 		if err != nil {
-			t.Fatalf("grounded Experiential Labs request failed: %v", err)
+			t.Fatalf("grounded live provider request failed: %v", err)
 		}
 		if len(reply.Sources) != 1 || reply.Sources[0].ID != "teaching:t1@1:1" || reply.Sources[0].Title == "" {
 			t.Fatal("grounded response did not identify the expected source")
@@ -91,4 +89,14 @@ func TestExperientialLiveSmoke(t *testing.T) {
 		}
 		t.Logf("validated live response to synthetic image, total tokens=%d", result.TotalTokens)
 	})
+}
+
+func requireLiveProvider(t *testing.T) {
+	t.Helper()
+	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" {
+		t.Skip("opt-in Birdie provider smoke")
+	}
+	if verified, err := providerVerified(os.Getenv); err != nil || !verified {
+		t.Fatal("set BIRDIE_PROVIDER_VERIFIED=true for an approved live provider")
+	}
 }

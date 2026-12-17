@@ -103,6 +103,12 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 	answer := fmt.Sprintf(`{"selectedOptionId":%q}`, question.Options[1].ID)
 	requireStatus(t, apiRequest(api, http.MethodPut, "/api/v1/attempts/"+submitted+"/answers/"+question.ID, answer, origin, cookies...), http.StatusOK)
 	requireStatus(t, apiRequest(api, http.MethodPost, "/api/v1/attempts/"+submitted+"/submit", "", origin, cookies...), http.StatusOK)
+	placement := start()
+	requireStatus(t, apiRequest(api, http.MethodPost, "/api/v1/attempts/"+placement+"/submit", "", origin, cookies...), http.StatusOK)
+	if _, err := pool.Exec(t.Context(), `UPDATE lesson_attempts SET kind='diagnostic',
+		manifest=jsonb_set(manifest,'{manifest,kind}','"diagnostic"') WHERE id=$1`, placement); err != nil {
+		t.Fatal(err)
+	}
 	unfinished := start()
 	if unfinished == submitted {
 		t.Fatal("fixture must have separate submitted and unfinished attempts")
@@ -141,6 +147,7 @@ func TestBirdiePageAccessBrowser(t *testing.T) {
 		"BIRDIE_PREPARE_LESSON="+lesson.ID,
 		"BIRDIE_TEACHING_LESSON="+teachingLessonID,
 		"BIRDIE_SUBMITTED_ATTEMPT="+submitted,
+		"BIRDIE_PLACEMENT_ATTEMPT="+placement,
 		"BIRDIE_UNFINISHED_ATTEMPT="+unfinished,
 		"BIRDIE_TEST_PASSWORD="+password,
 	)

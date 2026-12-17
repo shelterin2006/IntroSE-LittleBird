@@ -26,7 +26,7 @@ func TestNewRuntimeIdentifiesInvalidSettings(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("BIRDIE_ENABLED", "true")
 			t.Setenv("BIRDIE_FREE_TIER_VERIFIED", "true")
-			t.Setenv("EXPLABS_API_KEY", "fixture-secret")
+			t.Setenv("LLM_API_KEY", "fixture-secret")
 			t.Setenv("BIRDIE_PROVIDER_WINDOWS", tc.windows)
 			t.Setenv("BIRDIE_IMAGE_TOKEN_COST", tc.imageCost)
 

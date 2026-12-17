@@ -158,3 +158,87 @@ func TestGroundedReplyRechecksSourceApproval(t *testing.T) {
 		}
 	}
 }
+
+func TestChatStopsWhenMockStarts(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		active      bool
+		providerErr error
+		wantCalls   int
+	}{
+		{name: "already active", active: true},
+		{name: "starts during generation", wantCalls: 1},
+		{name: "starts before fallback", providerErr: ProviderDeadline, wantCalls: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			active := tc.active
+			gen := &plannedGeneration{}
+			service := Service{
+				Generator: &sourceGeneration{generate: func() (ModelResult, error) {
+					active = true
+					return gen.Generate(t.Context(), PreparedPrompt{request: completionRequest{Model: PrimaryModel}}, nil)
+				}},
+				HasActiveMock: func(context.Context, string) (bool, error) { return active, nil },
+				DispatchFallback: func(context.Context, string, ChatRequest, LearningContext, func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error) {
+					t.Fatal("the active Mock must block fallback")
+					return ModelResult{}, nil
+				},
+			}
+			gen.primaryErr = tc.providerErr
+			quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(2000))
+			if err != nil {
+				t.Fatal(err)
+			}
+			service.Quota = quota
+			reply, err := service.Chat(t.Context(), "learner", ChatRequest{
+				Action: ExplainContent, Context: Context{Type: FreeChat}, Message: "Explain an invoice.",
+			})
+			if !errors.Is(err, ErrAssessmentActive) || reply.Answer != "" || len(gen.calls) != tc.wantCalls {
+				t.Fatalf("answer=%q calls=%d err=%v", reply.Answer, len(gen.calls), err)
+			}
+		})
+	}
+}
+
+type groundedImageReview struct {
+	observedReaders
+	err error
+}
+
+func (*groundedImageReview) NeedsVisualReview(context.Context, string, Context) (bool, error) {
+	return true, nil
+}
+
+func (r *groundedImageReview) ResolveReview(context.Context, string, Context) (ReviewEvidence, error) {
+	return ReviewEvidence{
+		Selected: "B. Learner choice", RequiresImage: true, Images: [][]byte{[]byte("fixture")},
+		References: []string{"question:photo@1"},
+	}, r.err
+}
+
+func TestGroundedVisualReviewUsesPinnedImage(t *testing.T) {
+	generator := &plannedGeneration{}
+	reader := &groundedImageReview{}
+	quota, err := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(2000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := Service{
+		Generator: generator, Quota: quota,
+		Resolver: ContextResolver{Review: reader, sources: &lessonSources{}},
+	}
+	request := ChatRequest{
+		Action: ExplainWithSources, Context: Context{Type: QuestionReview}, Message: "Explain this TOEIC photo.",
+	}
+	answer, err := service.Chat(t.Context(), "learner", request)
+	if err != nil || !slices.Equal(generator.calls, []string{FallbackModel}) || answer.Mode != ResponseModeRAG ||
+		len(answer.Sources) != 1 || answer.Sources[0].ID != "question:photo@1" ||
+		!slices.Equal(answer.EvidenceRefs, []string{"question:photo@1"}) {
+		t.Fatalf("calls=%v sources=%v references=%v err=%v", generator.calls, answer.Sources, answer.EvidenceRefs, err)
+	}
+	reader.err = ErrInsufficientContext
+	_, err = service.Chat(t.Context(), "learner", request)
+	if !errors.Is(err, ErrInsufficientContext) || len(generator.calls) != 1 {
+		t.Fatalf("missing image reached the provider: calls=%v err=%v", generator.calls, err)
+	}
+}

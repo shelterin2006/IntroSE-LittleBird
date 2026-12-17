@@ -13,6 +13,7 @@ var (
 	ErrAIUnavailable       = errors.New("AI_UNAVAILABLE")
 	ErrInsufficientContext = errors.New("INSUFFICIENT_CONTEXT")
 	ErrContextNotFound     = errors.New("CONTEXT_NOT_FOUND")
+	ErrAssessmentActive    = errors.New("ASSESSMENT_ACTIVE")
 )
 
 type Generator interface {
@@ -29,6 +30,21 @@ type Service struct {
 	// DispatchFallback rechecks access to stored evidence before the fallback write.
 	DispatchFallback FallbackSend
 	ImageTokenCost   int
+	HasActiveMock    func(context.Context, string) (bool, error)
+}
+
+func (s Service) checkAssessment(ctx context.Context, actor string) error {
+	if s.HasActiveMock == nil {
+		return nil
+	}
+	active, err := s.HasActiveMock(ctx, actor)
+	if err != nil {
+		return ErrPolicyUnavailable
+	}
+	if active {
+		return ErrAssessmentActive
+	}
+	return nil
 }
 
 func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (ChatResponse, error) {
@@ -46,14 +62,43 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	if s.Generator == nil || s.Quota == nil {
 		return ChatResponse{}, ErrAIUnavailable
 	}
+	if err := s.checkAssessment(ctx, actor); err != nil {
+		return ChatResponse{}, err
+	}
+	visualReview := false
+	if request.Action == ExplainWithSources && request.Context.Type == QuestionReview && s.Resolver.sources != nil {
+		if reader, ok := s.Resolver.Review.(interface {
+			NeedsVisualReview(context.Context, string, Context) (bool, error)
+		}); ok {
+			needsImage, err := reader.NeedsVisualReview(ctx, actor, request.Context)
+			if err != nil {
+				return ChatResponse{}, err
+			}
+			if needsImage {
+				visualReview = true
+				request.Action = ExplainMistake
+			}
+		}
+	}
 	if request.Action == ExplainWithSources {
 		if agent, ok := s.Generator.(AgentGenerator); ok {
-			return s.chatAgentic(ctx, actor, request, agent)
+			answer, err := s.chatAgentic(ctx, actor, request, agent)
+			if err != nil {
+				return ChatResponse{}, err
+			}
+			if err := s.checkAssessment(ctx, actor); err != nil {
+				return ChatResponse{}, err
+			}
+			return answer, nil
 		}
 	}
 	learning, err := s.Resolver.Resolve(ctx, actor, request)
 	if err != nil {
 		return ChatResponse{}, err
+	}
+	if visualReview {
+		// The RAG review surface does not share the learner's selected answer.
+		learning.Review.Selected = ""
 	}
 	deadline, _ := ctx.Deadline()
 	providerDeadline := deadline.Add(-ResponseBudget)
@@ -88,6 +133,14 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	if ctx.Err() != nil {
 		return ChatResponse{}, ErrPolicyUnavailable
 	}
+	if err := s.checkAssessment(ctx, actor); err != nil {
+		return ChatResponse{}, err
+	}
+	if visualReview {
+		result.Mode = ResponseModeRAG
+		result.EvidenceRefs = []string{learning.Review.References[0]}
+		result.Sources = []KnowledgeSource{{ID: result.EvidenceRefs[0], Title: "Pinned submitted question"}}
+	}
 	return result, nil
 }
 
@@ -114,6 +167,9 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 	}
 	if ctx.Err() != nil {
 		return ChatResponse{}, ProviderDeadline
+	}
+	if err := s.checkAssessment(ctx, actor); err != nil {
+		return ChatResponse{}, err
 	}
 	reservation, err := s.Quota.reserve(ctx, actor, model, prompt.inputTokens, prompt.request.MaxTokens)
 	if err != nil {

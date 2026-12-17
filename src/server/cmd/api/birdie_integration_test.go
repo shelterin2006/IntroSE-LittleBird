@@ -108,6 +108,13 @@ func TestBirdieProductionRouterAllowsChatWithUnfinishedWork(t *testing.T) {
 		t.Fatalf("two agentic grounded chats used %d provider calls, want six (plan+step+final each)", got)
 	}
 
+	// Placement reuses the same pinned item and cannot borrow current lesson teachings.
+	if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='diagnostic' WHERE id=$1", active.Data.ID); err != nil {
+		t.Fatal(err)
+	}
+	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, foreign, http.StatusNotFound, "CONTEXT_NOT_FOUND")
+	checkBirdie(http.MethodPost, "/api/birdie/chat", reviewBody, owner, http.StatusOK, "Invoice due dates specify when payment is due.")
+
 	ctx := t.Context()
 	var ownerID string
 	if err := pool.QueryRow(ctx, `SELECT id::text FROM users WHERE email='birdie-owner@example.test'`).Scan(&ownerID); err != nil {
@@ -133,7 +140,7 @@ func configureBirdieTestProvider(t *testing.T) *atomic.Int32 {
 	t.Setenv("BIRDIE_ENABLED", "true")
 	t.Setenv("BIRDIE_RAG_ENABLED", "false")
 	t.Setenv("BIRDIE_FREE_TIER_VERIFIED", "true")
-	t.Setenv("EXPLABS_API_KEY", "fixture-key")
+	t.Setenv("LLM_API_KEY", "fixture-key")
 	t.Setenv("BIRDIE_IMAGE_TOKEN_COST", "512")
 	t.Setenv("BIRDIE_QUOTA_BOOTSTRAP", "confirmed-clear")
 	t.Setenv("BIRDIE_GLOBAL_DAILY_LIMIT", "100")

@@ -2,8 +2,8 @@ package birdie
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,12 +18,10 @@ import (
 	"littlebird/server/shared/auth"
 )
 
-// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Experiential Labs
+// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the configured live
 // gateway with synthetic text. It deliberately does not log conversation data.
 func TestBirdieLiveHTTP(t *testing.T) {
-	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
-		t.Skip("opt-in Free Tier HTTP smoke")
-	}
+	requireLiveProvider(t)
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Fatal("database required")
@@ -88,28 +86,50 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	Register(router, service)
 	server := httptest.NewServer(router)
 	defer server.Close()
-	response, err := http.Post(server.URL+"/api/birdie/chat", "application/json", strings.NewReader(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"LESSON_TEACHING","id":"fixture-lesson"},"message":"Explain the starting point."}`))
+	response, err := http.Post(server.URL+"/api/birdie/chat", "application/json", strings.NewReader(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"LESSON_TEACHING","id":"fixture-lesson"},"message":"When do I use since for a starting point?"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer response.Body.Close()
-	io.Copy(io.Discard, response.Body)
+
 	if response.StatusCode != 200 {
 		t.Fatalf("live HTTP status=%d", response.StatusCode)
 	}
 	if response.Header.Get("Cache-Control") != "no-store" {
 		t.Fatal("missing no-store")
 	}
+	var reply struct {
+		Data ChatResponse `json:"data"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&reply); err != nil || !strings.Contains(strings.ToLower(reply.Data.Answer), "since") ||
+		len(reply.Data.Sources) != 1 || reply.Data.Sources[0].ID != "teaching:fixture-teaching@1:1" {
+		t.Fatal("live response did not explain since using the approved fixture")
+	}
+	var before, afterRestart, afterNext int
+	countReservations := func(count *int) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, "SELECT count(*) FROM birdie_quota_reservations").Scan(count); err != nil {
+			t.Fatal(err)
+		}
+	}
+	countReservations(&before)
+	if before < 1 || before > MaxAgentLLMCalls+1 {
+		t.Fatalf("chat used %d reservations (expected 1 to %d)", before, MaxAgentLLMCalls+1)
+	}
 	restarted, err := newPostgresQuota(ctx, pool, time.Now, 100, testBudgets(200000), false)
 	if err != nil {
 		t.Fatal(err)
 	}
+	countReservations(&afterRestart)
+	if afterRestart != before {
+		t.Fatalf("quota restart changed reservation count: %d to %d", before, afterRestart)
+	}
 	if _, err = restarted.reserve(ctx, "00000000-0000-4000-8000-000000000001", PrimaryModel, 0, 1); err != nil {
 		t.Fatalf("restart denied: %v", err)
 	}
-	var count int
-	if err = pool.QueryRow(ctx, "SELECT count(*) FROM birdie_quota_reservations").Scan(&count); err != nil || count != 2 {
-		t.Fatalf("reservation count=%d err=%v", count, err)
+	countReservations(&afterNext)
+	if afterNext != before+1 {
+		t.Fatalf("next reservation changed count from %d to %d; want exactly one new row", before, afterNext)
 	}
 	t.Log("HTTP 200; no-store; durable usage retained; reconstructed service permits next reservation")
 }

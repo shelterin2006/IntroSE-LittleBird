@@ -101,7 +101,7 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 	}
 	planRaw, err := runPlan(activeModel, activeModel == FallbackModel)
 	if err != nil && activeModel == PrimaryModel && errors.Is(err, ProviderModelLimit) && provider.Err() == nil && s.DispatchFallback != nil {
-		slog.Info("birdie agentic rag falling back to Luna on model capacity limit", "stage", "plan")
+		slog.Info("birdie agentic rag using fallback after model capacity limit", "stage", "plan")
 		activeModel = FallbackModel
 		fallbackUsed = true
 		planRaw, err = runPlan(FallbackModel, true)
@@ -151,7 +151,7 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 	}
 	stepRaw, stepErr := runStep(activeModel, activeModel == FallbackModel)
 	if stepErr != nil && activeModel == PrimaryModel && errors.Is(stepErr, ProviderModelLimit) && provider.Err() == nil && s.DispatchFallback != nil {
-		slog.Info("birdie agentic rag falling back to Luna on model capacity limit", "stage", "step")
+		slog.Info("birdie agentic rag using fallback after model capacity limit", "stage", "step")
 		activeModel = FallbackModel
 		fallbackUsed = true
 		stepRaw, stepErr = runStep(FallbackModel, true)
@@ -200,7 +200,7 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 		}
 	}
 
-	// Step C: Flat grounded RAG synthesis (DeepSeek primary + optional Luna fallback).
+	// Step C: Flat grounded RAG synthesis (primary model with optional fallback).
 	if len(workingEvidence) == 0 {
 		if allowsDirectLLM(request.Context.Type) {
 			return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, activeModel, &llmCalls, toolCallsUsed, &fallbackUsed)
@@ -342,6 +342,9 @@ func (s Service) synthesizeFallback(provider context.Context, actor string, requ
 }
 
 func (s Service) invokeAgentModel(ctx context.Context, actor, model string, request ChatRequest, evidence []knowledgePassage, prompt PreparedPrompt, fallback bool) (ModelResult, error) {
+	if err := s.checkAssessment(ctx, actor); err != nil {
+		return ModelResult{}, err
+	}
 	if ctx.Err() != nil {
 		return ModelResult{}, ProviderDeadline
 	}

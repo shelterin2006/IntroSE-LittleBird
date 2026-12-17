@@ -22,6 +22,12 @@ The FG08 requester approved all three CHK015 decisions in the review conversatio
 - **Same-provider fallback (BIR-FR09).** Qwen primary and text-only GPT-OSS fallback on GroqCloud satisfy the MVP design. Independent-provider and image-capable fallback are outside this baseline. If reviewed text cannot replace essential images after Qwen fails, Birdie reports temporary unavailability and ordinary review remains usable. Live primary and compatible fallback still require test evidence.
 - **Read-only full-stack evidence (BIR-FR05/06, BIR-15, SC-001).** Demo the signed-in UI through Go, PostgreSQL and GroqCloud. Use authorized submitted Lesson/Placement records for US02 and permitted FG03/FG05 data as available for US03. Verify scores and progress are preserved and chats are not persisted.
 
+### PA5 review and timed Mock policy
+
+- BIR-23 covers owned submitted Lesson and Placement items through Birdie chat. Timed Mock follows the [FG10 spec](../007-fg10-mock-exam/spec.md) and has its own explicit action on the submitted result screen.
+- Timed Mock blocks new Birdie requests across tabs while its attempt is in progress. Ordinary Lesson and Placement restrictions remain scoped to their assessment page.
+- Placement and Mock item versions require explicit approval before model processing. Birdie reads the pinned result and approved evidence. Static feedback remains available when AI is unavailable.
+
 ## User Scenarios & Testing
 
 ### User Story 1 - Ask a TOEIC question in free chat (Priority: P1)
@@ -52,7 +58,7 @@ As a learner reviewing my submitted work, I want to understand the recorded resu
 - **BIR-05 · BIR-FR05** — Given a permitted submitted question, when the learner requests an explanation, then Birdie uses the recorded selection, correct answer and evidence from the exact attempt version, even if current content changed. It distinguishes correct, incorrect and unanswered outcomes, avoids attributing motives, and leaves recorded scoring intact.
 - **BIR-10 · BIR-FR05, BIR-FR08** — Given an attempt is unsubmitted, belongs to another learner, is unavailable for review, or lacks the requested question, when review is requested, then Birdie denies access without disclosing protected records or calling a model.
 - **BIR-17 · BIR-FR05, BIR-FR09** — Given permitted review fixtures across Parts 1–7, when review is requested, then explanations use the necessary pinned text or media evidence. Missing essential evidence yields an insufficient-context notice. If the primary model fails on an image-essential item and reviewed text cannot support the answer, Birdie reports unavailability without using text-only fallback.
-- **BIR-23 · BIR-FR05, BIR-FR08** — At B5, the learner can request an explanation from Answer review at /learn/attempts/:attemptId for an owned, submitted Lesson or Placement with a stored result and reviewable item. Both must pass BIR-05 and BIR-10. Scene Assessment, Zone Trial and Mock Test review remain disabled pending an agreed permission and review contract. Test each newly approved surface at B6.
+- **BIR-23 · BIR-FR05, BIR-FR08** — The learner can request an explanation from Answer review at `/learn/attempts/:attemptId` for an owned, submitted Lesson or Placement with a stored result and reviewable item. Both must pass BIR-05 and BIR-10. An owned, submitted timed Mock offers a separate explicit explanation action under FG10. Scene Assessment and Zone Trial review remain outside the approved Birdie contexts.
 
 ### User Story 3 - Decide what to practice next (Priority: P1)
 

@@ -58,9 +58,18 @@ func (t *transaction) LockMockOwner(ctx context.Context, owner string) error {
 	_, err := t.tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('fg10:' || $1,0))`, owner)
 	return err
 }
+
+const activeMockQuery = `SELECT a.id::text,d.form_id::text FROM lesson_attempts a JOIN assessment_attempt_details d ON d.attempt_id=a.id JOIN assessment_forms f ON f.id=d.form_id WHERE a.owner_id=$1 AND a.kind='test' AND a.status='in_progress' AND f.kind IN ('mock_full','mock_partial') ORDER BY a.started_at,a.id LIMIT 1`
+
+func (s *Store) HasActiveMock(ctx context.Context, owner string) (bool, error) {
+	var active bool
+	err := s.pool.QueryRow(ctx, "SELECT EXISTS ("+activeMockQuery+")", owner).Scan(&active)
+	return active, err
+}
+
 func (t *transaction) ActiveMock(ctx context.Context, owner string) (*attempts.MockRef, error) {
 	var v attempts.MockRef
-	err := t.tx.QueryRow(ctx, `SELECT a.id::text,d.form_id::text FROM lesson_attempts a JOIN assessment_attempt_details d ON d.attempt_id=a.id JOIN assessment_forms f ON f.id=d.form_id WHERE a.owner_id=$1 AND a.kind='test' AND a.status='in_progress' AND f.kind IN ('mock_full','mock_partial') ORDER BY a.started_at,a.id LIMIT 1`, owner).Scan(&v.ID, &v.FormID)
+	err := t.tx.QueryRow(ctx, activeMockQuery, owner).Scan(&v.ID, &v.FormID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

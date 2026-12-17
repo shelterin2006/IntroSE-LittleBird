@@ -28,6 +28,7 @@ const (
 	WorldMap           ContextType = "WORLD_MAP"
 	LessonTeaching     ContextType = "LESSON_TEACHING"
 	QuestionReview     ContextType = "QUESTION_REVIEW"
+	mockQuestionReview ContextType = "MOCK_QUESTION_REVIEW"
 	NotebookWord       ContextType = "NOTEBOOK_WORD"
 	SpacedReviewResult ContextType = "SPACED_REVIEW_RESULT"
 )
@@ -139,6 +140,10 @@ func (r ChatRequest) ValidateActionContext() error {
 		}
 	case QuestionReview:
 		if r.Action == ExplainMistake || r.Action == ExplainWithSources {
+			return nil
+		}
+	case mockQuestionReview:
+		if r.Action == ExplainMistake {
 			return nil
 		}
 	}

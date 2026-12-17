@@ -19,7 +19,7 @@ func TestLoadConfig(t *testing.T) {
 		{"missing key", map[string]string{"BIRDIE_ENABLED": "true", "BIRDIE_FREE_TIER_VERIFIED": "true"}, false, ErrInvalidConfiguration, "LLM_API_KEY"},
 		{"unverified", map[string]string{"BIRDIE_ENABLED": "true", "LLM_API_KEY": "fixture"}, false, ErrInvalidConfiguration, "BIRDIE_FREE_TIER_VERIFIED"},
 		{"invalid limit", map[string]string{"BIRDIE_ENABLED": "true", "LLM_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true", "BIRDIE_GLOBAL_DAILY_LIMIT": "0"}, false, ErrInvalidConfiguration, "BIRDIE_GLOBAL_DAILY_LIMIT"},
-		{"verified via legacy key and flag", map[string]string{"BIRDIE_ENABLED": "true", "EXPLABS_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true"}, true, nil, ""},
+		{"legacy key alongside default BlackLion URL", map[string]string{"BIRDIE_ENABLED": "true", "EXPLABS_API_KEY": "fixture", "BIRDIE_FREE_TIER_VERIFIED": "true"}, false, ErrInvalidConfiguration, "LLM_API_KEY"},
 		{"verified via LLM_API_KEY and BIRDIE_PROVIDER_VERIFIED", map[string]string{"BIRDIE_ENABLED": "true", "LLM_API_KEY": "fixture", "BIRDIE_PROVIDER_VERIFIED": "true"}, true, nil, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -79,6 +79,12 @@ func TestLoadExperientialConfig(t *testing.T) {
 	cfg, err = loadExperientialConfig(func(key string) string { return env[key] })
 	if err != nil || cfg.APIKey != "fixture-token" {
 		t.Fatalf("expected LLM_API_KEY precedence, got %q %v", cfg.APIKey, err)
+	}
+
+	delete(env, "LLM_API_KEY")
+	cfg, err = loadExperientialConfig(func(key string) string { return env[key] })
+	if err != nil || cfg.APIKey != "legacy-token" || cfg.BaseURL != experientialBaseURL {
+		t.Fatal("explicit Experiential Labs URL should accept its legacy credential")
 	}
 
 	env["LLM_MAX_TOKENS"] = "1500"

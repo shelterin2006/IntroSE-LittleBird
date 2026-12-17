@@ -33,6 +33,9 @@ async function main() {
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const map = await context.newPage();
+    const pageErrors = [];
+    context.on("page", page => page.on("pageerror", error => pageErrors.push(error.message)));
+    map.on("pageerror", error => pageErrors.push(error.message));
     await map.goto(`${base}/login`);
     await map.getByLabel("Email").fill(process.env.BIRDIE_TEST_EMAIL);
     await map.getByLabel("Password").fill(process.env.BIRDIE_TEST_PASSWORD);
@@ -41,6 +44,7 @@ async function main() {
       map.getByRole("button", { name: "Log in", exact: true }).click(),
     ]);
     if (new URL(map.url()).pathname !== "/learn/map") await map.goto(`${base}/learn/map`);
+    await map.getByRole("button", { name: "Skip tutorial" }).click();
     await map.getByRole("button", { name: /^Ask Birdie/ }).click();
     const dialog = map.getByRole("dialog", { name: "Chat with Birdie" });
     await dialog.getByRole("textbox", { name: "Question for Birdie" }).waitFor();
@@ -92,7 +96,7 @@ async function main() {
     await teaching.getByText("Nội dung câu hỏi không hợp lệ.").waitFor();
 
     await map.goto(`${base}/learn/attempts/${submitted}`);
-    await map.getByRole("heading", { name: "Answer review", exact: true }).waitFor();
+    await map.getByRole("heading", { name: /Answer Review/i }).waitFor();
     const item = map.locator("details.review-item").first();
     if (!(await item.evaluate(details => details.open))) await item.locator("summary").click();
     await item.getByRole("button", { name: "Ask Birdie about question 1", exact: true }).click();
@@ -118,7 +122,21 @@ async function main() {
     assert.equal((await denied.json()).error.code, "CONTEXT_NOT_FOUND");
     await checkAttempt(context, unfinished, "in_progress");
     assert.deepEqual(activeRequests, []);
-    console.log("Lesson review RAG returned a retrieved source. Map RAG, Lesson Prepare, and submitted review returned HTTP 200. The in-progress page made no Birdie requests.");
+    const placement = process.env.BIRDIE_PLACEMENT_ATTEMPT;
+    await map.goto(`${base}/learn/attempts/${placement}`);
+    await map.getByRole("heading", { name: "Scan complete!" }).waitFor();
+    const placementItem = map.locator("details.review-item").first();
+    if (!(await placementItem.evaluate(details => details.open))) await placementItem.locator("summary").click();
+    await placementItem.getByRole("button", { name: "Ask Birdie about question 1" }).click();
+    const placementReview = map.getByRole("region", { name: "Birdie" });
+    const placementRequest = await ask(map, placementReview, "Explain invoice due dates");
+    assert.equal(placementRequest.context.attemptId, placement);
+    if (process.env.BIRDIE_SCREENSHOT_PATH) {
+      await map.screenshot({ path: process.env.BIRDIE_SCREENSHOT_PATH });
+    }
+
+    assert.deepEqual(pageErrors, []);
+    console.log("Lesson review RAG returned a retrieved source. Map RAG, Lesson Prepare, and submitted Lesson and Placement review returned HTTP 200. The in-progress page made no Birdie requests.");
   } finally {
     await browser.close();
   }

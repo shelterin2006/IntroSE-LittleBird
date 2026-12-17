@@ -150,10 +150,10 @@ func TestBirdieProviderRequiresOwnedSubmittedReviewAndNoActiveMock(t *testing.T)
 	tx := mockTestStore()
 	s := NewService(tx, nil, nil)
 	calls := 0
-	h := NewHandler(s).WithMockBirdie(func(_ context.Context, input MockBirdieInput) (string, error) {
+	h := NewHandler(s).WithMockBirdie(func(_ context.Context, owner, attemptID, questionID string) (string, error) {
 		calls++
-		if input.Prompt != "Prompt" || input.Explanation != "Stored text" || input.CorrectAnswer != "One" {
-			t.Fatalf("unexpected provider input: %+v", input)
+		if owner != tx.attempt.OwnerID || attemptID != tx.attempt.ID || questionID != tx.attempt.Manifest.Groups[0].Questions[0].ID {
+			t.Fatal("review scope changed")
 		}
 		return "Extra explanation", nil
 	})

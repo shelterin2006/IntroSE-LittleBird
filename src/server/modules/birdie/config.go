@@ -45,11 +45,7 @@ func LoadConfig(env func(string) string) (Config, error) {
 		return Config{}, nil
 	}
 
-	verifiedRaw := strings.TrimSpace(env("BIRDIE_PROVIDER_VERIFIED"))
-	if verifiedRaw == "" {
-		verifiedRaw = strings.TrimSpace(env("BIRDIE_FREE_TIER_VERIFIED"))
-	}
-	verified, err := settingBool(verifiedRaw)
+	verified, err := providerVerified(env)
 	if err != nil || !verified {
 		return Config{}, fmt.Errorf("%w: BIRDIE_FREE_TIER_VERIFIED (or BIRDIE_PROVIDER_VERIFIED) must be true", ErrInvalidConfiguration)
 	}
@@ -64,6 +60,14 @@ func LoadConfig(env func(string) string) (Config, error) {
 	return Config{Enabled: true, Experiential: experiential, GlobalDailyLimit: global}, nil
 }
 
+func providerVerified(env func(string) string) (bool, error) {
+	verifiedRaw := strings.TrimSpace(env("BIRDIE_PROVIDER_VERIFIED"))
+	if verifiedRaw == "" {
+		verifiedRaw = strings.TrimSpace(env("BIRDIE_FREE_TIER_VERIFIED"))
+	}
+	return settingBool(verifiedRaw)
+}
+
 type ExperientialConfig struct {
 	APIKey          string
 	BaseURL         string
@@ -73,21 +77,21 @@ type ExperientialConfig struct {
 }
 
 func loadExperientialConfig(env func(string) string) (ExperientialConfig, error) {
-	key := strings.TrimSpace(env("LLM_API_KEY"))
-	if key == "" {
-		key = strings.TrimSpace(env("EXPLABS_API_KEY"))
-	}
-	if key == "" {
-		return ExperientialConfig{}, fmt.Errorf("%w: LLM_API_KEY (or EXPLABS_API_KEY) is required", ErrInvalidConfiguration)
-	}
 	baseURL := defaultProviderBaseURL
 	if configured := strings.TrimRight(strings.TrimSpace(env("LLM_BASE_URL")), "/"); configured != "" {
 		switch configured {
 		case defaultProviderBaseURL, experientialBaseURL:
 			baseURL = configured
 		default:
-			return ExperientialConfig{}, fmt.Errorf("%w: LLM_BASE_URL must be %s", ErrInvalidConfiguration, defaultProviderBaseURL)
+			return ExperientialConfig{}, fmt.Errorf("%w: LLM_BASE_URL must be %s or %s", ErrInvalidConfiguration, defaultProviderBaseURL, experientialBaseURL)
 		}
+	}
+	key := strings.TrimSpace(env("LLM_API_KEY"))
+	if key == "" && baseURL == experientialBaseURL {
+		key = strings.TrimSpace(env("EXPLABS_API_KEY"))
+	}
+	if key == "" {
+		return ExperientialConfig{}, fmt.Errorf("%w: LLM_API_KEY is required for the configured provider", ErrInvalidConfiguration)
 	}
 	if model := strings.TrimSpace(env("LLM_MODEL")); model != "" && model != PrimaryModel {
 		return ExperientialConfig{}, fmt.Errorf("%w: LLM_MODEL must be %s", ErrInvalidConfiguration, PrimaryModel)

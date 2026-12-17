@@ -118,16 +118,10 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, cookie), 404)
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+attempt.Data.ID+"/submit", "", origin, cookie), 200)
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, foreign), 404)
-	// Give the existing submitted fixture the Placement kind while keeping its owned, pinned item and result.
-	if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='diagnostic' WHERE id=$1", attempt.Data.ID); err != nil {
-		t.Fatal(err)
-	}
-	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, cookie), 404)
+	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat",
+		strings.Replace(review, question.ID, otherLessonID, 1), origin, cookie), 404)
 	if calls.Load() != 0 {
-		t.Fatal("Placement review reached the model")
-	}
-	if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='lesson' WHERE id=$1", attempt.Data.ID); err != nil {
-		t.Fatal(err)
+		t.Fatal("unauthorized review reached the model")
 	}
 	var count int
 	if err := pool.QueryRow(t.Context(), "SELECT count(*) FROM birdie_quota_reservations").Scan(&count); err != nil || count != 0 {

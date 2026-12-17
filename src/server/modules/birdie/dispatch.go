@@ -2,6 +2,8 @@ package birdie
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -9,10 +11,10 @@ import (
 
 // PostgresFallback rechecks stored review access before sending.
 func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) FallbackSend {
-	return func(ctx context.Context, actor string, request ChatRequest, _ LearningContext,
+	return func(ctx context.Context, actor string, request ChatRequest, learning LearningContext,
 		send func(context.Context, func(error)) (ModelResult, error),
 	) (ModelResult, error) {
-		if request.Context.Type != QuestionReview {
+		if request.Context.Type != QuestionReview && request.Context.Type != mockQuestionReview {
 			return send(ctx, nil)
 		}
 		tx, err := pool.Begin(ctx)
@@ -20,7 +22,11 @@ func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) Fallback
 			return ModelResult{}, ErrPolicyUnavailable
 		}
 		defer tx.Rollback(context.WithoutCancel(ctx))
-		lessonOnly := request.Action == ExplainWithSources
+		// Supplemental teaching is available to Lesson reviews only. Recheck
+		// that scope before writing any previously retrieved teaching.
+		lessonOnly := slices.ContainsFunc(learning.Knowledge, func(p knowledgePassage) bool {
+			return strings.HasPrefix(p.ID, "teaching:")
+		})
 		if err := review.recheck(ctx, tx, actor, request.Context, true, lessonOnly); err != nil {
 			return ModelResult{}, err
 		}

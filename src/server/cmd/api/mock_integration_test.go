@@ -18,6 +18,7 @@ import (
 )
 
 func TestMockExamPostgresLifecycle(t *testing.T) {
+	t.Setenv("BIRDIE_ENABLED", "false")
 	pool := apiDatabase(t)
 	ctx := context.Background()
 	audio, err := content.NewAudioPolicy("")
@@ -149,7 +150,22 @@ func TestMockExamPostgresLifecycle(t *testing.T) {
 			t.Fatalf("missing %s in %s", want, result)
 		}
 	}
-	call("POST", path+"/birdie", fmt.Sprintf(`{"questionId":%q}`, q.ID), a, 503)
+	ask := fmt.Sprintf(`{"questionId":%q}`, q.ID)
+	call("POST", path+"/birdie", ask, a, 503)
+	providerCalls := configureBirdieTestProvider(t)
+	t.Setenv("BIRDIE_RAG_ENABLED", "true")
+	h = newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(h http.Handler) http.Handler { return h }, nil, audio, nil, nil, nil)
+	call("POST", path+"/birdie", ask, a, 422)
+	t.Setenv("BIRDIE_APPROVED_QUESTIONS", q.ID+"@1")
+	h = newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(h http.Handler) http.Handler { return h }, nil, audio, nil, nil, nil)
+	call("POST", path+"/birdie", ask, b, 404)
+	call("POST", path+"/birdie", fmt.Sprintf(`{"questionId":%q}`, group.Questions[1].ID), a, 422)
+	if providerCalls.Load() != 0 {
+		t.Fatal("denied Mock review called Birdie")
+	}
+	if got := call("POST", path+"/birdie", ask, a, 200); !strings.Contains(got, "Fixture answer") {
+		t.Fatal("expected an explanation for the approved pinned Mock item")
+	}
 	call("PATCH", path+"/answers", strings.Replace(answer, q.CorrectOptionID, q.Options[1].ID, 1), a, 200)
 	var summaries int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM assessment_score_summaries WHERE attempt_id=$1`, id).Scan(&summaries); err != nil || summaries != 1 {
@@ -163,6 +179,20 @@ func TestMockExamPostgresLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	fullPath := base + "/attempts/" + envelope.Data.ID
+	mapChat := `{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"WORLD_MAP"},"message":"What does invoice mean?"}`
+	before := providerCalls.Load()
+	for _, tc := range []struct{ method, path, request string }{
+		{"GET", "/api/birdie/availability", ""},
+		{"POST", "/api/birdie/chat", mapChat},
+	} {
+		if body := call(tc.method, tc.path, tc.request, b, 409); !strings.Contains(body, "ASSESSMENT_ACTIVE") {
+			t.Fatal("active Mock Test must block Birdie on other pages")
+		}
+	}
+	if providerCalls.Load() != before {
+		t.Fatal("active Mock Test reached Birdie's provider")
+	}
+	call("POST", path+"/birdie", ask, a, 200)
 	allMissing := make([]int, 200)
 	for i := range allMissing {
 		allMissing[i] = i + 1
@@ -172,6 +202,7 @@ func TestMockExamPostgresLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	call("POST", fullPath+"/submit", string(body), b, 200)
+	call("GET", "/api/birdie/availability", "", b, 200)
 	scored := call("GET", fullPath+"/result", "", b, 200)
 	for _, want := range []string{`"status":"available"`, `"listening":5`, `"reading":5`, `"total":10`, `"qualifiesFullMock":true`} {
 		if !strings.Contains(scored, want) {

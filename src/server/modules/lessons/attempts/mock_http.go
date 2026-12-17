@@ -13,9 +13,8 @@ import (
 	"littlebird/server/shared/httpx"
 )
 
-// MockBirdieInput deliberately excludes learner identity, response and scores.
-type MockBirdieInput struct{ Prompt, CorrectAnswer, Explanation string }
-type MockBirdieExplainer func(context.Context, MockBirdieInput) (string, error)
+// MockBirdieExplainer receives server-verified identifiers to resolve approved, pinned evidence.
+type MockBirdieExplainer func(ctx context.Context, ownerID, attemptID, questionID string) (string, error)
 
 func (h *Handler) WithMockBirdie(explain MockBirdieExplainer) *Handler {
 	h.mockBirdie = explain
@@ -193,7 +192,6 @@ func (h *Handler) mockRequest(operation string) func(http.ResponseWriter, *http.
 			itemID = input.QuestionID
 		}
 		var state mockState
-		var explanation string
 		err := h.service.mockTransaction(ctx, func(tx mockTx) error {
 			if operation == "birdie" {
 				if err := tx.LockMockOwner(ctx, p.UserID); err != nil {
@@ -217,22 +215,6 @@ func (h *Handler) mockRequest(operation string) func(http.ResponseWriter, *http.
 					if q.ID != itemID {
 						continue
 					}
-					if h.mockBirdie == nil {
-						return httpx.NewError(503, "BIRDIE_UNAVAILABLE", "Birdie AI is not configured. Static review is still available.", nil)
-					}
-					input := MockBirdieInput{Prompt: q.Prompt, Explanation: q.Explanation}
-					for _, o := range q.Options {
-						if o.ID == q.CorrectOptionID {
-							input.CorrectAnswer = o.Text
-							break
-						}
-					}
-					providerCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-					defer cancel()
-					explanation, err = h.mockBirdie(providerCtx, input)
-					if err != nil {
-						return httpx.NewError(503, "BIRDIE_UNAVAILABLE", "Birdie AI is temporarily unavailable. Static review is still available.", nil)
-					}
 					return nil
 				}
 			}
@@ -245,6 +227,15 @@ func (h *Handler) mockRequest(operation string) func(http.ResponseWriter, *http.
 			return mapDomainError(err)
 		}
 		if operation == "birdie" {
+			if h.mockBirdie == nil {
+				return httpx.NewError(503, "BIRDIE_UNAVAILABLE", "Birdie AI is not configured. Static review is still available.", nil)
+			}
+			// Release the Mock transaction before inference. Birdie independently rechecks
+			// active Mock state and pinned review access before sending and returning.
+			explanation, err := h.mockBirdie(ctx, p.UserID, id, itemID)
+			if err != nil {
+				return err
+			}
 			httpx.WriteData(w, 200, map[string]string{"explanation": explanation})
 			return nil
 		}

@@ -89,7 +89,7 @@ describe("submitted attempt feedback", () => {
   });
 });
 
-it("opens grounded Birdie for an owned submitted lesson item", async () => {
+it.each(["lesson", "diagnostic"] as const)("opens grounded Birdie for an owned submitted %s item", async (kind) => {
   let sourceRequest: unknown;
   vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {
     if (url === "/api/birdie/chat") {
@@ -100,7 +100,7 @@ it("opens grounded Birdie for an owned submitted lesson item", async () => {
   }));
   try {
     vi.mocked(readAttemptReward).mockResolvedValue({ data: { attemptId: "attempt-1", expAwarded: 0 } });
-    render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind: "lesson" }} /></MemoryRouter>);
+    render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind }} /></MemoryRouter>);
     fireEvent.click(screen.getByText("Q1.").closest("summary")!);
     const opener = screen.getByRole("button", { name: "Ask Birdie about question 1" });
     fireEvent.click(opener);
@@ -119,12 +119,6 @@ it("opens grounded Birdie for an owned submitted lesson item", async () => {
   } finally {
     vi.unstubAllGlobals();
   }
-});
-
-it("keeps Birdie out of submitted Placement review", () => {
-  render(<AttemptFeedback attempt={{ ...submittedAttempt(), kind: "diagnostic" }} />);
-  fireEvent.click(screen.getByText("Q1.").closest("summary")!);
-  expect(screen.queryByRole("button", { name: /Ask Birdie/ })).toBeNull();
 });
 
 it("returns keyboard focus to the exact review question that opened Birdie", async () => {

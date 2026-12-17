@@ -120,8 +120,8 @@ func testBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T, ac
 				sent = true
 				return birdie.ModelResult{}, nil
 			})
-			if !errors.Is(err, birdie.ErrContextNotFound) || sent {
-				t.Fatalf("Placement reached grounded fallback: sent=%v, err=%v", sent, err)
+			if err != nil || !sent {
+				t.Fatalf("approved Placement could not use grounded fallback: sent=%v, err=%v", sent, err)
 			}
 		})
 	}
