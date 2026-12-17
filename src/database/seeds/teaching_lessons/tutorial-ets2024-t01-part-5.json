@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t01-part-5",
+    "title": "Tutorial · Part 5 · Word form by position: noun, adjective or adverb",
+    "description": "Test 1 asks for the right word form more than any other grammar point. Learn to read the slot around the blank and decide the part of speech before you think about meaning.",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 5 (Incomplete Sentences) opens the 75-minute Reading section with 30 single sentences, questions 101-130. Each sentence has one blank and four options. Roughly half the items test grammar (word form, verb tense and voice, pronouns, prepositions vs conjunctions) and the rest test vocabulary and collocations. Aim to finish all 30 in about 10 minutes, around 20 seconds per item, so you save time for the long Part 7 passages.\n\nThis gig: In Test 1, 9 of the 30 items give four forms of one root, split evenly: three nouns (including a person noun ending -er and a plural after a noun), three adjectives (two of them -ing/-ed participles) and three adverbs. The rest are 11 vocabulary, 5 prepositions or conjunctions, 2 determiners, 2 verb items and 1 pronoun. Practise the position check until it takes five seconds.\n\nGame plan:\n1. Scan the four options first and name the type: same root in different forms (word form), one verb in different forms (tense/voice), pronouns, connectors, or four different words (vocabulary).\n2. For grammar types, read just the words on both sides of the blank. For vocabulary and connectors, read the whole sentence and underline the clue word that decides the meaning.\n3. Commit within 20-30 seconds. If unsure, eliminate what you can, pick the best remaining option, mark the number and move on. Never leave an item blank.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• a / the / its / our + ____ + of / verb — After a determiner and with no noun following, the blank is the noun itself: the approval of, our decision was.\n• noun + ____ (compound noun) — A noun can describe another noun: safety inspections, event coordinator. If the blank ends the noun phrase, choose a noun, often a plural or a person (-er, -or).\n• be / become / seem / prove to be + ____ — Linking verbs take an adjective, not an adverb: The new layout seems practical. She proved reliable.\n• will / has / is + ____ + verb — A gap between an auxiliary and the main verb takes an adverb: will carefully review, has quickly grown.\n• verb + object + ____ (end of clause) — When the clause is already complete, the blank is usually an adverb describing how: packed the boxes securely.\n• -ing adjective vs -ed adjective — -ing describes the noun that does the action (a connecting train), -ed the noun that receives it (revised software, completed forms).\n• adverb + adjective — Only an adverb can modify an adjective: a remarkably low price, an extremely busy week.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "The new scheduling system allows supervisors to assign shifts ____ and fairly.\n(A) efficient\n(B) efficiency\n(C) efficiently\n(D) efficiencies\n\nAnswer: (C) efficiently\nWhy: The clause assign shifts is already complete, and the blank is joined by and to the adverb fairly, so it must also be an adverb describing how shifts are assigned. (A) is an adjective and cannot describe a verb. (B) and (D) are nouns; they would need an article or a verb role that does not exist here.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Choosing by meaning first. When all four options share one root, they mean the same thing; only the position decides.\n• Assuming every -ly word is an adverb. Friendly, timely, costly and orderly are adjectives.\n• Picking an adjective just because a noun comes before the blank. If the blank ends the phrase (brake ____ are checked), it needs a noun.\n• Mixing up -ing and -ed adjectives. Ask: does the noun do the action or receive it?",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I label the slot (noun, adjective, adverb, verb) before looking at meaning?\n☐ If I chose a noun, does it need a plural -s or a person form to fit the verb and the article?\n☐ If I chose an adverb, is there really a verb, adjective or complete clause for it to modify?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t01-part-5"
+}

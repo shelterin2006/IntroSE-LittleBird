@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t09-part-4",
+    "title": "Tutorial · Part 4 · Reasons, apologies and reassurance in staff talks",
+    "description": "Test 9's staff announcements explain why things change: a store closing sale, a jewelry ban on a factory floor, shorter evening hours, a hiring push; questions ask why the speaker apologizes or what she reassures listeners about.",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 4 (Short Talks, Questions 71-100) plays 10 talks by a single speaker, each with 3 questions: voicemails, recorded messages, announcements, tours, broadcasts, podcasts, ads and meeting excerpts. Every ETS 2024 test has 3 implied-meaning questions and 2 graphic sets (map, chart, schedule). The audio plays once and you get about 8 seconds per question, so the 3 questions must be read before each talk starts.\n\nThis gig: Test 9 has many why-questions and nine 'most likely' items about where listeners work (bookstore, factory, airport, restaurant). Answers follow cause and purpose markers: since, because of, so that, therefore. Note each apology or reassurance and the exact fact it refers to. Graphic sets: a farm activity schedule and a map of city projects.\n\nGame plan:\n1. Before the talk: read the 3 questions and scan the options; underline who, where, why, next, the quoted line and any 'Look at the graphic'.\n2. While listening: answers come in question order. The opening gives speaker, place and purpose; the middle gives details and requests; the closing line usually answers 'what next'.\n3. Mark each answer as you hear it, choosing the paraphrase rather than the repeated word. If you miss one, guess, then read the next set of questions at once.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• Since + clause, ... — gives a reason: 'Since days are shorter, we'll close at eight.' The clause after Since answers 'Why...?'.\n• because of + noun — reason as a noun phrase: 'closed because of road work'. Options often turn it into a clause.\n• Therefore / As a result, ... — the result comes after the marker; the sentence before is the cause.\n• so that + S + can — purpose: 'We'll add lockers so that you can store your rings.'\n• I'm sorry for + noun / Sorry, I know + clause — an apology points to the nearest inconvenience; that inconvenience answers 'Why does the speaker apologize?'.\n• There's no need to worry / Rest assured (that) — reassurance; the clause around it answers 'What does the speaker reassure listeners about?'.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Announcement to staff:\nGood morning, team. Because of the new fire code, boxes may no longer be stored in the hallway behind the kitchen. I know that space was convenient, and I'm sorry for the extra walking this will mean. To make things easier, we've cleared two shelves in the basement so that you can keep deliveries there.\n\nWhat is the speaker sorry about?\n(A) A delivery arrived late.\n(B) Staff will have to walk farther.\n(C) The kitchen will close early.\n(D) A fire alarm went off.\n\nAnswer: (B) Staff will have to walk farther.\nWhy: 'I'm sorry for the extra walking' points to the inconvenience: staff must carry boxes farther, to the basement. (A) deliveries are mentioned only as what goes on the shelves. (C) no closing time is given. (D) 'fire' comes from 'fire code', the reason for the rule, not an alarm.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Rule vs reason: 'Why does the speaker apologize?' wants the inconvenience, not the rule's reason (fire code, safety standard).\n• Reassurance trap: the worry and the comfort are both mentioned. The answer is what listeners should not worry about (e.g. losing customers).\n• 'Most likely' workplace items come first in a set; one strong clue (assembly line, baggage handlers) is enough when it is specific.\n• Activity schedules: a closed entrance or new manager is not the answer to a date question; find the activity name, then its date.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ For each 'why', did I find the clause after since / because (of) / so that?\n☐ Did I link the apology or reassurance to the exact fact it refers to?\n☐ For the schedule or map, did I find the item first and then read its date or label?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t09-part-4"
+}

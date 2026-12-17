@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t07-part-1",
+    "title": "Tutorial · Part 1 · Shops, streets and buildings from outside",
+    "description": "Test 7 moves from a plant shop and a supermarket checkout to street views with signs, parked cars and windows. Learn the words for urban scenes.",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 1 (Photographs) has 6 questions. For each photo you hear four statements, (A) to (D), only once; none are printed. Choose the one that best describes what you can actually see. There are about 5 seconds between questions, so study the photo before the audio starts and decide quickly. Most errors come from words that sound right but describe an action, object or place that is not in the picture.\n\nThis gig: In this gig half the photos are city or interior views with no main action, so the answer describes position: signs placed in front of a building, cars along a kerb, windows near seating. The shop photos test shopping verbs (examining, purchasing) against restocking or pushing a cart. Distractors often name a common street item (bus stop, bike rack, banners) that is not in the photo.\n\nGame plan:\n1. Before the audio: name who is in the photo, what they are doing with their hands and body, and the 2-3 biggest objects and where they are.\n2. While listening: check each statement word by word (subject, verb, object, place) and cross it out in your head as soon as one part is wrong.\n3. After (D): pick the only statement that is fully true. If unsure, choose the safest general description, mark it and move to the next photo.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• be parked along / be lined up along — Placed in a line following the length of a street or kerb. Cars are parked along the road.\n• sign / be posted (in front of, on) — Posted = put up where people can see it. A sign posted in front of a shop stands on the ground; on a wall it is attached.\n• purchase / pay for / check out — Buying at a register. Look for money, cards or items on a checkout counter.\n• restock / stock the shelves — Fill shelves with goods, usually done by staff with boxes. Wrong if people are only buying or browsing.\n• examine / inspect / look closely at — Look carefully at something, often holding it close. A buyer examining a plant looks at its leaves.\n• rest (an arm) on / lean on a counter — Part of the body is placed on a surface for support. A common correct answer for people standing at counters.\n• balcony / awning / sidewalk / curb — Building and street parts: balcony = platform outside an upper floor; awning = cloth cover over a window; sidewalk/curb = walkway and its edge.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Photo: A narrow street lined with old shops. Several scooters are parked in a row along the edge of the sidewalk, and a café has a striped awning over its window. Only a few people are far away.\n(A) Some scooters are parked along a sidewalk.\n(B) A crowd is lining up for a taxi.\n(C) A banner is being hung from a balcony.\n(D) Some tables are being carried into a café.\n\nAnswer: (A) Some scooters are parked along a sidewalk.\nWhy: (A) correctly states position with parked along. (B) adds a taxi stand and a waiting crowd. (C) and (D) add actions with no workers in the photo; the café only has an awning.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Common street items that are absent: bus stops, bike racks, banners, tour groups. Check each one against the photo.\n• Shopper vs staff verbs: restocking and arranging are staff jobs; purchasing and examining are customer actions.\n• Small state errors: a cabinet left open, curtains blocking the sun. Look at that detail before accepting.\n• Coat on a hook, cart toward the exit: actions that might happen next, not what is happening now.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ In a street scene, did I check each named item (sign, car, stop, rack) exists?\n☐ Is the verb right for a customer or for staff?\n☐ Does the position phrase (along, in front of, by) match?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t07-part-1"
+}

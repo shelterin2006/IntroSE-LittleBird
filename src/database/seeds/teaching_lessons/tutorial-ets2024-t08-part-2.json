@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t08-part-2",
+    "title": "Tutorial · Part 2 · Suggestions and offers: Should we, Let's, Would you like",
+    "description": "Test 8 mixes suggestions, offers and statements about plans or problems. Learn how speakers accept, refuse or offer an alternative politely.",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 2 (Question-Response) has 25 items, numbers 7-31. You hear a question or statement followed by three spoken responses (A)-(C); nothing is printed and each item is played only once. There are only about 5 seconds before the next number, so decide fast and move on. It tests whether you catch the question type in the first few words and recognise natural, often indirect, replies.\n\nThis gig: Many prompts here propose something (Why don't we..., Should we..., Let's..., Would you like to...) or announce a plan or a problem (a meeting this week, a room that is too small). The right reply reacts to the proposal: agree, refuse with a reason (it's too dark there, I'm leaving early), or suggest an alternative (a bigger room is free). Some Why don't we... prompts are answered with a Because reason, so listen to the whole reply.\n\nGame plan:\n1. Catch the first words: the question word (Who, When, Where, Why, How, Which) or the form (Do/Did, Can/Could, Isn't, A or B, statement) tells you what kind of reply fits.\n2. Listen to (A), (B) and (C) and mark each O or X in your head: drop Yes/No for Wh- questions, replies of the wrong type, and replies that only repeat a word you heard.\n3. Pick the reply that makes a natural mini-dialogue, even if it is indirect. If unsure, guess and reset your focus before the next number.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• Why don't we + V? — A suggestion meaning Let's. Replies: Good idea / Sure / a reason it won't work. A Because reply is right only if it explains why the idea is not possible.\n• Should we + V? — Asks for agreement on a plan: No, it's too noisy there / Yes, let's do that.\n• Let's + V — Direct suggestion; the reply accepts or refuses with a schedule or a reason: I'm out of the office then.\n• Would you like to + V? — Invitation: I'd love to / Thanks, but... / a remark showing you would rather wait (a newer model is coming soon).\n• Would you like me to / Do you want me to + V? — Offer of help: That would be great / No thanks, I can manage.\n• We won't be able to + V — Reports a problem; the best reply offers a solution or an alternative.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Statement: Let's go over the budget tomorrow morning.\n(A) I'll be at a client's office until noon.\n(B) The review was very positive.\n(C) Yes, it went over budget.\n\nAnswer: (A) I'll be at a client's office until noon.\nWhy: (A) politely refuses by giving a schedule conflict, a natural reaction to Let's. (B) plays on the idea of going over with review. (C) starts with Yes but repeats over budget and talks about the past, not tomorrow's meeting.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Thinking a refusal is rude and therefore wrong. Polite refusals with a reason are among the most common correct replies.\n• Echo of the plan's key noun: merger/merge onto the road, size/the right size. The echo reply ignores the proposal.\n• Problem statements need a fix: when someone says a space is too small or a task can't be done, choose the reply that offers a way out.\n• A reply that is a question can be right: Would you prefer to walk? reacts sensibly to a long wait.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ I recognised the prompt as a suggestion, an invitation, an offer or a problem statement.\n☐ My reply accepts, refuses with a reason, or offers an alternative.\n☐ The time or topic in my reply matches the plan (tomorrow, after lunch, this week).",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t08-part-2"
+}

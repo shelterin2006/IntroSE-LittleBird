@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t08-part-7",
+    "title": "Tutorial · Part 7 · Schedules, tables and reservations: when, where, how much",
+    "description": "Test 8 is heavy on tables: a social media report, a table of contents, a building policy, a vehicle rental booking and a first-day schedule. Read row by row and watch the notes.",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 7 is the last and longest reading section: 54 questions (147-200) on single passages (147-175), double passages (176-185) and triple passages (186-200). Texts are e-mails, notices, ads, Web pages, articles, forms and text-message chats. If Parts 5-6 take about 20 minutes, you have roughly 55 minutes left, so about one minute per question. Most items ask for details or inferences; every test also has vocabulary, NOT/true, writer's-intent and sentence-insertion items.\n\nThis gig: Several questions ask where a person will be at a certain time, which page an essay starts on, what an extra item costs per day and how a new estimate compares with the first. Most are rated easy to medium, yet they are lost through careless reading: wrong row, a missed footnote or a daily rate read as a total. Combine a schedule in one text with a change in another before answering.\n\nGame plan:\n1. Skim the title, sender, receiver and date lines, then read the question stems (not the options) so you know exactly what to hunt for.\n2. Scan for the key word or its synonym, read the whole sentence around it, then choose the option that paraphrases it; reject options that only repeat words.\n3. Keep to about one minute per question. If an answer needs two passages, link them through a shared name, date, price or item, then move on.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• itinerary / agenda — A travel plan / a list of meeting topics or events with times.\n• per day / daily rate — Price for one day only; multiply by the number of days for a total.\n• estimate / quote — An expected cost given in advance; a revised estimate may be higher or lower.\n• pickup / drop-off — Where and when you collect / return a rental or a delivery.\n• subject to change — The schedule or price may change later; look for a later update.\n• asterisk (*) / footnote — Marks an exception written below a table; TOEIC answers often hide there.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Orientation Day - Tuesday\n9:00 Welcome talk, Hall A\n10:30 Building tour (meet at reception)\n12:00 Lunch with your team, 4th-floor cafe\n2:00 Laptop setup, IT office, Room 210*\n*Sales staff will have laptop setup at 3:30 instead, because their weekly team meeting runs from 2:00 to 3:00.\n\nMr. Lee has just joined the Sales team. Where will he most likely be at 2:15 P.M.?\n(A) In Hall A\n(B) At reception\n(C) In his team meeting\n(D) In Room 210\n\nAnswer: (C) In his team meeting\nWhy: The 2:00 row says Room 210, but the asterisk changes it for Sales staff: they are in a team meeting from 2:00 to 3:00. (D) is the trap for anyone who ignores the note. (A) and (B) belong to morning rows.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Skipping the asterisk or note below a table, where exceptions for one group are written.\n• Reading a daily or per-item price as the total cost.\n• Using the original booking when a later e-mail changes the date, vehicle or estimate.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I read the correct row and column for the time or item asked?\n☐ Did I check every note, asterisk and later update?\n☐ Are the units right (per day, per person, total)?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t08-part-7"
+}

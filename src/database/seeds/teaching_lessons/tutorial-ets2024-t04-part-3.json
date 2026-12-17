@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t04-part-3",
+    "title": "Tutorial · Part 3 · Service visits and implied meaning: correcting and rejecting",
+    "description": "Recognise the small discourse markers that tell you a speaker is correcting an assumption, turning down an idea or reassuring someone.",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 3 plays 13 short conversations (questions 32-70, 39 questions in total). Each conversation is heard only once and is followed by three printed questions, with about 8 seconds to answer each one, so you have to read ahead while you listen. In every ETS 2024 test here, two conversations have three speakers, two questions ask what a speaker means by a quoted line, and the last three sets add a graphic such as a map, list, schedule or sign.\n\nThis gig: Test 4 is built around customer visits: a ferry terminal, a library notice, a painting quote, a new gym, a leasing office, a roofing check and a flower delivery to a hotel. Its two implied-meaning items are functional: one line corrects a colleague's wrong assumption about commuting, the other rejects a marketing idea because the partner targets a different age group. The graphics are a staff list (who is the woman?), a retreat web page and an excavation site map.\n\nGame plan:\n1. Preview: while the directions or the previous answers play, read the three questions (stems first) and mark the key word in each: who/where, problem, next step, or graphic.\n2. Listen in order: answers usually come in question order (Q1 early, Q2 middle, Q3 near the end). Mark each answer as soon as you hear it instead of waiting for the end.\n3. Close and move on: when the questions are read aloud, confirm your marks, guess any blank, and start previewing the next set. Never let one hard question cost you the next three.",
+      "position": 1
+    },
+    {
+      "kind": "grammar",
+      "displayPhase": "before",
+      "title": "2 · Key grammar",
+      "body": "• Well, + new fact — Introduces a gentle correction: the speaker gives a fact the listener forgot. Function in the answer: 'to correct a mistaken assumption' or 'to suggest an option'.\n• Actually, ... — Signals that the reality is different from what was said or expected: 'Actually, the ferry is still in port.' The new fact is usually tested.\n• They usually / Most of our ... (+ different group) — Stating who the customers really are, right after a suggestion, is a polite way to reject it: 'to reject a suggestion'.\n• I'm afraid + bad news — Softens a refusal or a problem: 'I'm afraid the price may be higher.' The question may ask what point the speaker emphasizes.\n• Wasn't it supposed to + verb? — A negative question showing surprise that a plan changed (a delayed departure, a moved date). Answer type: 'A schedule has changed'.\n• That's a relief / Good to hear — Shows the speaker was worried but the problem is small. Answers 'Why is the woman relieved?' with the minor-problem detail said just before.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Man: For the spring sale, why don't we advertise on that gaming podcast? It has two million listeners.\nWoman: Most of our customers are retirees shopping for garden furniture.\nMan: Hmm, good point. Maybe a gardening magazine, then.\n\nWhat does the woman mean by saying, \"Most of our customers are retirees shopping for garden furniture\"?\n(A) She supports the man's plan.\n(B) The podcast audience may not suit the store.\n(C) Sales of garden furniture are falling.\n(D) She wants to hire older staff.\n\nAnswer: (B) The podcast audience may not suit the store.\nWhy: The line comes right after a suggestion and describes a very different customer group, so it works as a polite rejection; the man's 'good point' confirms it. (A) is the opposite. (C) and (D) take words from the line (garden furniture, retirees) but add ideas nobody said.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Literal-meaning trap: options that simply restate the quoted words are usually wrong. Ask what the line does: correct, reject, reassure, agree or worry.\n• Context is in the line before: implied-meaning questions depend on what the other speaker just said. Keep that line in short-term memory.\n• Staff-list graphics: 'Who is the woman?' is answered by her role or department in the talk; you then read her name from the list.\n• Find the quoted line in the questions while previewing, so you recognise it the moment it is spoken.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ For quoted-line questions, did I choose a function (correct, reject, reassure) that fits the line before it?\n☐ Did I avoid options that only repeat words from the quoted line?\n☐ In customer scenes, did I separate the visitor's goal from the employee's job?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t04-part-3"
+}

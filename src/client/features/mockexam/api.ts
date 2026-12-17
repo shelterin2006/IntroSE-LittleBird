@@ -34,7 +34,16 @@ export interface MockResult {
 export interface SaveInput { answer?: SavedAnswer; position?: number }
 const api = "/mock-exams";
 const session = (id: string) => `${api}/attempts/${encodeURIComponent(id)}`;
-export const lobby = () => request<{ forms: MockForm[]; active: { id: string; formId: string } | null }>("GET", api);
+export interface MockLobbyData {
+  forms: MockForm[];
+  active: { id: string; formId: string } | null;
+  level?: number;
+  requiredLevel?: number;
+  exp?: number;
+  requiredExp?: number;
+  unlocked?: boolean;
+}
+export const lobby = () => request<MockLobbyData>("GET", api);
 export const start = (form: string) => request<MockSession>("POST", `${api}/${encodeURIComponent(form)}/attempts`);
 export const read = (id: string) => request<MockSession>("GET", session(id));
 export const save = (id: string, input: SaveInput) => request<MockSession>("PATCH", `${session(id)}/answers`, input);

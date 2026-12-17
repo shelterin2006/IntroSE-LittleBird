@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t05-part-4",
+    "title": "Tutorial · Part 4 · Telephone messages: problem, offer, request",
+    "description": "Test 5 has four telephone messages (an out-of-stock order, a forgotten phone number, packages held too long, a business call) plus talks with a supply-shelf graphic and a flowchart.",
+    "toeicPart": 4,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 4 (Short Talks, Questions 71-100) plays 10 talks by a single speaker, each with 3 questions: voicemails, recorded messages, announcements, tours, broadcasts, podcasts, ads and meeting excerpts. Every ETS 2024 test has 3 implied-meaning questions and 2 graphic sets (map, chart, schedule). The audio plays once and you get about 8 seconds per question, so the 3 questions must be read before each talk starts.\n\nThis gig: Test 5 voicemails follow one pattern: problem → apology or explanation → offer → request (call back, confirm, come downstairs). Three implied-meaning items turn facts into feelings: a long wait signals a rule was broken, a note on finished studies answers a concern. The graphic sets ask you to locate a product by shelf position and a step in a flowchart.\n\nGame plan:\n1. Before the talk: read the 3 questions and scan the options; underline who, where, why, next, the quoted line and any 'Look at the graphic'.\n2. While listening: answers come in question order. The opening gives speaker, place and purpose; the middle gives details and requests; the closing line usually answers 'what next'.\n3. Mark each answer as you hear it, choosing the paraphrase rather than the repeated word. If you miss one, guess, then read the next set of questions at once.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• out of stock / in stock — not available / available in the store now; often the 'problem' in a supplier's call.\n• set aside / hold — keep an item reserved for a customer: 'We'll hold the blue ones for you until Friday.'\n• to make up for / to apologize, we're offering — compensation phrase; what follows answers 'What does the speaker offer?'.\n• claim (a package / a prize) — come and collect something that belongs to you.\n• lease agreement — a rental contract; it sets rules such as how long mail or parcels are held.\n• complimentary / eligible for — free / allowed to receive: 'Volunteers are eligible for a complimentary pass.'\n• directly under / on the top shelf / to the left of — position words for shelf or layout graphics: find the first item named, then move.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Telephone message:\nHello, Mr. Banerjee. This is Lena from Copperfield Office Supply. You ordered thirty black desk chairs on Tuesday, but the factory has stopped making that color. We do have the same model in gray. Since the delay is our fault, we'll deliver the gray chairs free of charge. Please call me by Thursday to let me know if gray is acceptable.\n\nWhat will Lena's store provide to make up for the problem?\n(A) A full refund\n(B) Free delivery\n(C) A different chair model\n(D) A tour of the factory\n\nAnswer: (B) Free delivery\nWhy: 'We'll deliver the gray chairs free of charge' = free delivery. (A) a refund is never mentioned. (C) the model is the same; only the color changes. (D) the factory is mentioned only as the cause of the problem.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Problem vs offer: 'What problem is mentioned?' and 'What is offered?' come from different sentences. Don't swap them.\n• Implied complaint: a plain fact about time or numbers (it has been two weeks) often means a limit was passed and action is needed.\n• Shelf graphics: 'directly under the spray bottle' means locate the bottle first, then go one shelf down.\n• When a question asks what the speaker volunteers to do, the answer is the speaker's action (open a room, hold an item), not the listener's task.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I identify the problem, the offer and the request as three separate pieces?\n☐ For the implied item, did I ask what feeling or purpose the fact shows?\n☐ For the shelf or flowchart, did I start from the item or step the speaker actually named?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t05-part-4"
+}

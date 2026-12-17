@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t06-part-3",
+    "title": "Tutorial · Part 3 · Schedules and calendars: days that move",
+    "description": "Read schedule, calendar and option graphics while tracking changes to days, deadlines and plans, plus who does what in three-speaker sets.",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 3 plays 13 short conversations (questions 32-70, 39 questions in total). Each conversation is heard only once and is followed by three printed questions, with about 8 seconds to answer each one, so you have to read ahead while you listen. In every ETS 2024 test here, two conversations have three speakers, two questions ask what a speaker means by a quoted line, and the last three sets add a graphic such as a map, list, schedule or sign.\n\nThis gig: Test 6 keeps moving dates and deadlines: a bowling league changing its day next month, a library closed on Friday for an election, a news deadline that may shift, a documentary that must be shorter, a payment delayed because someone was away. The graphics are a league schedule, a library events calendar and paint colour options. Its three-speaker sets (an auto repair shop video deal, sports-field soil tests) ask what a named person will send.\n\nGame plan:\n1. Preview: while the directions or the previous answers play, read the three questions (stems first) and mark the key word in each: who/where, problem, next step, or graphic.\n2. Listen in order: answers usually come in question order (Q1 early, Q2 middle, Q3 near the end). Mark each answer as soon as you hear it instead of waiting for the end.\n3. Close and move on: when the questions are read aloud, confirm your marks, guess any blank, and start previewing the next set. Never let one hard question cost you the next three.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• starting next month / from now on — Marks the new schedule. The graphic shows the old one, so you must apply the change yourself.\n• the day before / the day after — Relative days. 'The day after the pottery class' means you find pottery on the calendar and move one row.\n• schedule conflict — Two things at the same time ('I have a business meeting that day'). The answer is the other free day on the calendar.\n• push back a deadline — To make a deadline later. Answer phrasing: 'Changing a deadline' or 'Extending a due date'.\n• funded by a grant — Paid for with money given by an organization, not by the business itself. Common answer to 'How is the project being funded?'.\n• cost estimate — A calculated price before the work starts. Named speakers in three-speaker sets often promise to e-mail one.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Graphic (community center): Mon - Yoga | Tue - Chess club | Wed - Pottery | Thu - Book club | Fri - Closed\n\nWoman: The Tuesday room is being repainted for the whole of May.\nMan: So where does that leave the chess club?\nWoman: From May, they'll meet the day after pottery. The book club already agreed to share the big hall that evening.\n\nLook at the graphic. On what day does the chess club meet in May?\n(A) Tuesday\n(B) Wednesday\n(C) Thursday\n(D) Friday\n\nAnswer: (C) Thursday\nWhy: Pottery is on Wednesday, and 'the day after' is Thursday; the book club sharing the hall confirms it. (A) is the old day. (B) is the pottery day itself, the reference point, not the answer. (D) is closed.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Old-schedule trap: the graphic usually shows the current plan, and the correct answer is the new day after the change.\n• Reference-point trap: when the speaker says 'the day after X', the option with X itself is wrong. Move one step.\n• Named-person questions ('What will Melissa send?'): in three-speaker sets, note each name when it is first spoken and link it to a voice.\n• A line like 'I want it to be shorter' usually means changes are needed, not that the work is finished or rejected.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I apply the change the speakers described before reading the answer off the graphic?\n☐ For relative days, did I move from the reference day instead of picking it?\n☐ In three-speaker sets, did I link each name to the right voice and action?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t06-part-3"
+}

@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t10-part-1",
+    "title": "Tutorial · Part 1 · Gardens, patios and food: general vs specific actions",
+    "description": "Test 10 is one of the harder Part 1 sets, with gardens, a patio, food on platters and shop workers. Learn to choose between a broad action and a narrow one.",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 1 (Photographs) has 6 questions. For each photo you hear four statements, (A) to (D), only once; none are printed. Choose the one that best describes what you can actually see. There are about 5 seconds between questions, so study the photo before the audio starts and decide quickly. Most errors come from words that sound right but describe an action, object or place that is not in the picture.\n\nThis gig: Several photos here have more than one plausible action, and the answer is the broad one (working in a garden, standing on a patio) while distractors name a narrow job that is not quite happening (raking, watering, opening an umbrella). Other answers hinge on less common words: trying on, crouching, laid out on platters, shading. Expect the audio to run fast, so decide on each statement as it ends.\n\nGame plan:\n1. Before the audio: name who is in the photo, what they are doing with their hands and body, and the 2-3 biggest objects and where they are.\n2. While listening: check each statement word by word (subject, verb, object, place) and cross it out in your head as soon as one part is wrong.\n3. After (D): pick the only statement that is fully true. If unsure, choose the safest general description, mark it and move to the next photo.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• work in a garden / do yard work — Broad description of any gardening activity. When you cannot tell if they rake, dig or plant, this general phrase is usually safe.\n• rake / water / trim — Narrow garden actions: rake = gather leaves with a rake; water = pour water on plants; trim = cut to shape. Each needs the tool visible and in use.\n• try on (gloves, a jacket) — Put clothing on to check the size or look, usually in a shop. Different from paying for or reaching for an item.\n• food laid out on platters / trays — Food arranged on large serving plates, ready to eat. Typical buffet or event photo.\n• crouch (down) behind / beside — Bend the knees low. A worker crouching behind a counter is partly hidden by it.\n• shade / be shading — Block sunlight: trees shading a parking lot cast shadows on it. Look for shadows under the trees or roof.\n• patio / deck / terrace — Flat outdoor area next to a house or café, often with tables and chairs.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Photo: Three volunteers in a community garden. One holds a small shovel near a vegetable bed, one pulls weeds, and one carries a basket of tomatoes. There is no hose or watering can.\n(A) They're watering some vegetables.\n(B) They're raking leaves into a pile.\n(C) They're doing some work in a garden.\n(D) They're planting trees along a fence.\n\nAnswer: (C) They're doing some work in a garden.\nWhy: (C) covers all three people doing different jobs. (A) is wrong because there is no water or watering tool. (B) names a rake and leaves that are not there. (D) names trees and a fence, but they are working on vegetables. A narrow verb must fit everyone; the broad one does.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• A narrow verb when people do different tasks. If They're + specific job does not fit everyone, look for the broad statement.\n• Shop verbs that sound alike in meaning: trying on, paying for, reaching for, adjusting. Look at the hands and the item.\n• Kitchen and dining mix-ups: plates in a sink versus food on platters, chairs against a wall versus around a table.\n• Fast, overlapping audio. Do not wait for all four to decide; keep a running best guess after each statement.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Does my verb fit every person the statement mentions?\n☐ For a narrow action, can I see the tool being used?\n☐ Did I mark a best guess before the next photo started?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t10-part-1"
+}

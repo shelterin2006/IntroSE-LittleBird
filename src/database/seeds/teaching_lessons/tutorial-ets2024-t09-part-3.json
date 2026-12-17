@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t09-part-3",
+    "title": "Tutorial · Part 3 · Interviews, applications and who's who",
+    "description": "Track roles in interviews and applications: who is asking, who is applying, and what each person did before or will do next.",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 3 plays 13 short conversations (questions 32-70, 39 questions in total). Each conversation is heard only once and is followed by three printed questions, with about 8 seconds to answer each one, so you have to read ahead while you listen. In every ETS 2024 test here, two conversations have three speakers, two questions ask what a speaker means by a quoted line, and the last three sets add a graphic such as a map, list, schedule or sign.\n\nThis gig: Test 9 is full of interviews and applications: a hospital job interview about a previous job, a bank loan meeting that ends with signing papers, a journalist touring a family company, a consultant advising two brothers on a new store, and builders asking a supplier for samples. Its implied-meaning lines confirm an assumption and agree that a concern is justified. Graphics are a cabin chart, a farm map and a job list at a laundry.\n\nGame plan:\n1. Preview: while the directions or the previous answers play, read the three questions (stems first) and mark the key word in each: who/where, problem, next step, or graphic.\n2. Listen in order: answers usually come in question order (Q1 early, Q2 middle, Q3 near the end). Mark each answer as soon as you hear it instead of waiting for the end.\n3. Close and move on: when the questions are read aloud, confirm your marks, guess any blank, and start previewing the next set. Never let one hard question cost you the next three.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• previous job / at my last job — Where the applicant worked before. Do not confuse it with the job being offered or the interviewer's department.\n• the position involves ... — Introduces what the interviewer emphasizes about the job (a lot of walking, early shifts, travel).\n• verify / confirm your address — To check personal details on a form. Typical in bank, rental and loan conversations.\n• business loan — Money a bank lends to a company. Next step is usually signing documents.\n• bid — A price offer from a company that wants a contract. Speakers compare bids and may build a spreadsheet.\n• sample (of a material) — A small piece to test before buying a large amount. Designers and builders often ask for samples.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "Woman: Thanks for coming in. I'm Dana, the hiring manager, and this is Leo from our warehouse team.\nMan 1 (applicant): Nice to meet you both. I saw the opening for a delivery coordinator.\nMan 2 (Leo): You should know the role starts very early. Our trucks begin loading at five.\nMan 1: That's no problem. At my last job I opened a bakery at half past four every day.\n\nWhere did the applicant work before?\n(A) At a bakery\n(B) At a warehouse\n(C) At a trucking company\n(D) At a hiring agency\n\nAnswer: (A) At a bakery\nWhy: 'At my last job I opened a bakery' gives his previous workplace. (B) is Leo's department. (C) comes from 'trucks', which belong to the new job. (D) twists 'hiring manager', which is Dana's title.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Three-speaker role swap: details about the interviewer, the team and the applicant all appear. Sort them by person while listening.\n• Past vs. offered: 'previous job' questions need the past; 'What does she emphasize about the job?' needs the new position.\n• Stating an impressive fact ('we sell in dozens of countries') right after a question can simply confirm the other person's guess.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I write a quick label (W, M1, M2) for each detail in the three-speaker sets?\n☐ Is my answer about the right time: past job, current task or next step?\n☐ For quoted lines, did I check whether the speaker agrees, confirms or objects?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t09-part-3"
+}

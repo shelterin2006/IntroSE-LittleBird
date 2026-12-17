@@ -1,0 +1,48 @@
+{
+  "lesson": {
+    "slug": "tutorial-ets2024-t02-part-7",
+    "title": "Tutorial · Part 7 · Purpose questions: why the text was written",
+    "description": "Test 2 asks for the purpose of a text five times, from letters and contract e-mails to a team chat and a news article. Find the sentence that states the action the writer wants.",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "1 · Goal & game plan",
+      "body": "Part 7 is the last and longest reading section: 54 questions (147-200) on single passages (147-175), double passages (176-185) and triple passages (186-200). Texts are e-mails, notices, ads, Web pages, articles, forms and text-message chats. If Parts 5-6 take about 20 minutes, you have roughly 55 minutes left, so about one minute per question. Most items ask for details or inferences; every test also has vocabulary, NOT/true, writer's-intent and sentence-insertion items.\n\nThis gig: Purpose items cover a reply letter to a library director, a lease letter, an e-mail pushing back on contract terms, a manager opening a chat to get updates, and an article about new shops. Usually the first lines give the purpose, but one triple set hides it in a complaint that a receipt lacked detail. This test also makes you read a survey form and a receipt line by line.\n\nGame plan:\n1. Skim the title, sender, receiver and date lines, then read the question stems (not the options) so you know exactly what to hunt for.\n2. Scan for the key word or its synonym, read the whole sentence around it, then choose the option that paraphrases it; reject options that only repeat words.\n3. Keep to about one minute per question. If an answer needs two passages, link them through a shared name, date, price or item, then move on.",
+      "position": 1
+    },
+    {
+      "kind": "vocabulary",
+      "displayPhase": "before",
+      "title": "2 · Key vocabulary",
+      "body": "• I am writing to + verb — The most direct purpose signal. The verb after it (confirm, request, inform) is usually the answer.\n• in response to your inquiry — The text answers a question the reader asked earlier, so the purpose is 'to reply'.\n• regarding / with regard to — Introduces the subject of the message; often repeated in the Subject line.\n• proposed changes / revise the terms — Signals negotiation: one side suggests new conditions for a contract.\n• follow up on — Continue an earlier contact, e.g. follow up on an order or a meeting.\n• status update — A report on how far a task has progressed; a common reason to start a work chat.",
+      "position": 2
+    },
+    {
+      "kind": "examples",
+      "displayPhase": "before",
+      "title": "3 · Worked example",
+      "body": "To: All tenants\nFrom: Building Office\nSubject: Lobby doors\n\nThank you to everyone who answered last week's question about the lobby. Many of you said the main doors are hard to open while carrying packages. Starting Monday, both doors will open automatically between 7 A.M. and 9 P.M. Outside those hours, please use your key card at the side entrance.\n\nWhy was the e-mail sent?\n(A) To ask tenants to complete a survey\n(B) To announce a change based on tenant feedback\n(C) To report damage to the side entrance\n(D) To remind tenants to collect packages\n\nAnswer: (B) To announce a change based on tenant feedback\nWhy: The opening thanks people for answering, and the key sentence 'Starting Monday, both doors will open automatically' announces a change caused by their comments. (A) is the past step, not the purpose. (C) is never said. (D) repeats 'packages' only.",
+      "position": 3
+    },
+    {
+      "kind": "tips_tricks",
+      "displayPhase": "both",
+      "title": "4 · Tips & traps",
+      "body": "• Taking a polite opening (thanks, greetings) as the purpose. Read on to the first request or announcement.\n• 'One purpose' allows a secondary aim; 'main purpose' wants the overall reason. Check which the stem asks.\n• In a 'second e-mail' question, answering from the first e-mail. Note which passage the stem names.\n• On forms and receipts, reading the wrong row or column. Put your finger on one line at a time.",
+      "position": 4
+    },
+    {
+      "kind": "strategy",
+      "displayPhase": "before",
+      "title": "5 · Checklist before you submit",
+      "body": "☐ Did I find the sentence with the main action verb (announce, ask, confirm, apologize)?\n☐ Does my answer cover the whole text, not just one detail?\n☐ Did I read the passage the stem names (first or second e-mail, form, receipt)?",
+      "position": 5
+    }
+  ],
+  "questions": [],
+  "tutorialFor": "ets2024-t02-part-7"
+}

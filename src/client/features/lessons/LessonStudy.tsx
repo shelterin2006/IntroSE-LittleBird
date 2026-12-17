@@ -3,14 +3,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
 import { localizedTeachingKindLabel } from "../../shared/content-i18n";
-import { useContentLanguage } from "../../shared/content-language";
+import { useContentLanguage, type ContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
 import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { getLesson, getPracticeSet, prepareLesson, preparePracticeSet, startPreparedLesson, startPreparedPracticeSet } from "./lesson-api";
 import { QuestionGroup } from "./QuestionGroup";
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "./media-readiness";
 import { handOffMedia } from "./prepared-attempt-media";
-import type { Lesson } from "./types";
+import type { Lesson, Teaching } from "./types";
 import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
 import { canSaveVocabularyInContext } from "../vocabulary/validation";
 import { QuestCheckpointNotice } from "../quests/quest-checkpoint-notice";
@@ -18,6 +18,20 @@ import { getMapDefinition } from "../world/maps/registry";
 import { sectorForPart, sectorPath } from "../world/sectors";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; lesson: Lesson };
+
+function TeachingStack({ teachings, lang, heading: Heading }: { teachings: Teaching[]; lang: ContentLanguage; heading: "h2" | "h3" }) {
+  return (
+    <div className="teaching-stack">
+      {teachings.map((section) => (
+        <article key={section.id} className={`card teaching-card${section.kind === "tips_tricks" ? " is-tips" : ""}`}>
+          <span className={`pill ${section.kind === "tips_tricks" ? "gold" : "listen"}`}>{localizedTeachingKindLabel(section.kind, lang)}</span>
+          <Heading>{section.title}</Heading>
+          <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
 
 export function LessonStudy({ enableQuestNotice = false }: { enableQuestNotice?: boolean } = {}) {
   const { pathname, search } = useLocation();
@@ -182,19 +196,16 @@ function LessonBriefing({ enableQuestNotice }: { enableQuestNotice: boolean }) {
         </div>}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
       {!starting && <BirdieWidget key={state.lesson.id} context={{ type: "LESSON_TEACHING", id: state.lesson.id }} />}
+      {state.lesson.tutorial && (
+        <section className="lesson-tutorial" aria-labelledby="lesson-tutorial-heading">
+          <p className="xs gold">{lang === "vi" ? "Đọc trước khi nhận gig" : "Read before you accept the gig"}</p>
+          <h2 className="d" id="lesson-tutorial-heading">{state.lesson.tutorial.title}</h2>
+          {state.lesson.tutorial.description && <p>{state.lesson.tutorial.description}</p>}
+          <TeachingStack teachings={state.lesson.tutorial.teachings} lang={lang} heading="h3" />
+        </section>
+      )}
       {state.lesson.teachings && state.lesson.teachings.length > 0 && (
-        <div className="teaching-stack">
-          {state.lesson.teachings.map((section) => {
-            const label = localizedTeachingKindLabel(section.kind, lang);
-            return (
-              <article key={section.id} className={`card teaching-card${section.kind === "tips_tricks" ? " is-tips" : ""}`}>
-                <span className={`pill ${section.kind === "tips_tricks" ? "gold" : "listen"}`}>{label}</span>
-                <h2>{section.title}</h2>
-                <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
-              </article>
-            );
-          })}
-        </div>
+        <TeachingStack teachings={state.lesson.teachings} lang={lang} heading="h2" />
       )}
       {state.lesson.groups.length > 0 && <div className="preview-notice" role="note">Preview only. Start the attempt to load protected resources and save answers.</div>}
       {state.lesson.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} disabled />)}
