@@ -40,11 +40,26 @@ func (h *Handler) RegisterMocks(r chi.Router) {
 	})
 }
 
+func mockAccess(ctx context.Context, tx mockTx, owner string) (level, exp int, unlocked bool, err error) {
+	reader, ok := tx.(mockLevelReader)
+	if !ok {
+		return int(MockRequiredLevel), ExperienceToNightCityLegend, true, nil
+	}
+	exp, err = reader.LearnerExperience(ctx, owner)
+	if err != nil {
+		return 0, 0, false, err
+	}
+	def, _ := LevelForExperience(exp)
+	return int(def.Level), exp, def.Level >= MockRequiredLevel, nil
+}
+
 func (h *Handler) mockLobby(w http.ResponseWriter, r *http.Request) error {
 	p, _ := auth.FromContext(r.Context())
 	ctx := r.Context()
 	var forms []MockForm
 	var active *MockRef
+	var level, exp int
+	var unlocked bool
 	err := h.service.mockTransaction(ctx, func(tx mockTx) error {
 		var err error
 		forms, err = tx.MockForms(ctx, "")
@@ -52,12 +67,24 @@ func (h *Handler) mockLobby(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		active, err = tx.ActiveMock(ctx, p.UserID)
+		if err != nil {
+			return err
+		}
+		level, exp, unlocked, err = mockAccess(ctx, tx, p.UserID)
 		return err
 	})
 	if err != nil {
 		return mapDomainError(err)
 	}
-	httpx.WriteData(w, 200, map[string]any{"forms": forms, "active": active})
+	httpx.WriteData(w, 200, map[string]any{
+		"forms":         forms,
+		"active":        active,
+		"level":         level,
+		"requiredLevel": int(MockRequiredLevel),
+		"exp":           exp,
+		"requiredExp":   ExperienceToNightCityLegend,
+		"unlocked":      unlocked,
+	})
 	return nil
 }
 
@@ -92,6 +119,13 @@ func (h *Handler) mockStart(w http.ResponseWriter, r *http.Request) error {
 				return errMockActive
 			}
 		}
+		_, _, unlocked, err := mockAccess(ctx, tx, p.UserID)
+		if err != nil {
+			return err
+		}
+		if !unlocked {
+			return errMockLocked
+		}
 		forms, err := tx.MockForms(ctx, id)
 		if err != nil {
 			return err
@@ -118,6 +152,9 @@ func (h *Handler) mockStart(w http.ResponseWriter, r *http.Request) error {
 	})
 	if err == errMockActive {
 		return httpx.NewError(409, "MOCK_ACTIVE", "Resume your active mock test first.", map[string]string{"attemptId": active.ID, "formId": active.FormID})
+	}
+	if err == errMockLocked {
+		return httpx.NewError(http.StatusForbidden, "MOCK_LOCKED", "Timed Mock Tests unlock at Level 10 (Night City Legend). Earn EXP in District Map lessons to level up.", nil)
 	}
 	if err != nil {
 		return mapDomainError(err)
