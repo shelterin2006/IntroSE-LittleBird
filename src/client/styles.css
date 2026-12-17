@@ -608,6 +608,66 @@ input[type="radio"] {
   padding-left: 20px;
 }
 
+.draft-publication > .page-header {
+  align-items: center;
+  margin-top: 0;
+}
+.draft-publication > .page-header h2 {
+  margin-bottom: 0;
+}
+.draft-publication-sections,
+.draft-group-builder,
+.draft-group-controls {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.draft-publication-sections > legend {
+  margin-bottom: 12px;
+}
+.draft-publication-card,
+.draft-publication fieldset.draft-group-card {
+  border: 1px solid var(--sh-line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.draft-publication-card {
+  background: var(--sh-card-2);
+}
+.draft-publication-card .grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.draft-group-builder {
+  margin-top: 12px;
+}
+.draft-group-card {
+  min-width: 0;
+}
+.draft-group-card > legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.draft-group-picker {
+  align-items: flex-end;
+}
+.draft-group-picker > .field {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+}
+.draft-publication-list {
+  display: grid;
+  gap: var(--space-row-gap);
+  margin: 0 0 12px;
+  padding-left: 24px;
+}
+.draft-group-controls .draft-publication-list {
+  margin-bottom: 0;
+}
+.draft-publication-card > .field-hint + .actions {
+  margin-top: var(--space-row-gap);
+}
+
 .options {
   border: 1px solid var(--sh-line) !important;
   border-radius: var(--radius);

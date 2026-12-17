@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Field } from "../../shared/field";
 import type { DraftGroup, MediaCandidate } from "./content-api";
 
 const formats: Record<number, string[]> = {
@@ -24,17 +25,18 @@ export function GroupBuilder({ part, groups, questions, assets, onChange }: {
     onChange(groups.map((group, i) => i === index ? value : group));
   }
   const groupFormats = formats[part] ?? [];
-  return <fieldset>
-    <legend>Question groups</legend>
+  return <div className="draft-group-builder">
     {groups.map((group, index) => <GroupFields key={group.id} index={index} group={group} groupFormats={groupFormats}
       questions={questions.filter(({ id }) => !groups.some((other) => other.id !== group.id && other.questionIds.includes(id)))}
       assets={assets} change={(value) => update(index, value)} moveUp={index > 0 ? () => onChange(moveEarlier(groups, index)) : undefined}
       remove={() => onChange(groups.filter((other) => other.id !== group.id))} />)}
-    <button type="button" onClick={() => {
-      const format = groupFormats[0];
-      if (format) onChange([...groups, { id: crypto.randomUUID(), version: 1, toeicPart: part, format, questionIds: [], resources: [] }]);
-    }}>Add group</button>
-  </fieldset>;
+    <div className="actions actions-inline">
+      <button className="btn" type="button" onClick={() => {
+        const format = groupFormats[0];
+        if (format) onChange([...groups, { id: crypto.randomUUID(), version: 1, toeicPart: part, format, questionIds: [], resources: [] }]);
+      }}>Add group</button>
+    </div>
+  </div>;
 }
 
 function GroupFields({ index, group, groupFormats, questions, assets, change, moveUp, remove }: {
@@ -47,52 +49,73 @@ function GroupFields({ index, group, groupFormats, questions, assets, change, mo
   moveUp?: () => void;
   remove: () => void;
 }) {
+  const fieldId = useId();
   const [question, setQuestion] = useState("");
   const [assetIndex, setAssetIndex] = useState("");
   const availableAssets = assets.filter((asset) => !group.resources.some((row) => row.id === asset.id && row.version === asset.version));
-  return <fieldset>
+  return <fieldset className="draft-group-card">
     <legend>Group {index + 1}</legend>
-    <div className="status-inline">
-      {moveUp && <button type="button" onClick={moveUp}>Move group earlier</button>}
-      <label className="inline-actions">Format <select value={group.format} onChange={(event) => change({ ...group, id: crypto.randomUUID(), version: 1, format: event.target.value })}>
-        {groupFormats.map((format) => <option key={format} value={format}>{format.replaceAll("_", " ")}</option>)}
-      </select></label>
-    </div>
-    <ol aria-label="Question order">{group.questionIds.map((id, position) => <li key={id}>
-      <div className="status-inline">
-        <span>Question {questions.find((q) => q.id === id)?.position ?? id}</span>
-        {position > 0 && <button type="button" onClick={() => change({ ...group, questionIds: moveEarlier(group.questionIds, position) })}>Move question {position + 1} earlier</button>}
-        <button type="button" onClick={() => change({ ...group, questionIds: group.questionIds.filter((item) => item !== id) })}>Remove question</button>
+    <div className="draft-group-controls">
+      <div className="inline-actions draft-group-picker">
+        <Field id={`${fieldId}-format`} label="Format">
+          <select id={`${fieldId}-format`} value={group.format} onChange={(event) => change({ ...group, id: crypto.randomUUID(), version: 1, format: event.target.value })}>
+            {groupFormats.map((format) => <option key={format} value={format}>{format.replaceAll("_", " ")}</option>)}
+          </select>
+        </Field>
+        {moveUp && <button className="btn btn-small" type="button" onClick={moveUp}>Move group earlier</button>}
+        <button className="btn btn-small btn-danger" type="button" onClick={remove}>Remove group</button>
       </div>
-    </li>)}</ol>
-    <div className="status-inline">
-      <label className="inline-actions">Question <select value={question} onChange={(event) => setQuestion(event.target.value)}>
-        <option value="">Choose question</option>
-        {questions.filter(({ id }) => !group.questionIds.includes(id)).map((q) => <option key={q.id} value={q.id}>Question {q.position}</option>)}
-      </select></label>
-      <button type="button" disabled={!question} onClick={() => {
-        if (questions.some((item) => item.id === question) && !group.questionIds.includes(question)) change({ ...group, questionIds: [...group.questionIds, question] });
-        setQuestion("");
-      }}>Append question</button>
-    </div>
-    <ol aria-label="Resource order">{group.resources.map((resource, resourceIndex) => <li key={resource.id + "@" + resource.version}>
-      <div className="status-inline">
-        <span>{assets.find((asset) => asset.id === resource.id && asset.version === resource.version)?.description ?? resource.role}</span>
-        {resourceIndex > 0 && <button type="button" onClick={() => change({ ...group, resources: moveEarlier(group.resources, resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Move resource {resourceIndex + 1} earlier</button>}
-        <button type="button" onClick={() => change({ ...group, resources: group.resources.filter((_, i) => i !== resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Remove resource</button>
+      {group.questionIds.length > 0 && (
+        <ol className="draft-publication-list" aria-label="Question order">
+          {group.questionIds.map((id, position) => (
+            <li key={id}>
+              <div className="inline-actions">
+                <span>Question {questions.find((q) => q.id === id)?.position ?? id}</span>
+                {position > 0 && <button className="btn btn-small" type="button" onClick={() => change({ ...group, questionIds: moveEarlier(group.questionIds, position) })}>Move question {position + 1} earlier</button>}
+                <button className="btn btn-small btn-danger" type="button" onClick={() => change({ ...group, questionIds: group.questionIds.filter((item) => item !== id) })}>Remove question</button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="inline-actions draft-group-picker">
+        <Field id={`${fieldId}-question`} label="Question">
+          <select id={`${fieldId}-question`} value={question} onChange={(event) => setQuestion(event.target.value)}>
+            <option value="">Choose question</option>
+            {questions.filter(({ id }) => !group.questionIds.includes(id)).map((q) => <option key={q.id} value={q.id}>Question {q.position}</option>)}
+          </select>
+        </Field>
+        <button className="btn" type="button" disabled={!question} onClick={() => {
+          if (questions.some((item) => item.id === question) && !group.questionIds.includes(question)) change({ ...group, questionIds: [...group.questionIds, question] });
+          setQuestion("");
+        }}>Append question</button>
       </div>
-    </li>)}</ol>
-    <div className="status-inline">
-      <label className="inline-actions">Existing resource <select value={assetIndex} onChange={(event) => setAssetIndex(event.target.value)}>
-        <option value="">Choose resource</option>
-        {availableAssets.map((asset, i) => <option key={asset.id + "@" + asset.version} value={i}>{asset.description ?? asset.role}</option>)}
-      </select></label>
-      <button type="button" disabled={assetIndex === ""} onClick={() => {
-        const asset = availableAssets[Number(assetIndex)];
-        if (asset) change({ ...group, resources: [...group.resources, { id: asset.id, version: asset.version, role: asset.role, position: group.resources.length + 1 }] });
-        setAssetIndex("");
-      }}>Append resource</button>
-      <button type="button" onClick={remove}>Remove group</button>
+      {group.resources.length > 0 && (
+        <ol className="draft-publication-list" aria-label="Resource order">
+          {group.resources.map((resource, resourceIndex) => (
+            <li key={resource.id + "@" + resource.version}>
+              <div className="inline-actions">
+                <span>{assets.find((asset) => asset.id === resource.id && asset.version === resource.version)?.description ?? resource.role}</span>
+                {resourceIndex > 0 && <button className="btn btn-small" type="button" onClick={() => change({ ...group, resources: moveEarlier(group.resources, resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Move resource {resourceIndex + 1} earlier</button>}
+                <button className="btn btn-small btn-danger" type="button" onClick={() => change({ ...group, resources: group.resources.filter((_, i) => i !== resourceIndex).map((row, i) => ({ ...row, position: i + 1 })) })}>Remove resource</button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="inline-actions draft-group-picker">
+        <Field id={`${fieldId}-resource`} label="Existing resource">
+          <select id={`${fieldId}-resource`} value={assetIndex} onChange={(event) => setAssetIndex(event.target.value)}>
+            <option value="">Choose resource</option>
+            {availableAssets.map((asset, i) => <option key={asset.id + "@" + asset.version} value={i}>{asset.description ?? asset.role}</option>)}
+          </select>
+        </Field>
+        <button className="btn" type="button" disabled={assetIndex === ""} onClick={() => {
+          const asset = availableAssets[Number(assetIndex)];
+          if (asset) change({ ...group, resources: [...group.resources, { id: asset.id, version: asset.version, role: asset.role, position: group.resources.length + 1 }] });
+          setAssetIndex("");
+        }}>Append resource</button>
+      </div>
     </div>
   </fieldset>;
 }
