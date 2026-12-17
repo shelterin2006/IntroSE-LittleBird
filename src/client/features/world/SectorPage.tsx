@@ -9,6 +9,7 @@ import { getMapDefinition } from "./maps/registry";
 import { readProgress, type LearnerProgress, type LessonProgress } from "./progress-api";
 import { CANONICAL_PARTS, TILE, canonicalPartMeta, sectorPath } from "./sectors";
 import { readWorldState, type WorldMapState, type WorldZone } from "./world-api";
+import { selectRelevantUnplacedActivities } from "./sector-teachings";
 import { WorldLoadingScreen } from "./WorldLoadingScreen";
 
 type SectorLesson = Pick<LessonSummary, "id" | "title"> &
@@ -357,8 +358,11 @@ export function SectorPage() {
   const placed: SectorLesson[] = activityItems.flatMap(({ lessonId, title, placementId, kind }) =>
     placementId && !practiceIds.has(lessonId) ? [{ id: lessonId, title, placementId, kind }] : [],
   );
-  const unplaced = activityItems.filter((item) => !item.placementId);
   const lessons = [...placed, ...practice];
+  const unplaced = selectRelevantUnplacedActivities(
+    activityItems.filter((item) => !item.placementId),
+    lessons,
+  );
   const catalogsLoaded = activities?.status === "ready" && practiceCatalog?.status === "ready";
   const empty = catalogsLoaded && lessons.length === 0;
   const byLesson = new Map(ready?.progress.lessons.map((item) => [item.lessonId, item]));
