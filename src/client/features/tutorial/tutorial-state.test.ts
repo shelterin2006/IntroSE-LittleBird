@@ -22,11 +22,11 @@ function memoryStorage(initial: Record<string, string> = {}): StorageLike {
 }
 
 describe("tutorial-state", () => {
-  it("defines eight ordered walkthrough steps with unique ids, right-panel HUD steps, and learner routes", () => {
-    expect(TUTORIAL_STEPS).toHaveLength(8);
+  it("defines nine ordered walkthrough steps covering HUD, NEXUS Scan, Hero, and leveling mechanics", () => {
+    expect(TUTORIAL_STEPS).toHaveLength(9);
     const ids = TUTORIAL_STEPS.map((step) => step.id);
     expect(new Set(ids).size).toBe(TUTORIAL_STEPS.length);
-    expect(ids).toEqual(expect.arrayContaining(["hud-gig", "hud-maps", "hud-rook", "hud-nexus"]));
+    expect(ids).toEqual(expect.arrayContaining(["hud-gig", "hud-maps", "hud-rook", "hud-nexus", "nexus", "birdie-hero", "leveling"]));
     for (const step of TUTORIAL_STEPS) {
       expect(step.title.trim().length).toBeGreaterThan(0);
       expect(step.tips.length).toBeGreaterThanOrEqual(2);
