@@ -40,6 +40,7 @@ import (
 	"littlebird/server/modules/vocabulary"
 	"littlebird/server/modules/world"
 	"littlebird/server/shared/auth"
+	"littlebird/server/shared/contentlang"
 	"littlebird/server/shared/db"
 	"littlebird/server/shared/httpx"
 	"littlebird/server/shared/media"
@@ -226,15 +227,16 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 			}
 			api.Group(func(learner chi.Router) {
 				withSession(learner)
-				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithPreparedMedia(mediaOrigin, mediaReader)).Register(learner)
-				attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader)
+				translations := contentlang.NewStore(pool)
+				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithPreparedMedia(mediaOrigin, mediaReader)).WithTranslations(translations).Register(learner)
+				attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader).WithTranslations(translations)
 				attemptHandler.Register(learner)
 				attemptHandler.RegisterMocks(learner)
 				lessonprogress.NewHandler(lessonStore).Register(learner)
 				profile.NewHandler(pool).Register(learner)
 				characters.NewHandler(pool).Register(learner)
 				worldStore := world.NewStore(pool)
-				world.NewHandler(worldStore).WithTower(worldStore, lessonService).Register(learner)
+				world.NewHandler(worldStore).WithTower(worldStore, lessonService).WithTranslations(translations).Register(learner)
 				world.RegisterLearner(learner, pool)
 				registerNexusPreflight(learner, pool, mediaOrigin, mediaReader)
 				vocabulary.NewHandler(pool).Register(learner)
