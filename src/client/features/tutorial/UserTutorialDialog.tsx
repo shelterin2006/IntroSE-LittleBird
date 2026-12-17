@@ -16,6 +16,7 @@ interface SpotlightRect {
   left: number;
   width: number;
   height: number;
+  onRight: boolean;
 }
 
 interface Props {
@@ -81,13 +82,19 @@ export function UserTutorialDialog({ open, onComplete, onDismiss, onNavigate, on
         setSpotlight(null);
         return;
       }
+      const vw = window.innerWidth || 1280;
       setSpotlight({
         top: Math.max(2, rect.top - 4),
         left: Math.max(2, rect.left - 6),
         width: rect.width + 12,
         height: rect.height + 8,
+        onRight: rect.left > vw * 0.55,
       });
     };
+    const initialTarget = document.querySelector(selector);
+    if (initialTarget && typeof initialTarget.scrollIntoView === "function") {
+      initialTarget.scrollIntoView({ block: "nearest" });
+    }
     measure();
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
@@ -121,7 +128,7 @@ export function UserTutorialDialog({ open, onComplete, onDismiss, onNavigate, on
   return (
     <dialog
       ref={dialogRef}
-      className={styles.dialog}
+      className={`${styles.dialog}${spotlight?.onRight ? ` ${styles.dialogLeft}` : ""}`}
       aria-labelledby="user-tutorial-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -143,7 +150,11 @@ export function UserTutorialDialog({ open, onComplete, onDismiss, onNavigate, on
           }}
           aria-hidden="true"
         >
-          {step.targetLabel && <span className={styles.spotlightTag}>▲ {step.targetLabel}</span>}
+          {step.targetLabel && (
+            <span className={`${styles.spotlightTag}${spotlight.onRight ? ` ${styles.spotlightTagRight}` : ""}`}>
+              ▲ {step.targetLabel}
+            </span>
+          )}
         </div>
       )}
 

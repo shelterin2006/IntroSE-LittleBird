@@ -51,7 +51,7 @@ describe("AppShell tutorial integration", () => {
     renderShell("/learn/map");
 
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText(/Step 1 of 5/)).toBeTruthy();
+    expect(screen.getByText(/Step 1 of 8/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Skip tutorial" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -60,7 +60,7 @@ describe("AppShell tutorial integration", () => {
     // Reopen anytime from header
     fireEvent.click(screen.getByRole("button", { name: "Tutorial" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText(/Step 1 of 5/)).toBeTruthy();
+    expect(screen.getByText(/Step 1 of 8/)).toBeTruthy();
   });
 
   it("does not auto-open when already completed, on onboarding, or for admin users", () => {
@@ -86,7 +86,7 @@ describe("AppShell tutorial integration", () => {
     mockAuth({ id: "learner-jump", email: "jump@example.test", role: "learner" });
     renderShell("/learn/map");
 
-    fireEvent.click(screen.getByRole("button", { name: /Go to step 3/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Go to step 6/ }));
     fireEvent.click(screen.getByRole("button", { name: "Open NEXUS Scan" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();

@@ -845,7 +845,7 @@ function WorldMapSession({
         )}
         {ready && (
           <>
-            <div className="card">
+            <div className="card" data-tutorial-target="hud-gig">
               {gig && gigZone ? (
                 <>
                   <div className="hstack">
@@ -899,7 +899,7 @@ function WorldMapSession({
               )}
             </div>
 
-            <div className="card">
+            <div className="card" data-tutorial-target="hud-maps">
               <div className="hstack">
                 <h2 className="hud-h">World maps</h2>
                 <span className="spacer" />
@@ -958,7 +958,7 @@ function WorldMapSession({
             </div>
 
 
-            <div className="card">
+            <div className="card" data-tutorial-target="hud-rook">
               <h2 className="hud-h">
                 <CharacterPortrait who="rook" className="pbg" aria-hidden="true" />
                 Rook's report
@@ -995,7 +995,7 @@ function WorldMapSession({
               </p>
             </div>
 
-            <div className="card">
+            <div className="card" data-tutorial-target="hud-nexus">
               <div className="hstack">
                 <PixelIcon name="tower" scale={3} aria-hidden="true" />
                 <div>

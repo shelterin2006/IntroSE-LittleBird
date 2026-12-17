@@ -6,28 +6,28 @@ import { UserTutorialDialog } from "./UserTutorialDialog";
 afterEach(() => cleanup());
 
 describe("UserTutorialDialog", () => {
-  it("steps through all 5 slides with buttons and keyboard arrows and calls onComplete on Finish", () => {
+  it("steps through all 8 slides with buttons and keyboard arrows and calls onComplete on Finish", () => {
     const onComplete = vi.fn();
     const onDismiss = vi.fn();
     render(<UserTutorialDialog open onComplete={onComplete} onDismiss={onDismiss} />);
 
     const dialog = screen.getByRole("dialog");
-    expect(screen.getByText(/Step 1 of 5/)).toBeTruthy();
+    expect(screen.getByText(/Step 1 of 8/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: TUTORIAL_STEPS[0]!.title })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText(/Step 2 of 5/)).toBeTruthy();
+    expect(screen.getByText(/Step 2 of 8/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: TUTORIAL_STEPS[1]!.title })).toBeTruthy();
 
     fireEvent.keyDown(dialog, { key: "ArrowRight" });
-    expect(screen.getByText(/Step 3 of 5/)).toBeTruthy();
+    expect(screen.getByText(/Step 3 of 8/)).toBeTruthy();
 
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
-    expect(screen.getByText(/Step 2 of 5/)).toBeTruthy();
+    expect(screen.getByText(/Step 2 of 8/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: `Go to step 5: ${TUTORIAL_STEPS[4]!.title}` }));
-    expect(screen.getByText(/Step 5 of 5/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: `Go to step 8: ${TUTORIAL_STEPS[7]!.title}` }));
+    expect(screen.getByText(/Step 8 of 8/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(onComplete).toHaveBeenCalledOnce();
     expect(onDismiss).not.toHaveBeenCalled();
