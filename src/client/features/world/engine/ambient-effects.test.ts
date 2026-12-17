@@ -285,4 +285,35 @@ describe("createAmbientEffects across all 10 maps", () => {
 
     controller.destroy();
   });
+
+  it.each(["iron-foundry", "subway-undercity", "skyway-district"] as const)(
+    "renders %s underpass traffic strictly below bridge overpass depth (30) and above background (0)",
+    (mapId) => {
+      const map = MAP_DEFINITIONS.find((m) => m.id === mapId)!;
+      const geometry = buildLayoutGeometry(map);
+      const live: LiveMapFeatures = {
+        signs: [],
+        windows: [],
+        trafficLanes: geometry.trafficLanes,
+      };
+      const mock = createMockScene();
+
+      const controller = createAmbientEffects({
+        scene: mock.scene as unknown as Parameters<typeof createAmbientEffects>[0]["scene"],
+        map,
+        geometry,
+        live,
+        texturePrefix: `world-map-${mapId}-underpass`,
+      });
+
+      const trafficObjs = mock.objects.filter((o) => o.kind === "image");
+      expect(trafficObjs.length).toBe(geometry.trafficLanes.length * 3);
+      for (const obj of trafficObjs) {
+        expect(obj.depth).toBeGreaterThan(0);
+        expect(obj.depth).toBeLessThan(30);
+      }
+
+      controller.destroy();
+    },
+  );
 });
