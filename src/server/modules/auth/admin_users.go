@@ -314,12 +314,9 @@ func (h adminAccounts) remove(w http.ResponseWriter, r *http.Request) error {
 			return deletionRestricted()
 		}
 		var dependent bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM profiles WHERE user_id=$1)
-     OR EXISTS(SELECT 1 FROM learner_vocabulary WHERE user_id=$1)
-     OR EXISTS(SELECT 1 FROM lesson_attempts WHERE owner_id=$1)
-     OR EXISTS(SELECT 1 FROM lessons WHERE created_by=$1)
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM lessons WHERE created_by=$1)
      OR EXISTS(SELECT 1 FROM assessment_forms WHERE created_by=$1)
-     OR EXISTS(SELECT 1 FROM character_assets WHERE created_by=$1)`, id).Scan(&dependent); err != nil || dependent {
+     OR EXISTS(SELECT 1 FROM practice_set_revisions WHERE created_by=$1 OR reviewed_by=$1)`, id).Scan(&dependent); err != nil || dependent {
 			return deletionRestricted()
 		}
 		if item.Role == "admin" && item.Status == "active" {
@@ -329,6 +326,27 @@ func (h adminAccounts) remove(w http.ResponseWriter, r *http.Request) error {
 			}
 			if active <= 1 {
 				return accountError(409, "LAST_ADMIN", "At least one active administrator must remain.")
+			}
+		}
+		// Remove learner-owned personal data in FK-safe order before deleting the user row.
+		cleanupStmts := []string{
+			`DELETE FROM lesson_exp_awards WHERE owner_id=$1 OR attempt_id IN (SELECT id FROM lesson_attempts WHERE owner_id=$1)`,
+			`DELETE FROM assessment_score_summaries WHERE attempt_id IN (SELECT id FROM lesson_attempts WHERE owner_id=$1)`,
+			`DELETE FROM assessment_attempt_details WHERE attempt_id IN (SELECT id FROM lesson_attempts WHERE owner_id=$1)`,
+			`DELETE FROM diagnostic_results WHERE attempt_id IN (SELECT id FROM lesson_attempts WHERE owner_id=$1)`,
+			`DELETE FROM attempt_results WHERE attempt_id IN (SELECT id FROM lesson_attempts WHERE owner_id=$1)`,
+			`DELETE FROM lesson_attempts WHERE owner_id=$1`,
+			`DELETE FROM vocabulary_review_events WHERE user_id=$1`,
+			`DELETE FROM learner_vocabulary WHERE user_id=$1`,
+			`DELETE FROM profiles WHERE user_id=$1`,
+		}
+		for _, stmt := range cleanupStmts {
+			if _, err := tx.Exec(ctx, stmt, id); err != nil {
+				var dbErr *pgconn.PgError
+				if errors.As(err, &dbErr) && (dbErr.Code == "23503" || dbErr.Code == "23001") {
+					return deletionRestricted()
+				}
+				return err
 			}
 		}
 		if _, err := tx.Exec(ctx, "DELETE FROM users WHERE id=$1", id); err != nil {
