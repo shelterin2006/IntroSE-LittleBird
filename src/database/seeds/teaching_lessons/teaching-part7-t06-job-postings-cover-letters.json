@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p7-t06-job-postings-cover-letters",
+    "title": "TOEIC Part 7: Job Postings & Cover Letters",
+    "description": "Từ vựng tuyển dụng, yêu cầu ứng viên và thư xin việc trong TOEIC Part 7 (Test 06).",
+    "toeicPart": 7,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Job Postings & Cover Letters",
+      "body": "• Cụm từ cốt lõi: qualifications / requirements (yêu cầu), preferred / desired (ưu tiên, không bắt buộc), responsibilities / duties (trách nhiệm), competitive salary (lương cạnh tranh), bilingual proficiency (thành thạo song ngữ), attach a résumé / references (đính kèm CV / người tham chiếu).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 7: Phân biệt tiêu chí bắt buộc và ưu tiên",
+      "body": "• Mẹo 1: Phân biệt cực kỹ 'Required' (bắt buộc) với 'Preferred / A plus' (ưu tiên) — đề hay bẫy ở điểm này.\n• Mẹo 2: Trong bài Double Passage (Tin tuyển dụng + Thư ứng tuyển), so sánh xem ứng viên đáp ứng hay thiếu tiêu chí nào.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

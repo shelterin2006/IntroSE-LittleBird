@@ -182,32 +182,6 @@ it("renders teaching-only content through LessonStudy without a Start control", 
 });
 
 
-it("shows the gig's tutorial sections in order on the briefing page", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    json: async () => ({ data: {
-      id: "gig", title: "ETS 2024 — Test 3 · Part 5", toeicPart: 5, skill: "reading", version: 1,
-      groups: [group("SENTENCE_COMPLETION", 5)],
-      tutorial: {
-        id: "tutorial", title: "Tutorial · Part 5 · Word forms", description: "Pick the right word form.",
-        teachings: [
-          { id: "s1", kind: "strategy", title: "1 · Goal & game plan", body: "Read the blank first.", position: 1, displayPhase: "before" },
-          { id: "s2", kind: "grammar", title: "2 · Key grammar", body: "• -tion — noun", position: 2, displayPhase: "before" },
-          { id: "s4", kind: "tips_tricks", title: "4 · Tips & traps", body: "• Check the article.", position: 3, displayPhase: "both" },
-        ],
-      },
-    } }),
-  }));
-  render(<MemoryRouter initialEntries={["/learn/lessons/gig"]}>
-    <Routes><Route path="/learn/lessons/:lessonId" element={<LessonStudy />} /></Routes>
-  </MemoryRouter>);
-  const tutorial = await screen.findByRole("region", { name: "Tutorial · Part 5 · Word forms" });
-  expect(tutorial.textContent).toContain("Pick the right word form.");
-  expect([...tutorial.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["1 · Goal & game plan", "2 · Key grammar", "4 · Tips & traps"]);
-  expect(tutorial.textContent).toContain("• Check the article.");
-});
-
 it("uses lesson-scoped RAG during preparation and clears an in-flight chat when the attempt starts", async () => {
   let chat: RequestInit | undefined;
   const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {

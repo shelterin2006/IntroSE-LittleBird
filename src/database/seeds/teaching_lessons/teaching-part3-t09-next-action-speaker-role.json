@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p3-t09-next-action-speaker-role",
+    "title": "TOEIC Part 3: Next-Action & Speaker-Role Inference",
+    "description": "Kỹ thuật suy luận nghề nghiệp, địa điểm và hành động tiếp theo trong Part 3 (Test 09).",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Next-Action & Speaker-Role Inference",
+      "body": "• Suy luận địa điểm/nghề nghiệp: dựa vào cụm từ gợi ý (ví dụ: 'receipt, fitting room, size medium' → clothing store; 'boarding pass, gate 12' → airport).\n• Hành động tiếp theo ('What will the man probably do next?'): lắng nghe các mẫu 'I'll go ahead and...', 'Let me...', 'I'd better...'.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 3: Suy ra nghề nghiệp và việc cần làm",
+      "body": "• Mẹo 1: Đừng đợi băng nói thẳng tên nghề nghiệp — hãy ghép 2–3 danh từ đặc trưng.\n• Mẹo 2: Chú ý lời nhờ vả ở lượt nói cuối cùng ('Could you send me that file?').",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

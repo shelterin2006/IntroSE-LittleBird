@@ -57,17 +57,7 @@ func (s *Service) Detail(ctx context.Context, ownerID, lessonID string) (LessonP
 	if err := validateReadableLesson(lesson); err != nil {
 		return LessonPublic{}, err
 	}
-	out := ProjectLesson(lesson)
-	if reader, ok := s.content.(TutorialReader); ok {
-		tutorial, err := reader.LessonTutorial(ctx, lessonID)
-		switch {
-		case err == nil:
-			out.Tutorial = &TutorialPublic{ID: tutorial.ID, Title: tutorial.Title, Description: tutorial.Description, Teachings: tutorial.Teachings}
-		case !errors.Is(err, attempts.ErrNotFound):
-			return LessonPublic{}, err
-		}
-	}
-	return out, nil
+	return ProjectLesson(lesson), nil
 }
 
 func validateReadableLesson(lesson attempts.Lesson) error {

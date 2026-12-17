@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-teaching-part3-implied-meaning",
+    "title": "TOEIC Part 3 Teaching: Implied Meaning & Paraphrasing",
+    "description": "Cách làm câu hỏi hàm ý ('What does the speaker mean when saying...?') và kỹ năng bắt từ đồng nghĩa (paraphrase) cho mục tiêu TOEIC 650.",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Giải mã câu hỏi hàm ý (Implied Meaning) trong Part 3",
+      "body": "1. Cấu trúc câu hỏi: 'Why does the woman say, \"I have a flight at five\"?'\n   • Đáp án KHÔNG lặp nghĩa đen mà nêu MỤC ĐÍCH giao tiếp: từ chối lời mời, xin rời họp sớm, hoặc giải thích lý do gấp.\n\n2. Cặp Paraphrase kinh điển trong Part 3:\n   • 'out of stock / sold out' → unavailable\n   • 'give someone a ride' → drive someone / offer transportation\n   • 'tight budget / too expensive' → reduce costs / find a cheaper option",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo không bị sập bẫy nghĩa đen ở câu trích dẫn",
+      "body": "• Mẹo 1 — Nghe câu NGAY TRƯỚC câu trích dẫn: câu trước đặt ra yêu cầu/đề nghị, còn câu trích dẫn là lời đồng ý hoặc từ chối.\n• Mẹo 2 — Chú ý ngữ điệu (giọng ngập ngừng, nhấn mạnh 'actually', 'unfortunately') để nhận ra thái độ.\n• Mẹo 3 — Học 20 động từ diễn đạt mục đích hay gặp trong đáp án: decline, confirm, express concern, request assistance, suggest an alternative.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

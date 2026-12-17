@@ -44,26 +44,19 @@ func resolveContentOwner(ctx context.Context, pool *pgxpool.Pool) (string, error
 	return systemContentOwnerID, nil
 }
 
-// teachingPackage is one embedded lesson package. TutorialFor names the slug of the gig lesson a
-// tutorial belongs to; it is empty for standalone teaching lessons.
-type teachingPackage struct {
-	content.DraftImport
-	TutorialFor string `json:"tutorialFor,omitempty"`
-}
-
-func loadEmbeddedTeachingLessons() ([]teachingPackage, error) {
+func loadEmbeddedTeachingLessons() ([]content.DraftImport, error) {
 	entries, err := fs.Glob(database.TeachingLessons, "seeds/teaching_lessons/*.json")
 	if err != nil {
 		return nil, err
 	}
 	sort.Strings(entries)
-	out := make([]teachingPackage, 0, len(entries))
+	out := make([]content.DraftImport, 0, len(entries))
 	for _, path := range entries {
 		raw, err := fs.ReadFile(database.TeachingLessons, path)
 		if err != nil {
 			return nil, err
 		}
-		var pkg teachingPackage
+		var pkg content.DraftImport
 		if err := json.Unmarshal(raw, &pkg); err != nil {
 			return nil, err
 		}
@@ -85,7 +78,7 @@ func seedTeachingLessons(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	svc := content.NewService(pool, audio)
 	seeded := 0
 	for _, pkg := range packages {
-		lesson, created, err := svc.ImportDraft(ctx, pkg.DraftImport, ownerID)
+		lesson, created, err := svc.ImportDraft(ctx, pkg, ownerID)
 		if errors.Is(err, content.ErrImmutable) {
 			continue
 		}
@@ -101,34 +94,7 @@ func seedTeachingLessons(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 			seeded++
 		}
 	}
-	return seeded, linkTutorials(ctx, pool, packages)
-}
-
-// linkTutorials attaches each published tutorial to its gig lesson. Gig lessons that are not in
-// this database yet (for example ETS content on a fresh development database) are skipped and
-// linked by a later run.
-func linkTutorials(ctx context.Context, pool *pgxpool.Pool, packages []teachingPackage) error {
-	gigSlugs := make([]string, 0, len(packages))
-	tutorialSlugs := make([]string, 0, len(packages))
-	for _, pkg := range packages {
-		if pkg.TutorialFor == "" {
-			continue
-		}
-		gigSlugs = append(gigSlugs, pkg.TutorialFor)
-		tutorialSlugs = append(tutorialSlugs, pkg.Lesson.Slug)
-	}
-	if len(gigSlugs) == 0 {
-		return nil
-	}
-	_, err := pool.Exec(ctx, `
-		INSERT INTO lesson_tutorials (lesson_id, tutorial_lesson_id)
-		SELECT gig.id, tutorial.id
-		FROM unnest($1::text[], $2::text[]) AS pairs(gig_slug, tutorial_slug)
-		JOIN lessons gig ON gig.slug = pairs.gig_slug
-		JOIN lessons tutorial ON tutorial.slug = pairs.tutorial_slug AND tutorial.status = 'published'
-		ON CONFLICT (lesson_id) DO UPDATE SET tutorial_lesson_id = EXCLUDED.tutorial_lesson_id`,
-		gigSlugs, tutorialSlugs)
-	return err
+	return seeded, nil
 }
 
 type translationSeed struct {

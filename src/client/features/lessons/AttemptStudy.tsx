@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
 import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { CharacterPortrait, MapBackdrop, PixelIcon } from "../world/art/PixelCanvas";
@@ -23,6 +24,7 @@ import type { VocabularyPrefill } from "../vocabulary/types";
 import { canSaveVocabularyInContext } from "../vocabulary/validation";
 import { mediaKey, releaseAttemptMedia, takeMedia } from "./prepared-attempt-media";
 import type { ReadyMedia } from "./media-readiness";
+import { LessonTutorialDialog } from "./LessonTutorialDialog";
 
 type LoadState =
   | { status: "loading" }
@@ -59,7 +61,9 @@ function questAttemptUnavailable(error: unknown) {
 
 function GigScene({ initial, meta, media, onBindingUnavailable, binding, sessionSignal, createScope }: GigSceneProps) {
   const navigate = useNavigate();
+  const { lang } = useContentLanguage();
   const [attempt, setAttempt] = useState(initial);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
@@ -252,6 +256,11 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
         <span className="sm mute" aria-live="polite">Q {index + 1} / {steps.length}{pendingCount > 0 ? " · saving…" : ""}</span>
         {failedCount > 0 && <span role="status">{failedCount} unsaved {failedCount === 1 ? "answer" : "answers"}</span>}
         <span className="spacer" />
+        {attempt.kind === "lesson" && (
+          <button type="button" className="cb sm" onClick={() => setTutorialOpen(true)}>
+            {lang === "vi" ? "Hướng dẫn" : "Tutorial"}
+          </button>
+        )}
         {binding ? <Link className="cb sm" to={exit}>Return to quests</Link> :
           <button type="button" className="cb sm" onClick={leave}>Leave</button>}
       </header>
@@ -386,6 +395,7 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
           onSaved={(item) => setSavedNotice(`Saved “${item.word}” to Vocabulary Notebook.`)}
         />
       )}
+      <LessonTutorialDialog open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>
   );
 }

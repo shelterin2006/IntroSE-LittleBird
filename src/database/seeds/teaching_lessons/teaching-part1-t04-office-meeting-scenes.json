@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p1-t04-office-meeting-scenes",
+    "title": "TOEIC Part 1: Office & Meeting Room Scenes",
+    "description": "Từ vựng & mẫu câu mô tả khung cảnh văn phòng, phòng họp và thiết bị làm việc cho TOEIC Part 1 (Test 04).",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Office & Meeting Room Scenes",
+      "body": "• Cụm hay gặp: reviewing a document (xem tài liệu), pointing at a monitor (chỉ vào màn hình), gathered around a conference table (quây quanh bàn họp), writing on a whiteboard (viết lên bảng trắng).\n• Chú ý thiết bị: projector, laptop, binder, folder, filing cabinet.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 1: Phân biệt hành động và vị trí tay",
+      "body": "• Mẹo 1: Phân biệt 'looking at a screen' với 'typing on a keyboard' — kiểm tra kỹ vị trí bàn tay.\n• Mẹo 2: Trong phòng họp trống, chú ý cách xếp ghế ('chairs are arranged around a table').",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

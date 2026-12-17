@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p1-t07-transport-warehouse-scenes",
+    "title": "TOEIC Part 1: Transportation, Airports & Warehouses",
+    "description": "Từ vựng sân bay, nhà ga, bến cảng và kho vận cho TOEIC Part 1 (Test 07).",
+    "toeicPart": 1,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Transportation, Airports & Warehouses",
+      "body": "• Cụm hay gặp: loading boxes onto a truck (chất thùng lên xe tải), pushing a luggage cart (đẩy xe hành lý), waiting on a platform (đợi trên sân ga), docked at a pier (neo tại cầu cảng), stacked on pallets (xếp chồng trên pallet).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 1: Phân biệt chất dỡ hàng và âm dễ nhầm",
+      "body": "• Mẹo 1: Phân biệt 'loading' (chất lên) với 'unloading' (dỡ xuống) dựa vào hướng di chuyển.\n• Mẹo 2: Cẩn thận bẫy phát âm 'dock / dark', 'cart / card', 'track / truck'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p3-t06-travel-hotel-events",
+    "title": "TOEIC Part 3: Travel, Hotel & Event Planning",
+    "description": "Chủ đề công tác, đặt phòng khách sạn, hội thảo và dịch vụ ăn uống ở Part 3 (Test 06).",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Travel, Hotel & Event Planning",
+      "body": "• Từ vựng & cụm hay gặp: complimentary breakfast (bữa sáng miễn phí), shuttle service (xe đưa đón), catering menu (thực đơn tiệc), keynote speaker (diễn giả chính), registration badge (thẻ đăng ký), upgrade a room (nâng hạng phòng).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 3: Nhận ra yêu cầu của khách và cách nói miễn phí",
+      "body": "• Mẹo 1: Chú ý yêu cầu đặc biệt của khách (dietary restriction, late check-in, extra chairs).\n• Mẹo 2: Paraphrase quen thuộc: 'no extra charge' = 'complimentary' = 'free'.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}
