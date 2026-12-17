@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p6-t08-paragraph-tense-consistency",
+    "title": "TOEIC Part 6: Verb Tense Consistency Across Paragraphs",
+    "description": "Giữ nhất quán thì động từ xuyên suốt đoạn văn trong TOEIC Part 6 (Test 08).",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "grammar",
+      "title": "Kiến thức & Chiến lược trọng tâm — Verb Tense Consistency Across Paragraphs",
+      "body": "• Đoạn kể lại sự kiện đã hoàn tất (hội nghị tháng trước, báo cáo năm ngoái) → Quá khứ đơn.\n• Đoạn thông báo sự kiện sắp diễn ra → Tương lai đơn (will + V) hoặc Hiện tại tiếp diễn mang nghĩa tương lai.\n• Mốc 'since + quá khứ / over the past five years' → Hiện tại hoàn thành.",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 6: Dựa vào mốc thời gian để giữ đúng thì",
+      "body": "• Mẹo 1: Khi câu chứa chỗ trống KHÔNG có trạng từ chỉ thời gian, hãy tìm mốc thời gian ở câu trước hoặc đầu đoạn.\n• Mẹo 2: Chú ý sự chuyển đổi từ quá khứ (vấn đề đã xảy ra) sang tương lai (giải pháp sắp áp dụng).",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

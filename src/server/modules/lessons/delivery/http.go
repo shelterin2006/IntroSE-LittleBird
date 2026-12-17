@@ -112,62 +112,34 @@ func (h *Handler) localizeLesson(ctx context.Context, lang string, lesson *Lesso
 	if h.translations == nil || lang == "" || lesson == nil {
 		return
 	}
-	lessonIDs := []string{lesson.ID}
-	if lesson.Tutorial != nil {
-		lessonIDs = append(lessonIDs, lesson.Tutorial.ID)
-	}
-	if byLesson, err := h.translations.Lookup(ctx, contentlang.EntityLesson, lang, lessonIDs); err == nil {
-		applyHeader := func(id string, title, description *string) {
-			if tr, ok := byLesson[id]; ok {
-				if tr.Title != "" {
-					*title = tr.Title
-				}
-				if tr.Body != "" {
-					*description = tr.Body
-				}
+	if byLesson, err := h.translations.Lookup(ctx, contentlang.EntityLesson, lang, []string{lesson.ID}); err == nil {
+		if tr, ok := byLesson[lesson.ID]; ok {
+			if tr.Title != "" {
+				lesson.Title = tr.Title
+			}
+			if tr.Body != "" {
+				lesson.Description = tr.Body
 			}
 		}
-		applyHeader(lesson.ID, &lesson.Title, &lesson.Description)
-		if lesson.Tutorial != nil {
-			applyHeader(lesson.Tutorial.ID, &lesson.Tutorial.Title, &lesson.Tutorial.Description)
-		}
 	}
-	tIDs := make([]string, 0, len(lesson.Teachings)+func() int {
-		if lesson.Tutorial != nil {
-			return len(lesson.Tutorial.Teachings)
-		}
-		return 0
-	}())
+	if len(lesson.Teachings) == 0 {
+		return
+	}
+	tIDs := make([]string, len(lesson.Teachings))
 	for i := range lesson.Teachings {
-		tIDs = append(tIDs, lesson.Teachings[i].ID)
+		tIDs[i] = lesson.Teachings[i].ID
 	}
-	if lesson.Tutorial != nil {
-		for i := range lesson.Tutorial.Teachings {
-			tIDs = append(tIDs, lesson.Tutorial.Teachings[i].ID)
-		}
-	}
-	if len(tIDs) == 0 {
-		return
-	}
-	byTeaching, err := h.translations.Lookup(ctx, contentlang.EntityTeaching, lang, tIDs)
-	if err != nil {
-		return
-	}
-	applyTeachings := func(teachings []attempts.Teaching) {
-		for i := range teachings {
-			if tr, ok := byTeaching[teachings[i].ID]; ok {
+	if byTeaching, err := h.translations.Lookup(ctx, contentlang.EntityTeaching, lang, tIDs); err == nil {
+		for i := range lesson.Teachings {
+			if tr, ok := byTeaching[lesson.Teachings[i].ID]; ok {
 				if tr.Title != "" {
-					teachings[i].Title = tr.Title
+					lesson.Teachings[i].Title = tr.Title
 				}
 				if tr.Body != "" {
-					teachings[i].Body = tr.Body
+					lesson.Teachings[i].Body = tr.Body
 				}
 			}
 		}
-	}
-	applyTeachings(lesson.Teachings)
-	if lesson.Tutorial != nil {
-		applyTeachings(lesson.Tutorial.Teachings)
 	}
 }
 

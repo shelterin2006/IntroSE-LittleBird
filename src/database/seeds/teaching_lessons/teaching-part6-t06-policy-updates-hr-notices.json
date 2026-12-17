@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p6-t06-policy-updates-hr-notices",
+    "title": "TOEIC Part 6: Policy Updates & HR Notices",
+    "description": "Ngôn ngữ thông báo chính sách công ty, quy định làm việc và phúc lợi nhân sự ở Part 6 (Test 06).",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Policy Updates & HR Notices",
+      "body": "• Cụm từ chuẩn: effective immediately / effective May 1 (có hiệu lực từ...), in accordance with (theo đúng quy định), reimbursement policy (chính sách hoàn phí), paid leave (nghỉ phép có lương), mandatory compliance (tuân thủ bắt buộc).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 6: Nhận ra câu bị động và ngày hiệu lực",
+      "body": "• Mẹo 1: Thông báo chính sách dùng nhiều câu bị động ('Requests must be approved by...').\n• Mẹo 2: Kiểm tra mốc ngày có hiệu lực để chọn thì động từ phù hợp.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

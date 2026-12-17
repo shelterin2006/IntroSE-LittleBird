@@ -67,27 +67,9 @@ export interface QuestionGroup extends VersionRef {
   sourceGroup?: VersionRef;
 }
 
-export interface Teaching {
-  id: string;
-  kind: string;
-  title: string;
-  body: string;
-  position: number;
-  displayPhase: "before" | "after" | "both";
-}
-
-/** The teaching-only lesson linked to a gig, shown on the gig's briefing page. */
-export interface LessonTutorial {
-  id: string;
-  title: string;
-  description: string;
-  teachings: Teaching[];
-}
-
 export interface Lesson extends LessonSummary {
-  teachings?: Teaching[];
+  teachings?: { id: string; kind: string; title: string; body: string; position: number; displayPhase: "before" | "after" | "both" }[];
   groups: QuestionGroup[];
-  tutorial?: LessonTutorial;
 }
 
 export interface SavedAnswer {

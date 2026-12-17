@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p5-t10-part5-10min-pacing",
+    "title": "TOEIC Part 5: Full Part 5 30-Question 10-Minute Pacing Plan",
+    "description": "Chiến lược giải gọn 30 câu Part 5 trong 10 phút để giữ 55 phút cho Part 7 (Test 10).",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Full Part 5 30-Question 10-Minute Pacing Plan",
+      "body": "• Nhóm 1 — Câu ngữ pháp/từ loại (~15 câu): chỉ nhìn 3 từ trước & sau chỗ trống, giải trong 10–15 giây/câu.\n• Nhóm 2 — Câu từ vựng dịch nghĩa (~15 câu): đọc nhanh chủ ngữ–động từ–tân ngữ, giải trong 20–25 giây/câu.\n• Tổng mục tiêu: ≤ 10 phút cho 30 câu (Q101–Q130).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 5: Nhận dạng câu hỏi và giới hạn thời gian",
+      "body": "• Mẹo 1: Nhìn 4 đáp án TRƯỚC khi đọc đề để biết ngay câu đó kiểm tra ngữ pháp hay từ vựng.\n• Mẹo 2: Câu nào phân vân quá 30 giây thì khoanh phương án hợp lý nhất và đi tiếp.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

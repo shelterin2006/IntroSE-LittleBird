@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p2-t07-indirect-evasive-answers",
+    "title": "TOEIC Part 2: Indirect & Evasive Workplace Answers",
+    "description": "Chinh phục nhóm câu trả lời gián tiếp khó nhất ở câu 18–31 của TOEIC Part 2 (Test 07).",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Kiến thức & Chiến lược trọng tâm — Indirect & Evasive Workplace Answers",
+      "body": "• 4 nhóm câu trả lời gián tiếp xuất hiện nhiều nhất:\n  1. Không biết / chưa kiểm tra: 'I haven't heard back yet', 'Let me check the schedule'.\n  2. Chuyển sang người khác: 'You should ask the project lead'.\n  3. Điều kiện/phụ thuộc: 'It depends on the client's approval'.\n  4. Hỏi ngược lại để làm rõ: 'Which branch are you referring to?'",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 2: Loại bẫy lặp từ để chọn câu trả lời gián tiếp",
+      "body": "• Mẹo 1: Ở 10 câu cuối Part 2, đáp án nghe 'thẳng quá' và lặp từ thường là bẫy.\n• Mẹo 2: Loại 2 câu sai hoàn toàn về ngữ cảnh trước, câu còn lại dù gián tiếp vẫn là đáp án đúng.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

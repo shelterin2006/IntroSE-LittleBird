@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p5-t07-business-verbs-collocations",
+    "title": "TOEIC Part 5: High-Frequency Business Verbs & Collocations",
+    "description": "Bộ động từ công sở tần suất cao nhất trong TOEIC Part 5 (Test 07).",
+    "toeicPart": 5,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — High-Frequency Business Verbs & Collocations",
+      "body": "• comply with (tuân thủ quy định), submit a proposal (nộp đề xuất), allocate funds (phân bổ ngân sách), expedite an order (đẩy nhanh đơn hàng), notify staff of (thông báo cho nhân viên về), exceed expectations (vượt kỳ vọng).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 5: Học động từ cùng tân ngữ và giới từ",
+      "body": "• Mẹo 1: Học động từ kèm tân ngữ chuẩn (collocation) giúp dịch nhanh và tránh bẫy nghĩa gần nhau.\n• Mẹo 2: Chú ý giới từ đi kèm sau động từ ('comply WITH', 'participate IN', 'apply FOR').",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}
