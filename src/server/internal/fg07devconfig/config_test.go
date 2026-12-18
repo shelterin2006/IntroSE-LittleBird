@@ -74,22 +74,19 @@ func TestLocalDatabaseConfigRejectsSharedAndNonlocalTargets(t *testing.T) {
 	}
 }
 
-func TestQARequiresStagingOptInAndRealSessions(t *testing.T) {
+func TestDeployedCatalogUsesTheApplicationEnvironment(t *testing.T) {
 	for _, tc := range []struct {
-		env, flag, principal string
-		enabled, rejected    bool
+		env  string
+		want bool
 	}{
-		{env: "staging", flag: "true", enabled: true},
-		{env: "staging", flag: "false"},
-		{env: "production"},
-		{env: "production", flag: "true"},
-		{env: "development", flag: "true"},
-		{env: "staging", flag: "true", principal: "learner", rejected: true},
-		{env: "staging", flag: "yes", rejected: true},
+		{env: "staging", want: true},
+		{env: "production", want: true},
+		{env: "development"},
+		{env: "test"},
+		{},
 	} {
-		got, err := QAEnabled(tc.env, tc.flag, tc.principal)
-		if got != tc.enabled || (err != nil) != tc.rejected {
-			t.Errorf("QAEnabled(%q, %q, %q) = %v, %v", tc.env, tc.flag, tc.principal, got, err)
+		if got := Deployed(tc.env); got != tc.want {
+			t.Errorf("Deployed(%q) = %t, want %t", tc.env, got, tc.want)
 		}
 	}
 }

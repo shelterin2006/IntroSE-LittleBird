@@ -21,6 +21,7 @@ export interface QuestCheckpoint {
   lessonId?: string;
   allowedActions?: readonly QuestActionKind[];
   minimumCorrectPercent?: number;
+  abandonAttemptId?: string;
 }
 
 export interface Quest extends QuestCheckpoint {

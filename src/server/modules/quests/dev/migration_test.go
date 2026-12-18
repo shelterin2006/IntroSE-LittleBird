@@ -107,6 +107,10 @@ func TestQuestManagementMigrationPreservesLegacyCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	execute("9003_fg07_quest_management.up.sql")
+	if err := CheckSchema(ctx, pool); err == nil {
+		t.Fatal("accepted the old schema without quest attempt abandonment")
+	}
+	execute("9004_fg07_abandon_attempt.up.sql")
 	if err := CheckSchema(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
@@ -132,6 +136,7 @@ func TestQuestManagementMigrationPreservesLegacyCatalog(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE fg07_dev.quests SET status = 'published' WHERE id = 'legacy'`); err != nil {
 		t.Fatal(err)
 	}
+	execute("9004_fg07_abandon_attempt.down.sql")
 	execute("9003_fg07_quest_management.down.sql")
 	if err := CheckSchema(ctx, pool); err == nil {
 		t.Fatal("schema appeared current after downgrade")

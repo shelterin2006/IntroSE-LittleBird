@@ -64,6 +64,24 @@ it("submits the new lesson and score with the rule the administrator loaded", as
   expect(JSON.parse(String(update?.[1]?.body))).toEqual({ questId: "signal-check", rule: submitted, expected: signalRule, expectedVersion: 1 });
 });
 
+it("shows the lesson metadata even when the linked lesson is no longer selectable", async () => {
+  mockTransport([], { ...firstLearner, role: "admin" }, async () => json({ data: {
+    ...editor,
+    quests: [{ ...starter, checkpoints: [{
+      title: "Find the signal", lessonId: "archived-lesson", minimumCorrectPercent: 75, replayAllowed: true,
+      lesson: { title: "ETS Test 4", slug: "ets2024-t04-part-3", part: 3, version: 2, status: "archived" },
+    }] }],
+  } }));
+  renderSignedIn("admin", <AdminQuestActivationPage />);
+
+  const checkpoints = within(await screen.findByRole("region", { name: "Checkpoints" }));
+  expect(checkpoints.getByRole("heading", { name: "Find the signal" })).toBeTruthy();
+  expect(checkpoints.getByRole("link", { name: "ETS Test 4" }).getAttribute("href")).toBe("/admin/lessons/archived-lesson");
+  expect(checkpoints.getByText(/Part 3 · Version 2 · Archived/)).toBeTruthy();
+  expect(checkpoints.getByText("ets2024-t04-part-3")).toBeTruthy();
+  expect(checkpoints.getByText("Pass score: 75% · Replay allowed")).toBeTruthy();
+});
+
 it("requires a reload after an edit conflict", async () => {
   const updated = { ...editor, quests: [{ ...starter, rule: { lessonId: "second", minimumCorrectPercent: 95 } }] };
   let reads = 0;

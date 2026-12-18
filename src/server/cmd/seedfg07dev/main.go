@@ -62,13 +62,12 @@ func parseSeedOptions(arguments []string) (seedOptions, error) {
 func run(options seedOptions) error {
 	appEnv, devPrincipal := os.Getenv("APP_ENV"), os.Getenv("DEV_PRINCIPAL")
 	databaseURL := os.Getenv("DATABASE_URL")
-	qa, err := fg07devconfig.QAEnabled(appEnv, os.Getenv("FG07_STAGING_QA_ENABLED"), devPrincipal)
-	if err != nil {
-		return err
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	if qa {
+	if appEnv == "staging" {
+		if devPrincipal != "" {
+			return fmt.Errorf("staging Quest samples require an empty DEV_PRINCIPAL")
+		}
 		if err := media.ValidateConfigFromEnv(); err != nil {
 			return err
 		}
@@ -85,12 +84,12 @@ func run(options seedOptions) error {
 		}
 		defer pool.Close()
 		if err := questdev.CheckSchema(ctx, pool); err != nil {
-			return fmt.Errorf("start the staging API with FG07 enabled before assigning quests: %w", err)
+			return fmt.Errorf("start the staging API before assigning sample quests: %w", err)
 		}
 		return questdev.SeedAutomaticQuests(ctx, pool, catalog)
 	}
 	if options.configPath != "" {
-		return fmt.Errorf("--quest-config requires staging QA mode")
+		return fmt.Errorf("--quest-config requires APP_ENV=staging")
 	}
 	enabled, err := fg07devconfig.Enabled(appEnv, os.Getenv("FG07_DEV_ENABLED"), devPrincipal)
 	if err != nil {
