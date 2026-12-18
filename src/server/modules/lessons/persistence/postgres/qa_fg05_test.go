@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"littlebird/server/modules/lessons/grading"
 	lessonpostgres "littlebird/server/modules/lessons/persistence/postgres"
 	"littlebird/server/modules/lessons/progress"
+	"littlebird/server/modules/world"
 )
 
 // TestQA_FG05_01_SingleExpAwardAndHistoryPersistence verifies QA case FG05-01:
@@ -184,5 +186,107 @@ func TestQA_FG05_02_LearnerIsolationAndZeroPercentVsUnassessed(t *testing.T) {
 	}
 	if afterB.Parts[5].Accuracy == nil || *afterB.Parts[5].Accuracy != 75 || afterB.Parts[5].CorrectCount != 3 || afterB.Parts[5].TotalCount != 4 {
 		t.Fatalf("Learner B Part 6 changed after Learner A submit: %+v", afterB.Parts[5])
+	}
+}
+
+// TestQA_FG06_19_NexusTowerFloor2UnlockAfterExpThresholdAndBestScore verifies QA case FG06-19:
+// Floor 2 is locked below Level 3, submitting enough EXP (500) unlocks Floor 2 in the same flow,
+// and re-reading Tower state preserves the highest best score without downgrading on a lower retry.
+func TestQA_FG06_19_NexusTowerFloor2UnlockAfterExpThresholdAndBestScore(t *testing.T) {
+	pool := newSchema(t)
+	storeLessonFixture(t, pool)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `UPDATE lessons SET completion_exp = 30 WHERE id = $1`, storeLesson); err != nil {
+		t.Fatal(err)
+	}
+	// Seed 470 prior EXP (Lv2 · below Lv3 threshold of 500) so submitting storeLesson (+30 EXP) crosses Lv3.
+	const priorLesson = "77000000-0000-4000-8000-0000000000e1"
+	const priorAttempt = "77000000-0000-4000-8000-0000000000e2"
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO lesson_attempts (id, owner_id, kind, target_id, content_version, status, manifest, started_at, submitted_at)
+		VALUES ($1, $2, 'lesson', $3, 1, 'submitted', '{}'::jsonb, now() - interval '5 minutes', now() - interval '4 minutes')`,
+		priorAttempt, storeLearnerA, priorLesson); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO attempt_results (attempt_id, schema_version, total_count, correct_count, incorrect_answered_count, unanswered_count, payload)
+		VALUES ($1, 1, 2, 2, 0, 0, '{}'::jsonb)`, priorAttempt); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO lesson_exp_awards (owner_id, lesson_id, attempt_id, amount, policy_version)
+		VALUES ($1, $2, $3, 470, 'qa-fg06-19')`, storeLearnerA, priorLesson, priorAttempt); err != nil {
+		t.Fatal(err)
+	}
+
+	store := lessonpostgres.NewStore(pool)
+	worldStore := world.NewStore(pool)
+	base := time.Date(2026, 12, 18, 11, 0, 0, 0, time.UTC)
+
+	// 1. At Lv2 (470 EXP), Floor 1 is unlocked while Floor 2 (Lv3) is still locked.
+	before, err := worldStore.Tower(ctx, storeLearnerA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before.Level != 2 || before.Exp != 470 || !before.Floors[0].Unlocked || before.Floors[1].Unlocked {
+		t.Fatalf("initial tower state = %+v want Lv2 (470 EXP) with Floor 1 open & Floor 2 locked", before)
+	}
+	lockedSvc := attempts.NewService(store, fixedIDs{id: "77000000-0000-4000-8000-0000000000f0"}, fixedClock{value: base}, attempts.WithGrader(grading.Grade))
+	var lockedErr *world.FloorLockedError
+	if _, err := worldStore.StartTowerFloor(ctx, storeLearnerA, 2, lockedSvc); !errors.As(err, &lockedErr) {
+		t.Fatalf("StartTowerFloor(2) at Lv1 err = %v want FloorLockedError", err)
+	}
+
+	// 2. Submit Floor 1 lesson with 2/2 correct -> awards 500 EXP (reaches Lv3).
+	const attemptBest = "77000000-0000-4000-8000-0000000000f1"
+	svc1 := attempts.NewService(store, fixedIDs{id: attemptBest}, fixedClock{value: base}, attempts.WithGrader(grading.Grade))
+	if _, err := svc1.StartLesson(ctx, storeLearnerA, storeLesson); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc1.SaveAnswer(ctx, storeLearnerA, attemptBest, storeQ1, storeQ1A); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc1.SaveAnswer(ctx, storeLearnerA, attemptBest, storeQ2, storeQ2A); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc1.Submit(ctx, storeLearnerA, attemptBest); err != nil {
+		t.Fatal(err)
+	}
+
+	// 3. Re-read Tower state in the same scenario: Lv3 (500 EXP), Floor 2 unlocked, Floor 1 best = 2/2.
+	afterUnlock, err := worldStore.Tower(ctx, storeLearnerA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if afterUnlock.Level != 3 || afterUnlock.Exp != 500 || !afterUnlock.Floors[1].Unlocked {
+		t.Fatalf("tower after 500 EXP = %+v want Lv3 and Floor 2 unlocked", afterUnlock)
+	}
+	if afterUnlock.Floors[0].BestCorrectCount == nil || *afterUnlock.Floors[0].BestCorrectCount != 2 ||
+		afterUnlock.Floors[0].BestTotalCount == nil || *afterUnlock.Floors[0].BestTotalCount != 2 {
+		t.Fatalf("Floor 1 best score = %+v want 2/2", afterUnlock.Floors[0])
+	}
+
+	// 4. Lower-scoring retry (0/2) must NOT downgrade best score (remains 2/2), and Floor 2 stays unlocked.
+	const attemptLower = "77000000-0000-4000-8000-0000000000f2"
+	svc2 := attempts.NewService(store, fixedIDs{id: attemptLower}, fixedClock{value: base.Add(time.Minute)}, attempts.WithGrader(grading.Grade))
+	if _, err := svc2.StartLesson(ctx, storeLearnerA, storeLesson); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc2.SaveAnswer(ctx, storeLearnerA, attemptLower, storeQ1, storeQ1B); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc2.SaveAnswer(ctx, storeLearnerA, attemptLower, storeQ2, storeQ2B); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc2.Submit(ctx, storeLearnerA, attemptLower); err != nil {
+		t.Fatal(err)
+	}
+
+	afterRetry, err := worldStore.Tower(ctx, storeLearnerA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !afterRetry.Floors[1].Unlocked || afterRetry.Floors[0].BestCorrectCount == nil || *afterRetry.Floors[0].BestCorrectCount != 2 {
+		t.Fatalf("tower after lower retry = %+v want Floor 2 unlocked & Floor 1 best 2/2", afterRetry)
 	}
 }
