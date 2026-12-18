@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-teaching-part2-yesno-tags",
+    "title": "TOEIC Part 2 Teaching: Yes/No, Negative & Tag Questions",
+    "description": "Cách xử lý câu hỏi Yes/No, câu hỏi phủ định (Didn't you...?) và câu hỏi đuôi (..., isn't it?) trong TOEIC Listening Part 2.",
+    "toeicPart": 2,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Giải mã câu hỏi phủ định & câu hỏi đuôi ở Part 2",
+      "body": "1. Câu hỏi phủ định (Didn't you send the invoice? / Isn't the store open?):\n   • Trả lời theo SỰ THẬT, bỏ qua chữ 'not' trong câu hỏi.\n   • Đã gửi → 'Yes, I emailed it this morning.' | Chưa gửi → 'No, I'm finishing it now.'\n\n2. Câu hỏi đuôi (The meeting starts at two, doesn't it?):\n   • Mang ý xác nhận thông tin; đáp án đúng thường xác nhận ('Yes, in Room 4') hoặc đính chính ('Actually, it was moved to three').",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo tránh bẫy Yes/No ở Part 2",
+      "body": "• Mẹo 1 — Không loại đáp án chỉ vì không có chữ 'Yes/No': câu như 'I already checked' vẫn là đáp án đúng.\n• Mẹo 2 — Nghe chữ 'Actually...' ở đầu câu trả lời: đây là tín hiệu đính chính cực hay đúng cho câu hỏi đuôi.\n• Mẹo 3 — Chú ý đại từ (he/she/they): nếu câu hỏi hỏi về 'Ms. Park' mà đáp án trả lời 'He' → loại ngay.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

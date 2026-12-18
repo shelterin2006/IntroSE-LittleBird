@@ -1,8 +1,10 @@
 import { useEffect, useState, type MouseEventHandler, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { RequestScope } from "../../shared/api";
+import { localizedSectorCopy } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { BirdieWidget } from "../birdie/BirdieWidget";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { MapBackdrop, PixelIcon } from "../world/art/PixelCanvas";
 import { QuestionGroup } from "./QuestionGroup";
 import { gigSteps } from "./gig-steps";
 import { readAttemptReward } from "./lesson-api";
@@ -79,6 +81,8 @@ function ReviewItem({ number, prompt, options, item, onAsk, onSaveWord }: {
   onAsk?: MouseEventHandler<HTMLButtonElement>;
   onSaveWord?: () => void;
 }) {
+  const { lang } = useContentLanguage();
+  const copy = localizedSectorCopy(item.toeicPart, lang);
   const selected = options.find((option) => option.id === item.selectedOptionId);
   const correct = options.find((option) => option.id === item.correctOptionId);
   const optionText = (option?: { label: string; text?: string }) => (option ? `(${option.label})${option.text ? ` ${option.text}` : ""}` : "—");
@@ -93,7 +97,7 @@ function ReviewItem({ number, prompt, options, item, onAsk, onSaveWord }: {
       </summary>
       <div className="tip">
         <p>{item.explanation}</p>
-        {item.evidence && <p><strong>Evidence:</strong> {item.evidence}</p>}
+        {item.evidence && <p><strong>{copy.evidenceLabel}</strong> {item.evidence}</p>}
         {onAsk && <button className="cb sm" type="button" onClick={onAsk}>Ask Birdie about question {number}</button>}
         {onSaveWord && (
           <div className="vocab-trigger-bar">
@@ -131,21 +135,19 @@ function RewardReceipt({ attemptId, createScope }: { attemptId: string; createSc
 
   return <div className="result-section">
     {receipt === "unavailable"
-      ? <p role="alert">Reward unavailable. <button type="button" className="cb sm" onClick={() => {
+      ? <p className="status-inline" role="alert"><span>Reward unavailable.</span><button type="button" className="cb sm" onClick={() => {
           setReceipt(null);
           setRetry((value) => value + 1);
         }}>Retry reward</button></p>
       : <p role="status">{receipt === null ? "Loading reward…" : <strong className="gold">+{receipt} EXP</strong>}</p>}
-    <Link className="cb sm" to="/learn/profile">View profile</Link>
+    <Link className="cb sm" to="/learn/profile">Open Hero Sheet</Link>
   </div>;
 }
 
 export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
-  usePrototypeArt();
   const [showMaterials, setShowMaterials] = useState(false);
   const [selected, setSelected] = useState<{ attemptId: string; questionId: string; opener: HTMLButtonElement } | null>(null);
-  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined &&
-    (attempt.kind === "lesson" || attempt.kind === "diagnostic");
+  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined && attempt.kind === "lesson";
   const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
   const result = attempt.result;
@@ -157,13 +159,13 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
   const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "attempt_review" : "placement_test");
   return (
     <section className="gig-result" aria-labelledby="feedback-heading">
-      <div className="gig-result-backdrop" aria-hidden="true"><canvas data-world="scene" /></div>
+      <div className="gig-result-backdrop" aria-hidden="true"><MapBackdrop mapId="night-city" mode="scene" aria-hidden="true" /></div>
       <div className="gig-result-grid">
         <article className="card gig-result-summary">
           <p className="xs gold center">{place ?? "Night City"}{title ? ` · ${title}` : ""}</p>
           <h1 className="d d-lg center" id="feedback-heading">{diagnostic ? "Scan complete!" : "Gig complete!"}</h1>
           <div className="hstack result-stars" role="img" aria-label={`${stars} of 3 stars`}>
-            {[0, 1, 2].map((slot) => <canvas key={slot} data-art={slot < stars ? "star" : "starEmpty"} data-scale="6" />)}
+            {[0, 1, 2].map((slot) => <PixelIcon key={slot} name={slot < stars ? "star" : "starEmpty"} scale={6} aria-hidden="true" />)}
           </div>
           <p className="d d-sm center feedback-score"><strong>{result.correctCount}</strong> / {result.totalCount} correct · {result.accuracy}%</p>
           <p className="sm mute center">{result.incorrectAnsweredCount} incorrect · {result.unansweredCount} unanswered</p>
@@ -179,7 +181,7 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
           )}
         </article>
         <article className="card gig-result-review" aria-labelledby="review-heading">
-          <div className="hstack"><h2 className="d d-md" id="review-heading">Answer review</h2><span className="spacer" />
+          <div className="hstack"><h2 className="d d-md" id="review-heading">Debrief · Answer Review</h2><span className="spacer" />
             <button className="cb sm" type="button" aria-expanded={showMaterials} onClick={() => setShowMaterials((value) => !value)}>{showMaterials ? "Hide materials" : "Show materials"}</button>
           </div>
           <p className="sm mute">Answers are final. Open a question to read its stored explanation.</p>

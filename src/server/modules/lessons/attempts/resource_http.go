@@ -67,6 +67,7 @@ func (h *Handler) readRequestedResource(r *http.Request) (Resource, error) {
 }
 
 func (h *Handler) resource(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", "private, no-store")
 	resource, err := h.readRequestedResource(r)
 	if err != nil {
 		return err

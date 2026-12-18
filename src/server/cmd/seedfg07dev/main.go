@@ -1,5 +1,5 @@
-// Command seedfg07dev bootstraps the proposed Quest contract in a disposable
-// local development database and assigns the catalog to registered learners.
+// Command seedfg07dev configures the Quest catalog for local development or
+// automatic activation on staging.
 package main
 
 import (
@@ -18,60 +18,97 @@ import (
 	"littlebird/server/internal/fg07devconfig"
 	questdev "littlebird/server/modules/quests/dev"
 	"littlebird/server/shared/db"
+	"littlebird/server/shared/media"
 )
 
 func main() {
-	learnerEmails, err := parseLearnerEmails(os.Args[1:])
+	options, err := parseSeedOptions(os.Args[1:])
 	if errors.Is(err, flag.ErrHelp) {
 		return
 	}
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := run(learnerEmails); err != nil {
+	if err := run(options); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func parseLearnerEmails(arguments []string) ([]string, error) {
-	var learnerEmails []string
-	options := flag.NewFlagSet("seedfg07dev", flag.ContinueOnError)
-	options.Func("learner-email", "email of an existing local learner (repeatable)", func(value string) error {
+type seedOptions struct {
+	learnerEmails []string
+	configPath    string
+}
+
+func parseSeedOptions(arguments []string) (seedOptions, error) {
+	var result seedOptions
+	flags := flag.NewFlagSet("seedfg07dev", flag.ContinueOnError)
+	flags.Func("learner-email", "existing learner in local development (repeatable)", func(value string) error {
 		if value = strings.TrimSpace(value); value == "" {
 			return fmt.Errorf("learner email is empty")
 		}
-		learnerEmails = append(learnerEmails, value)
+		result.learnerEmails = append(result.learnerEmails, value)
 		return nil
 	})
-	if err := options.Parse(arguments); err != nil {
-		return nil, err
+	flags.StringVar(&result.configPath, "quest-config", "", "JSON file with the staging Quest catalog and activation rule")
+	if err := flags.Parse(arguments); err != nil {
+		return seedOptions{}, err
 	}
-	if options.NArg() != 0 {
-		return nil, fmt.Errorf("seedfg07dev only accepts --learner-email options")
+	if flags.NArg() != 0 {
+		return seedOptions{}, fmt.Errorf("seedfg07dev accepts flags only")
 	}
-	return learnerEmails, nil
+	return result, nil
 }
 
-func run(learnerEmails []string) error {
-	enabled, err := fg07devconfig.Enabled(os.Getenv("APP_ENV"), os.Getenv("FG07_DEV_ENABLED"), os.Getenv("DEV_PRINCIPAL"))
+func run(options seedOptions) error {
+	appEnv, devPrincipal := os.Getenv("APP_ENV"), os.Getenv("DEV_PRINCIPAL")
+	databaseURL := os.Getenv("DATABASE_URL")
+	qa, err := fg07devconfig.QAEnabled(appEnv, os.Getenv("FG07_STAGING_QA_ENABLED"), devPrincipal)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	if qa {
+		if err := media.ValidateConfigFromEnv(); err != nil {
+			return err
+		}
+		if len(options.learnerEmails) != 0 {
+			return fmt.Errorf("staging Quest uses automatic assignment from its prerequisite")
+		}
+		catalog, err := readQuestConfig(options.configPath)
+		if err != nil {
+			return err
+		}
+		pool, err := db.Open(ctx, databaseURL)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		if err := questdev.CheckSchema(ctx, pool); err != nil {
+			return fmt.Errorf("start the staging API with FG07 enabled before assigning quests: %w", err)
+		}
+		return questdev.SeedAutomaticQuests(ctx, pool, catalog)
+	}
+	if options.configPath != "" {
+		return fmt.Errorf("--quest-config requires staging QA mode")
+	}
+	enabled, err := fg07devconfig.Enabled(appEnv, os.Getenv("FG07_DEV_ENABLED"), devPrincipal)
 	if err != nil {
 		return err
 	}
 	if !enabled {
 		return fmt.Errorf("seedfg07dev requires FG07_DEV_ENABLED=true")
 	}
-	cfg, err := fg07devconfig.LocalDatabaseConfig(os.Getenv("DATABASE_URL"))
+	cfg, err := fg07devconfig.LocalDatabaseConfig(databaseURL)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
 	pool, err := fg07devconfig.OpenLocalDatabase(ctx, cfg)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	return bootstrap(ctx, pool, learnerEmails)
+	return bootstrap(ctx, pool, options.learnerEmails)
 }
 
 func bootstrap(ctx context.Context, pool *pgxpool.Pool, learnerEmails []string) error {

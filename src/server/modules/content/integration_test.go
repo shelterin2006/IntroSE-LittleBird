@@ -1,9 +1,12 @@
 package content
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"strconv"
 	"strings"
@@ -12,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"littlebird/server/modules/lessons/attempts"
+	lessondelivery "littlebird/server/modules/lessons/delivery"
 	lessonpersistence "littlebird/server/modules/lessons/persistence"
 )
 
@@ -523,4 +527,258 @@ func TestTeachingAuthoringAndCanonicalPublication(t *testing.T) {
 		t.Fatalf("manifest: %+v, %v", got, err)
 	}
 	e.expect(e.admin("PUT", path+"/"+first.ID, item("Immutable", 1)), http.StatusConflict, "", nil)
+}
+
+func TestTeachingsListCamelCaseAndRBAC(t *testing.T) {
+	e := newTestEnv(t)
+	l := e.createLesson("teachings-camelcase", 5, SkillReading)
+	path := "/api/v1/admin/lessons/" + l.ID + "/teachings"
+
+	e.expect(e.call("", http.MethodGet, path, nil), http.StatusUnauthorized, "UNAUTHENTICATED", nil)
+	e.expect(e.call("learner", http.MethodGet, path, nil), http.StatusForbidden, "FORBIDDEN", nil)
+
+	e.expect(e.admin(http.MethodPost, path, TeachingWrite{
+		Kind:         "grammar",
+		Title:        "CamelCase Title",
+		Body:         "Check exact JSON keys.",
+		DisplayPhase: "before",
+		Position:     1,
+	}), http.StatusCreated, "", nil)
+
+	resp := e.admin(http.MethodGet, path, nil)
+	var rows []map[string]any
+	e.expect(resp, http.StatusOK, "", &rows)
+	if len(rows) != 1 {
+		t.Fatalf("expected 1 teaching, got %d: %s", len(rows), resp.Raw)
+	}
+	for _, wantKey := range []string{"id", "lessonId", "kind", "title", "body", "displayPhase", "position"} {
+		if _, ok := rows[0][wantKey]; !ok {
+			t.Fatalf("missing camelCase key %q in %s", wantKey, resp.Raw)
+		}
+	}
+	for _, badKey := range []string{"ID", "LessonID", "Kind", "Title", "Body", "DisplayPhase", "Position"} {
+		if _, exists := rows[0][badKey]; exists {
+			t.Fatalf("unexpected PascalCase key %q in %s", badKey, resp.Raw)
+		}
+	}
+
+	// Teachings remain readable on published and archived lessons.
+	e.expect(e.admin(http.MethodPost, "/api/v1/admin/lessons/"+l.ID+"/publish", nil), http.StatusOK, "", nil)
+	e.expect(e.admin(http.MethodGet, path, nil), http.StatusOK, "", &rows)
+	if len(rows) != 1 || rows[0]["title"] != "CamelCase Title" {
+		t.Fatalf("published teachings list = %+v", rows)
+	}
+	e.expect(e.admin(http.MethodPost, "/api/v1/admin/lessons/"+l.ID+"/archive", nil), http.StatusOK, "", nil)
+	e.expect(e.admin(http.MethodGet, path, nil), http.StatusOK, "", &rows)
+	if len(rows) != 1 || rows[0]["title"] != "CamelCase Title" {
+		t.Fatalf("archived teachings list = %+v", rows)
+	}
+}
+
+func TestDeleteTeachingLifecycleAndOptimisticLock(t *testing.T) {
+	e := newTestEnv(t)
+	l := e.createLesson("delete-teaching-draft", 5, SkillReading)
+	other := e.createLesson("delete-teaching-other", 5, SkillReading)
+	path := "/api/v1/admin/lessons/" + l.ID + "/teachings"
+
+	var t1, t2, foreign Teaching
+	e.expect(e.admin(http.MethodPost, path, TeachingWrite{Kind: "grammar", Title: "T1", Body: "Body 1", DisplayPhase: "before", Position: 1}), http.StatusCreated, "", &t1)
+	e.expect(e.admin(http.MethodPost, path, TeachingWrite{Kind: "strategy", Title: "T2", Body: "Body 2", DisplayPhase: "after", Position: 2}), http.StatusCreated, "", &t2)
+	e.expect(e.admin(http.MethodPost, "/api/v1/admin/lessons/"+other.ID+"/teachings", TeachingWrite{Kind: "grammar", Title: "Foreign", Body: "Other", DisplayPhase: "before", Position: 1}), http.StatusCreated, "", &foreign)
+
+	// RBAC checks
+	e.expect(e.call("", http.MethodDelete, path+"/"+t1.ID, nil), http.StatusUnauthorized, "UNAUTHENTICATED", nil)
+	e.expect(e.call("learner", http.MethodDelete, path+"/"+t1.ID, nil), http.StatusForbidden, "FORBIDDEN", nil)
+
+	// Foreign and missing teaching IDs return 404
+	e.expect(e.admin(http.MethodDelete, path+"/"+foreign.ID, nil), http.StatusNotFound, "NOT_FOUND", nil)
+	e.expect(e.admin(http.MethodDelete, path+"/"+missingID, nil), http.StatusNotFound, "NOT_FOUND", nil)
+
+	// Invalid and stale baseRevision checks
+	var detail LessonDetailDTO
+	e.expect(e.admin(http.MethodGet, "/api/v1/admin/lessons/"+l.ID, nil), http.StatusOK, "", &detail)
+	e.expect(e.admin(http.MethodDelete, path+"/"+t1.ID+"?baseRevision=abc", nil), http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+	e.expect(e.admin(http.MethodDelete, path+"/"+t1.ID+"?baseRevision="+strconv.FormatInt(detail.DraftRevision-1, 10), nil), http.StatusConflict, "STALE_VERSION", nil)
+
+	// Matching baseRevision deletes teaching row cleanly (204)
+	e.expect(e.admin(http.MethodDelete, path+"/"+t1.ID+"?baseRevision="+strconv.FormatInt(detail.DraftRevision, 10), nil), http.StatusNoContent, "", nil)
+	var rows []Teaching
+	e.expect(e.admin(http.MethodGet, path, nil), http.StatusOK, "", &rows)
+	if len(rows) != 1 || rows[0].ID != t2.ID {
+		t.Fatalf("expected only T2 after delete, got %+v", rows)
+	}
+
+	// Publish remaining teaching -> DELETE on published and archived must return 409 CONTENT_IMMUTABLE
+	e.expect(e.admin(http.MethodPost, "/api/v1/admin/lessons/"+l.ID+"/publish", nil), http.StatusOK, "", nil)
+	e.expect(e.admin(http.MethodDelete, path+"/"+t2.ID, nil), http.StatusConflict, "CONTENT_IMMUTABLE", nil)
+	e.expect(e.admin(http.MethodPost, "/api/v1/admin/lessons/"+l.ID+"/archive", nil), http.StatusOK, "", nil)
+	e.expect(e.admin(http.MethodDelete, path+"/"+t2.ID, nil), http.StatusConflict, "CONTENT_IMMUTABLE", nil)
+}
+
+func (e *testEnv) uploadMedia(role, lessonID, mediaRole, description, filename string, content []byte) apiResponse {
+	e.t.Helper()
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	if mediaRole != "" {
+		_ = mw.WriteField("role", mediaRole)
+	}
+	if description != "" {
+		_ = mw.WriteField("description", description)
+	}
+	if filename != "" {
+		part, err := mw.CreateFormFile("file", filename)
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		if _, err := part.Write(content); err != nil {
+			e.t.Fatal(err)
+		}
+	}
+	if err := mw.Close(); err != nil {
+		e.t.Fatal(err)
+	}
+	req, err := http.NewRequest(http.MethodPost, e.server.URL+"/api/v1/admin/lessons/"+lessonID+"/media-assets", &buf)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	if role != "" {
+		req.Header.Set(testRoleHeader, role)
+	}
+	resp, err := e.server.Client().Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	out := apiResponse{Status: resp.StatusCode}
+	out.Raw, _ = io.ReadAll(resp.Body)
+	if len(out.Raw) > 0 {
+		if err := json.Unmarshal(out.Raw, &out.Body); err != nil {
+			e.t.Fatalf("POST media-assets: invalid JSON %q: %v", out.Raw, err)
+		}
+	}
+	return out
+}
+
+func TestUploadPart1MediaPublishAndManifestCompatibility(t *testing.T) {
+	e := newTestEnv(t)
+	lesson := e.createLesson("part1-media-upload", 1, SkillListening)
+	pngData := makeValidPNG(t)
+
+	// RBAC checks
+	e.expect(e.uploadMedia("", lesson.ID, "photo", "Unauth", "p.png", pngData), http.StatusUnauthorized, "UNAUTHENTICATED", nil)
+	e.expect(e.uploadMedia("learner", lesson.ID, "photo", "Forbidden", "p.png", pngData), http.StatusForbidden, "FORBIDDEN", nil)
+
+	// Unconfigured storage fails closed with 503 MEDIA_UNAVAILABLE
+	e.expect(e.uploadMedia("admin", lesson.ID, "photo", "No storage", "p.png", pngData), http.StatusServiceUnavailable, "MEDIA_UNAVAILABLE", nil)
+
+	// Attach local fixture storage backed by an isolated temp directory
+	storage, err := NewLocalFixtureStorage(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.svc.WithMediaStorage(storage)
+
+	// Reject SVG and mismatched role with 422 VALIDATION_ERROR
+	e.expect(e.uploadMedia("admin", lesson.ID, "photo", "Bad SVG", "evil.svg", []byte("<svg xmlns='http://www.w3.org/2000/svg'/>")), http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+	e.expect(e.uploadMedia("admin", lesson.ID, "audio", "Wrong role", "p.png", pngData), http.StatusUnprocessableEntity, "VALIDATION_ERROR", nil)
+
+	// Upload Part 1 PNG photo (201 Created) and verify SHA-256 deduplication
+	var photo, photoDup draftMediaCandidate
+	e.expect(e.uploadMedia("admin", lesson.ID, "photo", "Cafe counter photo", "cafe.png", pngData), http.StatusCreated, "", &photo)
+	if photo.ID == "" || photo.Version != 1 || photo.Kind != attempts.ResourcePhoto || photo.Role != "photo" || photo.Description != "Cafe counter photo" {
+		t.Fatalf("unexpected photo candidate: %+v", photo)
+	}
+	e.expect(e.uploadMedia("admin", lesson.ID, "photo", "Duplicate upload", "cafe2.png", pngData), http.StatusCreated, "", &photoDup)
+	if photoDup.ID != photo.ID {
+		t.Fatalf("expected deduplicated photo ID %s, got %s", photo.ID, photoDup.ID)
+	}
+
+	// Upload Part 1 WAV audio (201 Created)
+	var audio draftMediaCandidate
+	e.expect(e.uploadMedia("admin", lesson.ID, "audio", "Part 1 narration", "q1.wav", makeValidWAV()), http.StatusCreated, "", &audio)
+	if audio.ID == "" || audio.Kind != attempts.ResourceAudio || audio.Role != "audio" {
+		t.Fatalf("unexpected audio candidate: %+v", audio)
+	}
+
+	// Verify GET /media-candidates exposes both uploaded assets
+	var candidates []draftMediaCandidate
+	e.expect(e.admin(http.MethodGet, "/api/v1/admin/lessons/"+lesson.ID+"/media-candidates", nil), http.StatusOK, "", &candidates)
+	foundPhoto, foundAudio := false, false
+	for _, c := range candidates {
+		if c.ID == photo.ID && c.Role == "photo" {
+			foundPhoto = true
+		}
+		if c.ID == audio.ID && c.Role == "audio" {
+			foundAudio = true
+		}
+	}
+	if !foundPhoto || !foundAudio {
+		t.Fatalf("uploaded media missing from media-candidates: %+v", candidates)
+	}
+
+	// Create Part 1 question (4 options A-D required for TOEIC Part 1), bind uploaded photo+audio in PUT /draft-definition, and publish
+	var q AuthoringQuestionDTO
+	e.expect(e.admin(http.MethodPost, "/api/v1/admin/lessons/"+lesson.ID+"/questions", map[string]any{
+		"prompt":   "Select the statement that best describes the photo.",
+		"position": 1,
+		"audioUrl": "/media/fixtures/q1.mp3",
+		"options": []map[string]string{
+			{"label": "A", "text": "She is pouring coffee."},
+			{"label": "B", "text": "He is wiping the counter."},
+			{"label": "C", "text": "They are waiting outside."},
+			{"label": "D", "text": "The chairs are stacked up."},
+		},
+		"correctOptionLabel": "A",
+		"explanation":        "Choice A matches the photo.",
+	}), http.StatusCreated, "", &q)
+	var draft publicationDraft
+	e.expect(e.admin(http.MethodGet, "/api/v1/admin/lessons/"+lesson.ID+"/draft-definition", nil), http.StatusOK, "", &draft)
+	groupID := "00000000-0000-4000-8000-000000000701"
+	patchBody := map[string]any{
+		"baseRevision": draft.Revision,
+		"changes": map[string]any{
+			"groups": []map[string]any{{
+				"id":          groupID,
+				"version":     1,
+				"toeicPart":   1,
+				"format":      "PHOTO_DESCRIPTION",
+				"questionIds": []string{q.ID},
+				"resources": []map[string]any{
+					{"id": photo.ID, "version": 1, "role": "photo", "position": 1},
+					{"id": audio.ID, "version": 1, "role": "audio", "position": 2},
+				},
+			}},
+		},
+	}
+	e.expect(e.admin(http.MethodPut, "/api/v1/admin/lessons/"+lesson.ID+"/draft-definition", patchBody), http.StatusOK, "", nil)
+	e.expect(e.admin(http.MethodPost, "/api/v1/admin/lessons/"+lesson.ID+"/publish", nil), http.StatusOK, "", nil)
+
+	// Upload on published lesson returns 409 CONTENT_IMMUTABLE
+	e.expect(e.uploadMedia("admin", lesson.ID, "photo", "Too late", "p.png", pngData), http.StatusConflict, "CONTENT_IMMUTABLE", nil)
+
+	// Verify compiled FG04 manifest passes unmodified learner delivery.DescribePreparation
+	var raw []byte
+	if err := e.pool.QueryRow(context.Background(), `SELECT payload FROM fg04_lesson_manifests WHERE lesson_id=$1`, lesson.ID).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	compiled, err := lessonpersistence.DecodeLesson(raw)
+	if err != nil {
+		t.Fatalf("DecodeLesson: %v", err)
+	}
+	prep, err := lessondelivery.DescribePreparation(
+		lessondelivery.PreparedTarget{VersionRef: compiled.VersionRef, Kind: "lesson"},
+		compiled.Kind, "", compiled.Groups, "",
+	)
+	if err != nil {
+		t.Fatalf("unmodified learner DescribePreparation rejected compiled manifest: %v", err)
+	}
+	if prep.QuestionCount != 1 || len(prep.Resources) != 2 {
+		t.Fatalf("unexpected learner preparation: %+v", prep)
+	}
+	for _, r := range prep.Resources {
+		if !strings.HasPrefix(r.URL, "/media/fixtures/") {
+			t.Fatalf("unexpected prepared resource URL: %+v", r)
+		}
+	}
 }

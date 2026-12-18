@@ -2,6 +2,7 @@ package attempts
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,15 +13,23 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"littlebird/server/shared/auth"
+	"littlebird/server/shared/contentlang"
 	"littlebird/server/shared/httpx"
 )
 
 type Handler struct {
-	service *Service
-	media   PinnedMediaReader
+	service      *Service
+	media        PinnedMediaReader
+	mockBirdie   MockBirdieExplainer
+	translations contentlang.Reader
 }
 
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
+
+func (h *Handler) WithTranslations(translations contentlang.Reader) *Handler {
+	h.translations = translations
+	return h
+}
 
 func (h *Handler) Routes() http.Handler {
 	router := chi.NewRouter()
@@ -89,7 +98,12 @@ func (h *Handler) read(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return mapDomainError(err)
 	}
-	httpx.WriteData(w, http.StatusOK, projectAttempt(attempt))
+	projected := projectAttempt(attempt)
+	if projected.Result != nil {
+		localized := h.localizeResult(r.Context(), contentlang.FromRequest(r), *projected.Result)
+		projected.Result = &localized
+	}
+	httpx.WriteData(w, http.StatusOK, projected)
 	return nil
 }
 
@@ -133,8 +147,32 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return mapDomainError(err)
 	}
+	result = h.localizeResult(r.Context(), contentlang.FromRequest(r), result)
 	httpx.WriteData(w, http.StatusOK, result)
 	return nil
+}
+
+func (h *Handler) localizeResult(ctx context.Context, lang string, result Result) Result {
+	if h.translations == nil || lang == "" || len(result.Feedback) == 0 {
+		return result
+	}
+	ids := make([]string, len(result.Feedback))
+	for i := range result.Feedback {
+		ids[i] = result.Feedback[i].QuestionID
+	}
+	byID, err := h.translations.Lookup(ctx, contentlang.EntityQuestion, lang, ids)
+	if err != nil || len(byID) == 0 {
+		return result
+	}
+	feedback := make([]ItemFeedback, len(result.Feedback))
+	copy(feedback, result.Feedback)
+	for i := range feedback {
+		if tr, ok := byID[feedback[i].QuestionID]; ok && tr.Body != "" {
+			feedback[i].Explanation = tr.Body
+		}
+	}
+	result.Feedback = feedback
+	return result
 }
 
 func decodeEmptyBody(r *http.Request) error {

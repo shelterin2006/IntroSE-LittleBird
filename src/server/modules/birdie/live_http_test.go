@@ -13,18 +13,24 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/shared/auth"
 )
 
-// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Groq
+// TestBirdieLiveHTTP exercises real HTTP, quota persistence and the real Experiential Labs
 // gateway with synthetic text. It deliberately does not log conversation data.
 func TestBirdieLiveHTTP(t *testing.T) {
 	if os.Getenv("BIRDIE_LIVE_SMOKE") != "1" || os.Getenv("BIRDIE_FREE_TIER_VERIFIED") != "true" {
 		t.Skip("opt-in Free Tier HTTP smoke")
 	}
-	url, key := os.Getenv("TEST_DATABASE_URL"), os.Getenv("GROQ_API_KEY")
-	if url == "" || key == "" {
-		t.Fatal("database and backend key required")
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Fatal("database required")
+	}
+	experiential, err := loadExperientialConfig(os.Getenv)
+	if err != nil {
+		t.Fatal(err)
 	}
 	ctx := t.Context()
 	admin, err := pgxpool.New(ctx, url)
@@ -47,18 +53,32 @@ func TestBirdieLiveHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	migration, err := os.ReadFile("../../../database/migrations/0022_birdie_quota.up.sql")
+	for _, name := range []string{"0022_birdie_quota", "0023_birdie_output_tokens"} {
+		migration, err := os.ReadFile("../../../database/migrations/" + name + ".up.sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, string(migration)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	quota, err := newPostgresQuota(ctx, pool, time.Now, 100, testBudgets(200000), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = pool.Exec(ctx, string(migration)); err != nil {
-		t.Fatal(err)
+	const lessonID = "fixture-lesson"
+	sources := &lessonSources{
+		lesson: func(context.Context, string, string) (attempts.Lesson, error) {
+			return attempts.Lesson{
+				VersionRef: attempts.VersionRef{ID: lessonID, Version: 1},
+				Teachings: []attempts.Teaching{{
+					ID: "fixture-teaching", Title: "Time markers", Body: "Use since for a starting point.", DisplayPhase: "before",
+				}},
+			}, nil
+		},
+		allowLesson: func(ref attempts.VersionRef) bool { return ref.ID == lessonID && ref.Version == 1 },
 	}
-	quota, err := newPostgresQuota(ctx, pool, time.Now, 10, 100, testBudgets(200000), true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := &Service{Generator: NewGroqClient(key, nil), Quota: quota}
+	service := &Service{Generator: NewExperientialClient(experiential, nil), Quota: quota, Resolver: ContextResolver{sources: sources}}
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -68,7 +88,7 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	Register(router, service)
 	server := httptest.NewServer(router)
 	defer server.Close()
-	response, err := http.Post(server.URL+"/api/birdie/chat", "application/json", strings.NewReader(`{"action":"EXPLAIN_CONTENT","context":{"type":"FREE_CHAT"},"message":"Give one short example using since."}`))
+	response, err := http.Post(server.URL+"/api/birdie/chat", "application/json", strings.NewReader(`{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"LESSON_TEACHING","id":"fixture-lesson"},"message":"Explain the starting point."}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,11 +100,11 @@ func TestBirdieLiveHTTP(t *testing.T) {
 	if response.Header.Get("Cache-Control") != "no-store" {
 		t.Fatal("missing no-store")
 	}
-	restarted, err := newPostgresQuota(ctx, pool, time.Now, 10, 100, testBudgets(200000), false)
+	restarted, err := newPostgresQuota(ctx, pool, time.Now, 100, testBudgets(200000), false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = restarted.reserve(ctx, "00000000-0000-4000-8000-000000000001", PrimaryModel, 1); err != nil {
+	if _, err = restarted.reserve(ctx, "00000000-0000-4000-8000-000000000001", PrimaryModel, 0, 1); err != nil {
 		t.Fatalf("restart denied: %v", err)
 	}
 	var count int

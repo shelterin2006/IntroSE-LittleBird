@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { describeError } from "../../shared/api";
+import { localizedVocabCopy } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { getReviewQueue, submitVocabularyReview } from "./api";
 import type { ReviewCard, ReviewRating, ReviewResult } from "./types";
 
@@ -49,6 +52,8 @@ function formatNextSchedule(result: ReviewResult): string {
 }
 
 export function VocabularyReviewPage() {
+  const { lang } = useContentLanguage();
+  const copy = localizedVocabCopy(lang);
   const [queueState, setQueueState] = useState<QueueState>({ status: "loading" });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -131,17 +136,15 @@ export function VocabularyReviewPage() {
         <div>
           <p className="xs gold">MEMORY CHIP · SPACED REVIEW</p>
           <h1 className="d d-lg" id="vocab-review-heading">Vocabulary Review</h1>
-          <p className="sm mute">
-            Flip each flashcard to test your recall, then rate how well you remembered it to schedule your next review.
-          </p>
+          <p className="sm mute">{copy.reviewLead}</p>
         </div>
         <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-          <Link className="btn" to="/vocabulary">Back to Notebook</Link>
+          <Link className="btn" to="/vocabulary">{copy.backToNotebook}</Link>
         </div>
       </header>
 
       {queueState.status === "loading" && (
-        <StatusBanner kind="info">Loading your due vocabulary cards…</StatusBanner>
+        <WorldLoadingScreen label="Loading your due vocabulary cards…" />
       )}
 
       {queueState.status === "error" && (
@@ -157,26 +160,26 @@ export function VocabularyReviewPage() {
         <div className="card" style={{ padding: "2rem", textAlign: "center" }} data-testid="vocab-review-empty">
           {queueState.totalSavedCount === 0 ? (
             <>
-              <p className="xs gold">EMPTY MEMORY CHIP</p>
-              <h2 className="d d-md" style={{ marginTop: "0.5rem" }}>No saved words yet</h2>
+              <p className="xs gold">{copy.emptyChip}</p>
+              <h2 className="d d-md" style={{ marginTop: "0.5rem" }}>{copy.noSavedWords}</h2>
               <p className="sm mute" style={{ margin: "0.75rem auto 1.25rem", maxWidth: "36rem" }}>
-                Save unfamiliar words while completing practice lessons or reviewing your answers to build your spaced review queue.
+                {copy.emptyReviewDesc}
               </p>
               <div style={{ display: "flex", justifyContent: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-                <Link className="btn btn-primary" to="/learn/map">Return to Lessons</Link>
-                <Link className="btn" to="/vocabulary">Browse Saved Words</Link>
+                <Link className="btn btn-primary" to="/learn/map">{copy.returnToLessons}</Link>
+                <Link className="btn" to="/vocabulary">{copy.browseSaved}</Link>
               </div>
             </>
           ) : (
             <>
-              <p className="xs" style={{ color: "#00f0ff" }}>QUEUE COMPLETE</p>
-              <h2 className="d d-md" style={{ marginTop: "0.5rem" }}>All caught up for today</h2>
+              <p className="xs" style={{ color: "#00f0ff" }}>{copy.queueComplete}</p>
+              <h2 className="d d-md" style={{ marginTop: "0.5rem" }}>{copy.allCaughtUp}</h2>
               <p className="sm mute" style={{ margin: "0.75rem auto 1.25rem", maxWidth: "36rem" }}>
                 You have {queueState.totalSavedCount} saved {queueState.totalSavedCount === 1 ? "word" : "words"} in your notebook and none are due right now.
               </p>
               <div style={{ display: "flex", justifyContent: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-                <Link className="btn btn-primary" to="/vocabulary">Browse Saved Words</Link>
-                <Link className="btn" to="/learn/map">Return to Lessons</Link>
+                <Link className="btn btn-primary" to="/vocabulary">{copy.browseSaved}</Link>
+                <Link className="btn" to="/learn/map">{copy.returnToLessons}</Link>
               </div>
             </>
           )}
@@ -185,8 +188,8 @@ export function VocabularyReviewPage() {
 
       {queueState.status === "ready" && queueState.items.length > 0 && currentIndex >= queueState.items.length && (
         <div className="card" style={{ padding: "2rem" }} data-testid="vocab-review-summary">
-          <p className="xs" style={{ color: "#00f0ff" }}>SESSION COMPLETE</p>
-          <h2 className="d d-md" style={{ marginTop: "0.5rem" }}>Review Session Summary</h2>
+          <p className="xs" style={{ color: "#00f0ff" }}>{copy.sessionComplete}</p>
+          <h2 className="d d-md" style={{ marginTop: "0.5rem" }}>{copy.sessionSummary}</h2>
           <p className="sm mute" style={{ marginTop: "0.5rem" }}>
             You reviewed <strong>{reviewedCount}</strong> {reviewedCount === 1 ? "card" : "cards"} in this session.
           </p>
@@ -194,7 +197,9 @@ export function VocabularyReviewPage() {
           {lastScheduleFeedback && (
             <div style={{ marginTop: "1rem" }}>
               <StatusBanner kind="info">
-                <strong>{lastScheduleFeedback.word}:</strong> {lastScheduleFeedback.summary}
+                <span>
+                  <strong>{lastScheduleFeedback.word}:</strong> {lastScheduleFeedback.summary}
+                </span>
               </StatusBanner>
             </div>
           )}
@@ -208,26 +213,26 @@ export function VocabularyReviewPage() {
             }}
           >
             <div className="card" style={{ padding: "0.85rem", textAlign: "center" }}>
-              <div className="xs mute">Again</div>
+              <div className="xs mute">{copy.again}</div>
               <div className="d d-md" data-testid="summary-again">{ratingCounts.again}</div>
             </div>
             <div className="card" style={{ padding: "0.85rem", textAlign: "center" }}>
-              <div className="xs mute">Hard</div>
+              <div className="xs mute">{copy.hard}</div>
               <div className="d d-md" data-testid="summary-hard">{ratingCounts.hard}</div>
             </div>
             <div className="card" style={{ padding: "0.85rem", textAlign: "center" }}>
-              <div className="xs mute">Good</div>
+              <div className="xs mute">{copy.good}</div>
               <div className="d d-md" data-testid="summary-good">{ratingCounts.good}</div>
             </div>
             <div className="card" style={{ padding: "0.85rem", textAlign: "center" }}>
-              <div className="xs mute">Easy</div>
+              <div className="xs mute">{copy.easy}</div>
               <div className="d d-md" data-testid="summary-easy">{ratingCounts.easy}</div>
             </div>
           </div>
 
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-            <Link className="btn btn-primary" to="/vocabulary">Back to Notebook</Link>
-            <Link className="btn" to="/learn/map">Return to Lessons</Link>
+            <Link className="btn btn-primary" to="/vocabulary">{copy.backToNotebook}</Link>
+            <Link className="btn" to="/learn/map">{copy.returnToLessons}</Link>
           </div>
         </div>
       )}
@@ -269,7 +274,7 @@ export function VocabularyReviewPage() {
                 <span className="pill">{card.partOfSpeech}</span>
               </div>
 
-              <h2 className="d d-lg" style={{ marginBottom: "0.75rem" }}>{card.word}</h2>
+              <h2 className="d-lg" style={{ marginBottom: "0.75rem" }}>{card.word}</h2>
 
               {card.context?.contextText && (
                 <blockquote
@@ -291,14 +296,14 @@ export function VocabularyReviewPage() {
                     type="button"
                     onClick={() => setFlipped(true)}
                   >
-                    Flip Card
+                    {copy.flipCard}
                   </button>
                 </div>
               ) : (
                 <div style={{ marginTop: "1.25rem", borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: "1.25rem" }} data-testid="vocab-flashcard-back">
                   <div style={{ marginBottom: "1rem" }}>
-                    <p className="xs" style={{ color: "#00f0ff" }}>VIETNAMESE MEANING</p>
-                    <p className="d d-md" style={{ marginTop: "0.25rem" }}>{card.meaningVi}</p>
+                    <p className="xs" style={{ color: "#00f0ff" }}>{copy.vietnameseMeaning}</p>
+                    <p className="vocab-review-meaning" lang="vi" style={{ marginTop: "0.25rem" }}>{card.meaningVi}</p>
                   </div>
 
                   {card.ipa && (
@@ -310,7 +315,7 @@ export function VocabularyReviewPage() {
 
                   {card.exampleEn && (
                     <div style={{ marginBottom: "0.75rem" }}>
-                      <p className="xs mute">EXAMPLE</p>
+                      <p className="xs mute">{copy.example}</p>
                       <p className="sm">{card.exampleEn}</p>
                       {card.exampleVi && <p className="xs mute">{card.exampleVi}</p>}
                     </div>
@@ -318,13 +323,13 @@ export function VocabularyReviewPage() {
 
                   {card.note && (
                     <div style={{ marginBottom: "1rem" }}>
-                      <p className="xs mute">PERSONAL NOTE</p>
+                      <p className="xs mute">{copy.personalNote}</p>
                       <p className="sm">{card.note}</p>
                     </div>
                   )}
 
                   <div style={{ marginTop: "1.25rem" }}>
-                    <p className="xs gold" style={{ marginBottom: "0.65rem" }}>HOW WELL DID YOU RECALL THIS WORD?</p>
+                    <p className="xs gold" style={{ marginBottom: "0.65rem" }}>{copy.recallPrompt}</p>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: "0.65rem" }}>
                       {RATING_OPTIONS.map((opt) => (
                         <button

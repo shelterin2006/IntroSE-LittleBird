@@ -69,19 +69,18 @@ func TestBirdieReadAccessOnPersistedReview(t *testing.T) {
 	if err != nil || out.Selected != "unanswered" || out.Correct != "A. is" || out.Passage == "" {
 		t.Fatalf("unexpected stored review: %+v %v", out, err)
 	}
-
-	practice := birdie.StoredPracticeReader{Progress: store}
-	observed, err := practice.ResolvePractice(t.Context(), storeLearnerA, &out)
-	if err != nil || len(observed.Observations) != 1 || observed.DailyStudyMinutes != nil {
-		t.Fatalf("stored progress without profile should be usable: %+v %v", observed, err)
-	}
-	empty, err := practice.ResolvePractice(t.Context(), storeLearnerB, nil)
-	if err != nil || len(empty.Observations) != 0 {
-		t.Fatalf("practice must not read another learner's progress: %+v %v", empty, err)
-	}
 }
 
 func TestBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T) {
+	for _, action := range []birdie.Action{birdie.ExplainMistake, birdie.ExplainWithSources} {
+		t.Run(string(action), func(t *testing.T) {
+			testBirdieFallbackOrdersReviewRevocationWithTransportWrite(t, action)
+		})
+	}
+}
+
+func testBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T, action birdie.Action) {
+	t.Helper()
 	pool := newSchema(t)
 	storeLessonFixture(t, pool)
 	store := lessonpostgres.NewStore(pool)
@@ -98,11 +97,33 @@ func TestBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T) {
 			t.Fatal(err)
 		}
 		ref := birdie.Context{Type: birdie.QuestionReview, ID: storeQ1, AttemptID: attempt.ID}
+		request := birdie.ChatRequest{Action: action, Context: ref}
+		if action == birdie.ExplainWithSources {
+			// Grounded review carries Knowledge and leaves Review unset.
+			return request, birdie.LearningContext{}
+		}
 		evidence, err := review.ResolveReview(t.Context(), storeLearnerA, ref)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return birdie.ChatRequest{Context: ref}, birdie.LearningContext{Review: &evidence}
+		return request, birdie.LearningContext{Review: &evidence}
+	}
+
+	if action == birdie.ExplainWithSources {
+		t.Run("Placement at write time", func(t *testing.T) {
+			request, learning := prepare(t, "66000000-0000-4000-8000-000000000003")
+			if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='diagnostic' WHERE id=$1", request.Context.AttemptID); err != nil {
+				t.Fatal(err)
+			}
+			sent := false
+			_, err := dispatch(t.Context(), storeLearnerA, request, learning, func(context.Context, func(error)) (birdie.ModelResult, error) {
+				sent = true
+				return birdie.ModelResult{}, nil
+			})
+			if !errors.Is(err, birdie.ErrContextNotFound) || sent {
+				t.Fatalf("Placement reached grounded fallback: sent=%v, err=%v", sent, err)
+			}
+		})
 	}
 
 	t.Run("revocation before the write", func(t *testing.T) {

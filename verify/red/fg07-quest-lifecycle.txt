@@ -1,0 +1,13 @@
+# made by 100x verify mutate
+# command: test -n "$TEST_DATABASE_URL" && cd src && go test -count=1 ./server/modules/quests/dev ./server/cmd/api -run "TestQuestDefinitionValidation|TestQuestManagementMigrationPreservesLegacyCatalog|TestStaleActivationCandidateCannotAssignArchivedQuest|TestStagingQuestManagementLifecycle|TestStagingAdminManagesManuallySeededQuest"
+# defect: src/server/modules/quests/dev/admin_quests.go:50 edit: A zero-percent checkpoint incorrectly validates.
+# exit: 1
+# digest: 1fbc948c49ad312f
+FAIL  fg07-quest-lifecycle. a planted defect made the check fail at src/server/modules/quests/dev/admin_quests.go:50: edit: A zero-percent checkpoint incorrectly validates. (exit 1)
+--- FAIL: TestQuestDefinitionValidation (0.00s)
+    --- FAIL: TestQuestDefinitionValidation/checkpoint_with_zero_score (0.00s)
+        admin_quests_test.go:49: normalize = <nil>, want valid false
+FAIL
+FAIL	littlebird/server/modules/quests/dev	0.995s
+ok  	littlebird/server/cmd/api	4.645s
+FAIL

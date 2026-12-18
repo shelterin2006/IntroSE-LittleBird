@@ -70,13 +70,13 @@ type Question struct {
 
 // Teaching mirrors the existing lesson-owned teachings row.
 type Teaching struct {
-	ID           string
-	LessonID     string
-	Kind         string
-	Title        string
-	Body         string
-	DisplayPhase string
-	Position     int
+	ID           string `json:"id"`
+	LessonID     string `json:"lessonId"`
+	Kind         string `json:"kind"`
+	Title        string `json:"title"`
+	Body         string `json:"body"`
+	DisplayPhase string `json:"displayPhase"`
+	Position     int    `json:"position"`
 }
 
 // LessonCreate is the request body of POST /admin/lessons.

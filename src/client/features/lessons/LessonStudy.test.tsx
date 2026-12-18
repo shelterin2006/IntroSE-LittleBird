@@ -162,6 +162,7 @@ it("renders teaching-only content through LessonStudy without a Start control", 
     ok: true,
     status: 200,
     json: async () => ({ data: {
+      available: true, knowledgeAvailable: true,
       id: "lesson", title: "Study notes", toeicPart: 5, skill: "reading", version: 1,
       groups: [], teachings: [
         { id: "t1", kind: "grammar", title: "First rule", body: "Learn this rule.", position: 1, displayPhase: "before" },
@@ -176,10 +177,12 @@ it("renders teaching-only content through LessonStudy without a Start control", 
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["First rule", "Second rule"]);
   expect(screen.queryByRole("button", { name: "Accept gig" })).toBeNull();
   expect(screen.getByRole("button", { name: "Ask Birdie" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Ask Birdie" }));
+  expect(await screen.findByRole("button", { name: "Ask Birdie" })).toBeTruthy();
 });
 
 
-it("uses free chat during preparation and clears an in-flight chat when the attempt starts", async () => {
+it("uses lesson-scoped RAG during preparation and clears an in-flight chat when the attempt starts", async () => {
   let chat: RequestInit | undefined;
   const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
     switch (url) {
@@ -194,7 +197,7 @@ it("uses free chat during preparation and clears an in-flight chat when the atte
           resources: [], limits: defaultMediaLimits,
         } });
       case "/api/birdie/availability":
-        return Response.json({ data: { available: true } });
+        return Response.json({ data: { available: true, knowledgeAvailable: true } });
       case "/api/birdie/chat":
         chat = options;
         return new Promise<Response>((_, reject) => {
@@ -213,10 +216,11 @@ it("uses free chat during preparation and clears an in-flight chat when the atte
   fireEvent.click(await screen.findByRole("button", { name: "Ask Birdie" }));
   const textbox = screen.getByRole("textbox") as HTMLTextAreaElement;
   await waitFor(() => expect(textbox.disabled).toBe(false));
+  expect(screen.queryByRole("button", { name: "Ask with sources" })).toBeNull();
   fireEvent.change(textbox, { target: { value: "What does review mean?" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ask Birdie" }));
   expect(JSON.parse(String(chat?.body))).toEqual({
-    action: "EXPLAIN_CONTENT", context: { type: "FREE_CHAT" }, message: "What does review mean?", history: [],
+    action: "EXPLAIN_WITH_SOURCES", context: { type: "LESSON_TEACHING", id: "lesson" }, message: "What does review mean?", history: [],
   });
   fireEvent.click(screen.getByRole("button", { name: "Accept gig" }));
   expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();
@@ -263,4 +267,43 @@ it("waits for scoped preparation, retries an outage, and starts with the prepare
   fireEvent.click(start);
   expect(await screen.findByText("Practice attempt opened")).toBeTruthy();
   expect(startBodies.map((body) => JSON.parse(body))).toEqual([{ targetId: "grammar", version: 4 }]);
+});
+
+it("preserves Lv 2+ district mapId, locationId, and zone title on the LessonStudy back link", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url === "/api/v1/lessons/lesson-1?placementId=p1") {
+      return Response.json({
+        data: {
+          id: "lesson-1",
+          title: "Dockside Photo Drill",
+          description: "Inspect the pier.",
+          toeicPart: 1,
+          skill: "listening",
+          version: 1,
+          groups: [],
+          teachings: [
+            { id: "t1", kind: "grammar", title: "Dock Focus", body: "Notice harbor details.", position: 1, displayPhase: "before" },
+          ],
+        },
+      });
+    }
+    if (url === "/api/birdie/availability") {
+      return Response.json({ data: { available: false } });
+    }
+    throw new Error(`Unexpected request ${url}`);
+  }));
+
+  render(
+    <MemoryRouter initialEntries={["/learn/lessons/lesson-1?placementId=p1&mapId=neon-docks&locationId=neon-docks-loc-1"]}>
+      <Routes>
+        <Route path="/learn/lessons/:lessonId" element={<LessonStudy />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const backLink = await screen.findByRole("link", { name: /Back to Pier Watch/i });
+  const backUrl = new URL(backLink.getAttribute("href") ?? "", "http://localhost");
+  expect(backUrl.pathname).toBe("/learn/sectors/1");
+  expect(backUrl.searchParams.get("mapId")).toBe("neon-docks");
+  expect(backUrl.searchParams.get("locationId")).toBe("neon-docks-loc-1");
 });

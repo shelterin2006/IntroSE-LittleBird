@@ -76,3 +76,19 @@ func TestPart7ReviewRequiresApprovedPinnedDocument(t *testing.T) {
 		t.Fatalf("unapproved document: %v", err)
 	}
 }
+
+func TestFormatReviewOptionsIncludesCorrectAnswerWithoutLearnerSelection(t *testing.T) {
+	options := []attempts.Option{
+		{ID: "opt-a", Label: "A", Text: "Although"},
+		{ID: "opt-b", Label: "B", Text: "Despite"},
+		{ID: "opt-c", Label: "C", Text: "Because"},
+	}
+	got := formatReviewOptions(options, "opt-b")
+	want := "Options: A. Although | B. Despite | C. Because\nCorrect answer: B. Despite"
+	if got != want {
+		t.Fatalf("formatReviewOptions = %q, want %q", got, want)
+	}
+	if formatReviewOptions(nil, "opt-b") != "" {
+		t.Fatal("empty options should return empty summary")
+	}
+}

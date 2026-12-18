@@ -1,5 +1,5 @@
-import { request } from "../../shared/api";
-import type { AuthoringQuestion, Lesson, LessonDetail, LessonStatus, LessonSummary, LessonWrite, QuestionWrite } from "./types";
+import { ApiError, AUTH_UNAUTHORIZED_EVENT, request, type ApiResult } from "../../shared/api";
+import type { AuthoringQuestion, Lesson, LessonDetail, LessonStatus, LessonSummary, LessonWrite, MediaUploadRole, QuestionWrite, Teaching } from "./types";
 
 const enc = encodeURIComponent;
 
@@ -36,6 +36,57 @@ export interface DraftDefinition { id: string; revision: number; composition: st
 export interface MediaCandidate { id: string; version: number; kind: string; role: string; description?: string }
 export interface TrainingMap { id: string; title: string; slug: string; locations: { id: string; title: string }[] }
 
+export const listLessonTeachings = (lessonId: string) =>
+  request<Teaching[]>("GET", `/admin/lessons/${enc(lessonId)}/teachings`);
+export const deleteTeaching = (lessonId: string, teachingId: string, baseRevision?: number) =>
+  request<void>(
+    "DELETE",
+    `/admin/lessons/${enc(lessonId)}/teachings/${enc(teachingId)}${baseRevision === undefined ? "" : "?" + new URLSearchParams({ baseRevision: String(baseRevision) })}`,
+  );
+export async function uploadDraftMedia(
+  lessonId: string,
+  file: File,
+  role: MediaUploadRole,
+  description?: string,
+): Promise<ApiResult<MediaCandidate>> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("role", role);
+  if (description && description.trim() !== "") {
+    form.append("description", description.trim());
+  }
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1/admin/lessons/${enc(lessonId)}/media-assets`, {
+      method: "POST",
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      body: form,
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Check your connection and try again. Your input has been kept.");
+  }
+  let json: unknown;
+  try {
+    json = await response.json();
+  } catch {
+    throw new ApiError(response.status >= 500 ? 0 : response.status, "NETWORK_ERROR", "Cannot reach the server. Check your connection and try again. Your input has been kept.");
+  }
+  if (!response.ok) {
+    const err = (json as { error?: { code?: string; message?: string; fields?: Record<string, string>; requestId?: string } } | null)?.error;
+    if (response.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+    }
+    throw new ApiError(
+      response.status,
+      err?.code ?? `HTTP_${response.status}`,
+      err?.message ?? "Could not upload media.",
+      err?.fields ?? {},
+      err?.requestId,
+    );
+  }
+  return json as ApiResult<MediaCandidate>;
+}
 export const getDraftDefinition = (id: string) => request<DraftDefinition>("GET", `/admin/lessons/${enc(id)}/draft-definition`);
 export const patchDraftDefinition = (id: string, baseRevision: number, changes: { groups?: DraftGroup[]; teachings?: TeachingDraft[] }) =>
   request<DraftDefinition>("PUT", `/admin/lessons/${enc(id)}/draft-definition`, { baseRevision, changes });

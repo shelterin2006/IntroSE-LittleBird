@@ -60,7 +60,7 @@ describe("submitted attempt feedback", () => {
     expect(screen.queryByText("+0 EXP")).toBeNull();
     fireEvent.click(retry);
     expect(await screen.findByText("+0 EXP")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View profile" }).getAttribute("href")).toBe("/learn/profile");
+    expect(screen.getByRole("link", { name: "Open Hero Sheet" }).getAttribute("href")).toBe("/learn/profile");
   });
   it("renders immutable counts, not-assessed categories and diagnostic placement", () => {
     render(<AttemptFeedback attempt={submittedAttempt()} />);
@@ -89,18 +89,29 @@ describe("submitted attempt feedback", () => {
   });
 });
 
-it.each(["lesson", "diagnostic"] as const)("opens Birdie for an owned submitted %s item", async (kind) => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: { available: true } })));
+it("opens grounded Birdie for an owned submitted lesson item", async () => {
+  let sourceRequest: unknown;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === "/api/birdie/chat") {
+      sourceRequest = JSON.parse(String(options?.body));
+      return Response.json({data: {answer: "Use a time marker.", examples: [], evidenceRefs: [], sources: []}});
+    }
+    return Response.json({ data: { available: true, knowledgeAvailable: true } });
+  }));
   try {
     vi.mocked(readAttemptReward).mockResolvedValue({ data: { attemptId: "attempt-1", expAwarded: 0 } });
-    render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind }} /></MemoryRouter>);
+    render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind: "lesson" }} /></MemoryRouter>);
     fireEvent.click(screen.getByText("Q1.").closest("summary")!);
     const opener = screen.getByRole("button", { name: "Ask Birdie about question 1" });
     fireEvent.click(opener);
     const panel = screen.getByRole("region", {name:"Birdie"});
     await waitFor(() => expect((within(panel).getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false));
-    expect(within(panel).getByRole("button", {name:"Explain answer"})).toBeTruthy();
-    expect(within(panel).getByRole("button", {name:"Suggest practice"})).toBeTruthy();
+    expect(within(panel).getByRole("button", {name:"Ask Birdie"})).toBeTruthy();
+    expect(within(panel).queryByRole("button", {name:"Ask with sources"})).toBeNull();
+    fireEvent.change(within(panel).getByRole("textbox"), {target: {value: "When do I use since and for?"}});
+    fireEvent.click(within(panel).getByRole("button", {name:"Ask Birdie"}));
+    expect(sourceRequest).toMatchObject({action:"EXPLAIN_WITH_SOURCES", context:{type:"QUESTION_REVIEW", attemptId:"attempt-1"}});
+    await within(panel).findByText("Use a time marker.");
     expect(screen.getByText("A singular subject uses is.")).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button",{name:"Close"}));
     expect(screen.queryByRole("region",{name:"Birdie"})).toBeNull();
@@ -110,15 +121,21 @@ it.each(["lesson", "diagnostic"] as const)("opens Birdie for an owned submitted 
   }
 });
 
+it("keeps Birdie out of submitted Placement review", () => {
+  render(<AttemptFeedback attempt={{ ...submittedAttempt(), kind: "diagnostic" }} />);
+  fireEvent.click(screen.getByText("Q1.").closest("summary")!);
+  expect(screen.queryByRole("button", { name: /Ask Birdie/ })).toBeNull();
+});
+
 it("returns keyboard focus to the exact review question that opened Birdie", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: { available: true } })));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: { available: true, knowledgeAvailable: true } })));
   try {
-    const attempt = submittedAttempt();
+    const attempt = { ...submittedAttempt(), kind: "lesson" as const };
     const group = attempt.groups[0]!;
     const result = attempt.result!;
     group.questions.push({ ...group.questions[0]!, id: "question-2", position: 2 });
     result.feedback.push({ ...result.feedback[0]!, questionId: "question-2" });
-    render(<AttemptFeedback attempt={attempt} />);
+    render(<MemoryRouter><AttemptFeedback attempt={attempt} /></MemoryRouter>);
     fireEvent.click(screen.getByText("Q1.").closest("summary")!);
     const secondSummary = screen.getByText("Q2.").closest("summary")!;
     fireEvent.click(secondSummary);
@@ -145,18 +162,18 @@ it("does not offer Birdie before submission", () => {
 
 
 it("keeps ordinary review visible when Birdie is unavailable and clears a previous review context", async () => {
-  const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ data: { available: true } }))
+  const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ data: { available: true, knowledgeAvailable: true } }))
     .mockResolvedValueOnce(Response.json({ error: { code: "AI_UNAVAILABLE" } }, { status: 503 }));
   vi.stubGlobal("fetch", fetchMock);
   try {
-    const attempt = submittedAttempt();
-    const { rerender } = render(<AttemptFeedback attempt={attempt} />);
+    const attempt = { ...submittedAttempt(), kind: "lesson" as const };
+    const { rerender } = render(<MemoryRouter><AttemptFeedback attempt={attempt} /></MemoryRouter>);
     fireEvent.click(screen.getByText("Q1.").closest("summary")!);
     fireEvent.click(screen.getByRole("button", { name: "Ask Birdie about question 1" }));
     const textbox = screen.getByRole("textbox") as HTMLTextAreaElement;
     await waitFor(() => expect(textbox.disabled).toBe(false));
     fireEvent.change(textbox, { target: { value: "Old review draft" } });
-    rerender(<AttemptFeedback attempt={{ ...attempt, id: "attempt-2" }} />);
+    rerender(<MemoryRouter><AttemptFeedback attempt={{ ...attempt, id: "attempt-2" }} /></MemoryRouter>);
     expect(screen.queryByRole("region", { name: "Birdie" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ask Birdie about question 1" }));
     expect(await screen.findByText(/Birdie is unavailable right now/)).toBeTruthy();
@@ -190,11 +207,77 @@ it("puts explanations first and keeps a lesson's score breakdown available on de
   vi.mocked(readAttemptReward).mockResolvedValueOnce({ data: { attemptId: attempt.id, expAwarded: 10 } });
   render(<MemoryRouter><AttemptFeedback attempt={attempt} /></MemoryRouter>);
 
-  const review = screen.getByRole("heading", { name: "Answer review" });
+  const review = screen.getByRole("heading", { name: "Debrief · Answer Review" });
   const summary = screen.getByText("Score breakdown");
   expect(review.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const breakdown = summary.closest("details");
   expect(breakdown?.open).toBe(false);
   expect(screen.getAllByText("Unavailable: estimation is not configured")).toHaveLength(1);
   expect(screen.getByText("By TOEIC part")).toBeTruthy();
+});
+
+it("supports both RAG lesson-grounded review and Direct LLM mode on the submitted results page", async () => {
+  const requests: unknown[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === "/api/birdie/chat") {
+      const payload = JSON.parse(String(options?.body)) as { message: string };
+      requests.push(payload);
+      if (payload.message.includes("Why is this answer correct")) {
+        return Response.json({
+          data: {
+            answer: "Chủ ngữ 'The report' là số ít nên dùng động từ 'is'.",
+            examples: [{ english: "The report is ready.", vietnamese: "Báo cáo đã sẵn sàng." }],
+            keyTakeaway: "Chủ ngữ số ít đi với is.",
+            relatedConcepts: ["Subject-verb agreement"],
+            evidenceRefs: ["question:question-1@1:explanation:1"],
+            sources: [{ id: "question:question-1@1:explanation:1", title: "Question explanation" }],
+            mode: "rag",
+            followUpQuestions: [],
+          },
+        });
+      }
+      return Response.json({
+        data: {
+          answer: "\"Horse\" nghĩa là con ngựa.",
+          examples: [{ english: "The horse ran fast.", vietnamese: "Con ngựa chạy nhanh." }],
+          keyTakeaway: "Từ vựng tiếng Anh cơ bản.",
+          relatedConcepts: [],
+          evidenceRefs: [],
+          sources: [],
+          mode: "llm",
+          followUpQuestions: [],
+        },
+      });
+    }
+    return Response.json({ data: { available: true, knowledgeAvailable: true } });
+  }));
+  try {
+    vi.mocked(readAttemptReward).mockResolvedValue({ data: { attemptId: "attempt-1", expAwarded: 15 } });
+    render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind: "lesson" }} /></MemoryRouter>);
+    fireEvent.click(screen.getByText("Q1.").closest("summary")!);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Birdie about question 1" }));
+    const panel = screen.getByRole("region", { name: "Birdie" });
+    const textbox = within(panel).getByRole("textbox") as HTMLTextAreaElement;
+    await waitFor(() => expect(textbox.disabled).toBe(false));
+
+    // 1. Ask about the submitted question -> RAG mode with source citations.
+    fireEvent.change(textbox, { target: { value: "Why is this answer correct?" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Ask Birdie" }));
+    expect(await within(panel).findByText("RAG · Từ nguồn bài học")).toBeTruthy();
+    expect(within(panel).getByText("Chủ ngữ 'The report' là số ít nên dùng động từ 'is'.")).toBeTruthy();
+    expect(within(panel).getByRole("list", { name: "Sources" }).textContent).toContain("Question explanation");
+
+    // 2. Ask an out-of-source vocabulary question in the same results-page review -> Direct LLM mode.
+    await waitFor(() => expect(textbox.disabled).toBe(false));
+    fireEvent.change(textbox, { target: { value: "Horse là gì?" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Ask Birdie" }));
+    expect(await within(panel).findByText("LLM mode · Ngoài nguồn bài học")).toBeTruthy();
+    expect(within(panel).getByText("\"Horse\" nghĩa là con ngựa.")).toBeTruthy();
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).toMatchObject({ action: "EXPLAIN_WITH_SOURCES", context: { type: "QUESTION_REVIEW", attemptId: "attempt-1", id: "question-1" } });
+    expect(requests[1]).toMatchObject({ action: "EXPLAIN_WITH_SOURCES", context: { type: "QUESTION_REVIEW", attemptId: "attempt-1", id: "question-1" } });
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

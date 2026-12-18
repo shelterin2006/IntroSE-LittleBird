@@ -29,12 +29,13 @@ type Quest struct {
 }
 
 type Checkpoint struct {
-	ID             string   `json:"id"`
-	Title          string   `json:"title"`
-	LessonID       string   `json:"lessonId"`
-	Status         string   `json:"status"`
-	LockReason     string   `json:"lockReason,omitempty"`
-	AllowedActions []string `json:"allowedActions"`
+	ID                    string   `json:"id"`
+	Title                 string   `json:"title"`
+	LessonID              string   `json:"lessonId"`
+	Status                string   `json:"status"`
+	LockReason            string   `json:"lockReason,omitempty"`
+	AllowedActions        []string `json:"allowedActions"`
+	MinimumCorrectPercent int      `json:"minimumCorrectPercent,omitempty"`
 }
 
 type Submission struct {
@@ -94,6 +95,7 @@ func scanCheckpoint(row pgx.Row) (checkpointRecord, error) {
 
 func (record checkpointRecord) project() Checkpoint {
 	checkpoint := record.Checkpoint
+	checkpoint.MinimumCorrectPercent = record.minimumCorrectPercent
 	checkpoint.AllowedActions = []string{}
 	switch {
 	case !record.prerequisiteSatisfied:

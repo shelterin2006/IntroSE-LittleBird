@@ -5,12 +5,15 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"littlebird/server/shared/auth"
+	"littlebird/server/shared/contentlang"
 	"littlebird/server/shared/httpx"
 )
 
-func RegisterLearner(r chi.Router, db Queryer) {
+func RegisterLearner(r chi.Router, pool *pgxpool.Pool) {
 	r.Get("/world/sectors/{part}/activities", httpx.HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
+		w.Header().Set("Cache-Control", "private, no-store")
 		principal, ok := auth.FromContext(r.Context())
 		if !ok {
 			return httpx.NewError(401, "UNAUTHENTICATED", "Sign in is required.", nil)
@@ -28,9 +31,22 @@ func RegisterLearner(r chi.Router, db Queryer) {
 				return httpx.NewError(422, "VALIDATION_ERROR", "Choose a valid training zone.", nil)
 			}
 		}
-		activities, err := SectorActivities(r.Context(), db, part, locationID)
+		activities, err := SectorActivitiesForLearner(r.Context(), pool, principal.UserID, part, locationID)
 		if err != nil {
-			return httpx.NewError(503, "PLACEMENT_UNAVAILABLE", "Training activities are temporarily unavailable.", nil)
+			return mapError(err)
+		}
+		if lang := contentlang.FromRequest(r); lang != "" && len(activities) > 0 {
+			ids := make([]string, len(activities))
+			for i := range activities {
+				ids[i] = activities[i].LessonID
+			}
+			if byID, err := contentlang.NewStore(pool).Lookup(r.Context(), contentlang.EntityLesson, lang, ids); err == nil {
+				for i := range activities {
+					if tr, ok := byID[activities[i].LessonID]; ok && tr.Title != "" {
+						activities[i].Title = tr.Title
+					}
+				}
+			}
 		}
 		httpx.WriteData(w, 200, activities)
 		return nil

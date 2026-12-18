@@ -1,10 +1,10 @@
 # Proposed FG07 Development Contract v0
 
-**Status** Development proposal for U06. The authorized demo flow uses this interface only when both local opt-ins are enabled. The official contract and Staging acceptance await D1–D3. [Spec clarification](../spec.md#contract-decisions-for-clarification) · [Official integration boundary](quest-ui.md#evidence-needed-for-the-live-adapter)
+**Status** Development proposal for U06. Use both local opt-ins for the development demo. The [staging integration](../quickstart.md#test-quest-on-staging) uses the same contract through `/api/v1/quests` and the staging database. The official contract and Staging acceptance await D1–D3. [Spec clarification](../spec.md#contract-decisions-for-clarification) · [Official integration boundary](quest-ui.md#evidence-needed-for-the-live-adapter)
 
 ## Transport and Authorization
 
-All operations are same-origin under `/api/v1/dev/fg07/v0` and reuse FG01 session authentication and the learner role guard. The server derives ownership from the session and checks references and action permissions. Writes use the existing same-origin guard. Private responses use `Cache-Control: private, no-store`. Vite exposes the UI only in development with `VITE_FG07_DEV_ENABLED=true`. The API requires `APP_ENV=development`, `FG07_DEV_ENABLED=true`, an empty `DEV_PRINCIPAL`, the local `littlebird_fg07_dev` database and its dev migration. The API binds to `127.0.0.1` in this mode. It refuses to serve that database with the opt-in disabled so persisted Quest attempts stay guarded.
+Local operations are same-origin under `/api/v1/dev/fg07/v0`. On staging, use `/api/v1/quests` for reads and launches and `/api/v1/quests/attempts/{attemptId}/submit` for Quest submission. Both use FG01 session authentication and the learner role guard. The server derives ownership from the session and checks references and action permissions. Writes use the existing same-origin guard. Private responses use `Cache-Control: private, no-store`. Vite exposes the UI only in development with `VITE_FG07_DEV_ENABLED=true`. The API requires `APP_ENV=development`, `FG07_DEV_ENABLED=true`, an empty `DEV_PRINCIPAL`, the local `littlebird_fg07_dev` database and its dev migration. The API binds to `127.0.0.1` in this mode. It refuses to serve that database with the opt-in disabled so persisted Quest attempts stay guarded.
 
 | Status | Meaning |
 | --- | --- |
@@ -91,6 +91,28 @@ The `dev-starter` seed links First briefing to `50000000-0000-4000-8000-00000000
 ## Independent Outcomes
 
 `grants` contains confirmed reward identities and display titles. `pendingRewards` contains explicit pending reward identities. Absent reward evidence yields an empty array. `zones` contains stable zone identities, display titles and `locked | pending | open` status. A locked zone has a supplied reason and can carry `unlockPending: true`. The dev seed opens the Practice grounds label and provides Return to map. The projection also supports an authorized, allowlisted Next destination when supplied by an adapter. The ledger keys each issue by learner, kind and catalog outcome ID. A reward ID identifies a particular grant rule, and a zone ID identifies a particular access rule. New attempt IDs from replay do not change either identity. The worker records each outcome independently. Its confirmations update the projection revision in the same transaction. The dev ledger is separate from FG05 XP and FG06 zone access.
+
+## Staging QA quest management
+
+The staging QA flag enables real-session admin routes under `/api/v1/admin/quests`.
+All writes require an administrator session that is rechecked inside the write
+transaction. Quest and learner endpoints send `Cache-Control: private, no-store`.
+
+| Operation | Behavior |
+| --- | --- |
+| `GET /activation` | Reads the catalog with draft, published and archived states and eligible lesson options. |
+| `POST /` | Creates a draft from a caller-generated UUID and a definition. An identical retry before a subsequent change returns the same draft. |
+| `PUT /{questId}` | Replaces a draft definition when its version matches. |
+| `POST /{questId}/publish` | Publishes a matching draft version after rechecking every linked lesson. |
+| `PUT /activation` | Adds or updates the activation rule of a published quest for future assignments. Use a null expected rule for an existing manual quest. |
+| `POST /{questId}/archive` | Archives a matching published version. Existing assignments keep their checkpoints, attempts and outcomes. |
+
+Create and update save the activation rule, 1–10 sequential checkpoints and
+optional final badge in one transaction. The prerequisite threshold accepts
+0–100 and checkpoint thresholds accept 1–100. Each activity refers to a distinct
+published, current graded lesson. Lifecycle conflicts respond with `409`.
+The learner projection reports an optional `minimumCorrectPercent` for each
+checkpoint. The worker only assigns published quests from authoritative results.
 
 ## Replacement
 

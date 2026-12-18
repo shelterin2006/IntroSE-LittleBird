@@ -20,11 +20,13 @@ type Action string
 type ContextType string
 
 const (
-	ExplainContent  Action = "EXPLAIN_CONTENT"
-	ExplainMistake  Action = "EXPLAIN_MISTAKE"
-	SuggestPractice Action = "SUGGEST_PRACTICE"
+	ExplainContent     Action = "EXPLAIN_CONTENT"
+	ExplainWithSources Action = "EXPLAIN_WITH_SOURCES"
+	ExplainMistake     Action = "EXPLAIN_MISTAKE"
 
 	FreeChat           ContextType = "FREE_CHAT"
+	WorldMap           ContextType = "WORLD_MAP"
+	LessonTeaching     ContextType = "LESSON_TEACHING"
 	QuestionReview     ContextType = "QUESTION_REVIEW"
 	NotebookWord       ContextType = "NOTEBOOK_WORD"
 	SpacedReviewResult ContextType = "SPACED_REVIEW_RESULT"
@@ -60,13 +62,16 @@ type Example struct {
 }
 
 type ChatResponse struct {
-	Answer               string    `json:"answer"`
-	Examples             []Example `json:"examples"`
-	KeyTakeaway          string    `json:"keyTakeaway"`
-	RelatedConcepts      []string  `json:"relatedConcepts"`
-	RecommendedLessonIDs []string  `json:"recommendedLessonIds"`
-	EvidenceRefs         []string  `json:"evidenceRefs"`
-	FollowUpQuestions    []string  `json:"followUpQuestions"`
+	Answer          string    `json:"answer"`
+	Examples        []Example `json:"examples"`
+	KeyTakeaway     string    `json:"keyTakeaway"`
+	RelatedConcepts []string  `json:"relatedConcepts"`
+	// Kept empty for older clients that still read this field.
+	RecommendedLessonIDs []string          `json:"recommendedLessonIds"`
+	EvidenceRefs         []string          `json:"evidenceRefs"`
+	FollowUpQuestions    []string          `json:"followUpQuestions"`
+	Sources              []KnowledgeSource `json:"sources,omitempty"`
+	Mode                 string            `json:"mode,omitempty"`
 }
 
 func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
@@ -96,7 +101,7 @@ func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
 	req := ChatRequest{Action: wire.Action, Message: wire.Message, History: wire.History}
 	req.Context.Type = wire.Context.Type
 	switch req.Context.Type {
-	case FreeChat:
+	case FreeChat, WorldMap:
 		if wire.Context.ID != nil || wire.Context.AttemptID != nil {
 			return ChatRequest{}, ErrInvalidContext
 		}
@@ -104,7 +109,7 @@ func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
 		if !parseID(wire.Context.ID, &req.Context.ID) || !parseID(wire.Context.AttemptID, &req.Context.AttemptID) {
 			return ChatRequest{}, ErrInvalidContext
 		}
-	case NotebookWord, SpacedReviewResult:
+	case LessonTeaching, NotebookWord, SpacedReviewResult:
 		if wire.Context.AttemptID != nil || !parseID(wire.Context.ID, &req.Context.ID) {
 			return ChatRequest{}, ErrInvalidContext
 		}
@@ -117,7 +122,7 @@ func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
 // ValidateActionContext runs after authentication and assessment policy.
 func (r ChatRequest) ValidateActionContext() error {
 	switch r.Action {
-	case ExplainContent, ExplainMistake, SuggestPractice:
+	case ExplainContent, ExplainWithSources, ExplainMistake:
 	default:
 		return ErrInvalidContext
 	}
@@ -125,11 +130,15 @@ func (r ChatRequest) ValidateActionContext() error {
 	case NotebookWord, SpacedReviewResult:
 		return ErrContextDisabled
 	case FreeChat:
-		if r.Action == ExplainContent || r.Action == SuggestPractice {
+		if r.Action == ExplainContent {
+			return nil
+		}
+	case LessonTeaching, WorldMap:
+		if r.Action == ExplainWithSources {
 			return nil
 		}
 	case QuestionReview:
-		if r.Action == ExplainMistake || r.Action == SuggestPractice {
+		if r.Action == ExplainMistake || r.Action == ExplainWithSources {
 			return nil
 		}
 	}

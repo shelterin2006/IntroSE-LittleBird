@@ -3,6 +3,7 @@ package content
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"slices"
 	"strings"
@@ -11,6 +12,14 @@ import (
 	lessoncontent "littlebird/server/modules/lessons/content"
 	"littlebird/server/modules/lessons/persistence"
 )
+
+// DeterministicUUID derives a stable RFC 4122 UUID string from namespace + key using SHA-256.
+func DeterministicUUID(namespace, key string) string {
+	sum := sha256.Sum256([]byte(namespace + ":" + key))
+	sum[6] = (sum[6] & 0x0f) | 0x50
+	sum[8] = (sum[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x", sum[0:4], sum[4:6], sum[6:8], sum[8:10], sum[10:16])
+}
 
 // CompileDraftPublication binds FG02's authoritative question rows to the ordered
 // group and resource references held in the versioned draft definition. The
@@ -41,6 +50,49 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			})
 		}
 	}
+	if len(groups) == 0 && (draft.ToeicPart == 6 || draft.ToeicPart == 7) && len(questions) > 0 && questions[0].Passage != nil && strings.TrimSpace(*questions[0].Passage) != "" {
+		format := attempts.FormatSinglePassage
+		if draft.ToeicPart == 6 {
+			format = attempts.FormatTextCompletion
+		}
+		groupID := DeterministicUUID("littlebird-group-1", draft.ID)
+		resID := DeterministicUUID("littlebird-passage-1", draft.ID)
+		group := attempts.Group{
+			VersionRef: attempts.VersionRef{ID: groupID, Version: 1},
+			ToeicPart:  draft.ToeicPart,
+			Format:     format,
+			Convention: attempts.ConventionStandard,
+			Position:   1,
+			Resources: []attempts.Resource{{
+				VersionRef:  attempts.VersionRef{ID: resID, Version: 1},
+				Kind:        attempts.ResourcePassage,
+				Role:        "passage",
+				Position:    1,
+				AccessRef:   "/api/v1/attempts/{attemptId}/resources/" + resID,
+				Description: *questions[0].Passage,
+				Body:        *questions[0].Passage,
+				Available:   true,
+				Review: attempts.ReviewRecord{
+					Source:         "IntroSE-LittleBird original team content",
+					RightsBasis:    "Original project-authored material",
+					EducationalRef: "docs/test/TASK-79-teaching-lessons-review-checklist.md",
+				},
+			}},
+		}
+		for i, q := range questions {
+			blankRef := ""
+			if draft.ToeicPart == 6 {
+				blankRef = fmt.Sprintf("[%d]", i+1)
+			}
+			group.Questions = append(group.Questions, attempts.Question{
+				VersionRef: attempts.VersionRef{ID: q.ID, Version: 1},
+				Position:   i + 1,
+				Level:      attempts.LevelNewArrival,
+				BlankRef:   blankRef,
+			})
+		}
+		groups = []attempts.Group{group}
+	}
 	if len(groups) == 0 && len(questions) > 0 {
 		return nil, fmt.Errorf("compile publication: ordered group membership and versioned resources are required")
 	}
@@ -68,6 +120,9 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			return nil, fmt.Errorf("compile publication: group %q has wrong Part", source.ID)
 		}
 		group := source
+		if group.Format == attempts.FormatConversation && group.SpeakerCount == 0 {
+			group.SpeakerCount = 2
+		}
 		group.Questions = nil
 		for _, member := range source.Questions {
 			q, ok := byID[member.ID]
@@ -98,8 +153,11 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			if member.Position < 1 {
 				return nil, fmt.Errorf("compile publication: question %q requires ordered position", member.ID)
 			}
-			if draft.ToeicPart == 5 && member.BlankRef == "" && strings.Contains(q.Prompt, "__") {
+			if draft.ToeicPart == 5 && member.BlankRef == "" {
 				member.BlankRef = "__"
+			}
+			if draft.ToeicPart == 6 && member.BlankRef == "" {
+				member.BlankRef = fmt.Sprintf("[%d]", member.Position)
 			}
 			group.Questions = append(group.Questions, member)
 		}

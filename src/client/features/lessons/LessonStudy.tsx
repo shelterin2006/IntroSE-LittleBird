@@ -2,7 +2,10 @@ import { BirdieWidget } from "../birdie/BirdieWidget";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, describeError, type RequestScope } from "../../shared/api";
+import { localizedTeachingKindLabel } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { getLesson, getPracticeSet, prepareLesson, preparePracticeSet, startPreparedLesson, startPreparedPracticeSet } from "./lesson-api";
 import { QuestionGroup } from "./QuestionGroup";
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "./media-readiness";
@@ -10,20 +13,26 @@ import { handOffMedia } from "./prepared-attempt-media";
 import type { Lesson } from "./types";
 import { SaveVocabularyModal } from "../vocabulary/SaveVocabularyModal";
 import { canSaveVocabularyInContext } from "../vocabulary/validation";
+import { QuestCheckpointNotice } from "../quests/quest-checkpoint-notice";
+import { getMapDefinition } from "../world/maps/registry";
 import { sectorForPart, sectorPath } from "../world/sectors";
+import { LessonTutorialDialog } from "./LessonTutorialDialog";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; lesson: Lesson };
 
-export function LessonStudy() {
+export function LessonStudy({ enableQuestNotice = false }: { enableQuestNotice?: boolean } = {}) {
   const { pathname, search } = useLocation();
-  return <LessonBriefing key={pathname + search} />;
+  return <LessonBriefing key={pathname + search} enableQuestNotice={enableQuestNotice} />;
 }
 
-function LessonBriefing() {
+function LessonBriefing({ enableQuestNotice }: { enableQuestNotice: boolean }) {
   const { lessonId = "", locationId, practicePlacementId } = useParams();
+  const { lang } = useContentLanguage();
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const placementId = query.get("placementId") ?? undefined;
+  const backMapId = query.get("mapId") ?? undefined;
+  const backLocationId = locationId ?? query.get("locationId") ?? undefined;
   const cache = useRef(new Map<string, ReadyMedia>());
   const startScope = useRef<RequestScope>(null);
   useLayoutEffect(() => {
@@ -39,12 +48,13 @@ function LessonBriefing() {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
   const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
   const allowSaveVocab = canSaveVocabularyInContext("practice_lesson");
   const attemptKey = `littlebird:lesson:${lessonId}:attempt`;
   const activeAttempt = practicePlacementId ? null : sessionStorage.getItem(attemptKey);
   const load = useCallback(async () => {
-    setState({ status: "loading" });
+    setState((current) => (current.status === "ready" ? current : { status: "loading" }));
     try {
       const { data: lesson } = await (locationId && practicePlacementId
         ? getPracticeSet(locationId, practicePlacementId)
@@ -53,7 +63,7 @@ function LessonBriefing() {
     } catch (error) {
       setState({ status: "error", message: describeError(error) });
     }
-  }, [lessonId, placementId, locationId, practicePlacementId]);
+  }, [lessonId, placementId, locationId, practicePlacementId, lang]);
   useEffect(() => void load(), [load]);
 
   const targetId = state.status === "ready" ? state.lesson.id : undefined;
@@ -129,31 +139,43 @@ function LessonBriefing() {
     }
   }
 
-  if (state.status === "loading") return <StatusBanner kind="info">Loading lesson…</StatusBanner>;
-  if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="btn btn-small" onClick={() => void load()}>Retry</button></StatusBanner>;
+  if (state.status === "loading") return <WorldLoadingScreen label="Loading gig briefing…" />;
+  if (state.status === "error") return <StatusBanner kind="error">
+    <span>{state.message}</span>
+    <button className="btn btn-small" onClick={() => void load()}>Retry</button>
+  </StatusBanner>;
+  const districtZoneTitle = backMapId
+    ? getMapDefinition(backMapId)?.zones.find((zone) => zone.part === state.lesson.toeicPart)?.title
+    : undefined;
+  const backLabel = districtZoneTitle ?? sectorForPart(state.lesson.toeicPart)?.name ?? "the map";
   return (
     <section>
-      <Link to={sectorPath(state.lesson.toeicPart, locationId)}>Back to {sectorForPart(state.lesson.toeicPart)?.name ?? "the map"}</Link>
+      <Link to={sectorPath(state.lesson.toeicPart, backLocationId, backMapId)}>Back to {backLabel}</Link>
+      {enableQuestNotice && lessonId && <QuestCheckpointNotice lessonId={lessonId} />}
       <div className="lesson-study-header">
         <div><p className="xs gold">Gig briefing · Part {state.lesson.toeicPart} · {state.lesson.skill}</p><h1 className="d d-lg">{state.lesson.title}</h1><p>{state.lesson.description}</p></div>
-        {(allowSaveVocab || state.lesson.groups.length > 0) && (
-          <div className="actions lesson-start-actions">
-            {allowSaveVocab && (
-              <button className="cb sm" type="button" onClick={() => setSaveModalOpen(true)}>Save Word</button>
-            )}
-            {state.lesson.groups.length > 0 && (
-              <>
-                {activeAttempt && <Link className="btn" to={`/learn/attempts/${activeAttempt}`}>Resume active attempt</Link>}
-                <button className="cb gold" disabled={starting || !prepared} onClick={() => void begin()}>{starting ? "Starting…" : "Accept gig"}</button>
-              </>
-            )}
-          </div>
-        )}
+        <div className="actions lesson-start-actions">
+          <button className="cb sm" type="button" onClick={() => setTutorialOpen(true)}>
+            {lang === "vi" ? "Hướng dẫn" : "Tutorial"}
+          </button>
+          {allowSaveVocab && (
+            <button className="cb sm" type="button" onClick={() => setSaveModalOpen(true)}>Save Word</button>
+          )}
+          {state.lesson.groups.length > 0 && (
+            <>
+              {activeAttempt && <Link className="btn" to={`/learn/attempts/${activeAttempt}`}>Resume active attempt</Link>}
+              <button className="cb gold" disabled={starting || !prepared} onClick={() => void begin()}>{starting ? "Starting…" : "Accept gig"}</button>
+            </>
+          )}
+        </div>
       </div>
       {savedNotice && <p className="vocab-saved-toast sm" role="status">{savedNotice}</p>}
       {version !== undefined && preparationError && <StatusBanner kind="error">
-        {preparationError} <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry preparation</button>
-        <button type="button" onClick={() => void load()}>Refresh lesson</button>
+        <span>{preparationError}</span>
+        <div className="inline-actions">
+          <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry preparation</button>
+          <button type="button" onClick={() => void load()}>Refresh lesson</button>
+        </div>
       </StatusBanner>}
       {version !== undefined && !prepared && !preparationError &&
         <div className="media-wait" role="status" aria-live="polite">
@@ -162,13 +184,21 @@ function LessonBriefing() {
           </div>
         </div>}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
-      {!starting && <BirdieWidget key={state.lesson.id} context={{ type: "FREE_CHAT" }} />}
-      {state.lesson.teachings?.map((section) => (
-        <article key={section.id}>
-          <h2>{section.title}</h2>
-          <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
-        </article>
-      ))}
+      {!starting && <BirdieWidget key={state.lesson.id} context={{ type: "LESSON_TEACHING", id: state.lesson.id }} />}
+      {state.lesson.teachings && state.lesson.teachings.length > 0 && (
+        <div className="teaching-stack">
+          {state.lesson.teachings.map((section) => {
+            const label = localizedTeachingKindLabel(section.kind, lang);
+            return (
+              <article key={section.id} className={`card teaching-card${section.kind === "tips_tricks" ? " is-tips" : ""}`}>
+                <span className={`pill ${section.kind === "tips_tricks" ? "gold" : "listen"}`}>{label}</span>
+                <h2>{section.title}</h2>
+                <p style={{ whiteSpace: "pre-wrap" }}>{section.body}</p>
+              </article>
+            );
+          })}
+        </div>
+      )}
       {state.lesson.groups.length > 0 && <div className="preview-notice" role="note">Preview only. Start the attempt to load protected resources and save answers.</div>}
       {state.lesson.groups.map((group) => <QuestionGroup key={`${group.id}@${group.version}`} group={group} disabled />)}
       {allowSaveVocab && (
@@ -185,6 +215,7 @@ function LessonBriefing() {
           onSaved={(item) => setSavedNotice(`Saved “${item.word}” to your Vocabulary Notebook.`)}
         />
       )}
+      <LessonTutorialDialog open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </section>
   );
 }

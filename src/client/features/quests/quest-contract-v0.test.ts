@@ -30,6 +30,21 @@ describe("proposed FG07 development decoder", () => {
     expect(() => decodeQuestReadReference(new URLSearchParams("owner=x"))).toThrow();
   });
 
+  it("accepts authored checkpoint score boundaries and rejects invalid scores", () => {
+    const payload = devSnapshot();
+    const firstQuest = payload.quests[0]!;
+    const first = firstQuest.checkpoints[0]!;
+    const withScore = (score: unknown) => ({
+      ...payload, quests: [{ ...firstQuest, checkpoints: [{ ...first, minimumCorrectPercent: score }] }],
+    });
+    for (const score of [1, 100]) {
+      expect(decodeQuestSnapshot(withScore(score), {}).quests[0]?.checkpoints[0]?.minimumCorrectPercent).toBe(score);
+    }
+    for (const score of [0, -1, 101, 3.5, "50", null]) {
+      expect(() => decodeQuestSnapshot(withScore(score), {})).toThrow();
+    }
+  });
+
   it("allows multiple quests in the collection and requires exactly the selected quest in a protected read", () => {
     const payload = devSnapshot();
     const selectedQuest = payload.quests[0]!;

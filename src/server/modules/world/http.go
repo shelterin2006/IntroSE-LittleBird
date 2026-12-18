@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
+	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/shared/auth"
+	"littlebird/server/shared/contentlang"
 	"littlebird/server/shared/httpx"
 )
 
@@ -50,6 +53,15 @@ func (m Map) MarshalJSON() ([]byte, error) {
 	}{plain: plain(m), Zones: zones})
 }
 
+type MapGig struct {
+	LocationID  string `json:"locationId"`
+	LessonID    string `json:"lessonId"`
+	PlacementID string `json:"placementId"`
+	Title       string `json:"title"`
+	ToeicPart   int    `json:"toeicPart"`
+	Kind        string `json:"kind"`
+}
+
 type State struct {
 	Level int   `json:"level"`
 	Maps  []Map `json:"maps"`
@@ -58,11 +70,33 @@ type State struct {
 type Reader interface {
 	Maps(context.Context, string) (State, error)
 	Zone(context.Context, string, string, string) (Zone, error)
+	MapGigs(context.Context, string, string) ([]MapGig, error)
 }
 
-type Handler struct{ reader Reader }
+type TowerService interface {
+	Tower(context.Context, string) (TowerState, error)
+	StartTowerFloor(context.Context, string, int, LessonStarter) (TowerStartResult, error)
+}
+
+type Handler struct {
+	reader       Reader
+	tower        TowerService
+	starter      LessonStarter
+	translations contentlang.Reader
+}
 
 func NewHandler(reader Reader) *Handler { return &Handler{reader: reader} }
+
+func (h *Handler) WithTranslations(translations contentlang.Reader) *Handler {
+	h.translations = translations
+	return h
+}
+
+func (h *Handler) WithTower(tower TowerService, starter LessonStarter) *Handler {
+	h.tower = tower
+	h.starter = starter
+	return h
+}
 
 func (h *Handler) Routes() http.Handler {
 	router := chi.NewRouter()
@@ -73,6 +107,41 @@ func (h *Handler) Routes() http.Handler {
 func (h *Handler) Register(router chi.Router) {
 	router.With(requireLearner).Get("/world/maps", httpx.HandlerFunc(h.maps).ServeHTTP)
 	router.With(requireLearner).Get("/world/maps/{mapID}/zones/{zoneID}", httpx.HandlerFunc(h.zone).ServeHTTP)
+	router.With(requireLearner).Get("/world/maps/{mapID}/gigs", httpx.HandlerFunc(h.mapGigs).ServeHTTP)
+	if h.tower != nil {
+		router.With(requireLearner).Get("/world/tower", httpx.HandlerFunc(h.towerState).ServeHTTP)
+		router.With(requireLearner).Post("/world/tower/floors/{floor}/start", httpx.HandlerFunc(h.startTowerFloor).ServeHTTP)
+	}
+}
+
+func (h *Handler) towerState(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
+	state, err := h.tower.Tower(r.Context(), principal.UserID)
+	if err != nil {
+		return mapError(err)
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	httpx.WriteData(w, http.StatusOK, state)
+	return nil
+}
+
+func (h *Handler) startTowerFloor(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
+	floor, err := strconv.Atoi(chi.URLParam(r, "floor"))
+	if err != nil {
+		return mapError(ErrNotFound)
+	}
+	res, err := h.tower.StartTowerFloor(r.Context(), principal.UserID, floor, h.starter)
+	if err != nil {
+		return mapError(err)
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	status := http.StatusCreated
+	if res.Resumed {
+		status = http.StatusOK
+	}
+	httpx.WriteData(w, status, res)
+	return nil
 }
 
 func (h *Handler) maps(w http.ResponseWriter, r *http.Request) error {
@@ -97,8 +166,42 @@ func (h *Handler) zone(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func (h *Handler) mapGigs(w http.ResponseWriter, r *http.Request) error {
+	principal, _ := auth.FromContext(r.Context())
+	gigs, err := h.reader.MapGigs(r.Context(), principal.UserID, chi.URLParam(r, "mapID"))
+	if err != nil {
+		return mapError(err)
+	}
+	if gigs == nil {
+		gigs = []MapGig{}
+	}
+	if h.translations != nil && len(gigs) > 0 {
+		if lang := contentlang.FromRequest(r); lang != "" {
+			ids := make([]string, len(gigs))
+			for i := range gigs {
+				ids[i] = gigs[i].LessonID
+			}
+			if byID, err := h.translations.Lookup(r.Context(), contentlang.EntityLesson, lang, ids); err == nil {
+				for i := range gigs {
+					if tr, ok := byID[gigs[i].LessonID]; ok && tr.Title != "" {
+						gigs[i].Title = tr.Title
+					}
+				}
+			}
+		}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	httpx.WriteData(w, http.StatusOK, gigs)
+	return nil
+}
+
 func mapError(err error) error {
+	var floorLocked *FloorLockedError
 	switch {
+	case errors.As(err, &floorLocked):
+		return httpx.NewError(http.StatusForbidden, "FLOOR_LOCKED", floorLocked.Error(), nil)
+	case errors.Is(err, ErrFloorUnavailable), errors.Is(err, attempts.ErrNotFound):
+		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "No published test is available for this tower floor.", nil)
 	case errors.Is(err, ErrNotFound):
 		return httpx.NewError(http.StatusNotFound, "NOT_FOUND", "The requested map or zone is unavailable.", nil)
 	case errors.Is(err, ErrMapLocked):

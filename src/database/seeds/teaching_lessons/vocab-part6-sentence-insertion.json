@@ -1,0 +1,135 @@
+{
+  "lesson": {
+    "slug": "s5-vocab-part6-sentence-insertion",
+    "title": "TOEIC Part 6 Strategy: Sentence Insertion & Cohesion",
+    "description": "Kỹ thuật xử lý câu điền cả câu (Sentence Insertion) và từ vựng liên kết đoạn trong TOEIC Part 6, kèm bài giảng mạch liên kết và 4 câu thực hành.",
+    "toeicPart": 6,
+    "skill": "reading"
+  },
+  "teachings": [
+    {
+      "kind": "strategy",
+      "title": "Cách giải câu điền cả câu (Sentence Insertion) ở Part 6",
+      "body": "Mỗi đoạn Part 6 luôn có 1 câu yêu cầu chọn nguyên 1 câu hoàn chỉnh điền vào chỗ trống:\n1. Bắt đại từ nối (this, these, those, they, such): ví dụ câu sau ghi 'Once those forms are submitted...' → câu cần điền phải nói về 'forms' hoặc hướng dẫn nộp mẫu.\n2. Bắt mốc thời gian & trình tự hành động: kiểm tra xem câu trước và câu sau đang ở bước nào của quy trình.\n3. Tránh chọn câu đổi chủ đề đột ngột (không liên quan đến câu liền trước và liền sau).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo chốt nhanh câu liên kết đoạn Part 6",
+      "body": "• Mẹo 1 — Đọc 1 câu TRƯỚC và 1 câu SAU chỗ trống như một 'chiếc cầu': đáp án đúng phải khớp cả hai đầu.\n• Mẹo 2 — Nếu chỗ trống nằm ở câu kết thư/thông báo, ưu tiên câu cung cấp kênh liên hệ hỗ trợ hoặc bước tiếp theo.\n• Mẹo 3 — Loại ngay đáp án nhắc tới sự kiện ở thì quá khứ khi toàn bộ thông báo đang nói về kế hoạch sắp tới.",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": [
+    {
+      "position": 1,
+      "type": "single_choice",
+      "prompt": "Choose the best sentence to complete blank [1] in the memo.",
+      "passage": "MEMO — ANNUAL PERFORMANCE REVIEW PROCESS\n\nDear Department Managers,\nHuman Resources has updated the timeline for this year's staff evaluations. All self-assessment forms must be uploaded to the HR portal by December 5. [1] Once those forms are submitted, supervisors will schedule individual review meetings during the second week of December.\n\nPlease remind your team members to highlight specific project [2] from the past twelve months. Managers who need assistance using the new evaluation template may [3] an optional workshop on Wednesday morning. [4] Thank you for helping keep the review cycle fair and transparent.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "Late submissions cannot be accepted without prior HR approval."
+        },
+        {
+          "label": "B",
+          "text": "The company cafeteria will reopen next Monday morning."
+        },
+        {
+          "label": "C",
+          "text": "Last year's holiday bonus was distributed in January."
+        },
+        {
+          "label": "D",
+          "text": "New parking permits are available at the front gate."
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Câu trước nêu hạn nộp biểu mẫu tự đánh giá ('must be uploaded ... by December 5'), nên câu A về quy định nộp trễ nối mạch trực tiếp và hợp lý nhất. B, C, D lệch hoàn toàn chủ đề đánh giá nhân sự."
+    },
+    {
+      "position": 2,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [2] in the memo.",
+      "passage": "MEMO — ANNUAL PERFORMANCE REVIEW PROCESS\n\nDear Department Managers,\nHuman Resources has updated the timeline for this year's staff evaluations. All self-assessment forms must be uploaded to the HR portal by December 5. [1] Once those forms are submitted, supervisors will schedule individual review meetings during the second week of December.\n\nPlease remind your team members to highlight specific project [2] from the past twelve months. Managers who need assistance using the new evaluation template may [3] an optional workshop on Wednesday morning. [4] Thank you for helping keep the review cycle fair and transparent.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "achieve"
+        },
+        {
+          "label": "B",
+          "text": "achievements"
+        },
+        {
+          "label": "C",
+          "text": "achievable"
+        },
+        {
+          "label": "D",
+          "text": "achieving"
+        }
+      ],
+      "correctOptionLabel": "B",
+      "explanation": "Sau tính từ 'specific' và danh từ bổ nghĩa 'project' cần danh từ số nhiều 'achievements' (thành tích dự án)."
+    },
+    {
+      "position": 3,
+      "type": "single_choice",
+      "prompt": "Choose the best word to complete blank [3] in the memo.",
+      "passage": "MEMO — ANNUAL PERFORMANCE REVIEW PROCESS\n\nDear Department Managers,\nHuman Resources has updated the timeline for this year's staff evaluations. All self-assessment forms must be uploaded to the HR portal by December 5. [1] Once those forms are submitted, supervisors will schedule individual review meetings during the second week of December.\n\nPlease remind your team members to highlight specific project [2] from the past twelve months. Managers who need assistance using the new evaluation template may [3] an optional workshop on Wednesday morning. [4] Thank you for helping keep the review cycle fair and transparent.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "attend"
+        },
+        {
+          "label": "B",
+          "text": "attendance"
+        },
+        {
+          "label": "C",
+          "text": "attendant"
+        },
+        {
+          "label": "D",
+          "text": "attended"
+        }
+      ],
+      "correctOptionLabel": "A",
+      "explanation": "Sau động từ khuyết thiếu 'may' cần động từ nguyên mẫu: 'may attend an optional workshop' (có thể tham dự buổi hướng dẫn)."
+    },
+    {
+      "position": 4,
+      "type": "single_choice",
+      "prompt": "Choose the best sentence to complete blank [4] in the memo.",
+      "passage": "MEMO — ANNUAL PERFORMANCE REVIEW PROCESS\n\nDear Department Managers,\nHuman Resources has updated the timeline for this year's staff evaluations. All self-assessment forms must be uploaded to the HR portal by December 5. [1] Once those forms are submitted, supervisors will schedule individual review meetings during the second week of December.\n\nPlease remind your team members to highlight specific project [2] from the past twelve months. Managers who need assistance using the new evaluation template may [3] an optional workshop on Wednesday morning. [4] Thank you for helping keep the review cycle fair and transparent.",
+      "audioUrl": null,
+      "options": [
+        {
+          "label": "A",
+          "text": "The workshop was canceled due to low enrollment last month."
+        },
+        {
+          "label": "B",
+          "text": "All delivery trucks must park behind the loading dock."
+        },
+        {
+          "label": "C",
+          "text": "Registration links for the session have been emailed to each manager."
+        },
+        {
+          "label": "D",
+          "text": "Employees should bring their own lunch to the cafeteria."
+        }
+      ],
+      "correctOptionLabel": "C",
+      "explanation": "Câu trước nhắc tới 'an optional workshop on Wednesday morning'; câu C nối trực tiếp bằng cụm 'for the session' cung cấp thông tin link đăng ký cho các quản lý."
+    }
+  ]
+}

@@ -5,33 +5,24 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"littlebird/server/modules/lessons/attempts"
-	"littlebird/server/modules/lessons/persistence"
 )
 
-// PostgresFallback rechecks stored review and practice access before sending.
+// PostgresFallback rechecks stored review access before sending.
 func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) FallbackSend {
-	return func(ctx context.Context, actor string, request ChatRequest, learning LearningContext,
+	return func(ctx context.Context, actor string, request ChatRequest, _ LearningContext,
 		send func(context.Context, func(error)) (ModelResult, error),
 	) (ModelResult, error) {
+		if request.Context.Type != QuestionReview {
+			return send(ctx, nil)
+		}
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return ModelResult{}, ErrPolicyUnavailable
 		}
 		defer tx.Rollback(context.WithoutCancel(ctx))
-		if learning.Review != nil {
-			if err := review.recheck(ctx, tx, actor, request.Context, true); err != nil {
-				return ModelResult{}, err
-			}
-		}
-		if learning.Practice != nil {
-			readLesson := func(ctx context.Context, owner, lessonID string) (attempts.Lesson, error) {
-				return persistence.ReadAuthorizedLesson(ctx, tx, owner, lessonID, false)
-			}
-			if err := recheckCandidates(ctx, actor, learning.Practice.Candidates, readLesson); err != nil {
-				return ModelResult{}, err
-			}
+		lessonOnly := request.Action == ExplainWithSources
+		if err := review.recheck(ctx, tx, actor, request.Context, true, lessonOnly); err != nil {
+			return ModelResult{}, err
 		}
 		type outcome struct {
 			result ModelResult

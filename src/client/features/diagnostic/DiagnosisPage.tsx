@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
+import { localizedNexusCopy } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
 import { readProfile, type ProfileOverview } from "../profile/profile-api";
 import { formatAccuracy } from "../profile/profile-validation";
-import { usePrototypeArt } from "../prototype/use-prototype-art";
+import { CharacterPortrait } from "../world/art/PixelCanvas";
 import { listLessons, prepareNexus, startPreparedNexus, startSampleDiagnostic } from "../lessons/lesson-api";
 
 import { prepareMedia, releaseMedia, type Preparation, type ReadyMedia } from "../lessons/media-readiness";
 import { handOffMedia } from "../lessons/prepared-attempt-media";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; profile: ProfileOverview };
 
 export function DiagnosisPage() {
-  usePrototypeArt();
+  const { lang } = useContentLanguage();
+  const copy = localizedNexusCopy(lang);
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
   const [startState, setStartState] = useState<{ pending: boolean; error: string | null }>({ pending: false, error: null });
@@ -100,8 +104,11 @@ export function DiagnosisPage() {
     }
   }, [navigate]);
 
-  if (state.status === "loading") return <StatusBanner kind="info">Connecting to the City Gate…</StatusBanner>;
-  if (state.status === "error") return <StatusBanner kind="error">{state.message} <button className="cb sm" onClick={() => void load()}>Retry</button></StatusBanner>;
+  if (state.status === "loading") return <WorldLoadingScreen label="Entering NEXUS Tower…" />;
+  if (state.status === "error") return <StatusBanner kind="error">
+    <span>{state.message}</span>
+    <button className="cb sm" onClick={() => void load()}>Retry</button>
+  </StatusBanner>;
   const result = state.profile.nexusDiagnostic;
   return (
     <section className="diagnosis-screen">
@@ -111,34 +118,39 @@ export function DiagnosisPage() {
         </div>
       </div>}
       <div className="diagnosis-officer card">
-        <div className="panel-ornate diagnosis-portrait"><canvas data-person="ben" data-scale="7" /></div>
-        <p className="xs gold">City Gate · NEXUS intake</p><h1 className="d d-lg">Diagnosis Scan</h1>
-        <p>Take the Listening and Reading assessment to find your starting stage. Each listening group can be played once.</p>
+        <div className="panel-ornate diagnosis-portrait"><CharacterPortrait who="ben" scale={7} aria-hidden="true" /></div>
+        <p className="xs gold">{copy.cityGateEyebrow}</p><h1 className="d d-lg">{copy.diagnosisScan}</h1>
+        <p>{copy.diagnosisIntro}</p>
       </div>
       <div className="diagnosis-console panel">
         {result?.status === "submitted" ? <>
-          <p className="xs green">SCAN COMPLETE</p><h2 className="d d-md">NEXUS evidence verified</h2>
-          <div className="diagnosis-score"><strong>{formatAccuracy(result.accuracy)}</strong><span>{result.correctCount} / {result.totalCount} correct</span></div>
-          <div className="result-section"><h3>Starting stage</h3><p className="d d-sm gold">{result.startingStage?.replaceAll("_", " ")}</p><p>Focus: {result.weakSkills.length ? result.weakSkills.join(", ") : "no weak skill identified"}</p><p className="mono muted">Scoring rule {result.scoringVersion}</p></div>
-          <Link className="cb gold" to="/learn/profile">Open Hero sheet</Link>
-          <Link className="cb" to="/learn/map">Open training map</Link>
+          <p className="xs green">{copy.scanComplete}</p><h2 className="d d-md">{copy.evidenceVerified}</h2>
+          <div className="diagnosis-score"><strong>{formatAccuracy(result.accuracy)}</strong><span>{result.correctCount} / {result.totalCount}{copy.correctSuffix}</span></div>
+          <div className="result-section"><h3>{copy.startingStage}</h3><p className="d d-sm gold">{result.startingStage?.replaceAll("_", " ")}</p><p>{copy.focusPrefix}{result.weakSkills.length ? result.weakSkills.join(", ") : copy.noWeakSkill}</p><p className="mono muted">{copy.scoringRulePrefix}{result.scoringVersion}</p></div>
+          <div className="inline-actions">
+            <Link className="cb gold" to="/learn/tower">{copy.enterNexusTower}</Link>
+            <Link className="cb" to="/learn/profile">{copy.openHeroSheet}</Link>
+            <Link className="cb" to="/learn/map">{copy.openDistrictMap}</Link>
+          </div>
         </> : <>
-          <p className="xs gold">SCAN REQUIRED</p><h2 className="d d-md">Your first NEXUS rating</h2>
-          <p>No completed diagnostic attempt yet. Prepare the published NEXUS assessment to load its media before you start.</p>
+          <p className="xs gold">{copy.scanRequired}</p><h2 className="d d-md">{copy.firstRating}</h2>
+          <p>{copy.noCompletedDiagnostic}</p>
           <div className="actions">
             <button className="cb gold" type="button" disabled={preparing || startState.pending} onClick={() => void prepareDefault()}>
-              {preparing ? "Preparing media..." : prepared ? "Refresh NEXUS" : "Prepare NEXUS"}
+              {preparing ? copy.preparingMedia : prepared ? copy.refreshNexus : copy.prepareNexus}
             </button>
-            <button className="cb" type="button" disabled={!prepared || preparing || startState.pending} onClick={() => void startDefault()}>Start NEXUS</button>
+            <button className="cb" type="button" disabled={!prepared || preparing || startState.pending} onClick={() => void startDefault()}>{copy.startNexus}</button>
           </div>
-          {preparing && mediaProgress.total > 0 && <p role="status">{mediaProgress.loaded} of {mediaProgress.total} media ready</p>}
-          {prepared && <p role="status">{prepared.questionCount !== undefined && `${prepared.questionCount} questions · `}Ready to start</p>}
+          {preparing && mediaProgress.total > 0 && <p className="diagnosis-status" role="status">{mediaProgress.loaded} of {mediaProgress.total} media ready</p>}
+          {prepared && <p className="diagnosis-status" role="status">{prepared.questionCount !== undefined && `${prepared.questionCount}${copy.questionsSuffix}`}{copy.readyToStart}</p>}
           {preparationError && <StatusBanner kind="error">{preparationError}</StatusBanner>}
           {startState.error && <StatusBanner kind="error">{startState.error}</StatusBanner>}
-          <button className="cb" type="button" disabled={preparing || startState.pending} onClick={() => void startScan()}>
-            Open legacy sample
-          </button>
-          <Link className="cb" to="/learn/map">Return to map</Link>
+          <div className="inline-actions">
+            <button className="cb" type="button" disabled={preparing || startState.pending} onClick={() => void startScan()}>
+              {copy.openLegacySample}
+            </button>
+            <Link className="cb" to="/learn/map">{copy.returnToMap}</Link>
+          </div>
         </>}
       </div>
     </section>

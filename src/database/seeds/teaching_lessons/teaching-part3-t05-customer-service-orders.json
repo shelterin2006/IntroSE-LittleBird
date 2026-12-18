@@ -1,0 +1,26 @@
+{
+  "lesson": {
+    "slug": "s5-p3-t05-customer-service-orders",
+    "title": "TOEIC Part 3: Customer Service, Orders & Complaints",
+    "description": "Chủ đề chăm sóc khách hàng, khiếu nại đơn hàng, đổi trả và bảo hành ở Part 3 (Test 05).",
+    "toeicPart": 3,
+    "skill": "listening"
+  },
+  "teachings": [
+    {
+      "kind": "vocabulary",
+      "title": "Kiến thức & Chiến lược trọng tâm — Customer Service, Orders & Complaints",
+      "body": "• Từ vựng & cụm hay gặp: defective item (hàng lỗi), issue a full refund (hoàn tiền đầy đủ), waive the shipping fee (miễn phí giao hàng), check the order number (kiểm tra mã đơn), expedited delivery (giao hàng hỏa tốc).",
+      "displayPhase": "before",
+      "position": 1
+    },
+    {
+      "kind": "tips_tricks",
+      "title": "Mẹo làm bài nhanh Part 3: Nghe lý do gọi và cách xử lý khiếu nại",
+      "body": "• Mẹo 1: Câu 1 thường hỏi 'Why is the woman calling?' → nghe ngay 2 câu đầu của người gọi.\n• Mẹo 2: Câu 3 thường hỏi nhân viên hỗ trợ đề xuất giải pháp gì (refund / replacement / discount).",
+      "displayPhase": "both",
+      "position": 2
+    }
+  ],
+  "questions": []
+}

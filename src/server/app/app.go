@@ -17,8 +17,10 @@ import (
 )
 
 type Config struct {
-	Address string
-	Auth    auth.Config
+	Address     string
+	Auth        auth.Config
+	QuestQA     bool
+	QuestPaused bool
 }
 
 // ConfigFromEnv defaults to production-safe cookies; plaintext cookies require explicit development mode.

@@ -8,7 +8,12 @@ import (
 	"time"
 )
 
-var ErrRateLimited = errors.New("RATE_LIMITED")
+const LearnerDailyOutputTokens = 10000
+
+var (
+	ErrRateLimited       = errors.New("RATE_LIMITED")
+	ErrLearnerTokenLimit = errors.New("LEARNER_TOKEN_LIMIT")
+)
 
 type ProviderBudget struct {
 	Model    string // Empty means shared across both models.
@@ -18,14 +23,14 @@ type ProviderBudget struct {
 }
 
 type Quota struct {
-	pool                   *pgxpool.Pool
-	mu                     sync.Mutex
-	now                    func() time.Time
-	notBefore              time.Time
-	userDaily, globalDaily int
-	budgets                []ProviderBudget
-	cooldown               map[string]time.Time
-	calls                  []*Reservation
+	pool        *pgxpool.Pool
+	mu          sync.Mutex
+	now         func() time.Time
+	notBefore   time.Time
+	globalDaily int
+	budgets     []ProviderBudget
+	cooldown    map[string]time.Time
+	calls       []*Reservation
 }
 
 type Reservation struct {
@@ -33,13 +38,14 @@ type Reservation struct {
 	owner, model string
 	when         time.Time
 	tokens       int
+	outputTokens int
 	unsent       bool
 	settled      bool
 }
 
 // NewQuota accepts only verified budgets and a safe starting time determined by deployment.
-func NewQuota(now func() time.Time, notBefore time.Time, userDaily, globalDaily int, budgets []ProviderBudget) (*Quota, error) {
-	if now == nil || notBefore.IsZero() || userDaily <= 0 || globalDaily < userDaily {
+func NewQuota(now func() time.Time, notBefore time.Time, globalDaily int, budgets []ProviderBudget) (*Quota, error) {
+	if now == nil || notBefore.IsZero() || globalDaily <= 0 {
 		return nil, ErrInvalidConfiguration
 	}
 	scope := map[string]bool{}
@@ -53,15 +59,15 @@ func NewQuota(now func() time.Time, notBefore time.Time, userDaily, globalDaily 
 	if !scope[""] || !scope[PrimaryModel] || !scope[FallbackModel] {
 		return nil, ErrInvalidConfiguration
 	}
-	return &Quota{now: now, notBefore: notBefore, userDaily: userDaily, globalDaily: globalDaily,
+	return &Quota{now: now, notBefore: notBefore, globalDaily: globalDaily,
 		budgets: append([]ProviderBudget(nil), budgets...), cooldown: map[string]time.Time{}}, nil
 }
 
-func (q *Quota) Reserve(owner, model string, tokens int) (*Reservation, error) {
+func (q *Quota) Reserve(owner, model string, inputTokens, maxOutputTokens int) (*Reservation, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	now := q.now().UTC()
-	if now.Before(q.notBefore) || owner == "" || tokens <= 0 || (model != PrimaryModel && model != FallbackModel) {
+	if now.Before(q.notBefore) || owner == "" || inputTokens < 0 || maxOutputTokens <= 0 || (model != PrimaryModel && model != FallbackModel) {
 		return nil, ErrInvalidConfiguration
 	}
 	if now.Before(q.cooldown[""]) || now.Before(q.cooldown[model]) {
@@ -75,7 +81,7 @@ func (q *Quota) Reserve(owner, model string, tokens int) (*Reservation, error) {
 		}
 	}
 	current := q.calls[:0]
-	daily, learner := 0, 0
+	daily, learnerOutput := 0, 0
 	for _, call := range q.calls {
 		if call.unsent || call.when.Before(cutoff) {
 			continue
@@ -84,15 +90,20 @@ func (q *Quota) Reserve(owner, model string, tokens int) (*Reservation, error) {
 		if !call.when.Before(day) {
 			daily++
 			if call.owner == owner {
-				learner++
+				learnerOutput += call.outputTokens
 			}
 		}
 	}
 	clear(q.calls[len(current):])
 	q.calls = current
-	if daily >= q.globalDaily || learner >= q.userDaily {
+	if daily >= q.globalDaily {
 		return nil, ErrRateLimited
 	}
+	outputTokens := min(maxOutputTokens, LearnerDailyOutputTokens-learnerOutput)
+	if outputTokens <= 0 {
+		return nil, ErrLearnerTokenLimit
+	}
+	tokens := inputTokens + outputTokens
 	for _, budget := range q.budgets {
 		if budget.Model != "" && budget.Model != model {
 			continue
@@ -114,14 +125,14 @@ func (q *Quota) Reserve(owner, model string, tokens int) (*Reservation, error) {
 			return nil, ErrRateLimited
 		}
 	}
-	call := &Reservation{owner: owner, model: model, when: now, tokens: tokens}
+	call := &Reservation{owner: owner, model: model, when: now, tokens: tokens, outputTokens: outputTokens}
 	q.calls = append(q.calls, call)
 	return call, nil
 }
 
 // Reconcile keeps the conservative reservation unless verified provider usage is available,
 // or the transport proves it wrote no request.
-func (q *Quota) Reconcile(reservation *Reservation, verifiedTokens int, provenUnsent bool) {
+func (q *Quota) Reconcile(reservation *Reservation, usage ModelResult, provenUnsent bool) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if reservation == nil || reservation.settled {
@@ -130,8 +141,13 @@ func (q *Quota) Reconcile(reservation *Reservation, verifiedTokens int, provenUn
 	reservation.settled = true
 	if provenUnsent {
 		reservation.unsent = true
-	} else if verifiedTokens > 0 {
-		reservation.tokens = verifiedTokens
+	} else {
+		if usage.TotalTokens > 0 {
+			reservation.tokens = usage.TotalTokens
+		}
+		if usage.OutputTokens != nil && *usage.OutputTokens >= 0 {
+			reservation.outputTokens = *usage.OutputTokens
+		}
 	}
 }
 
@@ -143,11 +159,11 @@ func (q *Quota) Cooldown(model string, until time.Time) {
 	}
 }
 
-// LearnerQuota reports application model-call allowance, not provider capacity.
+// LearnerQuota reports remaining output tokens for one learner.
 type LearnerQuota struct {
-	Limit     int       `json:"limit"`
-	Remaining int       `json:"remaining"`
-	ResetsAt  time.Time `json:"resetsAt"`
+	LimitTokens     int       `json:"limitTokens"`
+	RemainingTokens int       `json:"remainingTokens"`
+	ResetsAt        time.Time `json:"resetsAt"`
 }
 
 func (q *Quota) learnerQuota(ctx context.Context, owner string) (LearnerQuota, error) {
@@ -157,16 +173,16 @@ func (q *Quota) learnerQuota(ctx context.Context, owner string) (LearnerQuota, e
 	day := now.Truncate(24 * time.Hour)
 	used := 0
 	if q.pool != nil {
-		if err := q.pool.QueryRow(ctx, "SELECT count(*) FROM birdie_quota_reservations WHERE learner_id=$1 AND reserved_at >= $2", owner, day).Scan(&used); err != nil {
+		if err := q.pool.QueryRow(ctx, "SELECT COALESCE(sum(output_tokens),0) FROM birdie_quota_reservations WHERE learner_id=$1 AND reserved_at >= $2", owner, day).Scan(&used); err != nil {
 			return LearnerQuota{}, ErrQuotaStorage
 		}
 	} else {
 		for _, call := range q.calls {
 			if call.owner == owner && !call.unsent && !call.when.Before(day) {
-				used++
+				used += call.outputTokens
 			}
 		}
 	}
-	remaining := max(0, q.userDaily-used)
-	return LearnerQuota{Limit: q.userDaily, Remaining: remaining, ResetsAt: day.Add(24 * time.Hour)}, nil
+	remaining := max(0, LearnerDailyOutputTokens-used)
+	return LearnerQuota{LimitTokens: LearnerDailyOutputTokens, RemainingTokens: remaining, ResetsAt: day.Add(24 * time.Hour)}, nil
 }
