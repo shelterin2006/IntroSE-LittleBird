@@ -149,6 +149,10 @@ func TestStagingQuestManagementLifecycle(t *testing.T) {
 	published := send(http.MethodPost, questPath+"/publish", `{"version":2}`, admin)
 	requirePrivateStatus(t, published, http.StatusOK)
 	check(published, `"status":"published"`, `"version":3`)
+	publishedCatalog := send(http.MethodGet, adminPath+"/activation", "", admin)
+	requirePrivateStatus(t, publishedCatalog, http.StatusOK)
+	check(publishedCatalog, `"lesson":{`, `"title":"Quest router test lesson"`,
+		`"slug":"quest-test-`+first+`"`, `"part":5`, `"version":1`)
 	requireStatus(t, send(http.MethodPut, questPath, definition(`"version":3`, "Changed", second), admin), http.StatusConflict)
 	requireStatus(t, send(http.MethodPost, questPath+"/publish", `{"version":3}`, admin), http.StatusConflict)
 	check(send(http.MethodGet, learnerPath+"/requirements", "", owner), `"questTitle":"Coastal patrol"`, `"qualified":false`)
@@ -226,7 +230,38 @@ func TestStagingQuestManagementLifecycle(t *testing.T) {
 	}
 	requireStatus(t, send(http.MethodPost, checkpoint2, launchSecond, owner), http.StatusConflict)
 	requireStatus(t, send(http.MethodPost, checkpoint1, launch, other), http.StatusNotFound)
-	bound := attemptID(send(http.MethodPost, checkpoint1, launch, owner), http.StatusOK)
+	abandoned := attemptID(send(http.MethodPost, checkpoint1, launch, owner), http.StatusOK)
+	answer(owner, abandoned, firstLesson)
+	inProgress := eventually(owner, func(s questdev.Snapshot) bool {
+		return s.Quests[0].Checkpoints[0].AbandonAttemptID == abandoned
+	})
+	abandonPath := learnerPath + "/attempts/" + abandoned + "/abandon"
+	requirePrivateStatus(t, send(http.MethodPost, abandonPath, "", nil), http.StatusUnauthorized)
+	requirePrivateStatus(t, send(http.MethodPost, abandonPath, "", other), http.StatusNotFound)
+	requirePrivateStatus(t, send(http.MethodPost, abandonPath, "", owner), http.StatusOK)
+	reopened := eventually(owner, func(s questdev.Snapshot) bool {
+		checkpoint := s.Quests[0].Checkpoints[0]
+		return checkpoint.Status == "available" && checkpoint.AbandonAttemptID == ""
+	})
+	requirePrivateStatus(t, send(http.MethodPost, abandonPath, "", owner), http.StatusOK)
+	afterRetry := eventually(owner, func(questdev.Snapshot) bool { return true })
+	if reopened.Revision <= inProgress.Revision || afterRetry.Revision != reopened.Revision {
+		t.Fatalf("expected exactly one progress update from abandonment: %d → %d → %d",
+			inProgress.Revision, reopened.Revision, afterRetry.Revision)
+	}
+	attemptPath := "/api/v1/attempts/" + abandoned
+	requireStatus(t, send(http.MethodGet, attemptPath, "", owner), http.StatusNotFound)
+	question := firstLesson.Groups[0].Questions[0]
+	requireStatus(t, send(http.MethodPut, attemptPath+"/answers/"+question.ID,
+		fmt.Sprintf(`{"selectedOptionId":%q}`, question.CorrectOptionID), owner), http.StatusNotFound)
+	requireStatus(t, send(http.MethodPost, learnerPath+"/attempts/"+abandoned+"/submit", "", owner), http.StatusNotFound)
+	requireStatus(t, send(http.MethodPost, checkpoint1, launch, owner), http.StatusConflict)
+	const newLaunch = `{"action":"start","operationId":"start-first-again"}`
+	bound := attemptID(send(http.MethodPost, checkpoint1, newLaunch, owner), http.StatusOK)
+	if bound == abandoned {
+		t.Fatal("starting again reused the abandoned attempt")
+	}
+	check(send(http.MethodGet, "/api/v1/attempts/"+bound, "", owner), `"answers":[]`)
 	requireStatus(t, send(http.MethodGet, "/api/v1/attempts/"+bound, "", other), http.StatusNotFound)
 	check(send(http.MethodPost, questPath+"/archive", `{"version":3}`, admin), `"status":"archived"`, `"version":4`)
 	requireStatus(t, send(http.MethodPost, questPath+"/archive", `{"version":3}`, admin), http.StatusConflict)
@@ -242,8 +277,16 @@ func TestStagingQuestManagementLifecycle(t *testing.T) {
 		requireStatus(t, send(http.MethodPost, path, "", owner), http.StatusOK)
 	}
 	submitBound(bound, firstLesson)
+	requirePrivateStatus(t, send(http.MethodPost, learnerPath+"/attempts/"+bound+"/abandon", "", owner), http.StatusConflict)
 	eventually(owner, func(s questdev.Snapshot) bool { return s.Quests[0].Checkpoints[1].Status == "available" })
-	bound2 := attemptID(send(http.MethodPost, checkpoint2, launchSecond, owner), http.StatusOK)
+	secondTry := attemptID(send(http.MethodPost, checkpoint2, launchSecond, owner), http.StatusOK)
+	requirePrivateStatus(t, send(http.MethodPost, learnerPath+"/attempts/"+secondTry+"/abandon", "", owner), http.StatusOK)
+	got = eventually(owner, func(s questdev.Snapshot) bool {
+		checkpoints := s.Quests[0].Checkpoints
+		return checkpoints[0].Status == "completed" && checkpoints[1].Status == "available"
+	})
+	const retrySecond = `{"action":"start","operationId":"retry-second"}`
+	bound2 := attemptID(send(http.MethodPost, checkpoint2, retrySecond, owner), http.StatusOK)
 	submitBound(bound2, secondLesson)
 	got = eventually(owner, func(s questdev.Snapshot) bool { return len(s.Grants) == 1 })
 	if got.Quests[0].Status != "completed" || got.Grants[0].Title != "Field badge" {
@@ -259,6 +302,44 @@ func TestStagingQuestManagementLifecycle(t *testing.T) {
 		return s.Submission != nil && s.Submission.AttemptID == replayID &&
 			s.Submission.Status == "confirmed_complete"
 	})
+	// Submission and abandonment serialize even when separate tabs act at once.
+	const raceReplay = `{"action":"replay","operationId":"replay-race"}`
+	raceID := attemptID(send(http.MethodPost, checkpoint1, raceReplay, owner), http.StatusOK)
+	answer(owner, raceID, firstLesson)
+	startRace := make(chan struct{})
+	submissions := make(chan *httptest.ResponseRecorder, 1)
+	abandonments := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		<-startRace
+		submissions <- send(http.MethodPost, learnerPath+"/attempts/"+raceID+"/submit", "", owner)
+	}()
+	go func() {
+		<-startRace
+		abandonments <- send(http.MethodPost, learnerPath+"/attempts/"+raceID+"/abandon", "", owner)
+	}()
+	close(startRace)
+	submitted, discarded := <-submissions, <-abandonments
+	if submitted.Code == http.StatusOK {
+		requirePrivateStatus(t, discarded, http.StatusConflict)
+	} else {
+		requirePrivateStatus(t, submitted, http.StatusNotFound)
+		requirePrivateStatus(t, discarded, http.StatusOK)
+	}
+	afterRace := eventually(owner, func(s questdev.Snapshot) bool { return s.Quests[0].Status == "completed" })
+	if len(afterRace.Grants) != 1 || afterRace.Grants[0].Title != "Field badge" {
+		t.Fatalf("concurrent replay actions changed the saved reward: %+v", afterRace.Grants)
+	}
+
+	down, err := fg07.Migrations.ReadFile("migrations/9004_fg07_abandon_attempt.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(down)); err == nil || !strings.Contains(err.Error(), "would reopen abandoned quest attempts") {
+		t.Fatalf("downgrade should guard abandoned attempts; got %v", err)
+	}
+	if err := questdev.CheckSchema(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
 	checkCounts(1, 1, 1)
 	checkNoRequirement(other)
 	eventually(other, func(s questdev.Snapshot) bool { return len(s.Quests) == 0 })

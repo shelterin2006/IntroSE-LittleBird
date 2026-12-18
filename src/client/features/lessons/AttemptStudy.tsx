@@ -83,7 +83,11 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
   const context = gigContext(attempt, steps);
   const title = attempt.practicePlacement?.title ?? meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
-  const exit = binding ? questReturnPath(binding, attempt.status === "submitted" || submissionHint) : context.exit;
+  const returnToQuests = lang === "vi" ? "Về danh sách quest" : "Return to quests";
+  let exit = context.exit;
+  if (binding) {
+    exit = attempt.status === "submitted" || submissionHint ? questReturnPath(binding, true) : "/learn/quests";
+  }
 
   useEffect(() => setAttempt(initial), [initial]);
   useEffect(() => questionRef.current?.focus(), [index]);
@@ -91,7 +95,9 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
     if (attempt.status === "submitted" && media) releaseAttemptMedia(attempt.id);
   }, [attempt.status, attempt.id, media]);
   function leave() {
-    if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) navigate(context.exit);
+    if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) {
+      navigate(exit);
+    }
   }
 
   if (attempt.status === "submitted") {
@@ -99,19 +105,24 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
       <div className="gig-result-screen">
         <AttemptFeedback attempt={attempt} title={title} place={context.place} createScope={binding ? createScope : undefined} actions={
           <>
-            <Link className="cb" to={exit}>{binding ? "Return to quests" : `Back to ${context.place}`}</Link>
+            {binding ? (
+              <>
+                <Link className="cb gold" to="/learn/quests">{returnToQuests}</Link>
+                <Link className="cb" to={exit}>{lang === "vi" ? "Kiểm tra tiến độ quest" : "Check quest progress"}</Link>
+              </>
+            ) : <Link className="cb" to={exit}>Back to {context.place}</Link>}
             {attempt.kind === "lesson" && !binding && (attempt.practicePlacement
               ? <Link className="cb gold" to={practiceStudyPath(attempt.practicePlacement.locationId, attempt.practicePlacement.placementId)}>Replay gig</Link>
               : <Link className="cb gold" to={`/learn/lessons/${encodeURIComponent(attempt.targetId)}`}>Replay gig</Link>)}
           </>
         } />
-        {binding && !attempt.result && <Link to={exit}>Return to quests</Link>}
+        {binding && !attempt.result && <Link to={exit}>{returnToQuests}</Link>}
         {message && <StatusBanner kind="error">{message}</StatusBanner>}
       </div>
     );
   }
   const step = steps[index];
-  if (!step) return <StatusBanner kind="error">This attempt has no questions. <Link to={exit}>{binding ? "Return to quests" : "Leave"}</Link></StatusBanner>;
+  if (!step) return <StatusBanner kind="error">This attempt has no questions. <Link to={exit}>{binding ? returnToQuests : "Leave"}</Link></StatusBanner>;
 
   const { group, question } = step;
   const answer = answers[question.id];
@@ -261,7 +272,7 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
             {lang === "vi" ? "Hướng dẫn" : "Tutorial"}
           </button>
         )}
-        {binding ? <Link className="cb sm" to={exit}>Return to quests</Link> :
+        {binding ? <Link className="cb sm" to={exit}>{returnToQuests}</Link> :
           <button type="button" className="cb sm" onClick={leave}>Leave</button>}
       </header>
       <div className="gig-split">

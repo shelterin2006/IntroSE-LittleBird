@@ -64,3 +64,15 @@
     top: 56px;
   }
 }
+
+.quest-admin-checkpoints li {
+  padding-block: 0.75rem;
+}
+
+.quest-admin-checkpoints li + li {
+  border-top: 1px solid var(--sh-line);
+}
+
+.quest-admin-checkpoints code {
+  overflow-wrap: anywhere;
+}

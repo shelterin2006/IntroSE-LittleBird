@@ -124,6 +124,39 @@ describe("proposed FG07 development routes", () => {
     sessionStorage.clear();
   });
 
+  it("can abandon the exact active attempt and returns from a scoped quest to the catalog", async () => {
+    const base = devSnapshot(["continue"], 1, "in_progress");
+    const abandonApi = `/api/v1/dev/fg07/v0/attempts/${binding.attemptId}/abandon`;
+    let abandoned = false;
+    const calls = transport(({ method, url }) => {
+      if (url.pathname === abandonApi && method === "POST") {
+        abandoned = true;
+        return ok({});
+      }
+      if (url.pathname === questsApi) {
+        if (abandoned) return ok(devSnapshot(["start"], 2));
+        const quest = base.quests[0]!;
+        return ok({
+          ...base, quests: [{ ...quest, checkpoints: quest.checkpoints.map((checkpoint) =>
+            checkpoint.id === binding.checkpointId ? { ...checkpoint, abandonAttemptId: binding.attemptId } : checkpoint) }],
+        });
+      }
+    });
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal("confirm", confirm);
+    renderRoute(`/learn/quests?questId=${binding.questId}`);
+
+    const action = await screen.findByRole("button", { name: "Abandon attempt for First briefing" });
+    expect(screen.getByRole("link", { name: "All quests" }).getAttribute("href")).toBe("/learn/quests");
+    fireEvent.click(action);
+    expect(calls.filter(({ method }) => method === "POST")).toHaveLength(0);
+    fireEvent.click(action);
+    expect(await screen.findByRole("button", { name: "Start First briefing" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Abandon attempt for First briefing" })).toBeNull();
+    expect(calls.filter(({ method }) => method === "POST").map(({ url }) => url.pathname)).toEqual([abandonApi]);
+    expect(calls.at(-1)?.url.search).toBe("");
+  });
+
   it("keeps the route and Map entry disabled by default", async () => {
     const calls = transport(() => failure(503));
     const map = renderRoute("/learn/map", false);
@@ -221,6 +254,7 @@ describe("proposed FG07 development routes", () => {
     screen.getByRole("button", { name: "Start First briefing" }).focus();
     await user.keyboard("{Enter}");
     expect(await screen.findByText("The train ___ on time.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Return to quests" }).getAttribute("href")).toBe("/learn/quests");
     await user.click(screen.getByRole("radio", { name: /is/ }));
     await user.click(screen.getByRole("button", { name: "Lock answer" }));
     const submit = screen.getByRole<HTMLButtonElement>("button", { name: /^Submit gig/ });
@@ -304,14 +338,14 @@ describe("proposed FG07 development routes", () => {
     await user.click(await screen.findByRole("button", { name: "Submit gig" }));
     expect(await screen.findByRole("heading", { name: "Gig complete!" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Replay gig" })).toBeNull();
-    await user.click(screen.getByRole("link", { name: "Return to quests" }));
+    await user.click(screen.getByRole("link", { name: "Check quest progress" }));
     expect(await screen.findByRole("region", { name: "Pending rewards" })).toBeTruthy();
     expect(screen.getByText("Awaiting access confirmation.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Replay First briefing" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Review First briefing" }));
     expect(await screen.findByRole("heading", { name: "Gig complete!" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Replay gig" })).toBeNull();
-    await user.click(screen.getByRole("link", { name: "Return to quests" }));
+    await user.click(screen.getByRole("link", { name: "Check quest progress" }));
     const rewardRegion = await screen.findByRole("region", { name: "Granted rewards" });
     expect(within(rewardRegion).getAllByText("Courier badge")).toHaveLength(1);
     expect(screen.getByText("Awaiting access confirmation.")).toBeTruthy();
@@ -604,7 +638,8 @@ describe("proposed FG07 development routes", () => {
     expect(await screen.findByText("Could not verify this Quest attempt.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("heading", { name: "Gig complete!" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Return to quests" }).getAttribute("href")).toBe(scopedReturn);
+    expect(screen.getByRole("link", { name: "Return to quests" }).getAttribute("href")).toBe("/learn/quests");
+    expect(screen.getByRole("link", { name: "Check quest progress" }).getAttribute("href")).toBe(scopedReturn);
     expect(calls.filter(({ url }) => url.pathname === attemptApi).map(({ method }) => method)).toEqual(["GET", "GET"]);
   });
 
@@ -632,7 +667,8 @@ describe("proposed FG07 development routes", () => {
       expect(calls.filter(({ url }) => url.pathname === attemptApi)).toHaveLength(staleAt === "submit response" ? 1 : 2);
       fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       expect(await screen.findByRole("heading", { name: "Gig complete!" })).toBeTruthy();
-      expect(screen.getByRole("link", { name: "Return to quests" }).getAttribute("href")).toBe(scopedReturn);
+      expect(screen.getByRole("link", { name: "Return to quests" }).getAttribute("href")).toBe("/learn/quests");
+      expect(screen.getByRole("link", { name: "Check quest progress" }).getAttribute("href")).toBe(scopedReturn);
       expect(calls.filter(({ method }) => method === "POST").map(({ url }) => url.pathname)).toEqual([submitApi]);
     },
   );

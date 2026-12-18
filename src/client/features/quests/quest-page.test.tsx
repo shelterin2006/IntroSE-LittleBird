@@ -19,6 +19,21 @@ import { deferredResponse, denied, fixturePath, mockTransport, renderQuest, snap
 afterEach(() => vi.unstubAllGlobals());
 
 describe("QuestPage with an authenticated test-only read", () => {
+  it("lists available quests before quests completed earlier", async () => {
+    const completed = finishedQuestSnapshot.quests[0]!;
+    const available = secondLearnerQuestSnapshot.quests[0]!;
+    mockTransport([snapshot({
+      ...finishedQuestSnapshot,
+      quests: [completed, available],
+    })]);
+    renderQuest();
+
+    const completedSection = await screen.findByRole("region", { name: "Completed quests" });
+    const availableCard = screen.getByRole("article", { name: available.title });
+    expect(within(completedSection).getByRole("article", { name: completed.title })).toBeTruthy();
+    expect(availableCard.compareDocumentPosition(completedSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("keeps the confirmed checkpoint order, explains locks, and follows an eligible keyboard action", async () => {
     const { reads } = mockTransport([snapshot(mixedQuestSnapshot)]);
     const user = userEvent.setup();

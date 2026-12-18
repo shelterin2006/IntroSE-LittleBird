@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../shared/api";
 import { useContentLanguage } from "../../shared/content-language";
@@ -20,6 +21,12 @@ const copy = {
     cancel: "Cancel",
     status: { draft: "Draft", published: "Published", archived: "Archived" },
     checkpoints: "Checkpoints",
+    openLesson: "Open lesson",
+    pass: (score: number) => `Pass score: ${score}%`,
+    replay: "Replay allowed",
+    noReplay: "Replay disabled",
+    part: "Part",
+    version: "Version",
     badge: "Completion badge",
     archive: "Archive quest",
     confirmArchive: "Archive this quest? Learners who already have it can still complete it.",
@@ -50,6 +57,12 @@ const copy = {
     cancel: "Hủy",
     status: { draft: "Bản nháp", published: "Đã xuất bản", archived: "Đã lưu trữ" },
     checkpoints: "Các chặng",
+    openLesson: "Mở bài học",
+    pass: (score: number) => `Điểm đạt: ${score}%`,
+    replay: "Cho phép chơi lại",
+    noReplay: "Không cho làm lại sau khi qua chặng",
+    part: "Part",
+    version: "Phiên bản",
     badge: "Huy hiệu hoàn thành",
     archive: "Lưu trữ Quest",
     confirmArchive: "Lưu trữ Quest này? Học viên đã nhận vẫn có thể hoàn thành.",
@@ -266,9 +279,19 @@ function ActivationEditor() {
       {selected && selected.status !== "draft" && (
         <section className="panel" aria-labelledby="quest-checkpoints-heading">
           <h2 id="quest-checkpoints-heading">{labels.checkpoints}</h2>
-          <ol>{selected.checkpoints.map((checkpoint) => (
+          <ol className="quest-admin-checkpoints">{selected.checkpoints.map((checkpoint) => (
             <li key={checkpoint.lessonId}>
-              {checkpoint.title} · {checkpoint.minimumCorrectPercent}%
+              <h3>{checkpoint.title}</h3>
+              <p><Link to={`/admin/lessons/${encodeURIComponent(checkpoint.lessonId)}`}>
+                {checkpoint.lesson?.title ?? labels.openLesson}
+              </Link></p>
+              {checkpoint.lesson && (
+                <p className="muted">
+                  {labels.part} {checkpoint.lesson.part} · {labels.version} {checkpoint.lesson.version} · {labels.status[checkpoint.lesson.status]}
+                  <br /><code>{checkpoint.lesson.slug}</code>
+                </p>
+              )}
+              <p>{labels.pass(checkpoint.minimumCorrectPercent)} · {checkpoint.replayAllowed ? labels.replay : labels.noReplay}</p>
             </li>
           ))}</ol>
           {selected.rewardTitle && <p>{labels.badge} · {selected.rewardTitle}</p>}

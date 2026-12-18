@@ -22,12 +22,16 @@ export interface QuestDefinition {
   rewardTitle: string;
 }
 
+export interface AdminQuestCheckpoint extends QuestCheckpointInput {
+  lesson?: { title: string; slug: string; part: number; version: number; status: "draft" | "published" | "archived" };
+}
+
 export interface AdminQuest {
   questId: string;
   questTitle: string;
   rule: QuestActivationRule | null;
   checkpointLessonIds: string[];
-  checkpoints: QuestCheckpointInput[];
+  checkpoints: AdminQuestCheckpoint[];
   rewardTitle: string;
   version: number;
   status: "draft" | "published" | "archived";

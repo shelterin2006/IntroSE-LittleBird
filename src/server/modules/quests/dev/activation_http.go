@@ -47,11 +47,19 @@ func (r *activationRuleView) matches(expected *activationRuleInput) bool {
 	return r.LessonID == expected.LessonID && r.MinimumCorrectPercent == *expected.MinimumCorrectPercent
 }
 
+type questCheckpointLesson struct {
+	Title   string `json:"title"`
+	Slug    string `json:"slug"`
+	Part    int    `json:"part"`
+	Version int    `json:"version"`
+	Status  string `json:"status"`
+}
 type questCheckpointView struct {
-	Title                 string `json:"title"`
-	LessonID              string `json:"lessonId"`
-	MinimumCorrectPercent int    `json:"minimumCorrectPercent"`
-	ReplayAllowed         bool   `json:"replayAllowed"`
+	Lesson                *questCheckpointLesson `json:"lesson,omitempty"`
+	Title                 string                 `json:"title"`
+	LessonID              string                 `json:"lessonId"`
+	MinimumCorrectPercent int                    `json:"minimumCorrectPercent"`
+	ReplayAllowed         bool                   `json:"replayAllowed"`
 }
 
 type questActivationRule struct {
@@ -164,8 +172,10 @@ const questEditorSQL = `SELECT q.id, q.title, q.status, q.version,
 	rule.prerequisite_lesson_id::text, rule.minimum_correct_percent,
 	ARRAY(SELECT c.lesson_id::text FROM fg07_dev.checkpoints c WHERE c.quest_id = q.id ORDER BY c.position),
 	coalesce((SELECT jsonb_agg(jsonb_build_object('title', c.title, 'lessonId', c.lesson_id,
-		'minimumCorrectPercent', c.minimum_correct_percent, 'replayAllowed', c.replay_allowed) ORDER BY c.position)
-		FROM fg07_dev.checkpoints c WHERE c.quest_id = q.id), '[]'::jsonb),
+		'minimumCorrectPercent', c.minimum_correct_percent, 'replayAllowed', c.replay_allowed,
+		'lesson', jsonb_build_object('title', l.title, 'slug', l.slug, 'part', l.toeic_part,
+			'version', l.version, 'status', l.status)) ORDER BY c.position)
+		FROM fg07_dev.checkpoints c JOIN public.lessons l ON l.id = c.lesson_id WHERE c.quest_id = q.id), '[]'::jsonb),
 	coalesce((SELECT o.title FROM fg07_dev.outcome_rules o WHERE o.quest_id = q.id AND o.kind = 'reward'
 		ORDER BY o.id LIMIT 1), '')
 	FROM fg07_dev.quests q LEFT JOIN fg07_dev.activation_rules rule ON rule.quest_id = q.id`

@@ -36,6 +36,7 @@ func (s *Service) registerRoutes(router chi.Router, questPath, attemptPath strin
 		r.Get(questPath, httpx.HandlerFunc(s.readHTTP).ServeHTTP)
 		r.Post(questPath+"/{questID}/checkpoints/{checkpointID}/launch", httpx.HandlerFunc(s.launchHTTP).ServeHTTP)
 		r.Post(attemptPath+"/{attemptID}/submit", httpx.HandlerFunc(s.submitHTTP).ServeHTTP)
+		r.Post(attemptPath+"/{attemptID}/abandon", httpx.HandlerFunc(s.abandonHTTP).ServeHTTP)
 	})
 }
 

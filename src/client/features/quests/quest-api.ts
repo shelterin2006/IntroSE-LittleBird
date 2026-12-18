@@ -29,6 +29,10 @@ export async function launchDevQuest(
   return decodeQuestLaunch(data, { questId, checkpointId });
 }
 
+export async function abandonQuestAttempt(attemptId: string, scope: RequestScope) {
+  await request("POST", `${attemptPath}/${encodeURIComponent(attemptId)}/abandon`, undefined, scope);
+}
+
 export async function submitDevQuest(binding: QuestAttemptContext, scope: RequestScope) {
   const { data } = await request<unknown>("POST", `${attemptPath}/${encodeURIComponent(binding.attemptId)}/submit`, undefined, scope);
   try {

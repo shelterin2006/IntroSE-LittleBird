@@ -1389,10 +1389,15 @@ a.cb { text-decoration: none; }
 .quest-checkpoints { display: grid; gap: 12px; margin: 16px 0 0; padding-left: 1.65rem; }
 .quest-checkpoints > li::marker { color: var(--sh-cyan); font-weight: 700; }
 .quest-checkpoint { border: 1px solid var(--sh-line); border-radius: var(--radius); padding: 12px; background: var(--sh-card-2); }
-.quest-actions { margin-top: 8px; }
+.quest-actions, .quest-abandon { margin-top: 8px; }
+.quest-completed { margin-top: 24px; }
 .quest-outcomes { flex: 0 1 17rem; min-width: 0; display: grid; gap: 16px; }
 .quest-outcomes h2 { margin: 0 0 6px; }
 .quest-outcomes ul { margin: 0; padding-left: 1.4rem; }
+
+@media (max-height: 480px) {
+  .shell-topnav:has(~ #main :is(.quest-page, #quest-activation-heading)) { position: static; }
+}
 
 /* Gig scene (STORY 06): story pane, world view with dialogue, one question at a time. */
 .gig-scene { min-height: 100vh; display: flex; flex-direction: column; background: var(--sh-bg); }

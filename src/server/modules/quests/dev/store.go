@@ -49,6 +49,9 @@ func CheckSchema(ctx context.Context, pool *pgxpool.Pool) error {
 	err := pool.QueryRow(ctx, `SELECT bool_and(to_regclass('fg07_dev.' || relation) IS NOT NULL) AND EXISTS (
 		SELECT 1 FROM information_schema.columns WHERE table_schema = 'fg07_dev'
 			AND table_name = 'quests' AND column_name = 'status'
+		) AND EXISTS (
+		SELECT 1 FROM information_schema.columns WHERE table_schema = 'fg07_dev'
+			AND table_name = 'bindings' AND column_name = 'abandoned_at'
 		)
 		FROM unnest($1::text[]) AS relation`, []string{
 		"quests", "checkpoints", "learner_revisions", "assignments", "activity_visibility",
@@ -70,7 +73,7 @@ func findBinding(ctx context.Context, db queryer, ownerID, attemptID string) (*B
 	binding := &Binding{ContractVersion: ContractVersion, AttemptID: attemptID}
 	var ownerMatches bool
 	err := db.QueryRow(ctx, `SELECT b.quest_id, b.checkpoint_id,
-			b.owner_id = $2 AND a.owner_id = $2 AND a.kind = 'lesson' AND a.target_id = b.lesson_id
+			b.owner_id = $2 AND a.owner_id = $2 AND a.kind = 'lesson' AND a.target_id = b.lesson_id AND b.abandoned_at IS NULL
 		FROM fg07_dev.bindings b
 		JOIN public.lesson_attempts a ON a.id = b.attempt_id
 		WHERE b.attempt_id = $1`, attemptID, ownerID).

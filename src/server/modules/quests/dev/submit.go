@@ -82,7 +82,9 @@ func recordSubmitIntent(ctx context.Context, tx stateWriter, ownerID, attemptID 
 	// submissions refer to a stable answer set even if grading is delayed.
 	var status string
 	err = tx.QueryRow(ctx, `SELECT status FROM public.lesson_attempts
-		WHERE id = $1 AND owner_id = $2 FOR UPDATE`, attemptID, ownerID).Scan(&status)
+		WHERE id = $1 AND owner_id = $2 AND EXISTS (
+			SELECT 1 FROM fg07_dev.bindings b WHERE b.attempt_id = $1 AND b.abandoned_at IS NULL
+		) FOR UPDATE`, attemptID, ownerID).Scan(&status)
 	if err != nil {
 		return response, dbNotFound(err)
 	}

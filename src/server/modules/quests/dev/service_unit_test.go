@@ -101,7 +101,7 @@ func TestUnitQuestPriorLaunchPreservesOnlyMatchingReplay(t *testing.T) {
 
 func TestUnitQuestSubmitIntentAdvancesRevisionOnce(t *testing.T) {
 	attemptStatus := func(status attempts.AttemptStatus) statement {
-		return statement{sql: "AND owner_id = $2 FOR UPDATE", args: []any{unitAttempt, unitOwner}, values: []any{string(status)}}
+		return statement{sql: "AND b.abandoned_at IS NULL", args: []any{unitAttempt, unitOwner}, values: []any{string(status)}}
 	}
 	inserted := statement{sql: "INSERT INTO fg07_dev.intents", args: []any{unitAttempt}, tag: "INSERT 0 1"}
 	alreadyRecorded := statement{sql: "INSERT INTO fg07_dev.intents", args: []any{unitAttempt}, tag: "INSERT 0 0"}

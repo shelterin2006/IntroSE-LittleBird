@@ -91,7 +91,7 @@ func priorLaunch(ctx context.Context, tx queryer, ownerID, questID, checkpointID
 	var attemptID string
 	var sameRequest bool
 	err := tx.QueryRow(ctx, `SELECT b.attempt_id::text,
-		b.quest_id = $3 AND b.checkpoint_id = $4 AND b.action = $5
+		b.quest_id = $3 AND b.checkpoint_id = $4 AND b.action = $5 AND b.abandoned_at IS NULL
 		FROM fg07_dev.launch_operations op JOIN fg07_dev.bindings b USING (owner_id, attempt_id)
 		WHERE op.owner_id = $1 AND op.operation_id = $2`,
 		ownerID, request.OperationID, questID, checkpointID, request.Action).Scan(&attemptID, &sameRequest)
