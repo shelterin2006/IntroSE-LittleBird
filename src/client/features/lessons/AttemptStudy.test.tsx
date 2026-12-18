@@ -18,7 +18,10 @@ const attempt: AttemptPublic = {
   groups: [], answers: [], startedAt: "2026-11-19T00:00:00Z", submittedAt: null,
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
 
 it("keeps shared media across questions and switches to prepared media on attempt navigation", async () => {
   const media = { audio: "/media/fixtures/full-conversation-v1.mp3", graphic: "/media/fixtures/conversation-map-v1.png" };
@@ -258,5 +261,72 @@ describe("attempt save state", () => {
     } finally {
       confirm.mockRestore();
     }
+  });
+
+  it("persists question index across reload (Q2 and deeper), clamps invalid values, and clears on submit", async () => {
+    const questions = [1, 2, 3, 4].map((position) => ({
+      id: `nq-${position}`, version: 1, groupId: "ng1", position, skill: "reading" as const, toeicPart: 5,
+      format: "SENTENCE_COMPLETION" as const, answerType: "SINGLE_CHOICE" as const, level: 1, levelName: "Street Kid",
+      topic: "grammar", skillTags: [], resourceRefs: [], prompt: `NEXUS Prompt ${position}`,
+      options: [{ id: `nq-${position}-a`, label: "A" as const, text: `Option ${position}` }],
+    }));
+    const nexusAttempt: AttemptPublic = {
+      ...attempt, id: "nexus-reload-1", kind: "diagnostic", playbackPolicy: "restricted",
+      groups: [{ id: "ng1", version: 1, toeicPart: 5, format: "SENTENCE_COMPLETION", convention: "standard", position: 1, resources: [], questions }],
+    };
+    vi.mocked(lessonApi.getAttempt).mockResolvedValue({ data: nexusAttempt });
+    vi.mocked(lessonApi.saveAnswer).mockImplementation(async (_, questionId, selectedOptionId) => ({ data: { questionId, selectedOptionId } }));
+    vi.mocked(lessonApi.submitAttempt).mockResolvedValue({ data: {
+      schemaVersion: 1, attemptId: nexusAttempt.id, totalCount: 4, correctCount: 1, incorrectAnsweredCount: 0, unansweredCount: 3, accuracy: 25,
+      skillResults: [], partResults: [], feedback: [],
+    } });
+
+    const renderAttempt = () => render(
+      <MemoryRouter initialEntries={[`/learn/attempts/${nexusAttempt.id}`]}>
+        <Routes><Route path="/learn/attempts/:attemptId" element={<AttemptStudy />} /></Routes>
+      </MemoryRouter>,
+    );
+
+    const firstMount = renderAttempt();
+    expect(await screen.findByText("NEXUS Prompt 1")).toBeTruthy();
+    // Advance to Q2 (index 1) and simulate reload.
+    fireEvent.click(screen.getByRole("button", { name: "Question 2" }));
+    expect(screen.getByText("NEXUS Prompt 2")).toBeTruthy();
+    expect(sessionStorage.getItem(`littlebird:attempt-index:${nexusAttempt.id}`)).toBe("1");
+    firstMount.unmount();
+
+    const secondMount = renderAttempt();
+    expect(await screen.findByText("NEXUS Prompt 2")).toBeTruthy();
+    expect(screen.getByText("Q 2 / 4")).toBeTruthy();
+    // Advance deeper to Q3 (index 2) and simulate reload again.
+    fireEvent.click(screen.getByRole("button", { name: "Question 3" }));
+    expect(screen.getByText("NEXUS Prompt 3")).toBeTruthy();
+    expect(sessionStorage.getItem(`littlebird:attempt-index:${nexusAttempt.id}`)).toBe("2");
+    secondMount.unmount();
+
+    const thirdMount = renderAttempt();
+    expect(await screen.findByText("NEXUS Prompt 3")).toBeTruthy();
+    expect(screen.getByText("Q 3 / 4")).toBeTruthy();
+    thirdMount.unmount();
+
+    // Out-of-range stored index clamps safely to the last question (Q4).
+    sessionStorage.setItem(`littlebird:attempt-index:${nexusAttempt.id}`, "99");
+    const clampedMount = renderAttempt();
+    expect(await screen.findByText("NEXUS Prompt 4")).toBeTruthy();
+    expect(screen.getByText("Q 4 / 4")).toBeTruthy();
+    // Lock Q4 and submit — stored index key must be cleared.
+    fireEvent.click(screen.getByRole("radio", { name: /Option 4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Lock answer" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Submit gig/ }));
+    expect(await screen.findByRole("heading", { name: "Scan complete!" })).toBeTruthy();
+    expect(sessionStorage.getItem(`littlebird:attempt-index:${nexusAttempt.id}`)).toBeNull();
+    clampedMount.unmount();
+
+    // Corrupt stored index falls back safely to Q1.
+    sessionStorage.setItem(`littlebird:attempt-index:${nexusAttempt.id}`, "not-a-number");
+    const fallbackMount = renderAttempt();
+    expect(await screen.findByText("NEXUS Prompt 1")).toBeTruthy();
+    expect(screen.getByText("Q 1 / 4")).toBeTruthy();
+    fallbackMount.unmount();
   });
 });

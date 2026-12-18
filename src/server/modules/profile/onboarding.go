@@ -44,6 +44,11 @@ type ProfileOverview struct {
 	NexusDiagnostic DiagnosticOverview `json:"nexusDiagnostic"`
 }
 
+type ActiveDiagnosticAttempt struct {
+	ID        string    `json:"id"`
+	StartedAt time.Time `json:"startedAt"`
+}
+
 type DiagnosticOverview struct {
 	Status          string                    `json:"status"`
 	AttemptID       string                    `json:"attemptId,omitempty"`
@@ -57,6 +62,7 @@ type DiagnosticOverview struct {
 	StartingStage   string                    `json:"startingStage,omitempty"`
 	WeakSkills      []attempts.Skill          `json:"weakSkills"`
 	ScoringVersion  string                    `json:"scoringVersion,omitempty"`
+	ActiveAttempt   *ActiveDiagnosticAttempt  `json:"activeAttempt,omitempty"`
 }
 
 type CharacterView struct {
@@ -104,15 +110,29 @@ type Onboarding struct {
 	UpdatedAt          time.Time `json:"updatedAt"`
 }
 
-type Service struct{ pool *pgxpool.Pool }
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+type Service struct {
+	pool    *pgxpool.Pool
+	querier rowQuerier
+}
 
 func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
+
+func (s *Service) db() rowQuerier {
+	if s.querier != nil {
+		return s.querier
+	}
+	return s.pool
+}
 
 func (s *Service) ReadProfile(ctx context.Context, ownerID string) (Profile, error) {
 	var result Profile
 	var assetID, assetKey, assetName, altText *string
 	var assetVersion *int
-	err := s.pool.QueryRow(ctx, `SELECT p.user_id::text,p.display_name,p.occupation,p.avatar_key,p.version,
+	err := s.db().QueryRow(ctx, `SELECT p.user_id::text,p.display_name,p.occupation,p.avatar_key,p.version,
 		a.id::text,a.stable_key,a.version,a.display_name,a.alt_text
 		FROM profiles p LEFT JOIN character_assets a ON a.id=p.avatar_asset_id WHERE p.user_id=$1`, ownerID).
 		Scan(&result.UserID, &result.DisplayName, &result.Occupation, &result.AvatarKey, &result.Version,
@@ -144,6 +164,16 @@ func (s *Service) ReadOverview(ctx context.Context, ownerID string) (ProfileOver
 	if err != nil {
 		return ProfileOverview{}, err
 	}
+	activeAttempt, err := s.readActiveDiagnostic(ctx, ownerID)
+	if err != nil {
+		return ProfileOverview{}, err
+	}
+	if activeAttempt != nil {
+		diagCopy := *activeAttempt
+		nexusCopy := *activeAttempt
+		diagnostic.ActiveAttempt = &diagCopy
+		nexusDiagnostic.ActiveAttempt = &nexusCopy
+	}
 	overview := ProfileOverview{Profile: profile, Diagnostic: diagnostic, NexusDiagnostic: nexusDiagnostic}
 	if hasGoals {
 		overview.Goals = &goals
@@ -151,11 +181,28 @@ func (s *Service) ReadOverview(ctx context.Context, ownerID string) (ProfileOver
 	return overview, nil
 }
 
+func (s *Service) readActiveDiagnostic(ctx context.Context, ownerID string) (*ActiveDiagnosticAttempt, error) {
+	var active ActiveDiagnosticAttempt
+	err := s.db().QueryRow(ctx, `SELECT id::text, started_at
+		FROM lesson_attempts
+		WHERE owner_id=$1 AND kind='diagnostic' AND status='in_progress'
+		ORDER BY started_at DESC, id DESC LIMIT 1`, ownerID).
+		Scan(&active.ID, &active.StartedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	active.StartedAt = active.StartedAt.UTC()
+	return &active, nil
+}
+
 func (s *Service) readLatestDiagnostic(ctx context.Context, ownerID string, nexusOnly bool) (DiagnosticOverview, error) {
 	var attemptID, startingStage, scoringVersion string
 	var submittedAt time.Time
 	var raw []byte
-	err := s.pool.QueryRow(ctx, `SELECT a.id::text,a.submitted_at,r.payload,d.starting_stage,d.scoring_version
+	err := s.db().QueryRow(ctx, `SELECT a.id::text,a.submitted_at,r.payload,d.starting_stage,d.scoring_version
 		FROM lesson_attempts a
 		JOIN attempt_results r ON r.attempt_id=a.id
 		JOIN diagnostic_results d ON d.attempt_id=a.id
@@ -280,7 +327,7 @@ func ValidateProfilePatch(patch ProfilePatch) map[string]string {
 
 func (s *Service) ReadOnboarding(ctx context.Context, ownerID string) (Onboarding, bool, error) {
 	var result Onboarding
-	err := s.pool.QueryRow(ctx, `SELECT daily_minutes,learning_motivation,target_score,
+	err := s.db().QueryRow(ctx, `SELECT daily_minutes,learning_motivation,target_score,
 		assessment_skipped,exam_date::text,completed_at,updated_at FROM onboarding WHERE user_id=$1`, ownerID).
 		Scan(&result.DailyStudyMinutes, &result.LearningMotivation, &result.TargetScore,
 			&result.AssessmentSkipped, &result.ExamDate, &result.CompletedAt, &result.UpdatedAt)
