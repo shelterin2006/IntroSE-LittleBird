@@ -20,8 +20,7 @@ func PostgresFallback(pool *pgxpool.Pool, review SubmittedReviewReader) Fallback
 			return ModelResult{}, ErrPolicyUnavailable
 		}
 		defer tx.Rollback(context.WithoutCancel(ctx))
-		lessonOnly := request.Action == ExplainWithSources
-		if err := review.recheck(ctx, tx, actor, request.Context, true, lessonOnly); err != nil {
+		if err := review.recheck(ctx, tx, actor, request.Context, true, false); err != nil {
 			return ModelResult{}, err
 		}
 		type outcome struct {

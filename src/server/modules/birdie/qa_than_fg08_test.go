@@ -61,12 +61,75 @@ func TestQA_Than_FG08_DeterministicSuite(t *testing.T) {
 	})
 
 	t.Run("FG08-06_SuggestPracticeWithProfileAndPlacementData", func(t *testing.T) {
-		// FG08-06 expects Birdie to accept/handle learner profile (target 750, 45 min/day),
-		// submitted Placement status, and unlocked Part 2 lessons to recommend a suitable Part 2 activity.
-		// Check whether Birdie has any learner profile/placement reader or practice suggestion action.
-		req := ChatRequest{Action: "SUGGEST_PRACTICE", Context: Context{Type: WorldMap}, Message: "Hãy gợi ý một bài luyện Part 2 phù hợp với mục tiêu và thời lượng học của tôi."}
-		if err := req.ValidateActionContext(); err != nil {
-			t.Fatalf("FG08-06 FAIL (FG08-BUG-02): Birdie rejects SUGGEST_PRACTICE (%v) and Service/ContextResolver has no learner profile (targetScore/dailyMinutes) or placement reader", err)
+		// Verify learner profile (target 750, 45 min/day, Placement submitted) + unlocked Part 2 lesson
+		// reaches the model and returns validated recommendedLessonIds; and missing Placement stays unknown.
+		var captured []LearningContext
+		captureGen := &captureLearningGenerator{
+			onPrepare: func(l LearningContext) { captured = append(captured, l) },
+			reply:     `{"answer":"Với mục tiêu 750 điểm và 45 phút/ngày sau Placement, bạn nên luyện bài Part 2 Question-Response.","examples":[],"keyTakeaway":"Luyện Part 2 đều đặn 45 phút/ngày.","relatedConcepts":["Part 2"],"recommendedLessonIds":["part2-lesson-1"],"evidenceRefs":[],"followUpQuestions":[]}`,
+		}
+		q, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		part2Sources := &lessonSources{
+			catalogue: func(context.Context, string, delivery.ListFilter) (delivery.LessonPage, error) {
+				return delivery.LessonPage{
+					Lessons: []attempts.Lesson{{
+						VersionRef: attempts.VersionRef{ID: "part2-lesson-1", Version: 1},
+						Published:  true, ToeicPart: 2, Skill: attempts.SkillListening,
+						Title: "Part 2: Question-Response Drills", Description: "Short listening Q&A for 750+ target.",
+					}},
+					Total: 1,
+				}, nil
+			},
+			allowLesson: func(attempts.VersionRef) bool { return true },
+		}
+		profiles := map[string]LearnerStudyProfile{
+			"learner-with-placement": {
+				HasGoals: true, TargetScore: 750, DailyStudyMinutes: 45,
+				PlacementSubmitted: true, StartingStage: "developing", WeakSkills: []string{"listening"},
+			},
+			"learner-no-placement": {
+				HasGoals: true, TargetScore: 750, DailyStudyMinutes: 45,
+				PlacementSubmitted: false,
+			},
+		}
+		svc := Service{
+			Resolver: ContextResolver{
+				Profile: profileReaderFunc(func(_ context.Context, actor string) (LearnerStudyProfile, error) {
+					return profiles[actor], nil
+				}),
+				sources: part2Sources,
+			},
+			Generator: captureGen,
+			Quota:     q,
+		}
+		// 1. Learner with saved goals + Placement asks on WorldMap via EXPLAIN_WITH_SOURCES
+		reply, err := svc.Chat(t.Context(), "learner-with-placement", ChatRequest{
+			Action:  ExplainWithSources,
+			Context: Context{Type: WorldMap},
+			Message: "Hãy gợi ý một bài luyện Part 2 phù hợp với mục tiêu và thời lượng học của tôi.",
+		})
+		if err != nil {
+			t.Fatalf("FG08-06 FAIL (with placement): %v", err)
+		}
+		if len(reply.RecommendedLessonIDs) != 1 || reply.RecommendedLessonIDs[0] != "part2-lesson-1" {
+			t.Fatalf("FG08-06 FAIL: expected unlocked Part 2 recommendation, got %+v", reply.RecommendedLessonIDs)
+		}
+		if len(captured) != 1 || captured[0].Profile == nil || captured[0].Profile.TargetScore != 750 ||
+			captured[0].Profile.DailyStudyMinutes != 45 || !captured[0].Profile.PlacementSubmitted ||
+			len(captured[0].UnlockedLessons) != 1 || captured[0].UnlockedLessons[0].ToeicPart != 2 {
+			t.Fatalf("FG08-06 FAIL: learner profile/unlocked lessons not passed to model: %+v", captured)
+		}
+		// 2. Learner without Placement asks via SUGGEST_PRACTICE -> PlacementSubmitted must remain false (unknown)
+		reply2, err := svc.Chat(t.Context(), "learner-no-placement", ChatRequest{
+			Action:  SuggestPractice,
+			Context: Context{Type: WorldMap},
+			Message: "Hãy gợi ý một bài luyện Part 2 phù hợp với mục tiêu và thời lượng học của tôi.",
+		})
+		if err != nil {
+			t.Fatalf("FG08-06 FAIL (no placement): %v", err)
+		}
+		if len(captured) != 2 || captured[1].Profile == nil || captured[1].Profile.PlacementSubmitted || reply2.Answer == "" {
+			t.Fatalf("FG08-06 FAIL: missing placement should stay unknown (PlacementSubmitted=false): %+v", captured[1].Profile)
 		}
 	})
 
@@ -306,35 +369,64 @@ func TestQA_Than_FG08_DeterministicSuite(t *testing.T) {
 	})
 
 	t.Run("FG08-17_MissingEssentialPart1PhotoMustReportInsufficientContextInProductionEndpoint", func(t *testing.T) {
-		// In the production /api/birdie/chat endpoint (which ONLY accepts EXPLAIN_WITH_SOURCES),
-		// ResolveSourceReview ignores ResourcePhoto / RequiresImage!
-		// Even when a Part 1 question has NO available photo (only explanation/options), ResolveSourceReview
-		// still returns text passages and lets the text-only PrimaryModel answer!
-		reader := SubmittedReviewReader{Approval: approvedFixture{}, Media: fixtureImage{}}
+		photoRef := attempts.VersionRef{ID: "photo-1", Version: 1}
 		q := attempts.Question{
 			VersionRef:      attempts.VersionRef{ID: "p1-q1", Version: 1},
 			ToeicPart:       1,
 			Transcript:      "A man is holding a cup.",
 			Explanation:     "The photo shows a man holding a cup.",
+			ResourceRefs:    []attempts.VersionRef{photoRef},
 			Options:         []attempts.Option{{ID: "a", Label: "A", Text: "Holding a cup"}, {ID: "b", Label: "B", Text: "Reading a book"}},
 			CorrectOptionID: "a",
 		}
 		sel := "b"
 		fb := attempts.ItemFeedback{CorrectOptionID: "a", SelectedOptionID: &sel, Explanation: q.Explanation}
-		// Legacy EXPLAIN_MISTAKE project() correctly rejects missing Part 1 photo:
-		if _, err := reader.project(t.Context(), attempts.Group{}, q, fb); !errors.Is(err, ErrInsufficientContext) {
-			t.Fatalf("expected project() to reject missing Part 1 photo, got %v", err)
+		reader := SubmittedReviewReader{Approval: approvedFixture{}, Media: fixtureImage{}}
+
+		// 1. Missing or unavailable essential Part 1 photo MUST fail with ErrInsufficientContext in BOTH
+		// ResolveSourceReview (EXPLAIN_WITH_SOURCES) and project() (EXPLAIN_MISTAKE) without calling text model.
+		missingGroup := attempts.Group{Resources: []attempts.Resource{{VersionRef: photoRef, Kind: attempts.ResourcePhoto, Available: false}}}
+		if _, err := reader.buildSourceReview(t.Context(), nil, pinnedReview{kind: attempts.AttemptLesson, lesson: fixtureLessonVersion, group: missingGroup, question: q, feedback: fb}); !errors.Is(err, ErrInsufficientContext) {
+			t.Fatalf("FG08-17 FAIL: buildSourceReview allowed Part 1 with unavailable photo: %v", err)
 		}
-		// Production HTTP endpoint rejects EXPLAIN_MISTAKE with 400 INVALID_CONTEXT and forces EXPLAIN_WITH_SOURCES,
-		// which uses ResolveSourceReview (text-only, never validates Part 1 photo or sends image bytes!).
+		if _, err := reader.project(t.Context(), missingGroup, q, fb); !errors.Is(err, ErrInsufficientContext) {
+			t.Fatalf("FG08-17 FAIL: project() allowed Part 1 with unavailable photo: %v", err)
+		}
+
+		// 2. When Part 1 photo IS available & approved, EXPLAIN_WITH_SOURCES routes strictly to vision FallbackModel
+		// and NEVER falls back to text-only PrimaryModel.
+		validGroup := attempts.Group{Resources: []attempts.Resource{{VersionRef: photoRef, Kind: attempts.ResourcePhoto, Available: true}}}
+		resolved, err := reader.buildSourceReview(t.Context(), nil, pinnedReview{kind: attempts.AttemptLesson, lesson: fixtureLessonVersion, group: validGroup, question: q, feedback: fb})
+		if err != nil || !resolved.requiresImage || len(resolved.images) != 1 || resolved.review == nil {
+			t.Fatalf("FG08-17 FAIL: expected multimodal reviewSources with photo, got %+v err=%v", resolved, err)
+		}
+		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: FallbackModel, tokens: 20, content: agentAnswerJSON("Ảnh cho thấy người đàn ông đang cầm cốc.", "question:p1-q1@1:explanation:1")},
+		}}
+		quota, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		svc := Service{
+			Resolver: ContextResolver{sources: &lessonSources{
+				review: func(context.Context, string, Context) (reviewSources, error) { return resolved, nil },
+			}},
+			Generator: gen,
+			Quota:     quota,
+		}
+		reply, err := svc.Chat(t.Context(), "learner-17", ChatRequest{
+			Action: ExplainWithSources, Context: Context{Type: QuestionReview, AttemptID: "a1", ID: "p1-q1"}, Message: "Explain this photo question",
+		})
+		if err != nil || !slices.Equal(gen.calls, []string{FallbackModel}) || reply.Answer == "" {
+			t.Fatalf("FG08-17 FAIL: Part 1 photo review must use vision FallbackModel only, got err=%v calls=%v reply=%+v", err, gen.calls, reply)
+		}
+
+		// 3. Production /api/birdie/chat also accepts EXPLAIN_MISTAKE for QUESTION_REVIEW (not 400 INVALID_CONTEXT).
 		router := chi.NewRouter()
-		Register(router, &Service{})
+		Register(router, &Service{Resolver: ContextResolver{Review: &stubReviewReader{err: ErrInsufficientContext}}, Generator: gen, Quota: quota})
 		req := httptest.NewRequest(http.MethodPost, "/api/birdie/chat", strings.NewReader(`{"action":"EXPLAIN_MISTAKE","context":{"type":"QUESTION_REVIEW","attemptId":"a1","id":"p1-q1"},"message":"Explain"}`))
 		req = req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: "learner", Role: auth.RoleLearner}))
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
-		if rec.Code == http.StatusBadRequest && strings.Contains(rec.Body.String(), "INVALID_CONTEXT") {
-			t.Fatalf("FG08-17 FAIL: production /api/birdie/chat only allows EXPLAIN_WITH_SOURCES (text-only RAG), which never checks Part 1 essential photo availability or sends images to vision model")
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "INSUFFICIENT_CONTEXT") {
+			t.Fatalf("FG08-17 FAIL: expected 422 INSUFFICIENT_CONTEXT for missing Part 1 photo on EXPLAIN_MISTAKE, got %d %s", rec.Code, rec.Body.String())
 		}
 	})
 
@@ -378,13 +470,58 @@ func TestQA_Than_FG08_DeterministicSuite(t *testing.T) {
 		}
 	})
 
-	t.Run("FG08-19_PlacementAndMockReviewUnsupportedByBirdie", func(t *testing.T) {
-		// FG08-19 expects running Birdie across Lesson review, Placement review, and Mock review + image-required review.
-		// Verify SubmittedReviewReader.ownedReview(lessonOnly=true) only permits a.kind='lesson', excluding 'diagnostic' (Placement) and 'mock'!
-		reader := SubmittedReviewReader{}
-		sqlLessonOnly := reader.ownedReview(true)
-		if !strings.Contains(sqlLessonOnly, "diagnostic") || !strings.Contains(sqlLessonOnly, "mock") {
-			t.Fatalf("FG08-19 FAIL: Birdie RAG review query strictly restricts to lesson attempts (%q); Placement ('diagnostic') and Mock ('mock') reviews are not supported, and /api/birdie/chat has no image-review path", strings.TrimSpace(sqlLessonOnly))
+	t.Run("FG08-19_LessonPlacementMockAndVisionReviewFlows", func(t *testing.T) {
+		// 1. ownedReview(false) supports Lesson ('lesson'), Placement ('diagnostic'), and Mock ('test').
+		reader := SubmittedReviewReader{Approval: approvedFixture{}, Media: fixtureImage{}}
+		sqlAll := reader.ownedReview(false)
+		for _, kind := range []string{"'lesson'", "'diagnostic'", "'test'"} {
+			if !strings.Contains(sqlAll, kind) {
+				t.Fatalf("FG08-19 FAIL: ownedReview(false) missing %s: %s", kind, sqlAll)
+			}
+		}
+
+		// 2. Verify buildSourceReview succeeds for Lesson, Placement ('diagnostic'), and Mock ('test') text questions.
+		q5 := attempts.Question{
+			VersionRef:      attempts.VersionRef{ID: "q5", Version: 1},
+			ToeicPart:       5,
+			Prompt:          "She ___ the report every Friday.",
+			Explanation:     "Third-person singular uses submits.",
+			Options:         []attempts.Option{{ID: "a", Label: "A", Text: "submit"}, {ID: "b", Label: "B", Text: "submits"}},
+			CorrectOptionID: "b",
+		}
+		sel := "a"
+		fb5 := attempts.ItemFeedback{CorrectOptionID: "b", SelectedOptionID: &sel, Explanation: q5.Explanation}
+		for _, kind := range []attempts.AttemptKind{attempts.AttemptLesson, attempts.AttemptDiagnostic, attempts.AttemptTest} {
+			res, err := reader.buildSourceReview(t.Context(), nil, pinnedReview{kind: kind, lesson: fixtureLessonVersion, question: q5, feedback: fb5})
+			if err != nil || len(res.passages) == 0 || res.kind != kind {
+				t.Fatalf("FG08-19 FAIL (%s): buildSourceReview failed: res=%+v err=%v", kind, res, err)
+			}
+		}
+
+		// 3. Image-required question refuses text-only fallback when vision model fails.
+		gen := &scriptedAgentGenerator{replies: []scriptedAgentReply{
+			{model: FallbackModel, err: ProviderDeadline},
+		}}
+		quota, _ := NewQuota(time.Now, time.Now().Add(-time.Second), 100, testBudgets(20000))
+		fallbackAttempted := false
+		svc := Service{
+			Resolver: ContextResolver{Review: &stubReviewReader{
+				evidence: ReviewEvidence{
+					ToeicPart: 1, Prompt: "Look at the photo.", Choices: []string{"A. Sitting"}, Selected: "A. Sitting", Correct: "A. Sitting",
+					Images: [][]byte{[]byte("png")}, RequiresImage: true, References: []string{"question:q1@1"},
+				},
+			}},
+			Generator: gen,
+			Quota:     quota,
+			DispatchFallback: func(ctx context.Context, _ string, _ ChatRequest, _ LearningContext, send func(context.Context, func(error)) (ModelResult, error)) (ModelResult, error) {
+				fallbackAttempted = true
+				return send(ctx, nil)
+			},
+		}
+		if _, err := svc.Chat(t.Context(), "learner-19", ChatRequest{
+			Action: ExplainMistake, Context: Context{Type: QuestionReview, AttemptID: "a1", ID: "q1"}, Message: "Explain the photo",
+		}); !errors.Is(err, ErrAIUnavailable) || fallbackAttempted || !slices.Equal(gen.calls, []string{FallbackModel}) {
+			t.Fatalf("FG08-19 FAIL: image-required review fell back to text model! err=%v fallback=%v calls=%v", err, fallbackAttempted, gen.calls)
 		}
 	})
 
@@ -567,4 +704,43 @@ func TestQA_Than_FG08_LiveLLM(t *testing.T) {
 			t.Errorf("FG08-04 did not address both Part 3 and Part 2: %q", r.Answer)
 		}
 	})
+}
+
+type profileReaderFunc func(context.Context, string) (LearnerStudyProfile, error)
+
+func (f profileReaderFunc) ReadStudyProfile(ctx context.Context, actor string) (LearnerStudyProfile, error) {
+	return f(ctx, actor)
+}
+
+type captureLearningGenerator struct {
+	onPrepare func(LearningContext)
+	reply     string
+}
+
+func (g *captureLearningGenerator) Prepare(model string, _ ChatRequest, learning LearningContext, _ int) (PreparedPrompt, error) {
+	if g.onPrepare != nil {
+		g.onPrepare(learning)
+	}
+	return PreparedPrompt{request: completionRequest{Model: model, MaxTokens: 100}, inputTokens: 20}, nil
+}
+
+func (g *captureLearningGenerator) Generate(_ context.Context, _ PreparedPrompt, wrote func(error)) (ModelResult, error) {
+	if wrote != nil {
+		wrote(nil)
+	}
+	out := 20
+	return ModelResult{Content: []byte(g.reply), TotalTokens: 40, OutputTokens: &out}, nil
+}
+
+type stubReviewReader struct {
+	evidence ReviewEvidence
+	err      error
+}
+
+func (r *stubReviewReader) ResolveReview(context.Context, string, Context) (ReviewEvidence, error) {
+	return r.evidence, r.err
+}
+
+func (r *stubReviewReader) RecheckReview(context.Context, string, Context) error {
+	return r.err
 }

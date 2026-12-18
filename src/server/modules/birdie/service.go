@@ -47,9 +47,14 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 		return ChatResponse{}, ErrAIUnavailable
 	}
 	if request.Action == ExplainWithSources {
-		if agent, ok := s.Generator.(AgentGenerator); ok {
+		if request.Context.Type == WorldMap && asksForPracticeSuggestion(request) && s.Resolver.Profile != nil {
+			request.Action = SuggestPractice
+		} else if agent, ok := s.Generator.(AgentGenerator); ok {
 			return s.chatAgentic(ctx, actor, request, agent)
 		}
+	}
+	if err := checkLearningText(request, LearningContext{}, configuredSecret(s.Generator)); err != nil {
+		return ChatResponse{}, err
 	}
 	learning, err := s.Resolver.Resolve(ctx, actor, request)
 	if err != nil {
@@ -84,6 +89,26 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	}
 	if err := s.recheck(ctx, actor, request, learning); err != nil {
 		return ChatResponse{}, err
+	}
+	if request.Action == SuggestPractice {
+		if len(result.RecommendedLessonIDs) > 0 && s.Resolver.sources != nil {
+			current, err := s.Resolver.sources.listUnlockedLessons(ctx, actor)
+			if err != nil {
+				return ChatResponse{}, err
+			}
+			allowed := make(map[string]struct{}, len(current))
+			for _, lesson := range current {
+				allowed[lesson.ID] = struct{}{}
+			}
+			if !allowedIDs(result.RecommendedLessonIDs, allowed) {
+				return ChatResponse{}, ErrInsufficientContext
+			}
+		}
+		if len(result.Sources) == 0 {
+			result.Mode = ResponseModeLLM
+		} else {
+			result.Mode = ResponseModeRAG
+		}
 	}
 	if ctx.Err() != nil {
 		return ChatResponse{}, ErrPolicyUnavailable
@@ -188,7 +213,10 @@ func eligibleFallback(err error) bool {
 }
 
 func referenceAllowlist(learning LearningContext) AllowedReferences {
-	allowed := AllowedReferences{Evidence: map[string]struct{}{}}
+	allowed := AllowedReferences{
+		Evidence: map[string]struct{}{},
+		Lessons:  map[string]struct{}{},
+	}
 	for _, passage := range learning.Knowledge {
 		allowed.Evidence[passage.ID] = struct{}{}
 	}
@@ -196,6 +224,9 @@ func referenceAllowlist(learning LearningContext) AllowedReferences {
 		for _, ref := range learning.Review.References {
 			allowed.Evidence[ref] = struct{}{}
 		}
+	}
+	for _, lesson := range learning.UnlockedLessons {
+		allowed.Lessons[lesson.ID] = struct{}{}
 	}
 	return allowed
 }

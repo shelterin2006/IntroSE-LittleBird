@@ -109,7 +109,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
 	}}
-	resolver := ContextResolver{Review: review}
+	resolver := ContextResolver{Review: review, Profile: SQLProfileReader{Pool: pool}}
 	if ragEnabled {
 		approvedLessons := versionList(os.Getenv("BIRDIE_APPROVED_LESSONS"))
 		reader := delivery.NewSQLContentReader(pool)

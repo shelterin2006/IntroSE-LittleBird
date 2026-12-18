@@ -65,7 +65,9 @@ func Register(router chi.Router, service *Service) {
 				writeBirdieError(w, r, err)
 				return
 			}
-			if req.Action != ExplainWithSources {
+			switch req.Action {
+			case ExplainWithSources, ExplainMistake, SuggestPractice:
+			default:
 				writeBirdieError(w, r, ErrInvalidContext)
 				return
 			}

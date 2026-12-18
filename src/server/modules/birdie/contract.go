@@ -23,6 +23,7 @@ const (
 	ExplainContent     Action = "EXPLAIN_CONTENT"
 	ExplainWithSources Action = "EXPLAIN_WITH_SOURCES"
 	ExplainMistake     Action = "EXPLAIN_MISTAKE"
+	SuggestPractice    Action = "SUGGEST_PRACTICE"
 
 	FreeChat           ContextType = "FREE_CHAT"
 	WorldMap           ContextType = "WORLD_MAP"
@@ -122,7 +123,7 @@ func DecodeChatRequest(body io.Reader) (ChatRequest, error) {
 // ValidateActionContext runs after authentication and assessment policy.
 func (r ChatRequest) ValidateActionContext() error {
 	switch r.Action {
-	case ExplainContent, ExplainWithSources, ExplainMistake:
+	case ExplainContent, ExplainWithSources, ExplainMistake, SuggestPractice:
 	default:
 		return ErrInvalidContext
 	}
@@ -133,8 +134,12 @@ func (r ChatRequest) ValidateActionContext() error {
 		if r.Action == ExplainContent {
 			return nil
 		}
-	case LessonTeaching, WorldMap:
+	case LessonTeaching:
 		if r.Action == ExplainWithSources {
+			return nil
+		}
+	case WorldMap:
+		if r.Action == ExplainWithSources || r.Action == SuggestPractice {
 			return nil
 		}
 	case QuestionReview:

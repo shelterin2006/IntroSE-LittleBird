@@ -147,7 +147,8 @@ function RewardReceipt({ attemptId, createScope }: { attemptId: string; createSc
 export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
   const [showMaterials, setShowMaterials] = useState(false);
   const [selected, setSelected] = useState<{ attemptId: string; questionId: string; opener: HTMLButtonElement } | null>(null);
-  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined && attempt.kind === "lesson";
+  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined &&
+    (attempt.kind === "lesson" || attempt.kind === "diagnostic" || attempt.kind === "test");
   const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
   const result = attempt.result;

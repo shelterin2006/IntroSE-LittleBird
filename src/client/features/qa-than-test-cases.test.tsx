@@ -50,6 +50,7 @@ function makeAttempt(overrides: Partial<AttemptPublic> = {}): AttemptPublic {
     status: "in_progress",
     answers: [],
     startedAt: "2026-12-18T00:00:00Z",
+    submittedAt: null,
     groups: [
       {
         id: "g-1",
@@ -245,7 +246,7 @@ describe("QA Suite — Nguyễn Diệp Thân (Frontend)", () => {
 
   it("FG04-13 & FG08-09: Active attempt hides Birdie and restores locked answer after reload", async () => {
     const savedAttempt = makeAttempt({
-      answers: [{ questionId: "q-1", selectedOptionId: "o-b", savedAt: "2026-12-18T00:01:00Z" }],
+      answers: [{ questionId: "q-1", selectedOptionId: "o-b" }],
     });
     vi.mocked(lessonApi.getAttempt).mockResolvedValue({ data: savedAttempt });
     vi.mocked(lessonApi.getLesson).mockResolvedValue({
