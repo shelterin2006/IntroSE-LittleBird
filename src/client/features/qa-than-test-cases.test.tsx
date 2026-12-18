@@ -222,6 +222,41 @@ describe("QA Suite — Nguyễn Diệp Thân (Frontend)", () => {
     expect(finalRadios[1]!.checked).toBe(true);
   });
 
+  it("FG04-09: Part 7 sentence insertion switches across 4 positions and keeps only position 4", () => {
+    const onAnswer = vi.fn();
+    const insertionQ = {
+      ...makeAttempt().groups[0]!.questions[0]!,
+      id: "q-ins-1",
+      toeicPart: 7,
+      format: "SINGLE_PASSAGE" as const,
+      prompt: "In which of the positions marked [1], [2], [3], and [4] does the sentence best belong?",
+      blankRef: undefined,
+      insertionPositions: ["1", "2", "3", "4"],
+      options: [
+        { id: "pos-1", label: "A" as const, text: "[1]" },
+        { id: "pos-2", label: "B" as const, text: "[2]" },
+        { id: "pos-3", label: "C" as const, text: "[3]" },
+        { id: "pos-4", label: "D" as const, text: "[4]" },
+      ],
+    };
+    const { rerender } = render(<Question question={insertionQ} displayNumber={1} onAnswer={onAnswer} />);
+    expect(screen.getByLabelText("Available sentence insertion positions").textContent).toBe("[1][2][3][4]");
+    const pairs: [string, RegExp][] = [
+      ["pos-1", /A\s*\[1\]/],
+      ["pos-2", /B\s*\[2\]/],
+      ["pos-3", /C\s*\[3\]/],
+      ["pos-4", /D\s*\[4\]/],
+    ];
+    for (const [id, label] of pairs) {
+      fireEvent.click(screen.getByRole("radio", { name: label }));
+      rerender(<Question question={insertionQ} displayNumber={1} answer={{ selectedOptionId: id, confirmedOptionId: id, status: "confirmed" }} onAnswer={onAnswer} />);
+      expect((screen.getByRole("radio", { name: label }) as HTMLInputElement).checked).toBe(true);
+    }
+    expect(onAnswer).toHaveBeenLastCalledWith("q-ins-1", "pos-4");
+    expect((screen.getByRole("radio", { name: /A\s*\[1\]/ }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("radio", { name: /D\s*\[4\]/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it("FG04-10: ResourceView shows error on failed media and recovers on Retry", async () => {
     const fetchMock = vi.fn()
       .mockRejectedValueOnce(new Error("network down"))

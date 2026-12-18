@@ -704,6 +704,37 @@ func TestQA_Than_FG08_LiveLLM(t *testing.T) {
 			t.Errorf("FG08-04 did not address both Part 3 and Part 2: %q", r.Answer)
 		}
 	})
+
+	t.Run("FG08-07_MultiTurnFollowUpRetainsImmediatePriorReply", func(t *testing.T) {
+		var history []Message
+		ask := func(msg string) ChatResponse {
+			t.Helper()
+			r, err := svc.Chat(t.Context(), "qa-live-07", ChatRequest{
+				Action:  ExplainWithSources,
+				Context: Context{Type: WorldMap},
+				Message: msg,
+				History: history,
+			})
+			if err != nil {
+				t.Fatalf("FG08-07 failed on %q: %v", msg, err)
+			}
+			history = append(history, Message{Role: "user", Content: msg}, Message{Role: "assistant", Content: r.Answer})
+			if len(history) > MaxHistory {
+				history = history[len(history)-MaxHistory:]
+			}
+			return r
+		}
+		r1 := ask(`What does "charge" mean?`)
+		t.Logf("FG08-07 turn 1 [%s]: %s", r1.Mode, r1.Answer)
+		r2 := ask("Give me two short TOEIC Listening tips in English, numbered 1 and 2.")
+		t.Logf("FG08-07 turn 2 [%s]: %s", r2.Mode, r2.Answer)
+		r3 := ask("Please quote your second listening tip from your immediately previous reply.")
+		t.Logf("FG08-07 turn 3 [%s]: %s", r3.Mode, r3.Answer)
+		lower3 := strings.ToLower(r3.Answer)
+		if strings.Contains(lower3, "charge") && !strings.Contains(lower3, "listening") && !strings.Contains(lower3, "tip") {
+			t.Fatalf("FG08-07 FAIL (FG08-BUG-03): follow-up reverted to earlier 'charge' turn: %q", r3.Answer)
+		}
+	})
 }
 
 type profileReaderFunc func(context.Context, string) (LearnerStudyProfile, error)
