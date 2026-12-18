@@ -107,7 +107,7 @@ export async function request<T>(
 
   if (!response.ok) {
     const err = (json as ErrorBody | null)?.error;
-    if (response.status === 401) announceUnauthorized();
+    if (response.status === 401 && err?.code !== "invalid_credentials") announceUnauthorized();
     throw new ApiError(
       response.status,
       err?.code ?? `HTTP_${response.status}`,
@@ -122,7 +122,10 @@ export async function request<T>(
 /** Human-readable message for any thrown value, including permission states. */
 export function describeError(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 401) return "Your session has ended. Please sign in again.";
+    if (err.status === 401) {
+      if (err.code === "invalid_credentials") return err.message || "Invalid email or password.";
+      return "Your session has ended. Please sign in again.";
+    }
     if (err.status === 403) return "You do not have permission to manage learning content.";
     return err.requestId ? `${err.message} (request ${err.requestId})` : err.message;
   }

@@ -1,5 +1,5 @@
 import { Link, Navigate, Outlet, useLocation } from "react-router";
-import { defaultPathForRole, safeReturnPath } from "../features/auth/auth-validation";
+import { defaultPathForRole, returnPathForRole, safeReturnPath } from "../features/auth/auth-validation";
 import { useAuth } from "../features/auth/auth-context";
 import type { UserRole } from "../features/auth/auth-api";
 import { WorldLoadingScreen } from "../features/world/WorldLoadingScreen";
@@ -51,9 +51,7 @@ export function PublicOnly() {
   if (auth.status === "loading" || auth.status === "error") return <AuthResolution />;
   if (auth.status === "authenticated" && auth.user) {
     const state = location.state as { from?: unknown } | null;
-    const from = safeReturnPath(state?.from);
-    const destination = from?.startsWith(auth.user.role === "learner" ? "/learn/" : "/admin/") ? from : defaultPathForRole(auth.user.role);
-    return <Navigate to={destination} replace />;
+    return <Navigate to={returnPathForRole(state?.from, auth.user.role)} replace />;
   }
   return <Outlet />;
 }
