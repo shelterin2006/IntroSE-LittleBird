@@ -519,6 +519,30 @@ function WorldMapSession({
   const mode: CityMode =
     activeUnlockedMapId && engineState.mapId === activeUnlockedMapId ? engineState.mode : "loading";
 
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const tags = tagLayerRef.current;
+    if (mode !== "walk" || !stage || !tags || typeof IntersectionObserver === "undefined") return;
+
+    // The camera translates the tag layer without scrolling the stage. Keep
+    // clipped map links out of the tab order until the camera reveals them.
+    const links = tags.querySelectorAll<HTMLAnchorElement>("a.sector-link");
+    const minimumVisible = 0.75;
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, intersectionRatio } of entries) {
+        (target as HTMLAnchorElement).tabIndex = intersectionRatio >= minimumVisible ? 0 : -1;
+      }
+    }, { root: stage, threshold: minimumVisible });
+    for (const link of links) {
+      link.tabIndex = -1;
+      observer.observe(link);
+    }
+    return () => {
+      observer.disconnect();
+      for (const link of links) link.removeAttribute("tabindex");
+    };
+  }, [mode, serverZones]);
+
   // Mount Phaser 4 WorldGameEngine ONLY when the requested map is verified unlocked.
   useEffect(() => {
     if (!activeUnlockedMapId) {

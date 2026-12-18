@@ -1400,6 +1400,7 @@ a.cb { text-decoration: none; }
 }
 
 /* Gig scene (STORY 06): story pane, world view with dialogue, one question at a time. */
+html:has(.gig-scene) { scroll-padding-block: 60px; }
 .gig-scene { min-height: 100vh; display: flex; flex-direction: column; background: var(--sh-bg); }
 .gig-topnav { position: sticky; top: 0; }
 .gig-topnav .logo, .gig-topnav .cb { text-decoration: none; }
