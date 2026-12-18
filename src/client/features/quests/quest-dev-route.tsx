@@ -82,5 +82,6 @@ export function QuestDevRoute() {
   }
 
   return <QuestPage readQuest={readQuest} scopeKey={selection.key} submission={submission} refreshKey={locationKey}
+    showPrerequisite={!import.meta.env.DEV && reference !== undefined && !reference.questId && !reference.checkpointId && !reference.attemptId}
     onLaunch={onLaunch} launchBusy={actionState?.busy} launchError={actionState?.error} />;
 }

@@ -149,6 +149,27 @@ func (s *Service) GuardAttempt(ctx context.Context, tx attempts.Transaction, own
 	return guardAttempt(ctx, db, ownerID, attemptID, action)
 }
 
+// GuardPausedAttempt keeps existing Quest attempts private while the staging routes are disabled.
+func (s *Service) GuardPausedAttempt(ctx context.Context, tx attempts.Transaction, ownerID, attemptID string,
+	_ attempts.AttemptAccessAction) (*attempts.QuestContext, error) {
+	db, ok := lessonpostgres.TransactionDB(tx)
+	if !ok {
+		return nil, fmt.Errorf("FG07 attempt guard requires the FG04 PostgreSQL transaction")
+	}
+	return guardPausedAttempt(ctx, db, ownerID, attemptID)
+}
+
+func guardPausedAttempt(ctx context.Context, db queryer, ownerID, attemptID string) (*attempts.QuestContext, error) {
+	binding, err := findBinding(ctx, db, ownerID, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	if binding != nil {
+		return nil, attempts.ErrNotFound
+	}
+	return nil, nil
+}
+
 func guardAttempt(ctx context.Context, db queryer, ownerID, attemptID string,
 	action attempts.AttemptAccessAction) (*attempts.QuestContext, error) {
 	binding, err := findBinding(ctx, db, ownerID, attemptID)

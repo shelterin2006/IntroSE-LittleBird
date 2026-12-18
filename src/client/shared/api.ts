@@ -1,5 +1,6 @@
 // Thin fetch wrapper for the Little Bird JSON API envelope:
 // success {data, meta?}; error {error: {code, message, fields?, requestId}}.
+import { getActiveContentLanguage } from "./content-language";
 
 export interface PageMeta {
   page: number;
@@ -68,11 +69,18 @@ export async function request<T>(
   assertCurrent(options);
   const base = options.api === "birdie" ? "/api/birdie" : "/api/v1";
   let response: Response;
+  const headers: Record<string, string> = body === undefined
+    ? { Accept: "application/json" }
+    : { Accept: "application/json", "Content-Type": "application/json" };
+  const contentLang = getActiveContentLanguage();
+  if (contentLang) {
+    headers["X-Content-Lang"] = contentLang;
+  }
   try {
     response = await fetch(`${base}${path}`, {
       method,
       credentials: "include",
-      headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       ...(options.signal ? { signal: options.signal } : {}),
     });

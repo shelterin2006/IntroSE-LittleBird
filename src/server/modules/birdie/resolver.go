@@ -25,8 +25,10 @@ type ReviewEvidence struct {
 }
 
 type LearningContext struct {
-	Review    *ReviewEvidence
-	Knowledge []knowledgePassage `json:",omitempty"`
+	Review          *ReviewEvidence         `json:",omitempty"`
+	Knowledge       []knowledgePassage      `json:",omitempty"`
+	Profile         *LearnerStudyProfile    `json:",omitempty"`
+	UnlockedLessons []UnlockedLessonSummary `json:",omitempty"`
 }
 
 type ReviewReader interface {
@@ -36,6 +38,7 @@ type ReviewReader interface {
 
 type ContextResolver struct {
 	Review  ReviewReader
+	Profile LearnerProfileReader
 	sources *lessonSources
 }
 
@@ -48,30 +51,80 @@ type lessonSources struct {
 }
 
 func (s lessonSources) fromReview(ctx context.Context, actor string, resource Context) ([]knowledgePassage, error) {
-	pinned, err := s.review(ctx, actor, resource)
+	resolved, err := s.fromReviewDetailed(ctx, actor, resource)
 	if err != nil {
 		return nil, err
 	}
-	if s.lesson == nil {
-		return pinned.passages, nil
+	return resolved.passages, nil
+}
+
+func (s lessonSources) fromReviewDetailed(ctx context.Context, actor string, resource Context) (reviewSources, error) {
+	pinned, err := s.review(ctx, actor, resource)
+	if err != nil {
+		return reviewSources{}, err
+	}
+	if s.lesson == nil || (pinned.kind != "" && pinned.kind != attempts.AttemptLesson) {
+		return pinned, nil
 	}
 	lesson, err := s.lesson(ctx, actor, pinned.lesson.ID)
 	if errors.Is(err, attempts.ErrNotFound) || errors.Is(err, attempts.ErrMapLocked) {
-		return pinned.passages, nil
+		return pinned, nil
 	}
 	if err != nil {
-		return nil, ErrPolicyUnavailable
+		return reviewSources{}, ErrPolicyUnavailable
 	}
 	if lesson.VersionRef != pinned.lesson || s.allowLesson == nil || !s.allowLesson(lesson.VersionRef) {
-		return pinned.passages, nil
+		return pinned, nil
 	}
 	for _, teaching := range lesson.Teachings {
-		if teaching.DisplayPhase == "after" || teaching.DisplayPhase == "both" {
+		if teaching.DisplayPhase == "before" || teaching.DisplayPhase == "after" || teaching.DisplayPhase == "both" {
 			pinned.passages = appendKnowledge(pinned.passages,
 				fmt.Sprintf("teaching:%s@%d", teaching.ID, lesson.Version), teaching.Title, teaching.Body)
 		}
 	}
-	return pinned.passages, nil
+	pinned.passages = appendKnowledge(pinned.passages,
+		fmt.Sprintf("lesson:%s@%d", lesson.ID, lesson.Version), lesson.Title, lesson.Description)
+	return pinned, nil
+}
+
+func (s lessonSources) listUnlockedLessons(ctx context.Context, actor string) ([]UnlockedLessonSummary, error) {
+	const pageSize = 32
+	if s.catalogue == nil {
+		return nil, nil
+	}
+	var out []UnlockedLessonSummary
+	for page := 1; ; page++ {
+		result, err := s.catalogue(ctx, actor, delivery.ListFilter{Page: page, PageSize: pageSize})
+		if err != nil || ctx.Err() != nil {
+			return nil, ErrPolicyUnavailable
+		}
+		for _, lesson := range result.Lessons {
+			if !lesson.Published {
+				continue
+			}
+			part := lesson.ToeicPart
+			skill := string(lesson.Skill)
+			if part == 0 && len(lesson.Groups) > 0 {
+				part = lesson.Groups[0].ToeicPart
+				if skill == "" && len(lesson.Groups[0].Questions) > 0 {
+					skill = string(lesson.Groups[0].Questions[0].Skill)
+				}
+			}
+			out = append(out, UnlockedLessonSummary{
+				ID:          lesson.ID,
+				Title:       lesson.Title,
+				ToeicPart:   part,
+				Skill:       skill,
+				Description: lesson.Description,
+			})
+			if len(out) >= 32 {
+				return out, nil
+			}
+		}
+		if len(result.Lessons) < pageSize || page*pageSize >= result.Total {
+			return out, nil
+		}
+	}
 }
 
 func (s lessonSources) fromTeaching(ctx context.Context, actor, lessonID string) ([]knowledgePassage, error) {
@@ -154,6 +207,8 @@ func (s lessonSources) searchMap(ctx context.Context, actor, query string, allow
 type sourceScope struct {
 	initialEvidence []knowledgePassage
 	lessonPassages  []knowledgePassage
+	review          *ReviewEvidence
+	requiresImage   bool
 }
 
 // preflight authorizes the context, checks for approved sources, and caches the
@@ -189,14 +244,18 @@ func (s lessonSources) preflight(ctx context.Context, actor string, resource Con
 		}
 		return sourceScope{}, nil
 	case QuestionReview:
-		passages, err := s.fromReview(ctx, actor, resource)
+		resolved, err := s.fromReviewDetailed(ctx, actor, resource)
 		if err != nil {
 			return sourceScope{}, err
 		}
-		if len(passages) == 0 {
+		if len(resolved.passages) == 0 && !resolved.requiresImage {
 			return sourceScope{}, ErrInsufficientContext
 		}
-		return sourceScope{}, nil
+		return sourceScope{
+			lessonPassages: resolved.passages,
+			review:         resolved.review,
+			requiresImage:  resolved.requiresImage,
+		}, nil
 	case LessonTeaching:
 		passages, err := s.fromTeaching(ctx, actor, resource.ID)
 		if err != nil {
@@ -351,6 +410,9 @@ func (r ContextResolver) Resolve(ctx context.Context, actor string, request Chat
 	if request.Action == ExplainContent {
 		return LearningContext{}, nil
 	}
+	if request.Action == SuggestPractice {
+		return r.resolvePracticeSuggestion(ctx, actor)
+	}
 	if request.Action == ExplainWithSources {
 		if r.sources == nil {
 			return LearningContext{}, ErrContextDisabled
@@ -369,4 +431,24 @@ func (r ContextResolver) Resolve(ctx context.Context, actor string, request Chat
 		return LearningContext{}, err
 	}
 	return LearningContext{Review: &review}, nil
+}
+
+func (r ContextResolver) resolvePracticeSuggestion(ctx context.Context, actor string) (LearningContext, error) {
+	var profile LearnerStudyProfile
+	if r.Profile != nil {
+		var err error
+		profile, err = r.Profile.ReadStudyProfile(ctx, actor)
+		if err != nil {
+			return LearningContext{}, err
+		}
+	}
+	var unlocked []UnlockedLessonSummary
+	if r.sources != nil {
+		var err error
+		unlocked, err = r.sources.listUnlockedLessons(ctx, actor)
+		if err != nil {
+			return LearningContext{}, err
+		}
+	}
+	return LearningContext{Profile: &profile, UnlockedLessons: unlocked}, nil
 }

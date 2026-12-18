@@ -57,7 +57,7 @@ export function RegisterPage() {
               onChange={(event) => setPassword(event.target.value)} />
           </Field>
           <button className="btn btn-primary auth-submit" type="submit" disabled={submitting}>
-            {submitting ? "Creating account…" : "Create learner account"}
+            {submitting ? "Creating account…" : "Initialize Learner ID"}
           </button>
         </form>
         <p>Already registered? <Link to="/login">Log in</Link>.</p>

@@ -24,11 +24,22 @@ type AgentGenerator interface {
 }
 
 func allowsDirectLLM(ctxType ContextType) bool {
+	return ctxType == WorldMap || ctxType == LessonTeaching || ctxType == QuestionReview
+}
+
+func allowsPreflightDirectLLM(ctxType ContextType) bool {
 	return ctxType == WorldMap || ctxType == LessonTeaching
 }
 
+func configuredSecret(g Generator) string {
+	if client, ok := g.(*ExperientialClient); ok && client != nil {
+		return client.key
+	}
+	return ""
+}
+
 func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequest, agent AgentGenerator) (ChatResponse, error) {
-	if err := checkLearningText(request, LearningContext{}, ""); err != nil {
+	if err := checkLearningText(request, LearningContext{}, configuredSecret(s.Generator)); err != nil {
 		return ChatResponse{}, err
 	}
 	if s.Resolver.sources == nil {
@@ -53,17 +64,24 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 	}
 
 	overview := asksForLessonOverview(request)
+	reviewOverview := asksForReviewOverview(request)
 	topic := shortLearningTopic(request)
 	scope, preflightErr := s.Resolver.sources.preflight(provider, actor, request.Context, topic)
 	if preflightErr != nil {
 		// On authorized Map or Lesson contexts with zero approved sources, switch directly to LLM mode.
-		if !overview && errors.Is(preflightErr, ErrInsufficientContext) && allowsDirectLLM(request.Context.Type) {
+		if !overview && errors.Is(preflightErr, ErrInsufficientContext) && allowsPreflightDirectLLM(request.Context.Type) {
 			return s.finishDirectLLM(ctx, provider, cancelProvider, actor, request, agent, activeModel, &llmCalls, toolCallsUsed, &fallbackUsed)
 		}
 		return ChatResponse{}, preflightErr
 	}
+	if scope.requiresImage && scope.review != nil {
+		return s.finishMultimodalReview(ctx, provider, cancelProvider, actor, request, scope.review, scope.lessonPassages)
+	}
 	if overview {
 		return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, lessonOverviewEvidence(scope.lessonPassages), activeModel, llmCalls, toolCallsUsed, fallbackUsed)
+	}
+	if reviewOverview {
+		return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, reviewOverviewEvidence(scope.lessonPassages, request), activeModel, llmCalls, toolCallsUsed, fallbackUsed)
 	}
 	if len(scope.initialEvidence) > 0 {
 		return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, scope.initialEvidence, activeModel, llmCalls, toolCallsUsed, fallbackUsed)
@@ -100,19 +118,27 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 		return s.invokeAgentModel(planCtx, actor, model, request, nil, planPrompt, useFallback)
 	}
 	planRaw, err := runPlan(activeModel, activeModel == FallbackModel)
-	if err != nil && activeModel == PrimaryModel && errors.Is(err, ProviderModelLimit) && provider.Err() == nil && s.DispatchFallback != nil {
-		slog.Info("birdie agentic rag falling back to Luna on model capacity limit", "stage", "plan")
+	var plan AgentPlan
+	if err == nil {
+		plan, err = ValidateAgentPlan(planRaw.Content, tools.AllowedToolNames())
+		if err != nil {
+			slog.Info("birdie agentic rag invalid candidate", "stage", "plan")
+		}
+	}
+	if err != nil && activeModel == PrimaryModel && !fallbackUsed && eligibleFallback(err) && provider.Err() == nil && s.DispatchFallback != nil {
+		slog.Info("birdie agentic rag falling back to Luna", "stage", "plan", "reason", err.Error())
 		activeModel = FallbackModel
 		fallbackUsed = true
 		planRaw, err = runPlan(FallbackModel, true)
+		if err == nil {
+			plan, err = ValidateAgentPlan(planRaw.Content, tools.AllowedToolNames())
+			if err != nil {
+				slog.Info("birdie agentic rag invalid candidate", "stage", "plan")
+			}
+		}
 	}
 	llmCalls++
 	if err != nil {
-		return ChatResponse{}, mapServiceError(err)
-	}
-	plan, err := ValidateAgentPlan(planRaw.Content, tools.AllowedToolNames())
-	if err != nil {
-		slog.Info("birdie agentic rag invalid candidate", "stage", "plan")
 		return ChatResponse{}, mapServiceError(err)
 	}
 	if plan.Decision == "direct_llm" || plan.Decision == "abstain" {
@@ -150,8 +176,8 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 		return s.invokeAgentModel(stepCtx, actor, model, request, workingEvidence, stepPrompt, useFallback)
 	}
 	stepRaw, stepErr := runStep(activeModel, activeModel == FallbackModel)
-	if stepErr != nil && activeModel == PrimaryModel && errors.Is(stepErr, ProviderModelLimit) && provider.Err() == nil && s.DispatchFallback != nil {
-		slog.Info("birdie agentic rag falling back to Luna on model capacity limit", "stage", "step")
+	if stepErr != nil && activeModel == PrimaryModel && !fallbackUsed && eligibleFallback(stepErr) && provider.Err() == nil && s.DispatchFallback != nil {
+		slog.Info("birdie agentic rag falling back to Luna", "stage", "step", "reason", stepErr.Error())
 		activeModel = FallbackModel
 		fallbackUsed = true
 		stepRaw, stepErr = runStep(FallbackModel, true)
@@ -166,6 +192,16 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 		}
 	} else {
 		step, parseErr := ValidateAgentStep(stepRaw.Content, tools.AllowedToolNames(), len(workingEvidence) > 0, remainingRounds)
+		if parseErr != nil && len(workingEvidence) == 0 && activeModel == PrimaryModel && !fallbackUsed && provider.Err() == nil && s.DispatchFallback != nil {
+			slog.Info("birdie agentic rag falling back to Luna", "stage", "step", "reason", parseErr.Error())
+			activeModel = FallbackModel
+			fallbackUsed = true
+			stepRaw, stepErr = runStep(FallbackModel, true)
+			if stepErr != nil {
+				return ChatResponse{}, mapServiceError(stepErr)
+			}
+			step, parseErr = ValidateAgentStep(stepRaw.Content, tools.AllowedToolNames(), len(workingEvidence) > 0, remainingRounds)
+		}
 		if parseErr != nil {
 			slog.Info("birdie agentic rag invalid candidate", "stage", "step")
 			if len(workingEvidence) == 0 {
@@ -208,6 +244,29 @@ func (s Service) chatAgentic(ctx context.Context, actor string, request ChatRequ
 		return ChatResponse{}, ErrInsufficientContext
 	}
 	return s.finishGrounded(ctx, provider, cancelProvider, actor, request, agent, workingEvidence, activeModel, llmCalls, toolCallsUsed, fallbackUsed)
+}
+
+func (s Service) finishMultimodalReview(ctx, provider context.Context, cancelProvider context.CancelFunc, actor string, request ChatRequest, review *ReviewEvidence, passages []knowledgePassage) (ChatResponse, error) {
+	workingEvidence := reviewOverviewEvidence(passages, request)
+	learning := LearningContext{Review: review, Knowledge: workingEvidence}
+	// Image-essential reviews must use the vision-capable model and never fall back to text-only PrimaryModel.
+	answer, err := s.generate(provider, actor, FallbackModel, request, learning, false)
+	cancelProvider()
+	if err != nil {
+		return ChatResponse{}, mapServiceError(err)
+	}
+	if len(workingEvidence) > 0 {
+		if err := s.Resolver.sources.recheckPassages(ctx, actor, request.Context, workingEvidence); err != nil {
+			return ChatResponse{}, err
+		}
+	}
+	if ctx.Err() != nil {
+		return ChatResponse{}, ErrPolicyUnavailable
+	}
+	attachResolvedSources(&answer, workingEvidence)
+	answer.Mode = ResponseModeRAG
+	slog.Info("birdie multimodal review completed", "context", request.Context.Type, "mode", ResponseModeRAG, "sources", len(answer.Sources))
+	return answer, nil
 }
 
 func (s Service) finishGrounded(ctx, provider context.Context, cancelProvider context.CancelFunc, actor string, request ChatRequest, agent AgentGenerator, workingEvidence []knowledgePassage, activeModel string, llmCalls, toolCallsUsed int, fallbackUsed bool) (ChatResponse, error) {

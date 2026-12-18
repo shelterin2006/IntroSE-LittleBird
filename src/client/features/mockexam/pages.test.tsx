@@ -49,6 +49,20 @@ describe("FG10 screens", () => {
     expect(api.start).not.toHaveBeenCalled();
   });
 
+  it("locks Start Mock Test and explains the Level 10 requirement when below Level 10", async () => {
+    vi.mocked(api.lobby).mockResolvedValue({
+      data: { forms: [form], active: null, level: 9, requiredLevel: 10, exp: 7499, requiredExp: 7500, unlocked: false },
+    });
+    renderRoute(api.mockPath);
+    const notice = await screen.findByRole("region", { name: "Timed Mock Tests unlock at Level 10" });
+    expect(within(notice).getByText(/Lv 9 \(7499 \/ 7500 EXP\)/)).toBeTruthy();
+    expect(within(notice).getByRole("link", { name: "Train in District Map" }).getAttribute("href")).toBe("/learn/map");
+    const locked = screen.getByRole<HTMLButtonElement>("button", { name: "Start Mock Test", description: "Reach Level 10 to unlock Start." });
+    expect(locked.disabled).toBe(true);
+    fireEvent.click(locked);
+    expect(api.start).not.toHaveBeenCalled();
+  });
+
   it("groups by Part, counts saved answers, and keeps original question numbers when jumping", async () => {
     const originalGroup = groups[0];
     const originalQuestion = originalGroup?.questions[0];
@@ -169,9 +183,34 @@ describe("FG10 screens", () => {
       expect(screen.queryByText(/Birdie|Save Word/)).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Submit Mock Test" }));
       expect(within(screen.getByRole("dialog")).getByText("Unanswered questions (1): 2")).toBeTruthy();
+      fireEvent.click(screen.getByRole("dialog"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Submit Mock Test" }));
       await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
       expect(api.submit).toHaveBeenCalledExactlyOnceWith("a", { expiry: true });
       expect(screen.getByText("Estimate unavailable for this form.")).toBeTruthy();
+    } finally { prototype.showModal = originalShow; prototype.close = originalClose; }
+  });
+  it("keeps the submit dialog open on Escape while submission is in flight", async () => {
+    const prototype = HTMLDialogElement.prototype;
+    const originalShow = prototype.showModal;
+    const originalClose = prototype.close;
+    prototype.showModal = function(this: HTMLDialogElement) { this.open = true; };
+    prototype.close = function(this: HTMLDialogElement) { this.open = false; };
+    try {
+      let finishSubmit!: (value: Awaited<ReturnType<typeof api.submit>>) => void;
+      vi.mocked(api.read).mockResolvedValue({ data: session });
+      vi.mocked(api.submit).mockImplementation(() => new Promise((resolve) => { finishSubmit = resolve; }));
+      vi.mocked(api.result).mockResolvedValue({ data: { form, groups, grade, scores: { status: "unavailable" } } });
+      await act(async () => { renderRoute(api.attemptPath("a")); });
+      fireEvent.click(screen.getByRole("button", { name: "Submit Mock Test" }));
+      const dialog = screen.getByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm submission" }));
+      const cancel = new Event("cancel", { cancelable: true });
+      fireEvent(dialog, cancel);
+      expect(cancel.defaultPrevented).toBe(true);
+      expect(screen.getByRole("dialog")).toBe(dialog);
+      await act(async () => { finishSubmit({ data: { ...session, status: "submitted" } }); });
     } finally { prototype.showModal = originalShow; prototype.close = originalClose; }
   });
   it("shows static review without AI and requests Birdie only after a click", async () => {

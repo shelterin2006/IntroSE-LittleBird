@@ -11,6 +11,7 @@ import (
 
 	"littlebird/server/modules/lessons/attempts"
 	"littlebird/server/shared/auth"
+	"littlebird/server/shared/contentlang"
 	"littlebird/server/shared/httpx"
 )
 
@@ -78,12 +79,18 @@ type TowerService interface {
 }
 
 type Handler struct {
-	reader  Reader
-	tower   TowerService
-	starter LessonStarter
+	reader       Reader
+	tower        TowerService
+	starter      LessonStarter
+	translations contentlang.Reader
 }
 
 func NewHandler(reader Reader) *Handler { return &Handler{reader: reader} }
+
+func (h *Handler) WithTranslations(translations contentlang.Reader) *Handler {
+	h.translations = translations
+	return h
+}
 
 func (h *Handler) WithTower(tower TowerService, starter LessonStarter) *Handler {
 	h.tower = tower
@@ -167,6 +174,21 @@ func (h *Handler) mapGigs(w http.ResponseWriter, r *http.Request) error {
 	}
 	if gigs == nil {
 		gigs = []MapGig{}
+	}
+	if h.translations != nil && len(gigs) > 0 {
+		if lang := contentlang.FromRequest(r); lang != "" {
+			ids := make([]string, len(gigs))
+			for i := range gigs {
+				ids[i] = gigs[i].LessonID
+			}
+			if byID, err := h.translations.Lookup(r.Context(), contentlang.EntityLesson, lang, ids); err == nil {
+				for i := range gigs {
+					if tr, ok := byID[gigs[i].LessonID]; ok && tr.Title != "" {
+						gigs[i].Title = tr.Title
+					}
+				}
+			}
+		}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	httpx.WriteData(w, http.StatusOK, gigs)

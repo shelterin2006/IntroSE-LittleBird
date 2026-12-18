@@ -1,6 +1,8 @@
 import { useEffect, useState, type MouseEventHandler, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { RequestScope } from "../../shared/api";
+import { localizedSectorCopy } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { BirdieWidget } from "../birdie/BirdieWidget";
 import { MapBackdrop, PixelIcon } from "../world/art/PixelCanvas";
 import { QuestionGroup } from "./QuestionGroup";
@@ -79,6 +81,8 @@ function ReviewItem({ number, prompt, options, item, onAsk, onSaveWord }: {
   onAsk?: MouseEventHandler<HTMLButtonElement>;
   onSaveWord?: () => void;
 }) {
+  const { lang } = useContentLanguage();
+  const copy = localizedSectorCopy(item.toeicPart, lang);
   const selected = options.find((option) => option.id === item.selectedOptionId);
   const correct = options.find((option) => option.id === item.correctOptionId);
   const optionText = (option?: { label: string; text?: string }) => (option ? `(${option.label})${option.text ? ` ${option.text}` : ""}` : "—");
@@ -93,7 +97,7 @@ function ReviewItem({ number, prompt, options, item, onAsk, onSaveWord }: {
       </summary>
       <div className="tip">
         <p>{item.explanation}</p>
-        {item.evidence && <p><strong>Evidence:</strong> {item.evidence}</p>}
+        {item.evidence && <p><strong>{copy.evidenceLabel}</strong> {item.evidence}</p>}
         {onAsk && <button className="cb sm" type="button" onClick={onAsk}>Ask Birdie about question {number}</button>}
         {onSaveWord && (
           <div className="vocab-trigger-bar">
@@ -131,19 +135,20 @@ function RewardReceipt({ attemptId, createScope }: { attemptId: string; createSc
 
   return <div className="result-section">
     {receipt === "unavailable"
-      ? <p role="alert">Reward unavailable. <button type="button" className="cb sm" onClick={() => {
+      ? <p className="status-inline" role="alert"><span>Reward unavailable.</span><button type="button" className="cb sm" onClick={() => {
           setReceipt(null);
           setRetry((value) => value + 1);
         }}>Retry reward</button></p>
       : <p role="status">{receipt === null ? "Loading reward…" : <strong className="gold">+{receipt} EXP</strong>}</p>}
-    <Link className="cb sm" to="/learn/profile">View profile</Link>
+    <Link className="cb sm" to="/learn/profile">Open Hero Sheet</Link>
   </div>;
 }
 
 export function AttemptFeedback({ attempt, title, place, actions, createScope }: Props) {
   const [showMaterials, setShowMaterials] = useState(false);
   const [selected, setSelected] = useState<{ attemptId: string; questionId: string; opener: HTMLButtonElement } | null>(null);
-  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined && attempt.kind === "lesson";
+  const canAsk = attempt.status === "submitted" && attempt.questContext === undefined &&
+    (attempt.kind === "lesson" || attempt.kind === "diagnostic" || attempt.kind === "test");
   const [savePrefill, setSavePrefill] = useState<VocabularyPrefill | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
   const result = attempt.result;
@@ -177,7 +182,7 @@ export function AttemptFeedback({ attempt, title, place, actions, createScope }:
           )}
         </article>
         <article className="card gig-result-review" aria-labelledby="review-heading">
-          <div className="hstack"><h2 className="d d-md" id="review-heading">Answer review</h2><span className="spacer" />
+          <div className="hstack"><h2 className="d d-md" id="review-heading">Debrief · Answer Review</h2><span className="spacer" />
             <button className="cb sm" type="button" aria-expanded={showMaterials} onClick={() => setShowMaterials((value) => !value)}>{showMaterials ? "Hide materials" : "Show materials"}</button>
           </div>
           <p className="sm mute">Answers are final. Open a question to read its stored explanation.</p>

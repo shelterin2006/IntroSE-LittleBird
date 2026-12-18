@@ -2,7 +2,9 @@ package content
 
 import (
 	"bytes"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -263,4 +265,121 @@ func TestPublicationKeepsSyntheticGroupMembershipAndResourceOrder(t *testing.T) 
 			}
 		}
 	}
+}
+
+func TestPublicationValidationFieldsSurfacesSpecificIssues(t *testing.T) {
+	draft := Lesson{ID: "part1-draft", Title: "Testing lesson", ToeicPart: 1, Skill: SkillListening, Status: StatusDraft, Version: 1}
+	q := Question{
+		ID: "q1", LessonID: draft.ID, Prompt: "Look at the photo.", Position: 1, Explanation: "Explanation",
+		CorrectOptionID: "opt-a",
+		Options: []Option{
+			{ID: "opt-a", Label: "A", Text: "He is sitting."},
+			{ID: "opt-b", Label: "B", Text: "He is standing."},
+			{ID: "opt-c", Label: "C", Text: "He is walking."},
+		},
+	}
+	group := attempts.Group{
+		VersionRef: attempts.VersionRef{ID: "g1", Version: 1}, ToeicPart: 1, Format: attempts.FormatPhotoDescription,
+		Convention: attempts.ConventionStandard, Position: 1,
+		Questions:  []attempts.Question{{VersionRef: attempts.VersionRef{ID: q.ID, Version: 1}, Position: 1, Level: attempts.LevelNewArrival}},
+	}
+	_, err := CompileDraftPublication(draft, []Question{q}, []attempts.Group{group})
+	if err == nil {
+		t.Fatal("expected Part 1 draft missing option D and media to fail compilation")
+	}
+	fields := publicationValidationFields("draftDefinition", err)
+	if _, opaque := fields["draftDefinition"]; opaque {
+		t.Fatalf("expected specific issue fields instead of opaque draftDefinition: %v", fields)
+	}
+	if got := fields["groups[0].questions[0].options"]; !strings.Contains(got, "Part 1 requires 4 options") {
+		t.Fatalf("expected option count error, got %q (all=%v)", got, fields)
+	}
+	if got := fields["groups[0].resources"]; !strings.Contains(got, "photo") || !strings.Contains(got, "audio") {
+		t.Fatalf("expected photo and audio resource errors, got %q (all=%v)", got, fields)
+	}
+
+	generic := publicationValidationFields("draftDefinition", fmt.Errorf("compile publication: missing group"))
+	if generic["draftDefinition"] != "compile publication: missing group" {
+		t.Fatalf("non-ValidationError should fall back to default field, got %v", generic)
+	}
+}
+
+func TestCompileDraftPublicationDefaultsPart3Part5Part6(t *testing.T) {
+	makeOpts := func(prefix string) []Option {
+		return []Option{
+			{ID: prefix + "-a", Label: "A", Text: prefix + " one"},
+			{ID: prefix + "-b", Label: "B", Text: prefix + " two"},
+			{ID: prefix + "-c", Label: "C", Text: prefix + " three"},
+			{ID: prefix + "-d", Label: "D", Text: prefix + " four"},
+		}
+	}
+
+	t.Run("Part 3 conversation defaults SpeakerCount to 2", func(t *testing.T) {
+		draft := Lesson{ID: "p3-draft", Title: "Part 3", ToeicPart: 3, Skill: SkillListening, Status: StatusDraft, Version: 1}
+		var qs []Question
+		var members []attempts.Question
+		for i := 1; i <= 3; i++ {
+			id := fmt.Sprintf("p3-q%d", i)
+			opts := makeOpts(id)
+			qs = append(qs, Question{ID: id, LessonID: draft.ID, Prompt: fmt.Sprintf("Question %d?", i), Position: i, Explanation: "Reason", Options: opts, CorrectOptionID: opts[0].ID})
+			members = append(members, attempts.Question{VersionRef: attempts.VersionRef{ID: id, Version: 1}, Position: i, Level: attempts.LevelNewArrival})
+		}
+		group := attempts.Group{
+			VersionRef: attempts.VersionRef{ID: "p3-g1", Version: 1}, ToeicPart: 3, Format: attempts.FormatConversation,
+			Convention: attempts.ConventionStandard, Position: 1, SpeakerCount: 0,
+			Resources: []attempts.Resource{{
+				VersionRef: attempts.VersionRef{ID: "p3-a1", Version: 1}, Kind: attempts.ResourceAudio, Role: "audio", Position: 1,
+				AccessRef: "/api/v1/attempts/{attemptId}/resources/p3-a1", Body: "/media/fixtures/p3.mp3", Available: true,
+				Review: attempts.ReviewRecord{Source: "test", RightsBasis: "test", EducationalRef: "test"},
+			}},
+			Questions: members,
+		}
+		raw, err := CompileDraftPublication(draft, qs, []attempts.Group{group})
+		if err != nil {
+			t.Fatalf("Part 3 draft compilation failed: %v", err)
+		}
+		decoded, err := persistence.DecodeLesson(raw)
+		if err != nil || decoded.Groups[0].SpeakerCount != 2 {
+			t.Fatalf("expected default SpeakerCount=2, got %+v err=%v", decoded.Groups, err)
+		}
+	})
+
+	t.Run("Part 5 explicit group defaults BlankRef even without underscores", func(t *testing.T) {
+		draft := Lesson{ID: "p5-draft", Title: "Part 5", ToeicPart: 5, Skill: SkillReading, Status: StatusDraft, Version: 1}
+		opts := makeOpts("p5")
+		q := Question{ID: "p5-q1", LessonID: draft.ID, Prompt: "Choose the correct verb.", Position: 1, Explanation: "Grammar", Options: opts, CorrectOptionID: opts[0].ID}
+		group := attempts.Group{
+			VersionRef: attempts.VersionRef{ID: "p5-g1", Version: 1}, ToeicPart: 5, Format: attempts.FormatSentenceCompletion,
+			Convention: attempts.ConventionStandard, Position: 1,
+			Questions:  []attempts.Question{{VersionRef: attempts.VersionRef{ID: q.ID, Version: 1}, Position: 1, Level: attempts.LevelNewArrival}},
+		}
+		if _, err := CompileDraftPublication(draft, []Question{q}, []attempts.Group{group}); err != nil {
+			t.Fatalf("Part 5 explicit group compilation failed: %v", err)
+		}
+	})
+
+	t.Run("Part 6 explicit group defaults distinct BlankRefs", func(t *testing.T) {
+		draft := Lesson{ID: "p6-draft", Title: "Part 6", ToeicPart: 6, Skill: SkillReading, Status: StatusDraft, Version: 1}
+		var qs []Question
+		var members []attempts.Question
+		for i := 1; i <= 4; i++ {
+			id := fmt.Sprintf("p6-q%d", i)
+			opts := makeOpts(id)
+			qs = append(qs, Question{ID: id, LessonID: draft.ID, Prompt: fmt.Sprintf("Blank %d", i), Position: i, Explanation: "Reason", Options: opts, CorrectOptionID: opts[0].ID})
+			members = append(members, attempts.Question{VersionRef: attempts.VersionRef{ID: id, Version: 1}, Position: i, Level: attempts.LevelNewArrival})
+		}
+		group := attempts.Group{
+			VersionRef: attempts.VersionRef{ID: "p6-g1", Version: 1}, ToeicPart: 6, Format: attempts.FormatTextCompletion,
+			Convention: attempts.ConventionStandard, Position: 1,
+			Resources: []attempts.Resource{{
+				VersionRef: attempts.VersionRef{ID: "p6-r1", Version: 1}, Kind: attempts.ResourcePassage, Role: "passage", Position: 1,
+				AccessRef: "/api/v1/attempts/{attemptId}/resources/p6-r1", Body: "Email passage text.", Available: true,
+				Review: attempts.ReviewRecord{Source: "test", RightsBasis: "test", EducationalRef: "test"},
+			}},
+			Questions: members,
+		}
+		if _, err := CompileDraftPublication(draft, qs, []attempts.Group{group}); err != nil {
+			t.Fatalf("Part 6 explicit group compilation failed: %v", err)
+		}
+	})
 }

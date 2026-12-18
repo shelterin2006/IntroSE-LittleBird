@@ -9,9 +9,17 @@ asset="rclone-${archive_version}-linux-amd64"
 install_dir="$(mktemp -d "${RUNNER_TEMP:?Missing RUNNER_TEMP}/rclone.XXXXXX")"
 archive="$install_dir/$asset.zip"
 
-curl --disable --fail --silent --show-error --location --retry 3 \
-  --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 90 \
-  --output "$archive" "https://downloads.rclone.org/$archive_version/$asset.zip"
+download_archive() {
+  curl --disable --fail --silent --show-error --location \
+    --retry 3 --retry-all-errors --retry-max-time 90 --remove-on-error \
+    --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 90 \
+    --output "$archive" "$1"
+}
+
+if ! download_archive "https://downloads.rclone.org/$archive_version/$asset.zip"; then
+  printf '%s\n' 'rclone download failed; trying the official GitHub release.' >&2
+  download_archive "https://github.com/rclone/rclone/releases/download/$archive_version/$asset.zip"
+fi
 printf '%s  %s\n' "$archive_sha256" "$archive" | sha256sum --check --strict
 unzip -p "$archive" "$asset/rclone" > "$install_dir/rclone"
 chmod 0755 "$install_dir/rclone"

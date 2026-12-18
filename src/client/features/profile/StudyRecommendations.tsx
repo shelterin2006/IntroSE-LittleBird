@@ -26,7 +26,7 @@ export function StudyRecommendations({ goalsUpdatedAt }: { goalsUpdatedAt: strin
   }, [goalsUpdatedAt, location.key, requestNumber]);
 
   return <section className="card" aria-labelledby="study-recommendations">
-    <h2 className="hud-h" id="study-recommendations">Recommended next</h2>
+    <h2 className="hud-h" id="study-recommendations">Next Suggested Gigs</h2>
     {items === null && <p className="sm mute" role="status">Loading recommendations…</p>}
     {items === "unavailable" && <p role="alert">Study recommendations are unavailable.{" "}
       <button type="button" className="cb sm" onClick={() => setRequestNumber((value) => value + 1)}>Retry recommendations</button>

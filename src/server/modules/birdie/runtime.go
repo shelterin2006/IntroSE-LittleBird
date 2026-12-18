@@ -45,7 +45,8 @@ func versionList(value string) map[string]bool {
 }
 
 func autoApprovePublished(env func(string) string, ragEnabled bool) (bool, error) {
-	if !ragEnabled || env("APP_ENV") != "staging" {
+	appEnv := env("APP_ENV")
+	if !ragEnabled || (appEnv != "staging" && appEnv != "production") {
 		return false, nil
 	}
 	enabled, err := settingBool(env("BIRDIE_AUTO_APPROVE_PUBLISHED"))
@@ -108,7 +109,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
 	}}
-	resolver := ContextResolver{Review: review}
+	resolver := ContextResolver{Review: review, Profile: SQLProfileReader{Pool: pool}}
 	if ragEnabled {
 		approvedLessons := versionList(os.Getenv("BIRDIE_APPROVED_LESSONS"))
 		reader := delivery.NewSQLContentReader(pool)

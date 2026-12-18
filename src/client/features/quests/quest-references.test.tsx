@@ -178,9 +178,9 @@ describe("Quest reference recovery with authenticated fixture reads", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Quest information is unavailable.");
     expect(screen.queryByText(privateDetail)).toBeNull();
     expect(screen.queryByText(/private-request|PRIVATE_/)).toBeNull();
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Return to map"]);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Return to District Map"]);
     expect(screen.queryByRole("button")).toBeNull();
-    await user.click(screen.getByRole("link", { name: "Return to map" }));
+    await user.click(screen.getByRole("link", { name: "Return to District Map" }));
     expect(await screen.findByRole("link", { name: "Open Quest fixture" })).toBeTruthy();
     expect(requestDetails(requests())).toEqual([
       ["/api/v1/auth/me", "GET", undefined],

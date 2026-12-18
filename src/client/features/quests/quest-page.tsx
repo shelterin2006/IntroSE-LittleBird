@@ -1,5 +1,7 @@
 import { Link } from "react-router";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import {
   availableQuestActions,
   pendingQuestRewards,
@@ -13,6 +15,7 @@ import {
   type QuestSnapshot,
   type QuestSubmissionRef,
 } from "./quest-state";
+import { QuestPrerequisite } from "./quest-prerequisite";
 import { useQuest, type ReadQuest } from "./use-quest";
 
 const progressLabels = {
@@ -34,6 +37,7 @@ interface QuestPageProps {
   submission?: QuestSubmissionRef;
   refreshKey?: string | number;
   scopeKey?: string;
+  showPrerequisite?: boolean;
   onLaunch?: (questId: string, checkpointId: string, action: QuestActionKind) => Promise<void>;
   launchBusy?: boolean;
   launchError?: string;
@@ -104,6 +108,7 @@ function QuestCard({
   onLaunch?: QuestPageProps["onLaunch"];
   launchBusy?: boolean;
 }) {
+  const { lang } = useContentLanguage();
   const questHasPendingCheckpoint = quest.checkpoints.some((checkpoint) => checkpoint.id === pendingCheckpointId);
 
   return (
@@ -123,6 +128,11 @@ function QuestCard({
                   <h3>{checkpoint.title}</h3>
                   <QuestProgress item={checkpoint} />
                 </div>
+                {checkpoint.minimumCorrectPercent !== undefined && (
+                  <p className="muted">{lang === "vi"
+                    ? `Trả lời đúng ít nhất ${checkpoint.minimumCorrectPercent}% để vượt chặng.`
+                    : `Get at least ${checkpoint.minimumCorrectPercent}% correct to pass.`}</p>
+                )}
                 {checkpoint.status === "locked" && checkpoint.lockReason && (
                   <p className="quest-lock-reason">{checkpoint.lockReason}</p>
                 )}
@@ -208,7 +218,8 @@ function QuestOutcomes({ snapshot, allowNextAction }: { snapshot: QuestSnapshot;
   );
 }
 
-export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunch, launchBusy, launchError }: QuestPageProps) {
+export function QuestPage({ readQuest, submission, refreshKey, scopeKey, showPrerequisite, onLaunch, launchBusy, launchError }: QuestPageProps) {
+  const { lang } = useContentLanguage();
   const { view, retry } = useQuest(readQuest, { submission, refreshKey, scopeKey });
   const unavailable = view.status === "unavailable";
   const snapshot = unavailable ? undefined : view.snapshot;
@@ -222,10 +233,10 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
     <section className="quest-page" aria-labelledby="quest-page-title">
       <header className="page-header">
         <h1 id="quest-page-title">Quests</h1>
-        <Link className="btn" to="/learn/map">Return to map</Link>
+        <Link className="btn" to="/learn/map">Return to District Map</Link>
       </header>
 
-      {view.status === "loading" && <StatusBanner kind="info">Loading quests…</StatusBanner>}
+      {view.status === "loading" && <WorldLoadingScreen label="Loading quests…" />}
       {view.status === "unverified" && (
         <StatusBanner kind="error">
           <div className="quest-banner-content">
@@ -237,7 +248,8 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
       {unavailable && <StatusBanner kind="error">Quest information is unavailable.</StatusBanner>}
       {ready && launchError && (
         <StatusBanner kind="error">
-          {launchError} <button className="btn btn-small" type="button" onClick={retry}>Check quest status</button>
+          <span>{launchError}</span>
+          <button className="btn btn-small" type="button" onClick={retry}>Check quest status</button>
         </StatusBanner>
       )}
       {pending && (
@@ -252,11 +264,16 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
       {ready && !pending && pendingOutcomes && onLaunch && (
         <button className="btn btn-small" type="button" onClick={retry}>Check status</button>
       )}
-      {ready && snapshot?.quests.length === 0 && <p>No quests are currently available.</p>}
+      {ready && !showPrerequisite && snapshot?.quests.length === 0 && <p>No quests are currently available.</p>}
 
       {snapshot && (
         <>
           {(!ready || pending) && <p className="muted">Last confirmed quest progress</p>}
+          {ready && showPrerequisite && snapshot.quests.length > 0 && (
+            <p className="muted">{lang === "vi"
+              ? "Để được tính checkpoint, hãy bắt đầu hoặc tiếp tục bài từ trang Quest."
+              : "Start or continue an activity from Quests to earn checkpoint credit."}</p>
+          )}
           <div className="quest-content">
             {snapshot.quests.length > 0 && (
               <ul className="quest-list" aria-label="Quests">
@@ -276,6 +293,7 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, onLaunc
             )}
             <QuestOutcomes snapshot={snapshot} allowNextAction={ready && !pending} />
           </div>
+          {ready && showPrerequisite && <QuestPrerequisite onRefresh={retry} knownQuestIds={snapshot.quests.map((quest) => quest.id)} />}
         </>
       )}
     </section>

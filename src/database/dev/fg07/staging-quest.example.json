@@ -1,0 +1,30 @@
+{
+  "checkpointLessonIds": [
+    "DISPATCH_FIRST_BRIEFING_LESSON_UUID",
+    "DISPATCH_FIELD_PRACTICE_LESSON_UUID"
+  ],
+  "activation": {
+    "lessonId": "DISPATCH_PREREQUISITE_LESSON_UUID",
+    "minimumCorrectPercent": 100
+  },
+  "signalCheck": {
+    "checkpointLessonIds": [
+      "SIGNAL_READ_LESSON_UUID",
+      "SIGNAL_CONFIRM_LESSON_UUID"
+    ],
+    "activation": {
+      "lessonId": "SIGNAL_PREREQUISITE_LESSON_UUID",
+      "minimumCorrectPercent": 75
+    }
+  },
+  "routePatrol": {
+    "checkpointLessonIds": [
+      "PATROL_READ_ROUTE_LESSON_UUID",
+      "PATROL_REPORT_LESSON_UUID"
+    ],
+    "activation": {
+      "lessonId": "PATROL_PREREQUISITE_LESSON_UUID",
+      "minimumCorrectPercent": 80
+    }
+  }
+}

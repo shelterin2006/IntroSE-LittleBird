@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { describeError } from "../../shared/api";
+import { localizedVocabCopy } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { deleteVocabulary, getReviewQueue, getVocabularyDetail, listVocabulary } from "./api";
 import type { VocabularyItem } from "./types";
 
@@ -17,6 +20,8 @@ type DetailState =
   | { status: "ready"; item: VocabularyItem };
 
 export function VocabularyNotebookPage() {
+  const { lang } = useContentLanguage();
+  const copy = localizedVocabCopy(lang);
   const [searchParams, setSearchParams] = useSearchParams();
   const activeQuery = searchParams.get("q")?.trim() ?? "";
   const selectedParam = searchParams.get("selected")?.trim() ?? "";
@@ -165,18 +170,20 @@ export function VocabularyNotebookPage() {
   return (
     <section className="vocab-page" aria-labelledby="vocab-notebook-heading">
       <header className="vocab-header card">
-        <div>
-          <p className="xs gold">MEMORY CHIP · PERSONAL VOCABULARY</p>
-          <h1 className="d d-lg" id="vocab-notebook-heading">Vocabulary Notebook</h1>
-          <p className="sm mute">
-            Review words saved from your practice gigs and answer reviews, complete with Vietnamese meanings, personal notes, and original lesson context.
-          </p>
-          <div className="vocab-review-bar" style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.85rem", flexWrap: "wrap" }}>
-            <span className="pill" data-testid="vocab-due-badge" style={{ borderColor: "#00f0ff", color: "#00f0ff" }}>
-              {dueCount === null ? "Checking due cards…" : `${dueCount} ${dueCount === 1 ? "word" : "words"} due for review`}
+        <div className="vocab-header-copy">
+          <p className="xs vocab-eyebrow">{copy.eyebrow}</p>
+          <h1 className="d d-lg" id="vocab-notebook-heading">{copy.heading}</h1>
+          <p className="sm mute vocab-lead">{copy.lead}</p>
+          <div className="vocab-review-bar">
+            <span className="pill vocab-due-pill" data-testid="vocab-due-badge">
+              {dueCount === null
+                ? copy.checkingDue
+                : lang === "vi"
+                  ? `${dueCount}${copy.dueSuffix}`
+                  : `${dueCount} ${dueCount === 1 ? "word" : "words"} due for review`}
             </span>
-            <Link className="btn btn-primary" to="/vocabulary/review">
-              Start Review
+            <Link className="cb gold sm" to="/vocabulary/review">
+              {copy.startReview}
             </Link>
           </div>
         </div>
@@ -187,10 +194,10 @@ export function VocabularyNotebookPage() {
             type="search"
             value={queryInput}
             onChange={(e) => setQueryInput(e.target.value)}
-            placeholder="Filter by word, meaning, or note…"
+            placeholder={copy.searchPlaceholder}
           />
-          <button className="cb sm" type="submit">Search</button>
-          {activeQuery && <button className="cb sm" type="button" onClick={clearSearch}>Clear</button>}
+          <button className="cb sm" type="submit">{copy.search}</button>
+          {activeQuery && <button className="cb sm" type="button" onClick={clearSearch}>{copy.clear}</button>}
         </form>
       </header>
 
@@ -201,7 +208,7 @@ export function VocabularyNotebookPage() {
       )}
 
       {state.status === "loading" && (
-        <StatusBanner kind="info">Loading your Vocabulary Notebook…</StatusBanner>
+        <WorldLoadingScreen label="Loading your Vocabulary Notebook…" />
       )}
 
       {state.status === "error" && (
@@ -215,18 +222,16 @@ export function VocabularyNotebookPage() {
 
       {state.status === "ready" && state.items.length === 0 && (
         <div className="vocab-empty card">
-          <p className="xs cyan">MEMORY CHIP EMPTY</p>
+          <p className="xs cyan">{copy.emptyEyebrow}</p>
           <h2 className="d d-md">
-            {activeQuery ? `No saved words match “${activeQuery}”` : "No saved words yet"}
+            {activeQuery ? `${copy.noMatchPrefix}${activeQuery}${copy.noMatchSuffix}` : copy.noSavedWords}
           </h2>
           <p className="sm mute">
-            {activeQuery
-              ? "Try a different keyword or clear your search filter."
-              : "Save unfamiliar words while practicing TOEIC lessons or reviewing your completed attempts to build your personal list."}
+            {activeQuery ? copy.noMatchDesc : copy.noSavedDesc}
           </p>
           <div className="vocab-empty-actions">
-            {activeQuery && <button className="cb sm" type="button" onClick={clearSearch}>Show all words</button>}
-            <Link className="cb gold" to="/learn/map">Explore Map &amp; Lessons</Link>
+            {activeQuery && <button className="cb sm" type="button" onClick={clearSearch}>{copy.showAllWords}</button>}
+            <Link className="cb gold" to="/learn/map">{copy.exploreMap}</Link>
           </div>
         </div>
       )}

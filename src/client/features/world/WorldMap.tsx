@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { describeError, type RequestScope } from "../../shared/api";
+import { localizedPartFocus, localizedWorldHudCopy } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
+import { isDialogBackdropClick } from "../../shared/dialog-backdrop";
 import { StatusBanner } from "../../shared/status-banner";
 import { useAuth } from "../auth/auth-context";
 import { BirdieWidget } from "../birdie/BirdieWidget";
@@ -234,6 +237,8 @@ function WorldMapSession({
   isCurrentSession: (generation: number) => boolean;
 }) {
   const navigate = useNavigate();
+  const { lang } = useContentLanguage();
+  const hud = localizedWorldHudCopy(lang);
   const { mapId: routeMapId } = useParams<{ mapId?: string }>();
   const [state, setState] = useState<State>({ status: "loading" });
   const [atlasOpen, setAtlasOpen] = useState(false);
@@ -807,6 +812,7 @@ function WorldMapSession({
             event.preventDefault();
             closeBirdie();
           }}
+          onClick={(event) => { if (isDialogBackdropClick(event)) closeBirdie(); }}
           onClose={closeBirdie}
         >
           <BirdieWidget context={{ type: "WORLD_MAP" }} initiallyOpen onClose={closeBirdie} />
@@ -815,19 +821,19 @@ function WorldMapSession({
 
       <aside className="world-map-hud" aria-label="Mission status">
         <button ref={birdieOpener} className="cb gold" type="button" onClick={openBirdie}>
-          Ask Birdie{mode === "walk" ? " (B)" : ""}
+          {hud.askBirdie}{mode === "walk" ? " (B)" : ""}
         </button>
         {enableDevQuests && (
           <div className="card">
             <Link className="cb gold wide" to="/learn/quests">
-              Open quests
+              {hud.openQuests}
             </Link>
           </div>
         )}
         {state.status === "loading" && <StatusBanner kind="info">Scanning {candidateDef.name}…</StatusBanner>}
         {state.status === "error" && (
           <StatusBanner kind="error">
-            {state.message}{" "}
+            <span>{state.message}</span>
             <button className="btn btn-small" onClick={retryLoad}>
               Retry
             </button>
@@ -835,7 +841,7 @@ function WorldMapSession({
         )}
         {ready?.gigsError && (
           <StatusBanner kind="error">
-            Some gig lists could not be loaded.{" "}
+            <span>Some gig lists could not be loaded.</span>
             <button className="btn btn-small" onClick={() => retryGigs(ready.activeMap, ready.serverMap)}>
               Retry gigs
             </button>
@@ -843,69 +849,69 @@ function WorldMapSession({
         )}
         {ready && (
           <>
-            <div className="card">
+            <div className="card" data-tutorial-target="hud-gig">
               {gig && gigZone ? (
                 <>
                   <div className="hstack">
                     <span className="xs gold">
-                      {gig.attemptId ? "Current gig" : `Next gig · ${ready.activeMap.name}`}
+                      {gig.attemptId ? hud.currentGig : `${hud.nextGigPrefix}${ready.activeMap.name}`}
                     </span>
                     <span className="spacer" />
                     <span className={`pill ${gigZone.skill === "listening" ? "listen" : "read"}`}>
-                      Part {gigZone.part}
+                      {hud.partPrefix}{gigZone.part}
                     </span>
                   </div>
                   <h2 className="d d-md hud-title">{gig.gig.title}</h2>
                   <p className="sm mute">
-                    {gigZone.title} · {gigZone.focus}
+                    {gigZone.title} · {localizedPartFocus(gigZone.part, gigZone.focus, lang)}
                   </p>
                   {gig.attemptId ? (
                     <Link className="cb gold wide mt-2" to={`/learn/attempts/${gig.attemptId}`}>
-                      Continue
+                      {hud.continueBtn}
                     </Link>
                   ) : (
                     <Link
                       className="cb gold wide mt-2"
                       to={sectorPath(gigZone.part, gig.gig.locationId, activeQueryMapId)}
                     >
-                      Go to {gigZone.title}
+                      {hud.goToPrefix}{gigZone.title}
                     </Link>
                   )}
                 </>
               ) : (
                 <>
-                  <span className="xs gold">Gig board · {ready.activeMap.name}</span>
+                  <span className="xs gold">{hud.gigBoardPrefix}{ready.activeMap.name}</span>
                   <h2 className="d d-md hud-title">
                     {ready.gigsLoading
-                      ? "Loading gigs…"
+                      ? hud.loadingGigs
                       : ready.gigsError
-                        ? "Gig status unavailable"
+                        ? hud.gigStatusUnavailable
                         : totalGigs === 0
-                          ? "No gigs available"
-                          : "Every gig cleared"}
+                          ? hud.noGigsAvailable
+                          : hud.everyGigCleared}
                   </h2>
                   <p className="sm mute">
                     {ready.gigsLoading
-                      ? "Open sectors are ready to enter."
+                      ? hud.loadingGigsDesc
                       : ready.gigsError
-                        ? "Some practice lists could not be checked. Open any sector or retry gigs."
+                        ? hud.gigErrorDesc
                         : totalGigs === 0
-                          ? "All published sectors are open; practice may be added later."
-                          : "Replay any sector to raise your accuracy."}
+                          ? hud.noGigsDesc
+                          : hud.everyGigClearedDesc}
                   </p>
                 </>
               )}
             </div>
 
-            <div className="card">
+            <div className="card" data-tutorial-target="hud-maps">
               <div className="hstack">
-                <h2 className="hud-h">World maps</h2>
+                <h2 className="hud-h">{hud.worldMaps}</h2>
                 <span className="spacer" />
                 <button type="button" className="cb sm" aria-label="World Atlas (10 Maps)" onClick={openAtlas}>
-                  Atlas
+                  {hud.atlas}
                 </button>
               </div>
-              <p className="sm hstack"><span>Your level: {ready.world.level}</span><span className="spacer" /><Link to="/learn/profile">Hero sheet</Link></p>
+              <p className="sm hstack"><span>{hud.yourLevel} {ready.world.level}</span><span className="spacer" /><Link to="/learn/profile">{hud.heroSheet}</Link></p>
               <ul className="vstack world-maps-list" aria-label="World map access">
                 {ready.world.maps.map((map) => {
                   const isCurrent = map.id === ready.activeMap.id;
@@ -925,7 +931,7 @@ function WorldMapSession({
                         <div className="hstack sm world-map-row-inner">
                           <span>{map.name}</span>
                           <span className="spacer" />
-                          <span className="gold">Current · Lv{map.requiredLevel}</span>
+                          <span className="gold">{hud.currentMapPrefix}{map.requiredLevel}</span>
                         </div>
                       ) : map.unlocked ? (
                         <Link
@@ -934,7 +940,7 @@ function WorldMapSession({
                         >
                           <span>{map.name}</span>
                           <span className="spacer" />
-                          <span className="green">Open · Lv{map.requiredLevel}</span>
+                          <span className="green">{hud.openMapPrefix}{map.requiredLevel}</span>
                         </Link>
                       ) : (
                         <button
@@ -946,7 +952,7 @@ function WorldMapSession({
                         >
                           <span>{map.name}</span>
                           <span className="spacer" />
-                          <span className="mute">Locked · Requires Lv{map.requiredLevel}</span>
+                          <span className="mute">{hud.lockedMapPrefix}{map.requiredLevel}</span>
                         </button>
                       )}
                     </li>
@@ -956,14 +962,14 @@ function WorldMapSession({
             </div>
 
 
-            <div className="card">
+            <div className="card" data-tutorial-target="hud-rook">
               <h2 className="hud-h">
                 <CharacterPortrait who="rook" className="pbg" aria-hidden="true" />
-                Rook's report
+                {hud.rooksReport}
               </h2>
-              <p className="xs mute mb-1">Scoped to {ready.activeMap.name}</p>
+              <p className="xs mute mb-1">{hud.scopedToPrefix}{ready.activeMap.name}</p>
               <div className="hstack sm">
-                <span>Gigs cleared</span>
+                <span>{hud.gigsCleared}</span>
                 <span className="spacer" />
                 <b>{completedGigs}</b>
                 <span className="mute">/ {totalGigs}</span>
@@ -974,8 +980,8 @@ function WorldMapSession({
               <p className="sm">
                 {weakest && weakestZone ? (
                   <>
-                    Weakest part so far: <b>Part {weakest.toeicPart}</b> ({weakest.accuracy}% over{" "}
-                    {weakest.totalCount} answers). Train in{" "}
+                    {hud.weakestPartPrefix}<b>{hud.partPrefix}{weakest.toeicPart}</b> ({weakest.accuracy}{hud.answersMid}
+                    {weakest.totalCount}{hud.answersTrainSuffix}
                     <Link
                       to={sectorPath(
                         weakestZone.part,
@@ -988,24 +994,24 @@ function WorldMapSession({
                     .
                   </>
                 ) : (
-                  "Finish a gig and I will tell you where to train next."
+                  hud.finishGigPrompt
                 )}
               </p>
             </div>
 
-            <div className="card">
+            <div className="card" data-tutorial-target="hud-nexus">
               <div className="hstack">
                 <PixelIcon name="tower" scale={3} aria-hidden="true" />
                 <div>
                   <h2 className="d d-sm">{ready.activeMap.nexusLandmark.name}</h2>
-                  <p className="sm mute">Diagnostic scan &amp; level-gated climb</p>
+                  <p className="sm mute">{hud.nexusSubtitle}</p>
                 </div>
               </div>
               <Link className="cb gold wide mt-2" to="/learn/tower">
-                Enter NEXUS Tower
+                {hud.enterNexusTower}
               </Link>
               <Link className="cb wide mt-2" to="/learn/diagnosis">
-                Open NEXUS Scan
+                {hud.openNexusScan}
               </Link>
             </div>
           </>

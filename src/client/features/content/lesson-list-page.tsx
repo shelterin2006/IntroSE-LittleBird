@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { describeError, type PageMeta } from "../../shared/api";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
+import { AdminLessonTutorialDialog } from "./AdminLessonTutorialDialog";
 import { listLessons } from "./content-api";
 import { SkillBadge, StatusBadge } from "./status-badge";
 import { LESSON_STATUSES, type LessonStatus, type LessonSummary } from "./types";
@@ -18,11 +21,13 @@ function parseStatus(value: string | null): LessonStatus | undefined {
 }
 
 export function LessonListPage() {
+  const { lang } = useContentLanguage();
   const [params, setParams] = useSearchParams();
   const statusFilter = parseStatus(params.get("status"));
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const [state, setState] = useState<ListState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,12 +56,21 @@ export function LessonListPage() {
   const totalPages = state.status === "ready" ? Math.max(1, Math.ceil(state.meta.total / state.meta.pageSize)) : 1;
 
   return (
-    <section aria-labelledby="lessons-heading">
-      <div className="page-header">
-        <h1 id="lessons-heading">Lessons</h1>
-        <Link className="btn btn-primary" to="/admin/lessons/new">
-          New lesson
-        </Link>
+    <section className="admin-page" aria-labelledby="lessons-heading">
+      <div className="admin-hero">
+        <div>
+          <p className="admin-eyebrow">CONTENT OPERATIONS · GIG EDITOR</p>
+          <h1 className="d d-lg" id="lessons-heading">Lessons</h1>
+          <p className="admin-lead">Manage draft, published, and archived TOEIC lessons and question groups.</p>
+        </div>
+        <div className="actions">
+          <button type="button" className="cb sm" onClick={() => setTutorialOpen(true)}>
+            {lang === "vi" ? "Hướng dẫn tạo bài" : "Authoring guide"}
+          </button>
+          <Link className="cb gold" to="/admin/lessons/new">
+            New lesson
+          </Link>
+        </div>
       </div>
 
       <div className="toolbar">
@@ -75,10 +89,10 @@ export function LessonListPage() {
         </select>
       </div>
 
-      {state.status === "loading" && <StatusBanner kind="info">Loading lessons…</StatusBanner>}
+      {state.status === "loading" && <WorldLoadingScreen label="Loading lessons…" />}
       {state.status === "error" && (
         <StatusBanner kind="error">
-          {state.message}{" "}
+          <span>{state.message}</span>
           <button type="button" className="btn btn-small" onClick={() => setReloadKey((k) => k + 1)}>
             Try again
           </button>
@@ -86,8 +100,8 @@ export function LessonListPage() {
       )}
       {state.status === "ready" && state.items.length === 0 && state.meta.total > 0 && (
         <div className="empty panel">
-          <p>
-            This page is past the end of the list.{" "}
+          <p className="status-inline">
+            <span>This page is past the end of the list.</span>
             <button type="button" className="btn btn-small" onClick={() => updateParams({ status: statusFilter, page: 1 })}>
               Go to page 1
             </button>
@@ -101,7 +115,8 @@ export function LessonListPage() {
       )}
       {state.status === "ready" && state.items.length > 0 && (
         <>
-          <table className="table">
+          <div className="admin-table-wrap">
+            <table className="table">
             <thead>
               <tr>
                 <th scope="col">Title</th>
@@ -133,7 +148,8 @@ export function LessonListPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </div>
           <nav className="pagination" aria-label="Lesson pages">
             <button type="button" className="btn btn-small" disabled={page <= 1} onClick={() => updateParams({ status: statusFilter, page: page - 1 })}>
               Previous
@@ -152,6 +168,7 @@ export function LessonListPage() {
           </nav>
         </>
       )}
+      <AdminLessonTutorialDialog open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </section>
   );
 }

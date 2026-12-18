@@ -54,7 +54,10 @@ export function Question({ question, answer, feedback, disabled = false, onAnswe
           {answer.status === "saving" && "Saving…"}
           {answer.status === "confirmed" && "Saved"}
           {answer.status === "failed" && (
-            <><span>{answer.message ?? "Not saved."}</span> <button className="text-button" type="button" onClick={() => onRetry?.(question.id)}>Retry save</button></>
+            <div className="status-inline">
+              <span>{answer.message ?? "Not saved."}</span>
+              <button className="text-button" type="button" onClick={() => onRetry?.(question.id)}>Retry save</button>
+            </div>
           )}
         </div>
       )}

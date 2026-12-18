@@ -146,7 +146,7 @@ export interface AttemptResult {
 export interface AttemptPublic {
   practicePlacement?: { locationId: string; placementId: string; title: string };
   id: string;
-  kind: "lesson" | "diagnostic";
+  kind: "lesson" | "diagnostic" | "test";
   targetId: string;
   contentVersion: number;
   playbackPolicy: "unlimited" | "restricted";

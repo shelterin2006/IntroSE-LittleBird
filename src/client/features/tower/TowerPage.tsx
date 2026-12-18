@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
+import { localizedNexusCopy } from "../../shared/content-i18n";
+import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import { readTower, startTowerFloor, type TowerFloor, type TowerState } from "./tower-api";
 
 type State =
@@ -9,20 +12,22 @@ type State =
   | { status: "error"; message: string }
   | { status: "ready"; tower: TowerState };
 
-function statusLabel(floor: TowerFloor): string {
+function statusLabel(floor: TowerFloor, copy: ReturnType<typeof localizedNexusCopy>): string {
   switch (floor.status) {
     case "cleared":
-      return "Cleared";
+      return copy.floorCleared;
     case "in_progress":
-      return "In Progress";
+      return copy.activeRun;
     case "available":
-      return "Unlocked";
+      return copy.accessGranted;
     default:
-      return `Locked · Requires Lv ${floor.requiredLevel}`;
+      return `${copy.lockedReqPrefix}${floor.requiredLevel}`;
   }
 }
 
 export function TowerPage() {
+  const { lang } = useContentLanguage();
+  const copy = localizedNexusCopy(lang);
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: "loading" });
   const [startingFloor, setStartingFloor] = useState<number | null>(null);
@@ -62,23 +67,21 @@ export function TowerPage() {
     <section className="tower-page" aria-labelledby="tower-heading">
       <div className="tower-header card">
         <div className="hstack">
-          <Link className="pill" to="/learn/map">← Map</Link>
+          <Link className="pill" to="/learn/map">{copy.towerBack}</Link>
           <span className="pill read">NEXUS Tower</span>
           {state.status === "ready" && (
-            <span className="pill listen">Your Level: Lv {state.tower.level} ({state.tower.exp} EXP)</span>
+            <span className="pill listen">{copy.yourLevelPrefix}{state.tower.level} ({state.tower.exp} EXP)</span>
           )}
         </div>
-        <h1 className="d d-lg" id="tower-heading">NEXUS Tower Progression</h1>
-        <p className="sm mute">
-          Climb level-gated practice floors using the same learner level rule as Night City maps.
-          Results are internal practice scores, not guaranteed official TOEIC outcomes.
-        </p>
+        <h1 className="d d-lg" id="tower-heading">{copy.towerHeading}</h1>
+        <p className="sm mute">{copy.towerDesc}</p>
       </div>
 
-      {state.status === "loading" && <StatusBanner kind="info">Loading NEXUS Tower floors…</StatusBanner>}
+      {state.status === "loading" && <WorldLoadingScreen label="Loading NEXUS Tower floors…" />}
       {state.status === "error" && (
         <StatusBanner kind="error">
-          {state.message} <button className="btn btn-small" type="button" onClick={() => void load()}>Retry</button>
+          <span>{state.message}</span>
+          <button className="btn btn-small" type="button" onClick={() => void load()}>Retry</button>
         </StatusBanner>
       )}
       {startError && <StatusBanner kind="error">{startError}</StatusBanner>}
@@ -87,45 +90,47 @@ export function TowerPage() {
         <>
           {!state.tower.scanComplete && (
             <StatusBanner kind="info">
-              Diagnostic scan not completed yet.{" "}
-              <Link to="/learn/diagnosis">Complete NEXUS Diagnosis Scan</Link> to record your starting stage, or start Floor 1 below.
+              <span>
+                {copy.towerScanNoticePrefix}
+                <Link to="/learn/diagnosis">{copy.towerScanLink}</Link>{copy.towerScanNoticeSuffix}
+              </span>
             </StatusBanner>
           )}
           <ol className="tower-floors" aria-label="NEXUS Tower floors">
             {state.tower.floors.map((floor) => {
               const busy = startingFloor === floor.floor;
               const bestText = floor.bestTotalCount
-                ? `Best internal score: ${floor.bestCorrectCount ?? 0}/${floor.bestTotalCount}`
+                ? `${copy.bestScorePrefix}${floor.bestCorrectCount ?? 0}/${floor.bestTotalCount}`
                 : null;
               return (
                 <li key={floor.floor} className={`card tower-floor is-${floor.status}`}>
                   <div className="tower-floor-info">
                     <div className="hstack">
-                      <span className="pill">Floor {floor.floor}</span>
-                      <span className="pill">{`Requires Lv ${floor.requiredLevel}`}</span>
-                      <span className={`tower-status is-${floor.status}`}>{statusLabel(floor)}</span>
+                      <span className="pill">{copy.floorPrefix}{floor.floor}</span>
+                      <span className="pill">{`${copy.requiresLvPrefix}${floor.requiredLevel}`}</span>
+                      <span className={`tower-status is-${floor.status}`}>{statusLabel(floor, copy)}</span>
                     </div>
                     <h2 className="d d-md">{floor.title}</h2>
                     <p className="sm mute">{floor.description}</p>
-                    {floor.lessonTitle && <p className="xs mute">Test: {floor.lessonTitle}</p>}
+                    {floor.lessonTitle && <p className="xs mute">{copy.floorChallengePrefix}{floor.lessonTitle}</p>}
                     {bestText && <p className="sm green">{bestText}</p>}
                   </div>
                   <div className="tower-floor-actions">
                     {!floor.unlocked && (
                       <button className="cb sm" type="button" disabled>
-                        Locked (Lv {floor.requiredLevel})
+                        {copy.lockedBtnPrefix}{floor.requiredLevel})
                       </button>
                     )}
                     {floor.unlocked && floor.status === "in_progress" && floor.activeAttemptId && (
                       <Link className="cb gold sm" to={`/learn/attempts/${encodeURIComponent(floor.activeAttemptId)}`}>
-                        Continue Floor
+                        {copy.continueFloor}
                       </Link>
                     )}
                     {floor.unlocked && floor.status === "cleared" && (
                       <>
                         {floor.lastSubmittedAttemptId && (
                           <Link className="cb sm" to={`/learn/attempts/${encodeURIComponent(floor.lastSubmittedAttemptId)}`}>
-                            Review
+                            {copy.review}
                           </Link>
                         )}
                         <button
@@ -134,7 +139,7 @@ export function TowerPage() {
                           disabled={busy || !floor.lessonId}
                           onClick={() => void handleStart(floor)}
                         >
-                          {busy ? "Starting…" : "Replay"}
+                          {busy ? copy.starting : copy.replay}
                         </button>
                       </>
                     )}
@@ -145,7 +150,7 @@ export function TowerPage() {
                         disabled={busy || !floor.lessonId}
                         onClick={() => void handleStart(floor)}
                       >
-                        {busy ? "Starting…" : floor.lessonId ? "Start Floor" : "Unavailable"}
+                        {busy ? copy.starting : floor.lessonId ? copy.startFloor : copy.unavailable}
                       </button>
                     )}
                   </div>

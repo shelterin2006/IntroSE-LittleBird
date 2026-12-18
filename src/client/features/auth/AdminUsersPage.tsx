@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, describeError } from "../../shared/api";
+import { isDialogBackdropClick } from "../../shared/dialog-backdrop";
 import { StatusBanner } from "../../shared/status-banner";
+import { WorldLoadingScreen } from "../world/WorldLoadingScreen";
 import {
   createAccount, deleteAccount, listAccounts, revokeAccountSessions, updateAccount,
   type Account, type AccountRole, type AccountStatus,
@@ -47,32 +49,41 @@ export function AdminUsersPage() {
     opener.current?.focus();
   }
 
-  return <section className="panel" aria-labelledby="admin-accounts-title">
-    <header className="actions">
-      <h1 id="admin-accounts-title">Accounts</h1>
-      {result && <button type="button" className="btn" onClick={() => open({ kind: "create" })}>Create account</button>}
+  return <section className="admin-page" aria-labelledby="admin-accounts-title">
+    <header className="admin-hero">
+      <div>
+        <p className="admin-eyebrow">ACCESS CONTROL · USER ACCOUNTS</p>
+        <h1 className="d d-lg" id="admin-accounts-title">Accounts</h1>
+        <p className="admin-lead">Provision learner and operator accounts, update roles, or revoke active sessions.</p>
+      </div>
+      {result && <button type="button" className="cb gold" onClick={() => open({ kind: "create" })}>Create account</button>}
     </header>
     {message && <p role="status">{message}</p>}
-    {loadError && <StatusBanner kind="error">{loadError} <button type="button" onClick={() => setReload(reload + 1)}>Retry</button></StatusBanner>}
-    {!result && !loadError && <p role="status">Loading accounts...</p>}
+    {loadError && <StatusBanner kind="error">
+      <span>{loadError}</span>
+      <button type="button" className="btn btn-small" onClick={() => setReload(reload + 1)}>Retry</button>
+    </StatusBanner>}
+    {!result && !loadError && <WorldLoadingScreen label="Loading accounts..." />}
     {result && <>
-      {result.accounts.length === 0 ? <p>No accounts found.</p> : <div style={{ overflowX: "auto" }}>
-        <table aria-label="Accounts">
+      {result.accounts.length === 0 ? <div className="panel"><p>No accounts found.</p></div> : <div className="admin-table-wrap">
+        <table className="table" aria-label="Accounts">
           <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{result.accounts.map((account) => <tr key={account.id}>
-            <th scope="row">{account.email}</th><td>{account.role}</td><td>{account.status}</td>
+            <th scope="row">{account.email}</th>
+            <td><span className={`pill ${account.role === "admin" ? "gold" : "listen"}`}>{account.role}</span></td>
+            <td><span className={`pill ${account.status === "active" ? "read" : ""}`}>{account.status}</span></td>
             <td><div className="actions">
-              <button type="button" aria-label={"Edit " + account.email} onClick={() => open({ kind: "edit", account })}>Edit access</button>
-              <button type="button" aria-label={"Revoke sessions for " + account.email} onClick={() => open({ kind: "revoke", account })}>Revoke sessions</button>
-              <button type="button" aria-label={"Delete " + account.email} onClick={() => open({ kind: "delete", account })}>Delete</button>
+              <button type="button" className="btn btn-small" aria-label={"Edit " + account.email} onClick={() => open({ kind: "edit", account })}>Edit access</button>
+              <button type="button" className="btn btn-small" aria-label={"Revoke sessions for " + account.email} onClick={() => open({ kind: "revoke", account })}>Revoke sessions</button>
+              <button type="button" className="btn btn-small btn-danger" aria-label={"Delete " + account.email} onClick={() => open({ kind: "delete", account })}>Delete</button>
             </div></td>
           </tr>)}</tbody>
         </table>
       </div>}
-      <nav className="actions" aria-label="Account pages">
-        <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+      <nav className="pagination" aria-label="Account pages">
+        <button type="button" className="btn btn-small" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
         <span>Page {page}</span>
-        <button type="button" disabled={page * 20 >= result.total} onClick={() => setPage(page + 1)}>Next</button>
+        <button type="button" className="btn btn-small" disabled={page * 20 >= result.total} onClick={() => setPage(page + 1)}>Next</button>
       </nav>
     </>}
     {action && <AccountDialog action={action} onClose={close} onSaved={() => {
@@ -120,12 +131,15 @@ function AccountDialog({ action, onClose, onSaved }: { action: Action; onClose: 
     }
   }
 
-  return <dialog ref={ref} aria-labelledby="account-action-title" onCancel={(event) => {
-    event.preventDefault();
-    if (!pending) onClose();
-  }}>
+  return <dialog ref={ref} className="admin-dialog" aria-labelledby="account-action-title"
+    onCancel={(event) => {
+      event.preventDefault();
+      if (!pending) onClose();
+    }}
+    onClick={(event) => { if (!pending && isDialogBackdropClick(event)) onClose(); }}
+  >
     <h2 id="account-action-title">{titles[action.kind]}</h2>
-    {action.kind !== "create" && <p>{action.account.email}</p>}
+    {action.kind !== "create" && <p className="muted mono">{action.account.email}</p>}
     <form onSubmit={(event) => void submit(event)}>
       <fieldset disabled={pending}>
         {action.kind === "create" && <>
@@ -141,10 +155,10 @@ function AccountDialog({ action, onClose, onSaved }: { action: Action; onClose: 
         {action.kind === "revoke" && <p>This account will need to sign in again.</p>}
         {action.kind === "delete" && <p>Account deletion is permanent and subject to retention checks.</p>}
         {error && <StatusBanner kind="error">{error}</StatusBanner>}
-        {restricted && <p>Close this dialog to disable the account or revoke its sessions.</p>}
+        {restricted && <p className="muted">Close this dialog to disable the account or revoke its sessions.</p>}
         <div className="actions">
-          <button type="button" onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={restricted}>{pending ? "Saving..." : titles[action.kind]}</button>
+          <button type="button" className="btn btn-small" onClick={onClose}>Cancel</button>
+          <button type="submit" className={`btn btn-small${action.kind === "delete" ? " btn-danger" : " btn-primary"}`} disabled={restricted}>{pending ? "Saving..." : titles[action.kind]}</button>
         </div>
       </fieldset>
     </form>

@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError, AUTH_UNAUTHORIZED_EVENT } from "../../shared/api";
+import { PixelIcon } from "../world/art/PixelCanvas";
 import { askBirdie, readBirdieStatus, type BirdieQuota, type BirdieContext, type BirdieMessage, type BirdieRequest, type BirdieResponse } from "./birdie-api";
 import styles from "./BirdieWidget.module.css";
 
@@ -51,7 +52,13 @@ function Conversation({ context, initiallyOpen, onClose }: {
   const freshAt = useRef<number | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
   const review = context.type === "QUESTION_REVIEW";
+
+  useEffect(() => {
+    const el = historyRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turns, pending]);
 
   const notifyClose = useEffectEvent(() => onClose?.());
   useEffect(() => {
@@ -109,7 +116,10 @@ function Conversation({ context, initiallyOpen, onClose }: {
     };
     const resume = () => {
       cancelCheck();
-      clear("");
+      freshAt.current = null;
+      if (document.visibilityState === "hidden") return;
+      // Re-verify availability on tab return without wiping chat; poll() calls clear() if restricted.
+      setReady(false);
       void poll();
     };
     const signOut = () => {
@@ -195,6 +205,13 @@ function Conversation({ context, initiallyOpen, onClose }: {
     }
   }
 
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
   return (
     <div className={styles.widget}>
       {!initiallyOpen && <button ref={opener} type="button" className="cb gold sm" aria-controls={open ? panelId : undefined}
@@ -207,38 +224,67 @@ function Conversation({ context, initiallyOpen, onClose }: {
           }
         }}>
         <header className={styles.header}>
-          <div><h3>Birdie</h3><span>{review ? "Submitted answer review" : "TOEIC tutor"}</span></div>
+          <div className={styles.identity}>
+            <div className={styles.avatar} aria-hidden="true">
+              <PixelIcon name="bird" scale={2} />
+            </div>
+            <div>
+              <div className={styles.titleRow}>
+                <h3>Birdie</h3>
+                <span className={`${styles.dot} ${pending ? styles.dotBusy : ready ? styles.dotOnline : ""}`} aria-hidden="true" />
+              </div>
+              <span className={styles.subtitle}>{review ? "Submitted answer review" : "Scout Drone · TOEIC Tutor"}</span>
+            </div>
+          </div>
           <button type="button" className="cb sm" onClick={close}>Close</button>
         </header>
         {quota && quota.limitTokens > 0 && <div className={styles.quota}>
-          <label htmlFor={quotaId}>Daily AI budget <strong>{(quota.remainingTokens * 100 / quota.limitTokens).toFixed(1).replace(/\.0$/, "")}% remaining</strong></label>
+          <label htmlFor={quotaId}>Birdie Battery <strong>{(quota.remainingTokens * 100 / quota.limitTokens).toFixed(1).replace(/\.0$/, "")}% remaining</strong></label>
           <progress id={quotaId} value={quota.remainingTokens} max={quota.limitTokens} />
           <small>{quota.remainingTokens} of {quota.limitTokens} output tokens left. Resets at midnight UTC. Shared limits may apply sooner.</small>
         </div>}
-        <div className={styles.history} role="log" aria-label="Birdie conversation">
+        <div ref={historyRef} className={styles.history} role="log" aria-label="Birdie conversation">
+          {turns.length === 0 && ready && (
+            <div className={styles.empty}>
+              <strong>{review ? "Need help understanding this question?" : "Birdie is online."}</strong>
+              {review
+                ? "Ask why the keyed option works, or ask for a quick grammar breakdown."
+                : "Ask about TOEIC grammar, vocabulary, or paste a sentence you want explained."}
+            </div>
+          )}
           {turns.map(({ message, response }, index) => <div key={index} className={styles.turn}>
             <p className={styles.question}>{message}</p>
             {response && <div className={styles.answer}>
               {response.mode === "llm" && <p className={`${styles.modeBadge} ${styles.modeLlm}`}>LLM mode · Ngoài nguồn bài học</p>}
               {response.mode === "rag" && <p className={`${styles.modeBadge} ${styles.modeRag}`}>RAG · Từ nguồn bài học</p>}
               <p>{response.answer}</p>
-              {response.examples.map(({ english, vietnamese }, i) => <p key={i}><span lang="en">{english}</span><br />{vietnamese}</p>)}
-              {response.sources && response.sources.length > 0 && <>
-                <p>Sources</p>
-                <ul aria-label="Sources">
-                  {response.sources.map(({id, title}) => <li key={id}>{title}</li>)}
-                </ul>
-              </>}
+              {response.examples.length > 0 && (
+                <div className={styles.examples}>
+                  {response.examples.map(({ english, vietnamese }, i) => (
+                    <p key={i} className={styles.example}><span lang="en">{english}</span><br />{vietnamese}</p>
+                  ))}
+                </div>
+              )}
+              {response.sources && response.sources.length > 0 && (
+                <div className={styles.sourcesBlock}>
+                  <p className={styles.sourcesLabel}>Sources</p>
+                  <ul className={styles.sourcesList} aria-label="Sources">
+                    {response.sources.map(({ id, title }) => <li key={id}>{title}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>}
           </div>)}
         </div>
         <p role="status" className={styles.status}>{status || (pending ? "Birdie is replying…" : !ready ? "Checking availability…" : "")}</p>
-        <form onSubmit={(event) => void send(event)}>
+        <form className={styles.composer} onSubmit={(event) => void send(event)}>
           <label htmlFor={draftId}>Question for Birdie</label>
           <textarea id={draftId} value={draft} maxLength={4000} disabled={!ready || pending}
             placeholder={review ? "Example: Why is this answer correct?" : "Type or paste a TOEIC word, sentence, or question"}
+            onKeyDown={handleKeyDown}
             onChange={(event) => setDraft(Array.from(event.target.value).slice(0, 2000).join(""))} />
           <div className={styles.actions}>
+            <span className={styles.hint}>Enter to send · Shift+Enter for new line</span>
             <button className="cb gold sm" type="submit" disabled={!ready || pending || quotaExhausted || !draft.trim()}>Ask Birdie</button>
           </div>
         </form>

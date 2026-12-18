@@ -247,3 +247,11 @@ func deleteQuestionRow(ctx context.Context, q DBTX, questionID string) error {
 	_, err := q.Exec(ctx, `DELETE FROM questions WHERE id = $1`, questionID)
 	return err
 }
+
+func deleteTeachingRow(ctx context.Context, q DBTX, lessonID, teachingID string) (bool, error) {
+	tag, err := q.Exec(ctx, `DELETE FROM teachings WHERE lesson_id = $1 AND id = $2`, lessonID, teachingID)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}

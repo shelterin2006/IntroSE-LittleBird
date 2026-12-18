@@ -109,3 +109,7 @@ func (t *transaction) MockScores(ctx context.Context, id string) (v attempts.Moc
 	err = t.tx.QueryRow(ctx, `SELECT estimate_status,listening_score,reading_score,estimated_score,scoring_policy_version,qualifies_full_mock FROM assessment_score_summaries WHERE attempt_id=$1`, id).Scan(&v.Status, &v.Listening, &v.Reading, &v.Total, &v.Version, &v.Full)
 	return
 }
+func (t *transaction) LearnerExperience(ctx context.Context, owner string) (exp int, err error) {
+	err = t.tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount), 0) FROM lesson_exp_awards WHERE owner_id = $1`, owner).Scan(&exp)
+	return
+}

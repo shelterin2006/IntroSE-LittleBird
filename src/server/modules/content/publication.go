@@ -3,6 +3,7 @@ package content
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"slices"
 	"strings"
@@ -11,6 +12,14 @@ import (
 	lessoncontent "littlebird/server/modules/lessons/content"
 	"littlebird/server/modules/lessons/persistence"
 )
+
+// DeterministicUUID derives a stable RFC 4122 UUID string from namespace + key using SHA-256.
+func DeterministicUUID(namespace, key string) string {
+	sum := sha256.Sum256([]byte(namespace + ":" + key))
+	sum[6] = (sum[6] & 0x0f) | 0x50
+	sum[8] = (sum[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x", sum[0:4], sum[4:6], sum[6:8], sum[8:10], sum[10:16])
+}
 
 // CompileDraftPublication binds FG02's authoritative question rows to the ordered
 // group and resource references held in the versioned draft definition. The
@@ -46,19 +55,20 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 		if draft.ToeicPart == 6 {
 			format = attempts.FormatTextCompletion
 		}
-		resID := draft.ID + "-passage-1"
+		groupID := DeterministicUUID("littlebird-group-1", draft.ID)
+		resID := DeterministicUUID("littlebird-passage-1", draft.ID)
 		group := attempts.Group{
-			VersionRef: attempts.VersionRef{ID: draft.ID + "-group-1", Version: 1},
+			VersionRef: attempts.VersionRef{ID: groupID, Version: 1},
 			ToeicPart:  draft.ToeicPart,
 			Format:     format,
 			Convention: attempts.ConventionStandard,
 			Position:   1,
 			Resources: []attempts.Resource{{
-				VersionRef: attempts.VersionRef{ID: resID, Version: 1},
-				Kind:       attempts.ResourcePassage,
-				Role:       "passage",
-				Position:   1,
-				AccessRef:   "/api/v1/resources/" + resID,
+				VersionRef:  attempts.VersionRef{ID: resID, Version: 1},
+				Kind:        attempts.ResourcePassage,
+				Role:        "passage",
+				Position:    1,
+				AccessRef:   "/api/v1/attempts/{attemptId}/resources/" + resID,
 				Description: *questions[0].Passage,
 				Body:        *questions[0].Passage,
 				Available:   true,
@@ -110,6 +120,9 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			return nil, fmt.Errorf("compile publication: group %q has wrong Part", source.ID)
 		}
 		group := source
+		if group.Format == attempts.FormatConversation && group.SpeakerCount == 0 {
+			group.SpeakerCount = 2
+		}
 		group.Questions = nil
 		for _, member := range source.Questions {
 			q, ok := byID[member.ID]
@@ -140,8 +153,11 @@ func CompileDraftPublicationWithTeachings(draft Lesson, questions []Question, te
 			if member.Position < 1 {
 				return nil, fmt.Errorf("compile publication: question %q requires ordered position", member.ID)
 			}
-			if draft.ToeicPart == 5 && member.BlankRef == "" && strings.Contains(q.Prompt, "__") {
+			if draft.ToeicPart == 5 && member.BlankRef == "" {
 				member.BlankRef = "__"
+			}
+			if draft.ToeicPart == 6 && member.BlankRef == "" {
+				member.BlankRef = fmt.Sprintf("[%d]", member.Position)
 			}
 			group.Questions = append(group.Questions, member)
 		}

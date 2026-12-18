@@ -16,12 +16,17 @@ func TestAutoApprovePublished(t *testing.T) {
 		rag, want, invalid bool
 	}{
 		{name: "staging opt in", appEnv: "staging", flag: "true", rag: true, want: true},
-		{name: "default off", appEnv: "staging", rag: true},
-		{name: "explicitly disabled", appEnv: "staging", flag: "false", rag: true},
-		{name: "RAG disabled", appEnv: "staging", flag: "true"},
-		{name: "production", appEnv: "production", flag: "true", rag: true},
-		{name: "development", appEnv: "development", flag: "true", rag: true},
-		{name: "invalid flag", appEnv: "staging", flag: "all", rag: true, invalid: true},
+		{name: "staging default off", appEnv: "staging", rag: true},
+		{name: "staging explicitly disabled", appEnv: "staging", flag: "false", rag: true},
+		{name: "staging RAG disabled", appEnv: "staging", flag: "true"},
+		{name: "staging invalid flag", appEnv: "staging", flag: "all", rag: true, invalid: true},
+		{name: "production opt in", appEnv: "production", flag: "true", rag: true, want: true},
+		{name: "production default off", appEnv: "production", rag: true},
+		{name: "production explicitly disabled", appEnv: "production", flag: "false", rag: true},
+		{name: "production RAG disabled", appEnv: "production", flag: "true"},
+		{name: "production invalid flag", appEnv: "production", flag: "all", rag: true, invalid: true},
+		{name: "development ignored", appEnv: "development", flag: "true", rag: true},
+		{name: "unset env ignored", appEnv: "", flag: "true", rag: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -67,6 +72,43 @@ func TestApproveReviewQuestion(t *testing.T) {
 			err := reader.approveReviewQuestion(t.Context(), db, tt.lessonID, ref)
 			if !errors.Is(err, tt.want) || queried != tt.query {
 				t.Fatalf("approval = %v, queried=%v; want %v, queried=%v", err, queried, tt.want, tt.query)
+			}
+		})
+	}
+}
+
+func TestApproveReviewResource(t *testing.T) {
+	ref := attempts.VersionRef{ID: "resource-id", Version: 2}
+	manual := approvedVersions{resources: versionList("resource-id@2")}
+	tests := []struct {
+		name, lessonID               string
+		auto, exists, query, wantOK  bool
+		approval                     ReviewApproval
+		dbErr, wantErr               error
+	}{
+		{name: "manual approval", lessonID: "lesson-id", auto: false, approval: manual, wantOK: true},
+		{name: "automatic approval disabled", lessonID: "lesson-id", auto: false, wantOK: false},
+		{name: "published lesson contains pinned resource version", lessonID: "lesson-id", auto: true, exists: true, query: true, wantOK: true},
+		{name: "pinned resource version not published", lessonID: "lesson-id", auto: true, exists: false, query: true, wantOK: false},
+		{name: "database failure", lessonID: "lesson-id", auto: true, query: true, dbErr: errors.New("database unavailable"), wantErr: ErrPolicyUnavailable},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reader := SubmittedReviewReader{Approval: tt.approval, autoApprovePublished: tt.auto}
+			queried := false
+			db := approvalQuery(func(_ context.Context, _ string, args ...any) pgx.Row {
+				queried = true
+				if len(args) != 3 || args[0] != tt.lessonID || args[1] != ref.ID || args[2] != ref.Version {
+					t.Fatalf("query used unexpected lesson or resource version: %v", args)
+				}
+				return approvalRow(func(dest ...any) error {
+					*dest[0].(*bool) = tt.exists
+					return tt.dbErr
+				})
+			})
+			ok, err := reader.approveReviewResource(t.Context(), db, tt.lessonID, ref)
+			if ok != tt.wantOK || !errors.Is(err, tt.wantErr) || queried != tt.query {
+				t.Fatalf("resource approval = %v, %v (queried=%v); want %v, %v (queried=%v)", ok, err, queried, tt.wantOK, tt.wantErr, tt.query)
 			}
 		})
 	}
