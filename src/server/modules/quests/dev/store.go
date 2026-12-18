@@ -1,4 +1,4 @@
-// Package questdev implements the provisional, opt-in FG07 development contract.
+// Package questdev implements the lesson-backed FG07 quest catalog and local development contract.
 package questdev
 
 import (

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { launchDevQuest, readDevQuest, readQuestQAAvailability, submitDevQuest } from "./quest-api";
+import { launchDevQuest, readDevQuest, readQuestCatalogAvailability, submitDevQuest } from "./quest-api";
 import { devAttemptId, devBinding, devSnapshot } from "./test/dev-fixtures";
 
 const scope = { isCurrent: () => true };
@@ -15,11 +15,11 @@ describe("proposed FG07 development transport", () => {
       .mockResolvedValueOnce(reply({}, 503));
     vi.stubGlobal("fetch", fetch);
     const signal = new AbortController().signal;
-    await expect(readQuestQAAvailability(signal)).resolves.toBe(true);
+    await expect(readQuestCatalogAvailability(signal)).resolves.toBe(true);
     for (let index = 0; index < 2; index++) {
-      await expect(readQuestQAAvailability(signal)).resolves.toBe(false);
+      await expect(readQuestCatalogAvailability(signal)).resolves.toBe(false);
     }
-    await expect(readQuestQAAvailability(signal)).rejects.toMatchObject({ status: 503 });
+    await expect(readQuestCatalogAvailability(signal)).rejects.toMatchObject({ status: 503 });
     expect(fetch).toHaveBeenCalledWith("/api/v1/health", expect.objectContaining({ method: "GET", signal }));
   });
 

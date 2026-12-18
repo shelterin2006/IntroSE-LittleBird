@@ -122,12 +122,15 @@ The test filenames in the unit column are proposed companion files under `src/cl
 
 ## Test Quest on staging
 
-Deploy the normal application image to staging with its existing PostgreSQL
-database and HTTPS application origin. Set `APP_ENV=staging` and
-`FG07_STAGING_QA_ENABLED=true`. Leave `DEV_PRINCIPAL` empty. The API installs
-the Quest tables and advertises the contract to the packaged client. The
-authenticated preview uses `GET /api/v1/quests`. Production ignores the staging
-flag, and disabling it on staging keeps existing Quest attempts protected.
+The deployed Quest catalog is available with `APP_ENV=staging` or
+`APP_ENV=production`. Keep the environment's normal PostgreSQL URL and HTTPS
+origin and leave `DEV_PRINCIPAL` unset. API startup applies the Quest migrations
+and advertises `questContract` in `GET /api/v1/health`. The packaged client uses
+that response to show **Quests** for admins and learners. Deployment does not
+require Quest-specific environment variables or sample data.
+
+On a fresh database, sign in as an administrator and open `/admin/quests` to
+create the first quest. Staging sample data is optional. Use it only on staging.
 
 Configure the sample catalog with published, graded lessons accessible to
 staging learners. Copy [the Quest configuration](../../database/dev/fg07/staging-quest.example.json)
@@ -165,8 +168,8 @@ stops new assignments and preserves attempts and outcomes for those learners.
 A zero-percent prerequisite still requires a stored graded submission.
 
 Run the [quest management QA cases](../../../docs/test/fg07-quest-management-qa.md)
-alongside the learner regression matrix. Use the same staging QA flag and an
-isolated PostgreSQL database for local authoring QA.
+alongside the learner regression matrix. For local authoring QA, use the deployed
+configuration with an isolated PostgreSQL database.
 
 Sign in as a learner and open **Quest** on the staging map. Confirm that the
 Quest card shows the required score and links to the prerequisite if it is

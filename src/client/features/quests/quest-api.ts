@@ -9,7 +9,7 @@ import type { QuestActionKind } from "./quest-state";
 const questPath = import.meta.env.DEV ? "/dev/fg07/v0/quests" : "/quests";
 const attemptPath = import.meta.env.DEV ? "/dev/fg07/v0/attempts" : "/quests/attempts";
 
-export async function readQuestQAAvailability(signal: AbortSignal): Promise<boolean> {
+export async function readQuestCatalogAvailability(signal: AbortSignal): Promise<boolean> {
   const { data } = await request<{ questContract?: string }>("GET", "/health", undefined, { signal });
   return data?.questContract === QUEST_DEV_VERSION;
 }

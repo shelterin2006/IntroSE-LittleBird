@@ -46,7 +46,7 @@ func TestStagingQuestManagementLifecycle(t *testing.T) {
 	const replay = `{"action":"replay","operationId":"replay-attempt"}`
 
 	passThrough := func(next http.Handler) http.Handler { return next }
-	options := app.Config{Auth: authConfigForTest(), QuestQA: true}
+	options := app.Config{Auth: authConfigForTest(), QuestCatalog: true}
 	handler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, questdev.New(pool))
 	owner := registerAndLogin(t, handler, "quest-authoring-owner@example.test", "Quest owner")
 	other := registerAndLogin(t, handler, "quest-authoring-other@example.test", "Quest other")
@@ -274,7 +274,7 @@ func TestStagingAdminManagesManuallySeededQuest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest(), QuestQA: true},
+	handler := newAPIHandler(pool, app.Config{Auth: authConfigForTest(), QuestCatalog: true},
 		func(next http.Handler) http.Handler { return next }, nil, audio, nil, nil, questdev.New(pool))
 	admin := registerAndLogin(t, handler, "quest-admin@example.test", "Quest admin")
 	learner := registerAndLogin(t, handler, "legacy-quest-learner@example.test", "Legacy learner")

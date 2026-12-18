@@ -12,22 +12,28 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"littlebird/server/internal/fg07devconfig"
 	"littlebird/server/modules/auth"
 	"littlebird/server/modules/profile"
 )
 
 type Config struct {
-	Address     string
-	Auth        auth.Config
-	QuestQA     bool
-	QuestPaused bool
+	Address      string
+	Auth         auth.Config
+	QuestCatalog bool
+	QuestPaused  bool
 }
 
 // ConfigFromEnv defaults to production-safe cookies; plaintext cookies require explicit development mode.
 func ConfigFromEnv() (Config, error) {
-	cfg := Config{Address: ":8080", Auth: auth.Config{
-		CookieSecure: true, SessionTTL: 8 * time.Hour, RequestsPerWindow: 10, RateLimitWindow: time.Minute,
-	}}
+	appEnv := os.Getenv("APP_ENV")
+	cfg := Config{
+		Address: ":8080",
+		Auth: auth.Config{
+			CookieSecure: true, SessionTTL: 8 * time.Hour, RequestsPerWindow: 10, RateLimitWindow: time.Minute,
+		},
+		QuestCatalog: fg07devconfig.Deployed(appEnv),
+	}
 	if port := os.Getenv("PORT"); port != "" {
 		value, err := strconv.Atoi(port)
 		if err != nil || value < 1 || value > 65535 {
@@ -40,7 +46,7 @@ func ConfigFromEnv() (Config, error) {
 		if err != nil {
 			return Config{}, fmt.Errorf("AUTH_COOKIE_SECURE must be a boolean")
 		}
-		if !value && os.Getenv("APP_ENV") != "development" {
+		if !value && appEnv != "development" {
 			return Config{}, fmt.Errorf("insecure cookies require APP_ENV=development")
 		}
 		cfg.Auth.CookieSecure = value

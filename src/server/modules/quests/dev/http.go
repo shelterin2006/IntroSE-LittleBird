@@ -16,18 +16,18 @@ import (
 
 const (
 	RoutePrefix        = "/dev/fg07/v0"
-	StagingRoutePrefix = "/quests"
+	CatalogRoutePrefix = "/quests"
 )
 
 func (s *Service) Register(router chi.Router) {
 	s.registerRoutes(router, RoutePrefix+"/quests", RoutePrefix+"/attempts")
 }
 
-func (s *Service) RegisterStaging(router chi.Router) {
-	s.registerRoutes(router, StagingRoutePrefix, StagingRoutePrefix+"/attempts")
+func (s *Service) RegisterCatalog(router chi.Router) {
+	s.registerRoutes(router, CatalogRoutePrefix, CatalogRoutePrefix+"/attempts")
 	learner := router.With(requireLearner)
-	learner.Get(StagingRoutePrefix+"/requirements", httpx.HandlerFunc(s.readActivationRequirementHTTP).ServeHTTP)
-	learner.Get(StagingRoutePrefix+"/checkpoint-lessons/{lessonID}", httpx.HandlerFunc(s.readCheckpointLessonHTTP).ServeHTTP)
+	learner.Get(CatalogRoutePrefix+"/requirements", httpx.HandlerFunc(s.readActivationRequirementHTTP).ServeHTTP)
+	learner.Get(CatalogRoutePrefix+"/checkpoint-lessons/{lessonID}", httpx.HandlerFunc(s.readCheckpointLessonHTTP).ServeHTTP)
 }
 
 func (s *Service) registerRoutes(router chi.Router, questPath, attemptPath string) {
