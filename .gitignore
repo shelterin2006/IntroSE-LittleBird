@@ -78,7 +78,6 @@ Thumbs.db
 *~
 
 # Root-level duplicate Spec Kit directories (canonical Spec Kit lives under src/)
-/.specify/
 /.agents/
 /specs/
 
