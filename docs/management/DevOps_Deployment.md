@@ -71,14 +71,29 @@ inside that container.
 | R2 bucket | `littlebird-staging` | `littlebird-prod` |
 | Browser access | Cloudflare Access email OTP, then LittleBird sign-in | Public HTTPS entry, then LittleBird sign-in for account features |
 
-Cloudflare Access also protects the separate staging Adminer hostname. Access
-authorizes entry to the site. LittleBird's own session and role checks control
-account features and protected lesson media. An unauthenticated staging health
-request can redirect to Access before the application receives it. Verify
-staging health through an authorized browser session or from the container.
-The repository documents the hostnames and access model. DNS records, proxy
-mode and TLS settings must be checked in the operator dashboards if needed for
-release evidence. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Staging validation report](../../src/specs/006-littlebird-toeic-repair/MVP_VALIDATION_REPORT.md)
+### Cloudflare Access entry points
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+
+Cloudflare Access gates these two HTTPS entry points before requests reach
+Traefik on the VPS. The team deployment notes describe email one-time PIN
+authentication at this first layer.
+
+| Protected entry point | What happens after Access approves the browser session |
+| --- | --- |
+| [LittleBird staging](https://staging-littlebird.shel.id.vn/) | Traefik routes to the staging application. The user signs in to LittleBird when a feature requires a session. The application enforces learner and admin permissions, including access to protected lesson media. |
+| [Staging Adminer](https://db-littlebird.shel.id.vn/) | Traefik routes to the Adminer interface. Operators then authenticate to staging PostgreSQL using a database account with their assigned privileges. |
+
+A previous unauthenticated HEAD request to staging `/health`
+returned HTTP `302` to Cloudflare Access. That response confirms the request
+reached the Access gate. To check application health, use an authorized browser
+session or check from inside the app container. The exact allowed identity
+rules, PIN or SSO settings, and session durations for both hosts are pending
+confirmation from the Cloudflare dashboard. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Staging validation report](../../src/specs/006-littlebird-toeic-repair/MVP_VALIDATION_REPORT.md)
+
+### Deployment webhook
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
 
 GitHub Actions sends an authenticated POST to the selected Coolify webhook.
 The repository uses `COOLIFY_WEBHOOK_URL_STAGING` and
