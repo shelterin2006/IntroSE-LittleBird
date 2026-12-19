@@ -77,4 +77,15 @@ describe("selectRelevantUnplacedActivities", () => {
     expect(selectRelevantUnplacedActivities([], [{ id: "l1", title: "Test 1" }])).toEqual([]);
     expect(selectRelevantUnplacedActivities([teaching("g1", "Guide 1"), teaching("g2", "Guide 2")], [])).toHaveLength(1);
   });
+
+  it("FG06-17: sorts Test 1–10 unplaced practice lessons in numeric order (Test 2 before Test 10)", () => {
+    const lexOrder = [1, 10, 2, 3, 4, 5, 6, 7, 8, 9].map((n) =>
+      question(`ets-t${n}-p5`, `ETS 2024 Test ${n} · Part 5`),
+    );
+
+    const result = selectRelevantUnplacedActivities(lexOrder, []);
+    expect(result.map((item) => item.title)).toEqual(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `ETS 2024 Test ${n} · Part 5`),
+    );
+  });
 });

@@ -287,7 +287,11 @@ func scanActivities(rows pgx.Rows) ([]Activity, error) {
 		}
 		results = append(results, a)
 	}
-	return results, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	sortUnplacedActivities(results)
+	return results, nil
 }
 
 // LearnerLessonVisibility applies the same placement decision to a discovery
