@@ -9,6 +9,15 @@ Actions workflows in that checkout. Use the verification steps in Section 5 to
 record the deployed digest, runtime configuration and smoke-test results for
 the release being submitted. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Deployment workflow](../../.github/workflows/deploy.yml)
 
+## Access for PA5 evaluation
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+
+The team removed Cloudflare Access from the staging application for PA5
+evaluation. The instructor can open [LittleBird staging](https://staging-littlebird.shel.id.vn/)
+without entering a Cloudflare email code. Features that require a LittleBird
+account still use the application's own sign-in.
+
 ## 1. Azure VPS and runtime architecture
 
 Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
@@ -20,7 +29,8 @@ and R2 bucket. A failure of the shared VPS can affect both environments.
 
 ```mermaid
 flowchart LR
-    Browser["User browser"] -->|"Staging or Adminer"| Access["Cloudflare Access · email OTP"]
+    Browser["User browser"] -->|"Team policy when enabled"| Access["Cloudflare Access · email OTP"]
+    Browser -->|"Staging during PA5 evaluation"| Proxy
     Browser -->|"Public production HTTPS"| Proxy["Traefik"]
     Access -->|"Authorized HTTPS"| Proxy
 
@@ -69,27 +79,26 @@ inside that container.
 | App hostname | `staging-littlebird.shel.id.vn` | `littlebird.shel.id.vn` |
 | Runtime | `APP_ENV=staging` and staging `DATABASE_URL` | `APP_ENV=production` and production `DATABASE_URL` |
 | R2 bucket | `littlebird-staging` | `littlebird-prod` |
-| Browser access | Cloudflare Access email OTP, then LittleBird sign-in | Public HTTPS entry, then LittleBird sign-in for account features |
+| Browser access | [PA5 evaluation access](#access-for-pa5-evaluation) | Public HTTPS entry, then LittleBird sign-in for account features |
 
 ### Cloudflare Access entry points
 
 Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
 
-Cloudflare Access gates these two HTTPS entry points before requests reach
-Traefik on the VPS. The team deployment notes describe email one-time PIN
-authentication at this first layer.
+The team's Cloudflare Access policy uses an email one-time PIN and allows
+only the five team members' registered email addresses. The policy covered
+both staging entry points below before requests reached Traefik. See the
+[PA5 evaluation note](#access-for-pa5-evaluation) for the staging app's
+current access.
 
-| Protected entry point | What happens after Access approves the browser session |
+| Entry point covered by the team policy | Application sign-in |
 | --- | --- |
 | [LittleBird staging](https://staging-littlebird.shel.id.vn/) | Traefik routes to the staging application. The user signs in to LittleBird when a feature requires a session. The application enforces learner and admin permissions, including access to protected lesson media. |
 | [Staging Adminer](https://db-littlebird.shel.id.vn/) | Traefik routes to the Adminer interface. Operators then authenticate to staging PostgreSQL using a database account with their assigned privileges. |
 
-A previous unauthenticated HEAD request to staging `/health`
-returned HTTP `302` to Cloudflare Access. That response confirms the request
-reached the Access gate. To check application health, use an authorized browser
-session or check from inside the app container. The exact allowed identity
-rules, PIN or SSO settings, and session durations for both hosts are pending
-confirmation from the Cloudflare dashboard. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Staging validation report](../../src/specs/006-littlebird-toeic-repair/MVP_VALIDATION_REPORT.md)
+When Access was active, an unauthenticated HEAD request to staging `/health`
+returned HTTP `302` to Cloudflare Access. Check application health through
+a browser session allowed to reach the app or from inside the app container. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Staging validation report](../../src/specs/006-littlebird-toeic-repair/MVP_VALIDATION_REPORT.md)
 
 ### Deployment webhook
 
@@ -183,7 +192,7 @@ Performed by: Codex (documentation draft) | Reviewed by: Pending team review | E
 | PR fails `CI Gate` | Open the failed dependency job and review its output for the same commit. |
 | Production stops after publishing the candidate | Open `Prepare Production Assets` and inspect the rclone installation, access and immutable-copy output. |
 | Actions says `Deployment requested`, old release still serves | Open the Coolify deployment and compare resolved and running digests. |
-| Unauthenticated staging request redirects | Check whether Cloudflare Access handled the request, then verify through an authorized session. |
+| Staging redirects to Cloudflare Access during evaluation | Check the Access setting for the staging app hostname against the evaluation note. |
 | App opens but protected audio fails | Check the learner session and the trusted R2 object response for the exact referenced key, content type and environment. |
 
 [Coolify verification guidance](../../README.md#coolify-configuration) · [Staging validation and rollback quickstart](../../src/specs/006-littlebird-toeic-repair/quickstart.md)
