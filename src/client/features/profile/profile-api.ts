@@ -34,6 +34,11 @@ export interface SkillResult {
   accuracy: number | null;
 }
 
+export interface ActiveDiagnosticAttempt {
+  id: string;
+  startedAt: string;
+}
+
 export interface DiagnosticOverview {
   status: "not_started" | "submitted";
   attemptId?: string;
@@ -47,6 +52,7 @@ export interface DiagnosticOverview {
   startingStage?: string;
   weakSkills: string[];
   scoringVersion?: string;
+  activeAttempt?: ActiveDiagnosticAttempt;
 }
 
 export interface ProfileOverview {

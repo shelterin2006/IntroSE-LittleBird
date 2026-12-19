@@ -121,10 +121,13 @@ it("opens grounded Birdie for an owned submitted lesson item", async () => {
   }
 });
 
-it("keeps Birdie out of submitted Placement review", () => {
-  render(<AttemptFeedback attempt={{ ...submittedAttempt(), kind: "diagnostic" }} />);
+it("offers Birdie on submitted Placement and Mock reviews", () => {
+  const { rerender } = render(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind: "diagnostic" }} /></MemoryRouter>);
   fireEvent.click(screen.getByText("Q1.").closest("summary")!);
-  expect(screen.queryByRole("button", { name: /Ask Birdie/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Ask Birdie about question 1" })).toBeTruthy();
+
+  rerender(<MemoryRouter><AttemptFeedback attempt={{ ...submittedAttempt(), kind: "test" }} /></MemoryRouter>);
+  expect(screen.getByRole("button", { name: "Ask Birdie about question 1" })).toBeTruthy();
 });
 
 it("returns keyboard focus to the exact review question that opened Birdie", async () => {

@@ -115,13 +115,26 @@ func testBirdieFallbackOrdersReviewRevocationWithTransportWrite(t *testing.T, ac
 			if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='diagnostic' WHERE id=$1", request.Context.AttemptID); err != nil {
 				t.Fatal(err)
 			}
+			// Submitted Placement review is allowed under FG08-BUG-09 (FG08-19).
 			sent := false
 			_, err := dispatch(t.Context(), storeLearnerA, request, learning, func(context.Context, func(error)) (birdie.ModelResult, error) {
 				sent = true
 				return birdie.ModelResult{}, nil
 			})
+			if err != nil || !sent {
+				t.Fatalf("submitted Placement failed grounded fallback: sent=%v, err=%v", sent, err)
+			}
+			// In-progress Placement attempts must still be blocked at write time.
+			if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET status='in_progress', submitted_at=NULL WHERE id=$1", request.Context.AttemptID); err != nil {
+				t.Fatal(err)
+			}
+			sent = false
+			_, err = dispatch(t.Context(), storeLearnerA, request, learning, func(context.Context, func(error)) (birdie.ModelResult, error) {
+				sent = true
+				return birdie.ModelResult{}, nil
+			})
 			if !errors.Is(err, birdie.ErrContextNotFound) || sent {
-				t.Fatalf("Placement reached grounded fallback: sent=%v, err=%v", sent, err)
+				t.Fatalf("in-progress Placement reached grounded fallback: sent=%v, err=%v", sent, err)
 			}
 		})
 	}

@@ -4,7 +4,7 @@ import { describeError } from "../../shared/api";
 import { describedBy, Field } from "../../shared/field";
 import { StatusBanner } from "../../shared/status-banner";
 import { useAuth } from "./auth-context";
-import { defaultPathForRole, safeReturnPath, validateLogin, type AuthFieldErrors } from "./auth-validation";
+import { returnPathForRole, validateLogin, type AuthFieldErrors } from "./auth-validation";
 import { AuthLayout } from "./AuthLayout";
 
 interface LocationState { from?: unknown; accountCreated?: boolean }
@@ -30,7 +30,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       const user = await auth.login(input);
-      navigate(safeReturnPath(state.from) ?? defaultPathForRole(user.role), { replace: true });
+      navigate(returnPathForRole(state.from, user.role), { replace: true });
     } catch (error) {
       setFailure(describeError(error));
     } finally {

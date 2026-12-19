@@ -109,7 +109,7 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		resources:        versionList(os.Getenv("BIRDIE_APPROVED_RESOURCES")),
 		textAlternatives: versionList(os.Getenv("BIRDIE_APPROVED_TEXT_ALTERNATIVES")),
 	}}
-	resolver := ContextResolver{Review: review}
+	resolver := ContextResolver{Review: review, Profile: SQLProfileReader{Pool: pool}}
 	if ragEnabled {
 		approvedLessons := versionList(os.Getenv("BIRDIE_APPROVED_LESSONS"))
 		reader := delivery.NewSQLContentReader(pool)
@@ -126,8 +126,25 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		}
 	}
 	return &Service{
-		Resolver:  resolver,
-		Generator: NewExperientialClient(cfg.Experiential, client), Quota: quota, ImageTokenCost: cost,
+		Resolver:         resolver,
+		Generator:        NewExperientialClient(cfg.Experiential, client),
+		Quota:            quota,
+		ActiveAssessment: hasActiveMockAttempt(pool),
+		ImageTokenCost:   cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil
+}
+
+func hasActiveMockAttempt(pool *pgxpool.Pool) func(context.Context, string) (bool, error) {
+	return func(ctx context.Context, actor string) (bool, error) {
+		var active bool
+		err := pool.QueryRow(ctx, `SELECT EXISTS (
+			SELECT 1 FROM lesson_attempts
+			WHERE owner_id = $1 AND kind = 'test' AND status = 'in_progress'
+		)`, actor).Scan(&active)
+		if err != nil {
+			return false, ErrPolicyUnavailable
+		}
+		return active, nil
+	}
 }

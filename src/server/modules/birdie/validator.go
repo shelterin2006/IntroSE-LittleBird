@@ -9,6 +9,7 @@ var ErrInvalidCandidate = errors.New("invalid Birdie response candidate")
 
 type AllowedReferences struct {
 	Evidence map[string]struct{}
+	Lessons  map[string]struct{}
 }
 
 type AgentPlan struct {
@@ -39,34 +40,41 @@ func ValidateCandidate(raw []byte, action Action, allowed AllowedReferences) (Ch
 		wire.KeyTakeaway == nil || utf8.RuneCountInString(*wire.KeyTakeaway) > 400 ||
 		wire.Examples == nil || len(*wire.Examples) > 3 ||
 		!validStrings(wire.RelatedConcepts, 5, 120) ||
-		wire.RecommendedLessonIDs == nil || len(*wire.RecommendedLessonIDs) != 0 ||
+		!validStrings(wire.RecommendedLessonIDs, 3, maxIDRunes) ||
 		!validStrings(wire.EvidenceRefs, 16, 160) ||
 		!validStrings(wire.FollowUpQuestions, 3, 200) {
 		return ChatResponse{}, ErrInvalidCandidate
 	}
+	recommended := *wire.RecommendedLessonIDs
 	evidence := *wire.EvidenceRefs
 	switch action {
 	case ExplainContent:
-		if len(evidence) > 0 {
+		if len(evidence) > 0 || len(recommended) > 0 {
 			return ChatResponse{}, ErrInvalidCandidate
 		}
 	case ExplainMistake:
+		if len(recommended) > 0 {
+			return ChatResponse{}, ErrInvalidCandidate
+		}
+	case SuggestPractice:
+		if len(evidence) > maxWorkingExcerpts || !uniqueStrings(recommended) || !allowedIDs(recommended, allowed.Lessons) {
+			return ChatResponse{}, ErrInvalidCandidate
+		}
 	case ExplainWithSources:
 		if len(evidence) == 0 || len(evidence) > maxWorkingExcerpts {
 			return ChatResponse{}, ErrInvalidCandidate
 		}
-		seen := make(map[string]struct{}, len(evidence))
-		for _, id := range evidence {
-			if _, dup := seen[id]; dup {
-				return ChatResponse{}, ErrInvalidCandidate
-			}
-			seen[id] = struct{}{}
+		if !uniqueStrings(evidence) || !uniqueStrings(recommended) || !allowedIDs(recommended, allowed.Lessons) {
+			return ChatResponse{}, ErrInvalidCandidate
 		}
 	default:
 		return ChatResponse{}, ErrInvalidCandidate
 	}
 	if !allowedIDs(evidence, allowed.Evidence) {
 		return ChatResponse{}, ErrInvalidCandidate
+	}
+	if recommended == nil {
+		recommended = []string{}
 	}
 	examples := make([]Example, 0, len(*wire.Examples))
 	for _, example := range *wire.Examples {
@@ -79,7 +87,7 @@ func ValidateCandidate(raw []byte, action Action, allowed AllowedReferences) (Ch
 	}
 	return ChatResponse{
 		Answer: *wire.Answer, Examples: examples, KeyTakeaway: *wire.KeyTakeaway,
-		RelatedConcepts: *wire.RelatedConcepts, RecommendedLessonIDs: []string{},
+		RelatedConcepts: *wire.RelatedConcepts, RecommendedLessonIDs: recommended,
 		EvidenceRefs: evidence, FollowUpQuestions: *wire.FollowUpQuestions,
 	}, nil
 }
@@ -160,6 +168,17 @@ func validStrings(values *[]string, maxCount, maxRunes int) bool {
 		if !validText(value, maxRunes) {
 			return false
 		}
+	}
+	return true
+}
+
+func uniqueStrings(ids []string) bool {
+	seen := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		if _, dup := seen[id]; dup {
+			return false
+		}
+		seen[id] = struct{}{}
 	}
 	return true
 }

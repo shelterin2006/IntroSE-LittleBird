@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultPathForRole, safeReturnPath, validateLogin, validateRegistration } from "./auth-validation";
+import { defaultPathForRole, returnPathForRole, safeReturnPath, validateLogin, validateRegistration } from "./auth-validation";
 
 describe("auth form validation", () => {
   it("accepts valid login and registration values", () => {
@@ -43,5 +43,13 @@ describe("auth navigation", () => {
     expect(safeReturnPath("//evil.example/path")).toBeUndefined();
     expect(safeReturnPath("/\\evil.example")).toBeUndefined();
     expect(safeReturnPath(null)).toBeUndefined();
+  });
+
+  it("restricts post-login return paths to the authenticated user's role workspace", () => {
+    expect(returnPathForRole("/learn/map", "learner")).toBe("/learn/map");
+    expect(returnPathForRole("/vocabulary/review", "learner")).toBe("/vocabulary/review");
+    expect(returnPathForRole("/admin/lessons", "learner")).toBe("/learn/diagnosis");
+    expect(returnPathForRole("/admin/lessons", "admin")).toBe("/admin/lessons");
+    expect(returnPathForRole("/learn/map", "admin")).toBe("/admin/lessons");
   });
 });

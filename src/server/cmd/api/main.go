@@ -253,6 +253,12 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{}, lessonOptions...)
 		mediaOrigin := os.Getenv("R2_PUBLIC_URL")
 		mediaReader := lessonattempts.NewPublicMediaReader(mediaOrigin, mediaClient)
+		birdieRuntime, birdieErr := birdie.NewRuntime(pool, mediaReader, nil, quest != nil)
+		if birdieErr != nil {
+			slog.Warn("FG08 Birdie disabled", "reason", birdieErr.Error())
+		} else if birdieRuntime == nil {
+			slog.Info("FG08 Birdie disabled", "reason", "BIRDIE_ENABLED is unset or false")
+		}
 		r.Route("/api/v1", func(api chi.Router) {
 			withSession := func(router chi.Router) {
 				if fixture == nil {
@@ -264,6 +270,9 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				translations := contentlang.NewStore(pool)
 				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithPreparedMedia(mediaOrigin, mediaReader)).WithTranslations(translations).Register(learner)
 				attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader).WithTranslations(translations)
+				if birdieRuntime != nil {
+					attemptHandler = attemptHandler.WithMockBirdie(birdieRuntime.ExplainMockQuestion)
+				}
 				attemptHandler.Register(learner)
 				attemptHandler.RegisterMocks(learner)
 				lessonprogress.NewHandler(lessonStore).Register(learner)
@@ -295,13 +304,6 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				lessonprogress.RegisterRecommendations(private, lessonStore)
 			})
 		})
-		birdieRuntime, birdieErr := birdie.NewRuntime(pool,
-			lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient), nil, quest != nil)
-		if birdieErr != nil {
-			slog.Warn("FG08 Birdie disabled", "reason", birdieErr.Error())
-		} else if birdieRuntime == nil {
-			slog.Info("FG08 Birdie disabled", "reason", "BIRDIE_ENABLED is unset or false")
-		}
 		birdie.Register(r.With(func(next http.Handler) http.Handler {
 			authenticated := sessionauth.AuthenticateWithErrors(pool, next, func(w http.ResponseWriter, r *http.Request, status int, _, message string) {
 				code := "POLICY_UNAVAILABLE"

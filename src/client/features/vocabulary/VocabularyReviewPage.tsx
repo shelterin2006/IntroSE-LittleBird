@@ -20,6 +20,86 @@ interface RatingCounts {
   easy: number;
 }
 
+interface ScheduleFeedback {
+  word: string;
+  summary: string;
+}
+
+interface PersistedReviewSummary {
+  reviewedCount: number;
+  ratingCounts: RatingCounts;
+  lastScheduleFeedback: ScheduleFeedback | null;
+  completedAt: string;
+}
+
+const REVIEW_SUMMARY_STORAGE_KEY = "littlebird:vocab-review-summary";
+
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function readStoredReviewSummary(): PersistedReviewSummary | null {
+  try {
+    const raw = sessionStorage.getItem(REVIEW_SUMMARY_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const candidate = parsed as Record<string, unknown>;
+    const counts = candidate.ratingCounts as Record<string, unknown> | null | undefined;
+    if (
+      !isNonNegativeInt(candidate.reviewedCount) ||
+      candidate.reviewedCount <= 0 ||
+      !counts ||
+      typeof counts !== "object" ||
+      !isNonNegativeInt(counts.again) ||
+      !isNonNegativeInt(counts.hard) ||
+      !isNonNegativeInt(counts.good) ||
+      !isNonNegativeInt(counts.easy) ||
+      typeof candidate.completedAt !== "string" ||
+      Number.isNaN(Date.parse(candidate.completedAt))
+    ) {
+      return null;
+    }
+    let feedback: ScheduleFeedback | null = null;
+    if (candidate.lastScheduleFeedback !== null && candidate.lastScheduleFeedback !== undefined) {
+      const fb = candidate.lastScheduleFeedback as Record<string, unknown>;
+      if (typeof fb !== "object" || typeof fb.word !== "string" || typeof fb.summary !== "string") {
+        return null;
+      }
+      feedback = { word: fb.word, summary: fb.summary };
+    }
+    return {
+      reviewedCount: candidate.reviewedCount,
+      ratingCounts: {
+        again: counts.again,
+        hard: counts.hard,
+        good: counts.good,
+        easy: counts.easy,
+      },
+      lastScheduleFeedback: feedback,
+      completedAt: candidate.completedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredReviewSummary(summary: PersistedReviewSummary): void {
+  try {
+    sessionStorage.setItem(REVIEW_SUMMARY_STORAGE_KEY, JSON.stringify(summary));
+  } catch {
+    // Storage can be disabled.
+  }
+}
+
+function clearStoredReviewSummary(): void {
+  try {
+    sessionStorage.removeItem(REVIEW_SUMMARY_STORAGE_KEY);
+  } catch {
+    // Storage can be disabled.
+  }
+}
+
 const RATING_OPTIONS: Array<{ rating: ReviewRating; label: string; hint: string }> = [
   { rating: "again", label: "Again", hint: "Re-learn (10m)" },
   { rating: "hard", label: "Hard", hint: "Shorter interval" },
@@ -60,9 +140,10 @@ export function VocabularyReviewPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string>("");
   const [failedRating, setFailedRating] = useState<ReviewRating | null>(null);
-  const [lastScheduleFeedback, setLastScheduleFeedback] = useState<{ word: string; summary: string } | null>(null);
+  const [lastScheduleFeedback, setLastScheduleFeedback] = useState<ScheduleFeedback | null>(null);
   const [reviewedCount, setReviewedCount] = useState(0);
   const [ratingCounts, setRatingCounts] = useState<RatingCounts>({ again: 0, hard: 0, good: 0, easy: 0 });
+  const [restoredSummary, setRestoredSummary] = useState(false);
 
   // Stable per-card idempotency key; reused on Retry if a submission fails.
   const pendingEventIdRef = useRef<string | null>(null);
@@ -76,10 +157,26 @@ export function VocabularyReviewPage() {
     setLastScheduleFeedback(null);
     setReviewedCount(0);
     setRatingCounts({ again: 0, hard: 0, good: 0, easy: 0 });
+    setRestoredSummary(false);
     pendingEventIdRef.current = null;
 
     try {
       const res = await getReviewQueue();
+      if (res.data.items.length > 0) {
+        clearStoredReviewSummary();
+      } else if (res.data.totalSavedCount > 0) {
+        const stored = readStoredReviewSummary();
+        if (stored) {
+          setReviewedCount(stored.reviewedCount);
+          setRatingCounts(stored.ratingCounts);
+          setLastScheduleFeedback(stored.lastScheduleFeedback);
+          setRestoredSummary(true);
+        } else {
+          clearStoredReviewSummary();
+        }
+      } else {
+        clearStoredReviewSummary();
+      }
       setQueueState({
         status: "ready",
         items: res.data.items,
@@ -110,17 +207,29 @@ export function VocabularyReviewPage() {
         rating,
       });
       pendingEventIdRef.current = null;
-      setLastScheduleFeedback({
+      const nextFeedback: ScheduleFeedback = {
         word: card.word,
         summary: formatNextSchedule(res.data),
-      });
-      setReviewedCount((prev) => prev + 1);
-      setRatingCounts((prev) => ({
-        ...prev,
-        [rating]: prev[rating] + 1,
-      }));
+      };
+      const nextReviewedCount = reviewedCount + 1;
+      const nextRatingCounts: RatingCounts = {
+        ...ratingCounts,
+        [rating]: ratingCounts[rating] + 1,
+      };
+      const nextIndex = currentIndex + 1;
+      if (queueState.status === "ready" && queueState.items.length > 0 && nextIndex >= queueState.items.length) {
+        writeStoredReviewSummary({
+          reviewedCount: nextReviewedCount,
+          ratingCounts: nextRatingCounts,
+          lastScheduleFeedback: nextFeedback,
+          completedAt: new Date().toISOString(),
+        });
+      }
+      setLastScheduleFeedback(nextFeedback);
+      setReviewedCount(nextReviewedCount);
+      setRatingCounts(nextRatingCounts);
       setFlipped(false);
-      setCurrentIndex((prev) => prev + 1);
+      setCurrentIndex(nextIndex);
     } catch (error) {
       // Preserve pendingEventIdRef so Retry reuses the exact same reviewEventId.
       setFailedRating(rating);
@@ -129,6 +238,11 @@ export function VocabularyReviewPage() {
       setSubmitting(false);
     }
   }
+
+  const showSummary =
+    queueState.status === "ready" &&
+    ((queueState.items.length > 0 && currentIndex >= queueState.items.length) ||
+      (queueState.items.length === 0 && restoredSummary && reviewedCount > 0));
 
   return (
     <section className="vocab-page" aria-labelledby="vocab-review-heading">
@@ -139,7 +253,7 @@ export function VocabularyReviewPage() {
           <p className="sm mute">{copy.reviewLead}</p>
         </div>
         <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-          <Link className="btn" to="/vocabulary">{copy.backToNotebook}</Link>
+          <Link className="btn" to="/vocabulary" onClick={() => { if (showSummary) clearStoredReviewSummary(); }}>{copy.backToNotebook}</Link>
         </div>
       </header>
 
@@ -156,7 +270,7 @@ export function VocabularyReviewPage() {
         </StatusBanner>
       )}
 
-      {queueState.status === "ready" && queueState.items.length === 0 && (
+      {queueState.status === "ready" && queueState.items.length === 0 && !showSummary && (
         <div className="card" style={{ padding: "2rem", textAlign: "center" }} data-testid="vocab-review-empty">
           {queueState.totalSavedCount === 0 ? (
             <>
@@ -186,7 +300,7 @@ export function VocabularyReviewPage() {
         </div>
       )}
 
-      {queueState.status === "ready" && queueState.items.length > 0 && currentIndex >= queueState.items.length && (
+      {showSummary && (
         <div className="card" style={{ padding: "2rem" }} data-testid="vocab-review-summary">
           <p className="xs" style={{ color: "#00f0ff" }}>{copy.sessionComplete}</p>
           <h2 className="d d-md" style={{ marginTop: "0.5rem" }}>{copy.sessionSummary}</h2>
@@ -231,8 +345,8 @@ export function VocabularyReviewPage() {
           </div>
 
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-            <Link className="btn btn-primary" to="/vocabulary">{copy.backToNotebook}</Link>
-            <Link className="btn" to="/learn/map">{copy.returnToLessons}</Link>
+            <Link className="btn btn-primary" to="/vocabulary" onClick={clearStoredReviewSummary}>{copy.backToNotebook}</Link>
+            <Link className="btn" to="/learn/map" onClick={clearStoredReviewSummary}>{copy.returnToLessons}</Link>
           </div>
         </div>
       )}
