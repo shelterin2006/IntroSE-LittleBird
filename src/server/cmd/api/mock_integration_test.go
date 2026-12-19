@@ -18,6 +18,7 @@ import (
 )
 
 func TestMockExamPostgresLifecycle(t *testing.T) {
+	t.Setenv("BIRDIE_ENABLED", "false")
 	pool := apiDatabase(t)
 	ctx := context.Background()
 	audio, err := content.NewAudioPolicy("")
@@ -177,10 +178,36 @@ func TestMockExamPostgresLifecycle(t *testing.T) {
 	if after := call("GET", path+"/result", "", a, 200); after != result {
 		t.Fatal("late answer changed result")
 	}
+
+	// Verify wired Birdie runtime: post-submission mock Birdie works (200) while active mocks block /api/birdie/*.
+	providerCalls := configureBirdieTestProvider(t)
+	wired := newAPIHandler(pool, app.Config{Auth: authConfigForTest()}, func(h http.Handler) http.Handler { return h }, nil, audio, nil, nil, nil)
+	wiredRes := apiRequest(wired, "POST", path+"/birdie", fmt.Sprintf(`{"questionId":%q}`, q.ID), "", a)
+	if wiredRes.Code != 200 || !strings.Contains(wiredRes.Body.String(), `"explanation":"Fixture answer"`) {
+		t.Fatalf("wired mock birdie: expected 200 with Fixture answer, got %d %s", wiredRes.Code, wiredRes.Body.String())
+	}
+	if providerCalls.Load() != 1 {
+		t.Fatalf("expected 1 provider call for wired mock explanation, got %d", providerCalls.Load())
+	}
+
 	fullStart := call("POST", base+"/"+fullID+"/attempts", "", b, 201)
 	if err := json.Unmarshal([]byte(fullStart), &envelope); err != nil {
 		t.Fatal(err)
 	}
+	// While learner b has an active in_progress mock, general Birdie endpoints must return 403 ASSESSMENT_ACTIVE.
+	callsBeforeBlock := providerCalls.Load()
+	blockedAvail := apiRequest(wired, "GET", "/api/birdie/availability", "", "", b)
+	if blockedAvail.Code != 403 || !strings.Contains(blockedAvail.Body.String(), `"ASSESSMENT_ACTIVE"`) {
+		t.Fatalf("availability during active mock: got %d %s", blockedAvail.Code, blockedAvail.Body.String())
+	}
+	blockedChat := apiRequest(wired, "POST", "/api/birdie/chat", `{"action":"EXPLAIN_WITH_SOURCES","context":{"type":"WORLD_MAP"},"message":"Explain however"}`, "http://example.com", b)
+	if blockedChat.Code != 403 || !strings.Contains(blockedChat.Body.String(), `"ASSESSMENT_ACTIVE"`) {
+		t.Fatalf("chat during active mock: got %d %s", blockedChat.Code, blockedChat.Body.String())
+	}
+	if providerCalls.Load() != callsBeforeBlock {
+		t.Fatalf("active mock allowed provider calls: before=%d after=%d", callsBeforeBlock, providerCalls.Load())
+	}
+
 	fullPath := base + "/attempts/" + envelope.Data.ID
 	allMissing := make([]int, 200)
 	for i := range allMissing {
@@ -191,6 +218,10 @@ func TestMockExamPostgresLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	call("POST", fullPath+"/submit", string(body), b, 200)
+	afterSubmitAvail := apiRequest(wired, "GET", "/api/birdie/availability", "", "", b)
+	if afterSubmitAvail.Code != 200 || !strings.Contains(afterSubmitAvail.Body.String(), `"available":true`) {
+		t.Fatalf("availability after mock submit: got %d %s", afterSubmitAvail.Code, afterSubmitAvail.Body.String())
+	}
 	scored := call("GET", fullPath+"/result", "", b, 200)
 	for _, want := range []string{`"status":"available"`, `"listening":5`, `"reading":5`, `"total":10`, `"qualifiesFullMock":true`} {
 		if !strings.Contains(scored, want) {

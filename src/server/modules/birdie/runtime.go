@@ -126,8 +126,25 @@ func NewRuntime(pool *pgxpool.Pool, media attempts.PinnedMediaReader, client *ht
 		}
 	}
 	return &Service{
-		Resolver:  resolver,
-		Generator: NewExperientialClient(cfg.Experiential, client), Quota: quota, ImageTokenCost: cost,
+		Resolver:         resolver,
+		Generator:        NewExperientialClient(cfg.Experiential, client),
+		Quota:            quota,
+		ActiveAssessment: hasActiveMockAttempt(pool),
+		ImageTokenCost:   cost,
 		DispatchFallback: PostgresFallback(pool, review),
 	}, nil
+}
+
+func hasActiveMockAttempt(pool *pgxpool.Pool) func(context.Context, string) (bool, error) {
+	return func(ctx context.Context, actor string) (bool, error) {
+		var active bool
+		err := pool.QueryRow(ctx, `SELECT EXISTS (
+			SELECT 1 FROM lesson_attempts
+			WHERE owner_id = $1 AND kind = 'test' AND status = 'in_progress'
+		)`, actor).Scan(&active)
+		if err != nil {
+			return false, ErrPolicyUnavailable
+		}
+		return active, nil
+	}
 }

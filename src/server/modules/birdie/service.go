@@ -5,11 +5,16 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
+
+	"littlebird/server/modules/lessons/attempts"
+	"littlebird/server/shared/auth"
 )
 
 var (
 	ErrPolicyUnavailable   = errors.New("POLICY_UNAVAILABLE")
+	ErrAssessmentActive    = errors.New("ASSESSMENT_ACTIVE")
 	ErrAIUnavailable       = errors.New("AI_UNAVAILABLE")
 	ErrInsufficientContext = errors.New("INSUFFICIENT_CONTEXT")
 	ErrContextNotFound     = errors.New("CONTEXT_NOT_FOUND")
@@ -26,9 +31,62 @@ type Service struct {
 	Resolver  ContextResolver
 	Generator Generator
 	Quota     *Quota
+	// ActiveAssessment reports whether the learner currently has an active in-progress
+	// timed mock attempt that blocks Birdie access.
+	ActiveAssessment func(ctx context.Context, actor string) (bool, error)
 	// DispatchFallback rechecks access to stored evidence before the fallback write.
 	DispatchFallback FallbackSend
 	ImageTokenCost   int
+}
+
+func (s Service) checkAssessmentPolicy(ctx context.Context, actor string) error {
+	if s.ActiveAssessment == nil {
+		return nil
+	}
+	active, err := s.ActiveAssessment(ctx, actor)
+	if err != nil {
+		return ErrPolicyUnavailable
+	}
+	if active {
+		return ErrAssessmentActive
+	}
+	return nil
+}
+
+// ExplainMockQuestion generates a concise TOEIC explanation for a submitted
+// mock exam question using only non-personal question content.
+func (s Service) ExplainMockQuestion(ctx context.Context, input attempts.MockBirdieInput) (string, error) {
+	actor := "mock-review"
+	if p, ok := auth.FromContext(ctx); ok && p.UserID != "" {
+		actor = p.UserID
+	}
+	parts := []string{"Explain why the correct answer is right for this TOEIC question:"}
+	if prompt := strings.TrimSpace(input.Prompt); prompt != "" {
+		parts = append(parts, "Question: "+prompt)
+	}
+	if correct := strings.TrimSpace(input.CorrectAnswer); correct != "" {
+		parts = append(parts, "Correct answer: "+correct)
+	}
+	if existing := strings.TrimSpace(input.Explanation); existing != "" {
+		parts = append(parts, "Reference note: "+existing)
+	}
+	message := strings.Join(parts, "\n")
+	if runes := []rune(message); len(runes) > MaxMessageRunes {
+		message = string(runes[:MaxMessageRunes])
+	}
+	resp, err := s.Chat(ctx, actor, ChatRequest{
+		Action:  ExplainContent,
+		Context: Context{Type: FreeChat},
+		Message: message,
+	})
+	if err != nil {
+		return "", err
+	}
+	answer := strings.TrimSpace(resp.Answer)
+	if takeaway := strings.TrimSpace(resp.KeyTakeaway); takeaway != "" && !strings.Contains(answer, takeaway) {
+		answer += "\n\n" + takeaway
+	}
+	return answer, nil
 }
 
 func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (ChatResponse, error) {
@@ -36,6 +94,9 @@ func (s Service) Chat(ctx context.Context, actor string, request ChatRequest) (C
 	defer cancel()
 	if actor == "" || ctx.Err() != nil {
 		return ChatResponse{}, ErrPolicyUnavailable
+	}
+	if err := s.checkAssessmentPolicy(ctx, actor); err != nil {
+		return ChatResponse{}, err
 	}
 	if err := request.ValidateActionContext(); err != nil {
 		return ChatResponse{}, err
@@ -189,6 +250,9 @@ func (s Service) generate(ctx context.Context, actor, model string, request Chat
 }
 
 func (s Service) recheck(ctx context.Context, actor string, request ChatRequest, learning LearningContext) error {
+	if err := s.checkAssessmentPolicy(ctx, actor); err != nil {
+		return err
+	}
 	if request.Action == ExplainWithSources {
 		current, err := s.Resolver.Resolve(ctx, actor, request)
 		if err != nil {
