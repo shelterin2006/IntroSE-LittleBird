@@ -59,12 +59,47 @@ function questAttemptUnavailable(error: unknown) {
   return error instanceof QuestAttemptVerificationError || (error instanceof ApiError && [403, 404].includes(error.status));
 }
 
+function attemptIndexKey(attemptId: string): string {
+  return `littlebird:attempt-index:${attemptId}`;
+}
+
+function readStoredAttemptIndex(attemptId: string, stepCount: number): number {
+  if (stepCount <= 0) return 0;
+  try {
+    const raw = sessionStorage.getItem(attemptIndexKey(attemptId));
+    if (raw === null || !/^\d+$/.test(raw)) return 0;
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed) || parsed < 0) return 0;
+    return Math.min(parsed, stepCount - 1);
+  } catch {
+    return 0;
+  }
+}
+
+function writeStoredAttemptIndex(attemptId: string, index: number): void {
+  try {
+    sessionStorage.setItem(attemptIndexKey(attemptId), String(index));
+  } catch {
+    // Storage can be disabled.
+  }
+}
+
+function clearStoredAttemptIndex(attemptId: string): void {
+  try {
+    sessionStorage.removeItem(attemptIndexKey(attemptId));
+  } catch {
+    // Storage can be disabled.
+  }
+}
+
 function GigScene({ initial, meta, media, onBindingUnavailable, binding, sessionSignal, createScope }: GigSceneProps) {
   const navigate = useNavigate();
   const { lang } = useContentLanguage();
   const [attempt, setAttempt] = useState(initial);
   const [tutorialOpen, setTutorialOpen] = useState(false);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    initial.status === "in_progress" ? readStoredAttemptIndex(initial.id, gigSteps(initial.groups).length) : 0,
+  );
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -91,6 +126,15 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
 
   useEffect(() => setAttempt(initial), [initial]);
   useEffect(() => questionRef.current?.focus(), [index]);
+  useEffect(() => {
+    if (attempt.status === "submitted") {
+      clearStoredAttemptIndex(attempt.id);
+      return;
+    }
+    if (steps.length > 0) {
+      writeStoredAttemptIndex(attempt.id, Math.min(Math.max(index, 0), steps.length - 1));
+    }
+  }, [attempt.id, attempt.status, index, steps.length]);
   useEffect(() => {
     if (attempt.status === "submitted" && media) releaseAttemptMedia(attempt.id);
   }, [attempt.status, attempt.id, media]);
@@ -202,11 +246,15 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
         const status = await submitDevQuest(binding, scope);
         if (!scope.isCurrent() || status === "pending") return;
         const recovered = await readBoundAttempt(scope);
-        if (scope.isCurrent()) setAttempt(recovered);
+        if (scope.isCurrent()) {
+          if (recovered.status === "submitted") clearStoredAttemptIndex(attempt.id);
+          setAttempt(recovered);
+        }
         return;
       }
       const result = (await (scope ? submitAttempt(attempt.id, scope) : submitAttempt(attempt.id))).data;
       if (scope && !scope.isCurrent()) return;
+      clearStoredAttemptIndex(attempt.id);
       setAttempt({ ...attempt, status: "submitted", submittedAt: new Date().toISOString(), result });
     } catch (error) {
       if (scope && !scope.isCurrent()) return;

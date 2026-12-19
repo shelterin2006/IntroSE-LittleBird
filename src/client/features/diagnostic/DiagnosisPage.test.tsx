@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../shared/api";
+import { saveOnboarding } from "../onboarding/onboarding-api";
 import { readProfile, type ProfileOverview } from "../profile/profile-api";
 import { listLessons, prepareNexus, startPreparedNexus, startSampleDiagnostic } from "../lessons/lesson-api";
 import { DiagnosisPage } from "./DiagnosisPage";
@@ -11,6 +12,7 @@ vi.mock("../profile/profile-api", async (load) => {
   return { ...actual, readProfile: vi.fn() };
 });
 
+vi.mock("../onboarding/onboarding-api", () => ({ saveOnboarding: vi.fn() }));
 vi.mock("../lessons/lesson-api", () => ({ listLessons: vi.fn(), prepareNexus: vi.fn(), startPreparedNexus: vi.fn(), startSampleDiagnostic: vi.fn() }));
 
 const base: ProfileOverview = {
@@ -20,7 +22,10 @@ const base: ProfileOverview = {
 };
 
 describe("DiagnosisPage", () => {
-  beforeEach(() => vi.mocked(readProfile).mockReset());
+  beforeEach(() => {
+    vi.mocked(readProfile).mockReset();
+    vi.mocked(saveOnboarding).mockReset();
+  });
 
   it("offers the default pretest after a legacy diagnostic", async () => {
     vi.mocked(readProfile).mockResolvedValue({ ...base, diagnostic: { ...base.diagnostic, status: "submitted" } });
@@ -107,6 +112,104 @@ describe("DiagnosisPage", () => {
     expect(await screen.findByText(/20 questions/)).toBeTruthy();
     fireEvent.click(start);
     await waitFor(() => expect(startPreparedNexus).toHaveBeenLastCalledWith("new", 2));
+  });
+
+  it("shows Resume NEXUS and hides Start controls when an in-progress attempt exists", async () => {
+    vi.mocked(readProfile).mockResolvedValue({
+      ...base,
+      nexusDiagnostic: {
+        ...base.diagnostic,
+        activeAttempt: { id: "attempt-in-progress-42", startedAt: "2026-12-18T10:00:00Z" },
+      },
+    });
+    render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
+    expect(await screen.findByText("SCAN IN PROGRESS")).toBeTruthy();
+    const resume = screen.getByRole("link", { name: "Resume NEXUS" });
+    expect(resume.getAttribute("href")).toBe("/learn/attempts/attempt-in-progress-42");
+    expect(screen.queryByRole("button", { name: "Prepare NEXUS" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start NEXUS" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open legacy sample" })).toBeNull();
+  });
+
+  it("persists assessmentSkipped: true when deferring to District Map with existing onboarding goals", async () => {
+    const goals = {
+      dailyStudyMinutes: 30,
+      learningMotivation: "job_application",
+      targetScore: 650,
+      assessmentSkipped: false,
+      examDate: "2027-06-01",
+      completedAt: "2026-12-18T00:00:00Z",
+      updatedAt: "2026-12-18T00:00:00Z",
+    };
+    vi.mocked(readProfile).mockResolvedValue({ ...base, goals });
+    vi.mocked(saveOnboarding).mockResolvedValue({ ...goals, assessmentSkipped: true });
+
+    render(
+      <MemoryRouter initialEntries={["/learn/diagnosis"]}>
+        <Routes>
+          <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
+          <Route path="/learn/map" element={<p>District Map View</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const deferLink = await screen.findByRole("link", { name: "Return to District Map" });
+    fireEvent.click(deferLink);
+
+    await waitFor(() => expect(saveOnboarding).toHaveBeenCalledWith({
+      dailyStudyMinutes: 30,
+      learningMotivation: "job_application",
+      targetScore: 650,
+      examDate: "2027-06-01",
+      assessmentSkipped: true,
+    }));
+    expect(await screen.findByText("District Map View")).toBeTruthy();
+  });
+
+  it("still navigates to District Map if persisting assessmentSkipped fails", async () => {
+    const goals = {
+      dailyStudyMinutes: 45,
+      learningMotivation: "career_promotion",
+      targetScore: 750,
+      assessmentSkipped: false,
+      examDate: null,
+      completedAt: "2026-12-18T00:00:00Z",
+      updatedAt: "2026-12-18T00:00:00Z",
+    };
+    vi.mocked(readProfile).mockResolvedValue({ ...base, goals });
+    vi.mocked(saveOnboarding).mockRejectedValue(new ApiError(500, "INTERNAL", "Server error"));
+
+    render(
+      <MemoryRouter initialEntries={["/learn/diagnosis"]}>
+        <Routes>
+          <Route path="/learn/diagnosis" element={<DiagnosisPage />} />
+          <Route path="/learn/map" element={<p>District Map View</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole("link", { name: "Return to District Map" }));
+    await waitFor(() => expect(saveOnboarding).toHaveBeenCalledOnce());
+    expect(await screen.findByText("District Map View")).toBeTruthy();
+  });
+
+  it("renders the deferred state when assessmentSkipped is already true", async () => {
+    vi.mocked(readProfile).mockResolvedValue({
+      ...base,
+      goals: {
+        dailyStudyMinutes: 30,
+        learningMotivation: "graduation",
+        targetScore: 650,
+        assessmentSkipped: true,
+        examDate: null,
+        completedAt: "2026-12-18T00:00:00Z",
+        updatedAt: "2026-12-18T00:00:00Z",
+      },
+    });
+    render(<MemoryRouter><DiagnosisPage /></MemoryRouter>);
+    expect(await screen.findByText("SCAN DEFERRED")).toBeTruthy();
+    expect(screen.getByText(/Placement scan deferred for now/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Prepare NEXUS" })).toBeTruthy();
   });
 
 });
