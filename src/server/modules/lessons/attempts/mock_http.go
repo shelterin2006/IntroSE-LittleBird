@@ -264,7 +264,7 @@ func (h *Handler) mockRequest(operation string) func(http.ResponseWriter, *http.
 							break
 						}
 					}
-					providerCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+					providerCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 					defer cancel()
 					explanation, err = h.mockBirdie(providerCtx, input)
 					if err != nil {

@@ -267,6 +267,9 @@ func (s Service) finishGrounded(ctx, provider context.Context, cancelProvider co
 	}
 
 	cancelProvider()
+	if err := s.checkAssessmentPolicy(ctx, actor); err != nil {
+		return ChatResponse{}, err
+	}
 	if err := s.Resolver.sources.recheckPassages(ctx, actor, request.Context, workingEvidence); err != nil {
 		return ChatResponse{}, err
 	}
@@ -319,11 +322,14 @@ func (s Service) finishDirectLLM(ctx, provider context.Context, cancelProvider c
 			return ChatResponse{}, mapServiceError(directErr)
 		}
 	}
-	return s.finalizeDirectLLMResponse(ctx, cancelProvider, request, &answer, *llmCalls, toolCallsUsed, *fallbackUsed)
+	return s.finalizeDirectLLMResponse(ctx, cancelProvider, actor, request, &answer, *llmCalls, toolCallsUsed, *fallbackUsed)
 }
 
-func (s Service) finalizeDirectLLMResponse(ctx context.Context, cancelProvider context.CancelFunc, request ChatRequest, answer *ChatResponse, llmCalls, toolCallsUsed int, fallbackUsed bool) (ChatResponse, error) {
+func (s Service) finalizeDirectLLMResponse(ctx context.Context, cancelProvider context.CancelFunc, actor string, request ChatRequest, answer *ChatResponse, llmCalls, toolCallsUsed int, fallbackUsed bool) (ChatResponse, error) {
 	cancelProvider()
+	if err := s.checkAssessmentPolicy(ctx, actor); err != nil {
+		return ChatResponse{}, err
+	}
 	if ctx.Err() != nil {
 		return ChatResponse{}, ErrPolicyUnavailable
 	}
