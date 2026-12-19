@@ -38,7 +38,8 @@ func TestParseAutomaticQuestOptions(t *testing.T) {
 
 func TestBootstrapRejectsUnsafeConfiguration(t *testing.T) {
 	for _, tc := range []struct{ env, flag, principal, dsn, errorText string }{
-		{env: "staging", flag: "true", errorText: "requires APP_ENV=development"},
+		{env: "staging", principal: "learner", errorText: "empty DEV_PRINCIPAL"},
+		{env: "production", flag: "true", errorText: "requires APP_ENV=development"},
 		{env: "development", flag: "false", errorText: "requires FG07_DEV_ENABLED=true"},
 		{env: "development", flag: "true", principal: "learner", errorText: "empty DEV_PRINCIPAL"},
 		{env: "development", flag: "true", dsn: "host=localhost dbname=shared sslmode=disable", errorText: "disposable littlebird_fg07_dev"},
@@ -47,13 +48,20 @@ func TestBootstrapRejectsUnsafeConfiguration(t *testing.T) {
 		t.Run(tc.errorText, func(t *testing.T) {
 			t.Setenv("APP_ENV", tc.env)
 			t.Setenv("FG07_DEV_ENABLED", tc.flag)
-			t.Setenv("FG07_STAGING_QA_ENABLED", "false")
 			t.Setenv("DEV_PRINCIPAL", tc.principal)
 			t.Setenv("DATABASE_URL", tc.dsn)
 			if err := run(seedOptions{}); err == nil || !strings.Contains(err.Error(), tc.errorText) {
 				t.Fatalf("unexpected configuration result: %v", err)
 			}
 		})
+	}
+}
+
+func TestSampleCatalogCannotBeSeededInProduction(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("DEV_PRINCIPAL", "")
+	if err := run(seedOptions{configPath: "staging-quest.json"}); err == nil || !strings.Contains(err.Error(), "requires APP_ENV=staging") {
+		t.Fatalf("production sample catalog seed = %v", err)
 	}
 }
 

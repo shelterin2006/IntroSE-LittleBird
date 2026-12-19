@@ -33,3 +33,13 @@ export function safeReturnPath(value: unknown): string | undefined {
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return undefined;
   return value;
 }
+
+/** Returns a safe post-login path only when it belongs to the user's own role workspace. */
+export function returnPathForRole(value: unknown, role: UserRole): string {
+  const path = safeReturnPath(value);
+  if (!path) return defaultPathForRole(role);
+  const allowed = role === "admin"
+    ? path.startsWith("/admin/")
+    : path.startsWith("/learn/") || path === "/vocabulary" || path.startsWith("/vocabulary/");
+  return allowed ? path : defaultPathForRole(role);
+}

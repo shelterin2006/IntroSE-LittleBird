@@ -139,6 +139,7 @@ func MergeTowerBestScore(summary *TowerAttemptSummary, correct, total int) {
 // BuildTowerState derives the full 3-floor progression state using the shared learner level.
 func BuildTowerState(level, exp int, scanComplete bool, lessons []TowerLessonRef, attemptsByLesson map[string]TowerAttemptSummary) TowerState {
 	bound := BindTowerLessons(lessons)
+	claimedLessons := make(map[string]bool, len(DefaultTowerFloors))
 	floors := make([]TowerFloor, 0, len(DefaultTowerFloors))
 	for _, spec := range DefaultTowerFloors {
 		unlocked := level >= spec.RequiredLevel
@@ -153,7 +154,8 @@ func BuildTowerState(level, exp int, scanComplete bool, lessons []TowerLessonRef
 		if ref, ok := bound[spec.Floor]; ok {
 			floor.LessonID = ref.ID
 			floor.LessonTitle = ref.Title
-			if unlocked {
+			if unlocked && !claimedLessons[ref.ID] {
+				claimedLessons[ref.ID] = true
 				if summary, has := attemptsByLesson[ref.ID]; has {
 					floor.ActiveAttemptID = summary.ActiveAttemptID
 					floor.LastSubmittedAttemptID = summary.LastSubmittedAttemptID

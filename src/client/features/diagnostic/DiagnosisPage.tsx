@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError, describeError } from "../../shared/api";
 import { localizedNexusCopy } from "../../shared/content-i18n";
 import { useContentLanguage } from "../../shared/content-language";
 import { StatusBanner } from "../../shared/status-banner";
+import { saveOnboarding } from "../onboarding/onboarding-api";
 import { readProfile, type ProfileOverview } from "../profile/profile-api";
 import { formatAccuracy } from "../profile/profile-validation";
 import { CharacterPortrait } from "../world/art/PixelCanvas";
@@ -27,6 +28,7 @@ export function DiagnosisPage() {
   const [preparing, setPreparing] = useState(false);
   const [preparationError, setPreparationError] = useState("");
   const [mediaProgress, setMediaProgress] = useState({ loaded: 0, total: 0 });
+  const [deferring, setDeferring] = useState(false);
   useEffect(() => {
     const owned = cache.current;
     return () => {
@@ -104,12 +106,38 @@ export function DiagnosisPage() {
     }
   }, [navigate]);
 
+  const deferToMap = useCallback(async (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (state.status !== "ready") return;
+    const goals = state.profile.goals;
+    if (!goals || goals.assessmentSkipped) return;
+    event.preventDefault();
+    if (deferring) return;
+    setDeferring(true);
+    try {
+      await saveOnboarding({
+        dailyStudyMinutes: goals.dailyStudyMinutes,
+        learningMotivation: goals.learningMotivation,
+        targetScore: goals.targetScore,
+        examDate: goals.examDate ?? undefined,
+        assessmentSkipped: true,
+      });
+    } catch {
+      // Do not trap the learner if persisting the defer state fails.
+    } finally {
+      setDeferring(false);
+      navigate("/learn/map");
+    }
+  }, [deferring, navigate, state]);
+
   if (state.status === "loading") return <WorldLoadingScreen label="Entering NEXUS Tower…" />;
   if (state.status === "error") return <StatusBanner kind="error">
     <span>{state.message}</span>
     <button className="cb sm" onClick={() => void load()}>Retry</button>
   </StatusBanner>;
   const result = state.profile.nexusDiagnostic;
+  const activeAttempt = result?.activeAttempt ?? state.profile.diagnostic.activeAttempt;
+  const deferred = Boolean(state.profile.goals?.assessmentSkipped);
   return (
     <section className="diagnosis-screen">
       {preparing && <div className="media-wait" role="status" aria-live="polite">
@@ -132,24 +160,34 @@ export function DiagnosisPage() {
             <Link className="cb" to="/learn/profile">{copy.openHeroSheet}</Link>
             <Link className="cb" to="/learn/map">{copy.openDistrictMap}</Link>
           </div>
-        </> : <>
-          <p className="xs gold">{copy.scanRequired}</p><h2 className="d d-md">{copy.firstRating}</h2>
-          <p>{copy.noCompletedDiagnostic}</p>
+        </> : activeAttempt ? <>
+          <p className="xs gold">{copy.scanInProgress}</p><h2 className="d d-md">{copy.resumeRating}</h2>
+          <p>{copy.inProgressDiagnostic}</p>
           <div className="actions">
-            <button className="cb gold" type="button" disabled={preparing || startState.pending} onClick={() => void prepareDefault()}>
+            <Link className="cb gold" to={`/learn/attempts/${encodeURIComponent(activeAttempt.id)}`}>{copy.resumeNexus}</Link>
+          </div>
+          <div className="inline-actions">
+            <Link className="cb" to="/learn/map" onClick={(event) => void deferToMap(event)}>{copy.returnToMap}</Link>
+          </div>
+        </> : <>
+          <p className="xs gold">{deferred ? copy.scanDeferred : copy.scanRequired}</p><h2 className="d d-md">{copy.firstRating}</h2>
+          <p>{copy.noCompletedDiagnostic}</p>
+          {deferred && <p className="diagnosis-status" role="status">{copy.deferredNotice}</p>}
+          <div className="actions">
+            <button className="cb gold" type="button" disabled={preparing || startState.pending || deferring} onClick={() => void prepareDefault()}>
               {preparing ? copy.preparingMedia : prepared ? copy.refreshNexus : copy.prepareNexus}
             </button>
-            <button className="cb" type="button" disabled={!prepared || preparing || startState.pending} onClick={() => void startDefault()}>{copy.startNexus}</button>
+            <button className="cb" type="button" disabled={!prepared || preparing || startState.pending || deferring} onClick={() => void startDefault()}>{copy.startNexus}</button>
           </div>
           {preparing && mediaProgress.total > 0 && <p className="diagnosis-status" role="status">{mediaProgress.loaded} of {mediaProgress.total} media ready</p>}
           {prepared && <p className="diagnosis-status" role="status">{prepared.questionCount !== undefined && `${prepared.questionCount}${copy.questionsSuffix}`}{copy.readyToStart}</p>}
           {preparationError && <StatusBanner kind="error">{preparationError}</StatusBanner>}
           {startState.error && <StatusBanner kind="error">{startState.error}</StatusBanner>}
           <div className="inline-actions">
-            <button className="cb" type="button" disabled={preparing || startState.pending} onClick={() => void startScan()}>
+            <button className="cb" type="button" disabled={preparing || startState.pending || deferring} onClick={() => void startScan()}>
               {copy.openLegacySample}
             </button>
-            <Link className="cb" to="/learn/map">{copy.returnToMap}</Link>
+            <Link className="cb" to="/learn/map" onClick={(event) => void deferToMap(event)}>{copy.returnToMap}</Link>
           </div>
         </>}
       </div>

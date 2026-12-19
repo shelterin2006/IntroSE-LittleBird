@@ -34,7 +34,7 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 	passThrough := func(next http.Handler) http.Handler { return next }
 	const collection = "/api/v1/quests"
 	const devCollection = "/api/v1/dev/fg07/v0/quests"
-	if _, err := configureQuestDevelopment(ctx, pool, true); err == nil {
+	if _, err := configureQuest(ctx, pool, false, true); err == nil {
 		t.Fatal("configured Quest development without its schema")
 	}
 	ordinary := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, nil)
@@ -56,7 +56,7 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 	t.Setenv("BIRDIE_RAG_ENABLED", "true")
 	question := lesson.Groups[0].Questions[0]
 	t.Setenv("BIRDIE_APPROVED_QUESTIONS", fmt.Sprintf("%s@%d", question.ID, question.Version))
-	quest, err := configureQuestDevelopment(ctx, pool, true)
+	quest, err := configureQuest(ctx, pool, false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 	if strings.Contains(apiRequest(handler, http.MethodGet, "/api/v1/health", "", "").Body.String(), "questContract") {
 		t.Fatal("the local dev opt-in advertised the packaged QA route")
 	}
-	options.QuestQA = true
+	options.QuestCatalog = true
 	handler = newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, quest)
 	requireStatus(t, apiRequest(handler, http.MethodGet, devCollection, "", "", owner), http.StatusNotFound)
 	health := apiRequest(handler, http.MethodGet, "/api/v1/health", "", "")
@@ -139,11 +139,11 @@ func TestDevelopmentQuestRouterUsesRealSessionAndProtectsBoundAttempts(t *testin
 		t.Fatalf("standalone start changed: %s (%v)", start.Body, err)
 	}
 	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/v1/attempts/"+standalone.Data.ID+"/submit", "", "http://example.com", owner), http.StatusOK)
-	paused, err := configureQuestDevelopment(ctx, pool, false)
+	paused, err := configureQuest(ctx, pool, false, false)
 	if err != nil || paused == nil {
 		t.Fatalf("disabling Quest lost the guard for existing bindings: %v", err)
 	}
-	options.QuestQA, options.QuestPaused = false, true
+	options.QuestCatalog, options.QuestPaused = false, true
 	pausedHandler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, paused)
 	requireStatus(t, apiRequest(pausedHandler, http.MethodGet, collection, "", "", owner), http.StatusNotFound)
 	requireStatus(t, apiRequest(pausedHandler, http.MethodGet, attemptPath, "", "", owner), http.StatusNotFound)
@@ -229,7 +229,7 @@ func TestStagingQuestActivationEditorAndLearnerRequirements(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := app.Config{Auth: authConfigForTest(), QuestQA: true}
+	options := app.Config{Auth: authConfigForTest(), QuestCatalog: true}
 	passThrough := func(next http.Handler) http.Handler { return next }
 	if _, err := db.ApplyMigrations(ctx, pool, fg07.Migrations, "migrations"); err != nil {
 		t.Fatal(err)
@@ -343,8 +343,67 @@ func TestStagingQuestActivationEditorAndLearnerRequirements(t *testing.T) {
 	checkBody(apiRequest(handler, http.MethodGet, checkpointPath, "", "", other), []string{`"checkpoint":false`}, nil)
 	requirePrivateStatus(t, apiRequest(handler, http.MethodGet, checkpointPath, "", "", admin), http.StatusForbidden)
 
-	options.QuestQA, options.QuestPaused = false, true
+	options.QuestCatalog, options.QuestPaused = false, true
 	disabled := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, questdev.New(pool))
 	requireStatus(t, apiRequest(disabled, http.MethodGet, learnerPath, "", "", learner), http.StatusNotFound)
 	requireStatus(t, apiRequest(disabled, http.MethodGet, adminPath, "", "", admin), http.StatusNotFound)
+}
+
+func TestDeployedQuestCatalogStartsWithNoQuestFlags(t *testing.T) {
+	for _, environment := range []string{"staging", "production"} {
+		t.Run(environment, func(t *testing.T) {
+			t.Setenv("APP_ENV", environment)
+			t.Setenv("FG07_DEV_ENABLED", "")
+			t.Setenv("FG07_STAGING_QA_ENABLED", "")
+			t.Setenv("DEV_PRINCIPAL", "")
+			options, err := app.ConfigFromEnv()
+			if err != nil || !options.QuestCatalog {
+				t.Fatalf("catalog should be available in %s: %+v, %v", environment, options, err)
+			}
+
+			pool := fg07devtest.OpenDatabase(t)
+			ctx := t.Context()
+			if exists, err := questdev.HasBindingsTable(ctx, pool); err != nil || exists {
+				t.Fatalf("unexpected pre-existing quest schema: %t, %v", exists, err)
+			}
+			quest, err := configureQuest(ctx, pool, options.QuestCatalog, false)
+			if err != nil || quest == nil {
+				t.Fatalf("startup did not install the quest schema: %v", err)
+			}
+			if _, err := configureQuest(ctx, pool, options.QuestCatalog, false); err != nil {
+				t.Fatalf("restarting with the migrated schema failed: %v", err)
+			}
+
+			audio, err := content.NewAudioPolicy("")
+			if err != nil {
+				t.Fatal(err)
+			}
+			passThrough := func(next http.Handler) http.Handler { return next }
+			handler := newAPIHandler(pool, options, passThrough, nil, audio, nil, nil, quest)
+			health := apiRequest(handler, http.MethodGet, "/api/v1/health", "", "")
+			requireStatus(t, health, http.StatusOK)
+			if !strings.Contains(health.Body.String(), `"questContract":"`+questdev.ContractVersion+`"`) {
+				t.Fatalf("health does not advertise the quest catalog: %s", health.Body)
+			}
+
+			const catalog = "/api/v1/admin/quests/activation"
+			const collection = "/api/v1/quests"
+			learner := registerAndLogin(t, handler, "deploy-learner@example.test", "Quest learner")
+			admin := registerAndLogin(t, handler, "deploy-admin@example.test", "Quest administrator")
+			if _, err := pool.Exec(ctx, "UPDATE users SET role = 'admin' WHERE email = 'deploy-admin@example.test'"); err != nil {
+				t.Fatal(err)
+			}
+
+			requirePrivateStatus(t, apiRequest(handler, http.MethodGet, catalog, "", ""), http.StatusUnauthorized)
+			requirePrivateStatus(t, apiRequest(handler, http.MethodGet, catalog, "", "", learner), http.StatusForbidden)
+			editor := apiRequest(handler, http.MethodGet, catalog, "", "", admin)
+			requirePrivateStatus(t, editor, http.StatusOK)
+			if !strings.Contains(editor.Body.String(), `"quests":[]`) {
+				t.Fatalf("startup seeded a sample quest: %s", editor.Body)
+			}
+			requirePrivateStatus(t, apiRequest(handler, http.MethodGet, collection, "", "", learner), http.StatusOK)
+			requirePrivateStatus(t, apiRequest(handler, http.MethodGet, collection, "", "", admin), http.StatusForbidden)
+			requireStatus(t, apiRequest(handler, http.MethodGet, "/api/v1/dev/fg07/v0/quests", "", "", learner), http.StatusNotFound)
+		})
+	}
 }

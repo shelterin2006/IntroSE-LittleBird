@@ -1,4 +1,4 @@
-// Package fg07 makes the provisional migration available only to the explicit development bootstrap.
+// Package fg07 makes the Quest schema migrations available to the API and local bootstrap.
 package fg07
 
 import "embed"

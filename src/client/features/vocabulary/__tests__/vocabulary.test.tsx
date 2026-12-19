@@ -408,7 +408,8 @@ const sampleReviewCard2: ReviewCard = {
 
 describe("VocabularyReviewPage & Notebook Due State (U04)", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    sessionStorage.clear();
   });
 
   it("displays live due-for-review badge and Start Review CTA on VocabularyNotebookPage", async () => {
@@ -589,5 +590,162 @@ describe("VocabularyReviewPage & Notebook Due State (U04)", () => {
     expect(firstCall?.reviewEventId).toBeTruthy();
     expect(secondCall?.reviewEventId).toBe(firstCall?.reviewEventId);
     expect(secondCall?.rating).toBe("hard");
+  });
+
+  it("persists completed review summary across F5/remount when dueCount is 0 and clears it on leaving", async () => {
+    vi.mocked(vocabApi.getReviewQueue)
+      .mockResolvedValueOnce({
+        data: { dueCount: 2, totalSavedCount: 2, items: [sampleReviewCard1, sampleReviewCard2] },
+      })
+      .mockResolvedValueOnce({
+        data: { dueCount: 0, totalSavedCount: 2, items: [] },
+      })
+      .mockResolvedValueOnce({
+        data: { dueCount: 0, totalSavedCount: 2, items: [] },
+      });
+    vi.mocked(vocabApi.submitVocabularyReview)
+      .mockResolvedValueOnce({
+        data: {
+          reviewEventId: "ev-reload-1",
+          vocabularyId: sampleReviewCard1.vocabularyId,
+          rating: "good",
+          state: "learning",
+          intervalDays: 1,
+          easeFactor: 2.5,
+          repetitions: 1,
+          lapses: 0,
+          dueAt: "2026-12-04T03:00:00Z",
+          schedulerVersion: "sm2-v1",
+          reviewedAt: "2026-12-03T03:00:00Z",
+          idempotentReplay: false,
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          reviewEventId: "ev-reload-2",
+          vocabularyId: sampleReviewCard2.vocabularyId,
+          rating: "easy",
+          state: "review",
+          intervalDays: 4,
+          easeFactor: 2.65,
+          repetitions: 1,
+          lapses: 0,
+          dueAt: "2026-12-07T03:00:00Z",
+          schedulerVersion: "sm2-v1",
+          reviewedAt: "2026-12-03T03:01:00Z",
+          idempotentReplay: false,
+        },
+      });
+
+    const renderReview = () => render(
+      <MemoryRouter initialEntries={["/vocabulary/review"]}>
+        <Routes>
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
+          <Route path="/vocabulary" element={<p>Notebook Route</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const first = renderReview();
+    expect(await screen.findByText("invoice")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Flip Card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Good" }));
+
+    expect(await screen.findByText("deadline")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Flip Card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Easy" }));
+
+    expect(await screen.findByTestId("vocab-review-summary")).toBeTruthy();
+    first.unmount();
+
+    // Simulate F5 reload with dueCount: 0
+    const reloaded = renderReview();
+    const summary = await screen.findByTestId("vocab-review-summary");
+    expect(screen.queryByTestId("vocab-review-empty")).toBeNull();
+    expect(within(summary).getByText(/You reviewed/i).textContent).toContain("2 cards");
+    expect(within(summary).getByTestId("summary-again").textContent).toBe("0");
+    expect(within(summary).getByTestId("summary-hard").textContent).toBe("0");
+    expect(within(summary).getByTestId("summary-good").textContent).toBe("1");
+    expect(within(summary).getByTestId("summary-easy").textContent).toBe("1");
+    expect(within(summary).getByRole("status").textContent).toContain("deadline:");
+    expect(within(summary).getByRole("status").textContent).toContain("4 days");
+
+    // Leaving via Back to Notebook clears stored summary
+    fireEvent.click(within(summary).getByRole("link", { name: "Back to Notebook" }));
+    expect(await screen.findByText("Notebook Route")).toBeTruthy();
+    expect(sessionStorage.getItem("littlebird:vocab-review-summary")).toBeNull();
+    reloaded.unmount();
+
+    // Subsequent visit with no due cards shows "All caught up"
+    const nextVisit = renderReview();
+    expect(await screen.findByText("All caught up for today")).toBeTruthy();
+    expect(screen.queryByTestId("vocab-review-summary")).toBeNull();
+    nextVisit.unmount();
+  });
+
+  it("clears stale stored summary when new due cards exist", async () => {
+    sessionStorage.setItem("littlebird:vocab-review-summary", JSON.stringify({
+      reviewedCount: 3,
+      ratingCounts: { again: 1, hard: 0, good: 2, easy: 0 },
+      lastScheduleFeedback: { word: "old", summary: "Next review in 1 day" },
+      completedAt: "2026-12-03T03:00:00Z",
+    }));
+    vi.mocked(vocabApi.getReviewQueue).mockResolvedValueOnce({
+      data: { dueCount: 1, totalSavedCount: 3, items: [sampleReviewCard1] },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/vocabulary/review"]}>
+        <Routes>
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId("vocab-flashcard")).toBeTruthy();
+    expect(screen.getByText("invoice")).toBeTruthy();
+    expect(screen.queryByTestId("vocab-review-summary")).toBeNull();
+    expect(sessionStorage.getItem("littlebird:vocab-review-summary")).toBeNull();
+  });
+
+  it("falls back safely to All caught up when stored review summary is corrupt or invalid", async () => {
+    sessionStorage.setItem("littlebird:vocab-review-summary", "{not-valid-json");
+    vi.mocked(vocabApi.getReviewQueue).mockResolvedValueOnce({
+      data: { dueCount: 0, totalSavedCount: 3, items: [] },
+    });
+
+    const first = render(
+      <MemoryRouter initialEntries={["/vocabulary/review"]}>
+        <Routes>
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("All caught up for today")).toBeTruthy();
+    expect(screen.queryByTestId("vocab-review-summary")).toBeNull();
+    expect(sessionStorage.getItem("littlebird:vocab-review-summary")).toBeNull();
+    first.unmount();
+
+    sessionStorage.setItem("littlebird:vocab-review-summary", JSON.stringify({
+      reviewedCount: 0,
+      ratingCounts: { again: 0, hard: 0, good: 0, easy: 0 },
+      lastScheduleFeedback: null,
+      completedAt: "2026-12-03T03:00:00Z",
+    }));
+    vi.mocked(vocabApi.getReviewQueue).mockResolvedValueOnce({
+      data: { dueCount: 0, totalSavedCount: 3, items: [] },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/vocabulary/review"]}>
+        <Routes>
+          <Route path="/vocabulary/review" element={<VocabularyReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("All caught up for today")).toBeTruthy();
+    expect(screen.queryByTestId("vocab-review-summary")).toBeNull();
   });
 });

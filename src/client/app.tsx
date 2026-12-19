@@ -18,7 +18,7 @@ import { MockExam, MockLobby, MockResultPage } from "./features/mockexam/pages";
 import { NexusFormsPage } from "./features/diagnostic/NexusFormsPage";
 import { LandingPage } from "./features/auth/LandingPage";
 import { AdminQuestActivationPage } from "./features/quests/admin-quest-activation-page";
-import { readQuestQAAvailability } from "./features/quests/quest-api";
+import { readQuestCatalogAvailability } from "./features/quests/quest-api";
 import { QuestDevRoute, questDevelopmentEnabled } from "./features/quests/quest-dev-route";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { VocabularyNotebookPage } from "./features/vocabulary/VocabularyNotebookPage";
@@ -62,7 +62,7 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled, questAvai
   enableDevQuests?: boolean;
   questAvailabilityPending?: boolean;
 } = {}) {
-  const enableStagingQuests = enableDevQuests && !import.meta.env.DEV;
+  const enableCatalogQuests = enableDevQuests && !import.meta.env.DEV;
   const questLoading = <WorldLoadingScreen label="Checking Quest availability…" />;
 
   return (
@@ -82,7 +82,7 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled, questAvai
             <Route path="/learn/quests" element={enableDevQuests ? <QuestDevRoute /> : questLoading} />
           )}
           <Route path="/learn/sectors/:part" element={<SectorPage />} />
-          <Route path="/learn/lessons/:lessonId" element={<LessonStudy enableQuestNotice={enableStagingQuests} />} />
+          <Route path="/learn/lessons/:lessonId" element={<LessonStudy enableQuestNotice={enableCatalogQuests} />} />
           <Route path="/learn/practice-sets/:locationId/:practicePlacementId" element={<LessonStudy />} />
           <Route path="/learn/profile" element={<ProfilePage />} />
           <Route path="/learn/diagnosis" element={<NexusScanPage />} />
@@ -96,9 +96,9 @@ export function AppRoutes({ enableDevQuests = questDevelopmentEnabled, questAvai
         <Route path="/learn/attempts/:attemptId" element={<AttemptStudy enableDevQuests={enableDevQuests || !import.meta.env.DEV} />} />
       </Route>
       <Route element={<RequireRole role="admin" />}>
-        <Route element={<AppShell enableQuestAdmin={enableStagingQuests} />}>
-          {(enableStagingQuests || questAvailabilityPending) && (
-            <Route path="/admin/quests" element={enableStagingQuests ? <AdminQuestActivationPage /> : questLoading} />
+        <Route element={<AppShell enableQuestAdmin={enableCatalogQuests} />}>
+          {(enableCatalogQuests || questAvailabilityPending) && (
+            <Route path="/admin/quests" element={enableCatalogQuests ? <AdminQuestActivationPage /> : questLoading} />
           )}
           <Route path="/admin/lessons" element={<LessonListPage />} />
           <Route path="/admin/users" element={<AdminUsersPage />} />
@@ -124,7 +124,7 @@ export function App() {
     async function discoverQuestAvailability() {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2000)]);
       try {
-        const enabled = await readQuestQAAvailability(signal);
+        const enabled = await readQuestCatalogAvailability(signal);
         if (!controller.signal.aborted) setQuestAvailability(enabled ? "enabled" : "disabled");
       } catch {
         if (controller.signal.aborted) return;

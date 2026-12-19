@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ApiError } from "../../shared/api";
 import { readQuestSubmitHint } from "./quest-activity-reference";
-import { launchDevQuest, readDevQuest } from "./quest-api";
+import { abandonQuestAttempt, launchDevQuest, readDevQuest } from "./quest-api";
 import { questAttemptPath } from "./quest-attempt-route";
 import { decodeQuestReadReference, questReferenceSearch, QUEST_DEV_VERSION, type QuestAttemptContext } from "./quest-contract-v0";
 import { QuestPage } from "./quest-page";
@@ -49,7 +49,7 @@ export function QuestDevRoute() {
     : undefined;
   const submission = submissionHint && readQuestSubmitHint(sessionSignal, submissionHint) ? submissionHint : undefined;
 
-  async function onLaunch(questId: string, checkpointId: string, action: QuestActionKind) {
+  function startAction() {
     const scope = createScope();
     if (!scope.isCurrent()) return;
     if (operations.current?.key !== operationKey) {
@@ -59,6 +59,13 @@ export function QuestDevRoute() {
     if (current.running) return;
     current.running = true;
     setLaunchState({ key: operationKey, busy: true });
+    return { scope, current };
+  }
+
+  async function onLaunch(questId: string, checkpointId: string, action: QuestActionKind) {
+    const operation = startAction();
+    if (!operation) return;
+    const { scope, current } = operation;
     const actionKey = JSON.stringify([questId, checkpointId, action]);
     try {
       let operationId = current.ids.get(actionKey);
@@ -81,7 +88,27 @@ export function QuestDevRoute() {
     }
   }
 
+  async function onAbandon(attemptId: string) {
+    const operation = startAction();
+    if (!operation) return;
+    const { scope, current } = operation;
+    try {
+      await abandonQuestAttempt(attemptId, scope);
+      if (scope.isCurrent()) navigate("/learn/quests", { replace: true });
+    } catch (error) {
+      if (!scope.isCurrent()) return;
+      if (error instanceof ApiError && error.status === 404) {
+        navigate("/learn/quests", { replace: true });
+        return;
+      }
+      setLaunchState({ key: operationKey, busy: false, error: "Could not abandon this attempt. Check its current status." });
+    } finally {
+      current.running = false;
+    }
+  }
+
   return <QuestPage readQuest={readQuest} scopeKey={selection.key} submission={submission} refreshKey={locationKey}
     showPrerequisite={!import.meta.env.DEV && reference !== undefined && !reference.questId && !reference.checkpointId && !reference.attemptId}
-    onLaunch={onLaunch} launchBusy={actionState?.busy} launchError={actionState?.error} />;
+    showAllQuestsLink={Boolean(reference?.questId || reference?.attemptId)}
+    onLaunch={onLaunch} onAbandon={onAbandon} launchBusy={actionState?.busy} launchError={actionState?.error} />;
 }

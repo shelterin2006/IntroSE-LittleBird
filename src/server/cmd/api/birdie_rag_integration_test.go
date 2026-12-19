@@ -122,9 +122,10 @@ func TestBirdieRAGWithMockProvider(t *testing.T) {
 	if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='diagnostic' WHERE id=$1", attempt.Data.ID); err != nil {
 		t.Fatal(err)
 	}
-	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, cookie), 404)
+	// Placement review is now allowed for owned submitted attempts (FG08-19); unapproved foreign access stays 404.
+	requireStatus(t, apiRequest(handler, http.MethodPost, "/api/birdie/chat", review, origin, foreign), 404)
 	if calls.Load() != 0 {
-		t.Fatal("Placement review reached the model")
+		t.Fatal("Foreign Placement review reached the model")
 	}
 	if _, err := pool.Exec(t.Context(), "UPDATE lesson_attempts SET kind='lesson' WHERE id=$1", attempt.Data.ID); err != nil {
 		t.Fatal(err)

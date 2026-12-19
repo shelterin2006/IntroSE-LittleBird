@@ -29,6 +29,10 @@ func Register(router chi.Router, service *Service) {
 				writeBirdieError(w, r, ErrAIUnavailable)
 				return
 			}
+			if err := service.checkAssessmentPolicy(r.Context(), actor); err != nil {
+				writeBirdieError(w, r, err)
+				return
+			}
 			var quota *LearnerQuota
 			if service.Quota != nil {
 				value, err := service.Quota.learnerQuota(r.Context(), actor)
@@ -60,12 +64,18 @@ func Register(router chi.Router, service *Service) {
 				writeBirdieError(w, r, ErrAIUnavailable)
 				return
 			}
+			if err := service.checkAssessmentPolicy(ctx, actor); err != nil {
+				writeBirdieError(w, r, err)
+				return
+			}
 			req, err := DecodeChatRequest(r.Body)
 			if err != nil {
 				writeBirdieError(w, r, err)
 				return
 			}
-			if req.Action != ExplainWithSources {
+			switch req.Action {
+			case ExplainWithSources, ExplainMistake, SuggestPractice:
+			default:
 				writeBirdieError(w, r, ErrInvalidContext)
 				return
 			}
@@ -103,6 +113,8 @@ func learner(w http.ResponseWriter, r *http.Request) (string, bool) {
 func writeBirdieError(w http.ResponseWriter, r *http.Request, err error) {
 	status, code, message := http.StatusServiceUnavailable, "AI_UNAVAILABLE", "Birdie is temporarily unavailable."
 	switch {
+	case errors.Is(err, ErrAssessmentActive):
+		status, code, message = http.StatusForbidden, "ASSESSMENT_ACTIVE", "Birdie is unavailable during an active mock exam."
 	case errors.Is(err, ErrInvalidPrompt):
 		status, code, message = http.StatusBadRequest, "INVALID_PROMPT", "Nội dung câu hỏi không hợp lệ."
 	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrProhibitedData):

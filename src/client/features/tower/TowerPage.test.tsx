@@ -109,4 +109,43 @@ describe("TowerPage", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByText("Floor 2 requires Level 3.")).toBeTruthy();
   });
+
+  it("FG06-19: locks Floor 2 below Lv 3, unlocks Floor 2 after EXP threshold and preserves best score after reload", async () => {
+    const beforeUnlock: TowerState = {
+      level: 2,
+      exp: 490,
+      scanComplete: true,
+      floors: [
+        { floor: 1, title: "Floor 1 · Entry Drill", description: "Opening drill.", requiredLevel: 1, unlocked: true, status: "available", lessonId: "l1", lessonTitle: "Part 5 Grammar" },
+        { floor: 2, title: "Floor 2 · Mid-Tier Mock", description: "Mid mock.", requiredLevel: 3, unlocked: false, status: "locked", lessonId: "l2", lessonTitle: "Part 6 Vocab" },
+        { floor: 3, title: "Floor 3 · Tower Trial", description: "Final trial.", requiredLevel: 5, unlocked: false, status: "locked", lessonId: "l3", lessonTitle: "Part 7 Reading" },
+      ],
+    };
+    const afterUnlock: TowerState = {
+      level: 3,
+      exp: 500,
+      scanComplete: true,
+      floors: [
+        { floor: 1, title: "Floor 1 · Entry Drill", description: "Opening drill.", requiredLevel: 1, unlocked: true, status: "cleared", lessonId: "l1", lessonTitle: "Part 5 Grammar", lastSubmittedAttemptId: "att-f1", bestCorrectCount: 4, bestTotalCount: 5 },
+        { floor: 2, title: "Floor 2 · Mid-Tier Mock", description: "Mid mock.", requiredLevel: 3, unlocked: true, status: "available", lessonId: "l2", lessonTitle: "Part 6 Vocab" },
+        { floor: 3, title: "Floor 3 · Tower Trial", description: "Final trial.", requiredLevel: 5, unlocked: false, status: "locked", lessonId: "l3", lessonTitle: "Part 7 Reading" },
+      ],
+    };
+    mockedReadTower.mockResolvedValueOnce(beforeUnlock).mockResolvedValueOnce(afterUnlock);
+    mockedStartFloor.mockResolvedValueOnce({ floor: 2, attemptId: "att-f2", resumed: false });
+
+    const first = renderTower();
+    expect(await screen.findByText("Your Level: Lv 2 (490 EXP)")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Locked (Lv 3)" }) as HTMLButtonElement).disabled).toBe(true);
+    first.unmount();
+
+    // Reload Tower after Floor 1 submission pushes EXP from 490 -> 500 (Lv 3).
+    renderTower();
+    expect(await screen.findByText("Your Level: Lv 3 (500 EXP)")).toBeTruthy();
+    expect(screen.getByText("Best internal score: 4/5")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Locked (Lv 3)" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Start Floor" }));
+    await waitFor(() => expect(mockedStartFloor).toHaveBeenCalledWith(2));
+    expect(await screen.findByRole("heading", { name: "Attempt Active" })).toBeTruthy();
+  });
 });

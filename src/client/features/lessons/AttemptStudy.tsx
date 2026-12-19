@@ -36,10 +36,11 @@ interface GigMeta {
   description: string;
 }
 
-function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
+function gigContext(attempt: AttemptPublic, steps: GigStep[], fromTower = false) {
   const part = steps[0]?.group.toeicPart ?? 0;
   const sector = sectorForPart(part);
   if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" as const };
+  if (fromTower) return { sector, place: "NEXUS Tower", exit: "/learn/tower", host: "ben" as const };
   const zone = attempt.practicePlacement?.locationId;
   const exit = sector ? sectorPath(sector.part, zone) : "/learn/map";
   return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? ("rook" as const) };
@@ -59,12 +60,49 @@ function questAttemptUnavailable(error: unknown) {
   return error instanceof QuestAttemptVerificationError || (error instanceof ApiError && [403, 404].includes(error.status));
 }
 
+function attemptIndexKey(attemptId: string): string {
+  return `littlebird:attempt-index:${attemptId}`;
+}
+
+function readStoredAttemptIndex(attemptId: string, stepCount: number): number {
+  if (stepCount <= 0) return 0;
+  try {
+    const raw = sessionStorage.getItem(attemptIndexKey(attemptId));
+    if (raw === null || !/^\d+$/.test(raw)) return 0;
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed) || parsed < 0) return 0;
+    return Math.min(parsed, stepCount - 1);
+  } catch {
+    return 0;
+  }
+}
+
+function writeStoredAttemptIndex(attemptId: string, index: number): void {
+  try {
+    sessionStorage.setItem(attemptIndexKey(attemptId), String(index));
+  } catch {
+    // Storage can be disabled.
+  }
+}
+
+function clearStoredAttemptIndex(attemptId: string): void {
+  try {
+    sessionStorage.removeItem(attemptIndexKey(attemptId));
+  } catch {
+    // Storage can be disabled.
+  }
+}
+
 function GigScene({ initial, meta, media, onBindingUnavailable, binding, sessionSignal, createScope }: GigSceneProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromTower = !binding && (location.state as { from?: string } | null)?.from === "tower";
   const { lang } = useContentLanguage();
   const [attempt, setAttempt] = useState(initial);
   const [tutorialOpen, setTutorialOpen] = useState(false);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    initial.status === "in_progress" ? readStoredAttemptIndex(initial.id, gigSteps(initial.groups).length) : 0,
+  );
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -81,17 +119,32 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
   const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "practice_lesson" : "placement_test");
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt, createScope);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
-  const context = gigContext(attempt, steps);
+  const context = gigContext(attempt, steps, fromTower);
   const title = attempt.practicePlacement?.title ?? meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
-  const exit = binding ? questReturnPath(binding, attempt.status === "submitted" || submissionHint) : context.exit;
+  const returnToQuests = lang === "vi" ? "Về danh sách quest" : "Return to quests";
+  let exit = context.exit;
+  if (binding) {
+    exit = attempt.status === "submitted" || submissionHint ? questReturnPath(binding, true) : "/learn/quests";
+  }
 
   useEffect(() => setAttempt(initial), [initial]);
   useEffect(() => questionRef.current?.focus(), [index]);
   useEffect(() => {
+    if (attempt.status === "submitted") {
+      clearStoredAttemptIndex(attempt.id);
+      return;
+    }
+    if (steps.length > 0) {
+      writeStoredAttemptIndex(attempt.id, Math.min(Math.max(index, 0), steps.length - 1));
+    }
+  }, [attempt.id, attempt.status, index, steps.length]);
+  useEffect(() => {
     if (attempt.status === "submitted" && media) releaseAttemptMedia(attempt.id);
   }, [attempt.status, attempt.id, media]);
   function leave() {
-    if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) navigate(context.exit);
+    if (window.confirm("Leave this attempt? Confirmed answers will be available when you return.")) {
+      navigate(exit);
+    }
   }
 
   if (attempt.status === "submitted") {
@@ -99,19 +152,24 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
       <div className="gig-result-screen">
         <AttemptFeedback attempt={attempt} title={title} place={context.place} createScope={binding ? createScope : undefined} actions={
           <>
-            <Link className="cb" to={exit}>{binding ? "Return to quests" : `Back to ${context.place}`}</Link>
+            {binding ? (
+              <>
+                <Link className="cb gold" to="/learn/quests">{returnToQuests}</Link>
+                <Link className="cb" to={exit}>{lang === "vi" ? "Kiểm tra tiến độ quest" : "Check quest progress"}</Link>
+              </>
+            ) : <Link className="cb" to={exit}>Back to {context.place}</Link>}
             {attempt.kind === "lesson" && !binding && (attempt.practicePlacement
               ? <Link className="cb gold" to={practiceStudyPath(attempt.practicePlacement.locationId, attempt.practicePlacement.placementId)}>Replay gig</Link>
               : <Link className="cb gold" to={`/learn/lessons/${encodeURIComponent(attempt.targetId)}`}>Replay gig</Link>)}
           </>
         } />
-        {binding && !attempt.result && <Link to={exit}>Return to quests</Link>}
+        {binding && !attempt.result && <Link to={exit}>{returnToQuests}</Link>}
         {message && <StatusBanner kind="error">{message}</StatusBanner>}
       </div>
     );
   }
   const step = steps[index];
-  if (!step) return <StatusBanner kind="error">This attempt has no questions. <Link to={exit}>{binding ? "Return to quests" : "Leave"}</Link></StatusBanner>;
+  if (!step) return <StatusBanner kind="error">This attempt has no questions. <Link to={exit}>{binding ? returnToQuests : "Leave"}</Link></StatusBanner>;
 
   const { group, question } = step;
   const answer = answers[question.id];
@@ -191,11 +249,15 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
         const status = await submitDevQuest(binding, scope);
         if (!scope.isCurrent() || status === "pending") return;
         const recovered = await readBoundAttempt(scope);
-        if (scope.isCurrent()) setAttempt(recovered);
+        if (scope.isCurrent()) {
+          if (recovered.status === "submitted") clearStoredAttemptIndex(attempt.id);
+          setAttempt(recovered);
+        }
         return;
       }
       const result = (await (scope ? submitAttempt(attempt.id, scope) : submitAttempt(attempt.id))).data;
       if (scope && !scope.isCurrent()) return;
+      clearStoredAttemptIndex(attempt.id);
       setAttempt({ ...attempt, status: "submitted", submittedAt: new Date().toISOString(), result });
     } catch (error) {
       if (scope && !scope.isCurrent()) return;
@@ -261,7 +323,7 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
             {lang === "vi" ? "Hướng dẫn" : "Tutorial"}
           </button>
         )}
-        {binding ? <Link className="cb sm" to={exit}>Return to quests</Link> :
+        {binding ? <Link className="cb sm" to={exit}>{returnToQuests}</Link> :
           <button type="button" className="cb sm" onClick={leave}>Leave</button>}
       </header>
       <div className="gig-split">

@@ -103,7 +103,8 @@ function checkpoint(value: unknown): QuestCheckpoint {
     throw invalid();
   }
   return { ...result, lessonId: activityId(data.lessonId), allowedActions,
-    ...(minimum === undefined ? {} : { minimumCorrectPercent: minimum }) };
+    ...(minimum === undefined ? {} : { minimumCorrectPercent: minimum }),
+    ...(data.abandonAttemptId === undefined ? {} : { abandonAttemptId: activityId(data.abandonAttemptId) }) };
 }
 
 function quest(value: unknown): Quest {

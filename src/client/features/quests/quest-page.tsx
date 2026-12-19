@@ -38,6 +38,8 @@ interface QuestPageProps {
   refreshKey?: string | number;
   scopeKey?: string;
   showPrerequisite?: boolean;
+  showAllQuestsLink?: boolean;
+  onAbandon?: (attemptId: string) => Promise<void>;
   onLaunch?: (questId: string, checkpointId: string, action: QuestActionKind) => Promise<void>;
   launchBusy?: boolean;
   launchError?: string;
@@ -100,12 +102,14 @@ function QuestCard({
   allowActions,
   pendingCheckpointId,
   onLaunch,
+  onAbandon,
   launchBusy,
 }: {
   quest: Quest;
   allowActions: boolean;
   pendingCheckpointId?: string;
   onLaunch?: QuestPageProps["onLaunch"];
+  onAbandon?: QuestPageProps["onAbandon"];
   launchBusy?: boolean;
 }) {
   const { lang } = useContentLanguage();
@@ -139,6 +143,20 @@ function QuestCard({
                 {allowActions && quest.status !== "locked" && (onLaunch || pendingCheckpointId !== checkpoint.id) && (
                   <QuestActions item={checkpoint} busy={launchBusy} confirming={pendingCheckpointId === checkpoint.id}
                     launch={onLaunch ? (kind) => onLaunch(quest.id, checkpoint.id, kind) : undefined} />
+                )}
+                {allowActions && onAbandon && checkpoint.abandonAttemptId && pendingCheckpointId !== checkpoint.id && (
+                  <button type="button" className="btn btn-danger btn-small quest-abandon" disabled={launchBusy}
+                    aria-label={lang === "vi" ? `Bỏ lượt ${checkpoint.title}` : `Abandon attempt for ${checkpoint.title}`}
+                    onClick={() => {
+                      const id = checkpoint.abandonAttemptId;
+                      if (id && window.confirm(lang === "vi"
+                        ? "Bỏ lượt đang làm? Câu đã trả lời trong lượt này sẽ không được dùng lại. Các chặng đã hoàn thành vẫn được giữ."
+                        : "Abandon this attempt? If you return, you will start this checkpoint with a fresh attempt. Completed checkpoints stay saved.")) {
+                        void onAbandon(id);
+                      }
+                    }}>
+                    {lang === "vi" ? "Bỏ lượt đang làm" : "Abandon attempt"}
+                  </button>
                 )}
               </div>
             </li>
@@ -218,7 +236,7 @@ function QuestOutcomes({ snapshot, allowNextAction }: { snapshot: QuestSnapshot;
   );
 }
 
-export function QuestPage({ readQuest, submission, refreshKey, scopeKey, showPrerequisite, onLaunch, launchBusy, launchError }: QuestPageProps) {
+export function QuestPage({ readQuest, submission, refreshKey, scopeKey, showPrerequisite, showAllQuestsLink, onLaunch, onAbandon, launchBusy, launchError }: QuestPageProps) {
   const { lang } = useContentLanguage();
   const { view, retry } = useQuest(readQuest, { submission, refreshKey, scopeKey });
   const unavailable = view.status === "unavailable";
@@ -229,11 +247,34 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, showPre
   const pendingOutcomes = snapshot && (pendingQuestRewards(snapshot).length > 0 ||
     snapshot.zones.some((zone) => zone.status === "pending" || (zone.status === "locked" && zone.unlockPending)));
 
+  const quests = snapshot?.quests ?? [];
+  const openQuests = quests.filter((quest) => quest.status !== "completed");
+  const completedQuests = quests.filter((quest) => quest.status === "completed");
+
+  function renderQuestList(items: readonly Quest[], label: string) {
+    if (items.length === 0) return null;
+    return (
+      <ul className="quest-list" aria-label={label}>
+        {items.map((quest) => (
+          <li key={quest.id}>
+            <QuestCard quest={quest} allowActions={ready}
+              pendingCheckpointId={pending && (!view.submission?.questId || view.submission.questId === quest.id)
+                ? view.submission?.checkpointId : undefined}
+              onLaunch={onLaunch} onAbandon={onAbandon} launchBusy={launchBusy} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <section className="quest-page" aria-labelledby="quest-page-title">
       <header className="page-header">
         <h1 id="quest-page-title">Quests</h1>
-        <Link className="btn" to="/learn/map">Return to District Map</Link>
+        <div className="actions actions-inline">
+          {showAllQuestsLink && <Link className="btn btn-primary" to="/learn/quests">{lang === "vi" ? "Tất cả Quest" : "All quests"}</Link>}
+          <Link className="btn" to="/learn/map">Return to District Map</Link>
+        </div>
       </header>
 
       {view.status === "loading" && <WorldLoadingScreen label="Loading quests…" />}
@@ -275,25 +316,16 @@ export function QuestPage({ readQuest, submission, refreshKey, scopeKey, showPre
               : "Start or continue an activity from Quests to earn checkpoint credit."}</p>
           )}
           <div className="quest-content">
-            {snapshot.quests.length > 0 && (
-              <ul className="quest-list" aria-label="Quests">
-                {snapshot.quests.map((quest) => (
-                  <li key={quest.id}>
-                    <QuestCard
-                      quest={quest}
-                      allowActions={ready}
-                      pendingCheckpointId={pending && (!view.submission?.questId || view.submission.questId === quest.id)
-                        ? view.submission?.checkpointId : undefined}
-                      onLaunch={onLaunch}
-                      launchBusy={launchBusy}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
+            {renderQuestList(openQuests, "Quests")}
             <QuestOutcomes snapshot={snapshot} allowNextAction={ready && !pending} />
           </div>
-          {ready && showPrerequisite && <QuestPrerequisite onRefresh={retry} knownQuestIds={snapshot.quests.map((quest) => quest.id)} />}
+          {ready && showPrerequisite && <QuestPrerequisite onRefresh={retry} knownQuestIds={quests.map((quest) => quest.id)} />}
+          {completedQuests.length > 0 && (
+            <section className="quest-completed" aria-labelledby="completed-quests-heading">
+              <h2 id="completed-quests-heading">{lang === "vi" ? "Quest đã hoàn thành" : "Completed quests"}</h2>
+              {renderQuestList(completedQuests, lang === "vi" ? "Quest đã hoàn thành" : "Completed quests")}
+            </section>
+          )}
         </>
       )}
     </section>

@@ -36,6 +36,7 @@ type Checkpoint struct {
 	LockReason            string   `json:"lockReason,omitempty"`
 	AllowedActions        []string `json:"allowedActions"`
 	MinimumCorrectPercent int      `json:"minimumCorrectPercent,omitempty"`
+	AbandonAttemptID      string   `json:"abandonAttemptId,omitempty"`
 }
 
 type Submission struct {
@@ -65,7 +66,7 @@ const checkpointsSQL = `SELECT q.id, q.title, c.id, c.title, c.lesson_id::text,
 		WHERE b.owner_id = t.owner_id AND b.quest_id = c.quest_id
 			AND b.checkpoint_id = c.prerequisite_id AND e.qualified),
 	COALESCE(history.completed, false), COALESCE(history.active_attempt, ''),
-	COALESCE(history.review_attempt, '')
+	COALESCE(history.review_attempt, ''), COALESCE(history.abandon_attempt, '')
 	FROM fg07_dev.assignments t JOIN fg07_dev.quests q ON q.id = t.quest_id
 	JOIN fg07_dev.checkpoints c ON c.quest_id = q.id
 	LEFT JOIN fg07_dev.activity_visibility v
@@ -75,6 +76,7 @@ const checkpointsSQL = `SELECT q.id, q.title, c.id, c.title, c.lesson_id::text,
 	LEFT JOIN LATERAL (
 		SELECT bool_or(e.qualified) AS completed,
 			max(b.attempt_id::text) FILTER (WHERE b.active) AS active_attempt,
+			max(b.attempt_id::text) FILTER (WHERE b.active AND i.attempt_id IS NULL) AS abandon_attempt,
 			(array_agg(b.attempt_id::text ORDER BY i.recorded_order DESC, b.attempt_id DESC)
 				FILTER (WHERE e.attempt_id IS NOT NULL))[1] AS review_attempt
 		FROM fg07_dev.bindings b LEFT JOIN fg07_dev.intents i USING (attempt_id)
@@ -89,7 +91,7 @@ func scanCheckpoint(row pgx.Row) (checkpointRecord, error) {
 	err := row.Scan(&checkpoint.questID, &checkpoint.questTitle, &checkpoint.ID, &checkpoint.Title,
 		&checkpoint.LessonID, &checkpoint.ruleVersion, &checkpoint.minimumCorrectPercent,
 		&checkpoint.replayAllowed, &checkpoint.published, &checkpoint.prerequisiteTitle,
-		&checkpoint.prerequisiteSatisfied, &checkpoint.completed, &checkpoint.activeAttempt, &checkpoint.reviewAttempt)
+		&checkpoint.prerequisiteSatisfied, &checkpoint.completed, &checkpoint.activeAttempt, &checkpoint.reviewAttempt, &checkpoint.AbandonAttemptID)
 	return checkpoint, err
 }
 

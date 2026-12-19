@@ -67,13 +67,12 @@ func run() error {
 		return err
 	}
 	principalSetting := os.Getenv("DEV_PRINCIPAL")
-	questEnabled, err := fg07devconfig.Enabled(appEnv, os.Getenv("FG07_DEV_ENABLED"), principalSetting)
-	if err != nil {
-		return err
-	}
-	cfg.QuestQA, err = fg07devconfig.QAEnabled(appEnv, os.Getenv("FG07_STAGING_QA_ENABLED"), principalSetting)
-	if err != nil {
-		return err
+	var localQuest bool
+	if !cfg.QuestCatalog {
+		localQuest, err = fg07devconfig.Enabled(appEnv, os.Getenv("FG07_DEV_ENABLED"), principalSetting)
+		if err != nil {
+			return err
+		}
 	}
 	devPrincipal, fixture, err := auth.DevPrincipal(appEnv, principalSetting)
 	if err != nil {
@@ -88,7 +87,7 @@ func run() error {
 	defer cancelOpen()
 	databaseURL := os.Getenv("DATABASE_URL")
 	var pool *pgxpool.Pool
-	if questEnabled {
+	if localQuest {
 		var local *pgxpool.Config
 		local, err = fg07devconfig.LocalDatabaseConfig(databaseURL)
 		if err != nil {
@@ -104,17 +103,11 @@ func run() error {
 	}
 	defer pool.Close()
 
-	if cfg.QuestQA {
-		if _, err := db.ApplyMigrations(openCtx, pool, fg07.Migrations, "migrations"); err != nil {
-			return fmt.Errorf("prepare FG07 staging QA schema: %w", err)
-		}
-	}
-	questActive := questEnabled || cfg.QuestQA
-	quest, err := configureQuestDevelopment(openCtx, pool, questActive)
+	quest, err := configureQuest(openCtx, pool, cfg.QuestCatalog, localQuest)
 	if err != nil {
 		return err
 	}
-	cfg.QuestPaused = quest != nil && !questActive
+	cfg.QuestPaused = quest != nil && !cfg.QuestCatalog && !localQuest
 	cancelOpen()
 
 	if fixture != nil {
@@ -144,7 +137,7 @@ func run() error {
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute,
 	}
-	if quest != nil && questActive {
+	if quest != nil && !cfg.QuestPaused {
 		workerCtx, stopWorker := context.WithCancel(ctx)
 		workerDone := make(chan struct{})
 		go func() {
@@ -175,10 +168,15 @@ func run() error {
 	return server.Shutdown(shutdownCtx)
 }
 
-func configureQuestDevelopment(ctx context.Context, pool *pgxpool.Pool, enabled bool) (*questdev.Service, error) {
-	if enabled {
+func configureQuest(ctx context.Context, pool *pgxpool.Pool, deployed, local bool) (*questdev.Service, error) {
+	if deployed {
+		if _, err := db.ApplyMigrations(ctx, pool, fg07.Migrations, "migrations"); err != nil {
+			return nil, fmt.Errorf("prepare FG07 catalog schema: %w", err)
+		}
+	}
+	if deployed || local {
 		if err := questdev.CheckSchema(ctx, pool); err != nil {
-			return nil, fmt.Errorf("prepare FG07 development schema with seedfg07dev: %w", err)
+			return nil, fmt.Errorf("check FG07 schema: %w", err)
 		}
 		return questdev.New(pool), nil
 	}
@@ -201,7 +199,7 @@ func configureQuestDevelopment(ctx context.Context, pool *pgxpool.Pool, enabled 
 	return nil, nil
 }
 
-// newAPIHandler composes the feature routers behind the staging authentication boundary. Keeping
+// newAPIHandler composes the feature routers behind the session authentication boundary. Keeping
 // composition separate from process startup lets integration tests exercise the same middleware
 // and route tree that production serves.
 func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Handler) http.Handler,
@@ -216,7 +214,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		r.Use(httpx.RequestID, httpx.Recover, devPrincipal)
 		r.Get("/api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 			status := map[string]string{"status": "ok"}
-			if cfg.QuestQA && !cfg.QuestPaused && quest != nil && fixture == nil {
+			if cfg.QuestCatalog && !cfg.QuestPaused && quest != nil && fixture == nil {
 				status["questContract"] = questdev.ContractVersion
 			}
 			w.Header().Set("Cache-Control", "no-store")
@@ -228,7 +226,7 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				return sessionauth.Authenticate(pool, auth.RequireAdmin(next))
 			}
 		}
-		if cfg.QuestQA && !cfg.QuestPaused && quest != nil && fixture == nil {
+		if cfg.QuestCatalog && !cfg.QuestPaused && quest != nil && fixture == nil {
 			quest.RegisterActivationAdmin(r.With(adminGuard), sessionauth.RecheckAdminSession)
 		}
 		contentService := content.NewService(pool, audio).WithMediaStorage(content.NewMediaStorageFromEnv(os.Getenv("APP_ENV"), os.Getenv))
@@ -255,6 +253,12 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 		lessonService := lessonattempts.NewService(lessonStore, lessonpostgres.UUIDGenerator{}, lessonpostgres.Clock{}, lessonOptions...)
 		mediaOrigin := os.Getenv("R2_PUBLIC_URL")
 		mediaReader := lessonattempts.NewPublicMediaReader(mediaOrigin, mediaClient)
+		birdieRuntime, birdieErr := birdie.NewRuntime(pool, mediaReader, nil, quest != nil)
+		if birdieErr != nil {
+			slog.Warn("FG08 Birdie disabled", "reason", birdieErr.Error())
+		} else if birdieRuntime == nil {
+			slog.Info("FG08 Birdie disabled", "reason", "BIRDIE_ENABLED is unset or false")
+		}
 		r.Route("/api/v1", func(api chi.Router) {
 			withSession := func(router chi.Router) {
 				if fixture == nil {
@@ -266,6 +270,9 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				translations := contentlang.NewStore(pool)
 				lessondelivery.NewHandler(lessondelivery.NewService(lessondelivery.NewSQLContentReader(pool)).WithPreparedMedia(mediaOrigin, mediaReader)).WithTranslations(translations).Register(learner)
 				attemptHandler := lessonattempts.NewHandler(lessonService).WithPinnedMedia(mediaReader).WithTranslations(translations)
+				if birdieRuntime != nil {
+					attemptHandler = attemptHandler.WithMockBirdie(birdieRuntime.ExplainMockQuestion)
+				}
 				attemptHandler.Register(learner)
 				attemptHandler.RegisterMocks(learner)
 				lessonprogress.NewHandler(lessonStore).Register(learner)
@@ -277,8 +284,8 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				registerNexusPreflight(learner, pool, mediaOrigin, mediaReader)
 				vocabulary.NewHandler(pool).Register(learner)
 				if quest != nil && fixture == nil && !cfg.QuestPaused {
-					if cfg.QuestQA {
-						quest.RegisterStaging(learner)
+					if cfg.QuestCatalog {
+						quest.RegisterCatalog(learner)
 					} else {
 						quest.Register(learner)
 					}
@@ -297,13 +304,6 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 				lessonprogress.RegisterRecommendations(private, lessonStore)
 			})
 		})
-		birdieRuntime, birdieErr := birdie.NewRuntime(pool,
-			lessonattempts.NewPublicMediaReader(os.Getenv("R2_PUBLIC_URL"), mediaClient), nil, quest != nil)
-		if birdieErr != nil {
-			slog.Warn("FG08 Birdie disabled", "reason", birdieErr.Error())
-		} else if birdieRuntime == nil {
-			slog.Info("FG08 Birdie disabled", "reason", "BIRDIE_ENABLED is unset or false")
-		}
 		birdie.Register(r.With(func(next http.Handler) http.Handler {
 			authenticated := sessionauth.AuthenticateWithErrors(pool, next, func(w http.ResponseWriter, r *http.Request, status int, _, message string) {
 				code := "POLICY_UNAVAILABLE"
@@ -330,15 +330,15 @@ func newAPIHandler(pool *pgxpool.Pool, cfg app.Config, devPrincipal func(http.Ha
 	protected := protection.Handler(router)
 	adminQuestPath := "/api/v1" + questdev.AdminQuestPath
 	questPath := "/api/v1" + questdev.RoutePrefix
-	if cfg.QuestQA {
-		questPath = "/api/v1" + questdev.StagingRoutePrefix
+	if cfg.QuestCatalog {
+		questPath = "/api/v1" + questdev.CatalogRoutePrefix
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/birdie" || strings.HasPrefix(r.URL.Path, "/api/birdie/") {
 			w.Header().Set("Cache-Control", "no-store")
 		}
 		if quest != nil && (r.URL.Path == questPath || strings.HasPrefix(r.URL.Path, questPath+"/") ||
-			(cfg.QuestQA && (r.URL.Path == adminQuestPath || strings.HasPrefix(r.URL.Path, adminQuestPath+"/")))) {
+			(cfg.QuestCatalog && (r.URL.Path == adminQuestPath || strings.HasPrefix(r.URL.Path, adminQuestPath+"/")))) {
 			w = privateQuestResponse{w}
 		}
 		protected.ServeHTTP(w, r)
