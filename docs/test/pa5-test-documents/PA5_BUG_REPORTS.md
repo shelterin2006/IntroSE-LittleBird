@@ -1,6 +1,6 @@
 # PA5 Bug Reports
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Little Bird TOEIC Journey · PA5 QA package
 
@@ -10,11 +10,11 @@ The current Team 2 Bug report contains 32 defects. This report pairs each record
 
 ## Report scope and evidence
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="report-scope"></a>
 
-**30** defects have an identified merged repair. Eighteen have earlier recorded passing retests (four staging and fourteen local). Twelve additional PR #90 repairs have branch or CI evidence. The consolidated image is deployed to staging. A fresh per-defect staging retest is unverified for those twelve. Of the two remaining defects, one has a live retest with regression coverage. The other has a passing quota case and an unverified harness correction. The tracker’s date column is labeled simulated, so those values are reproduced as simulated log dates. The report reconciles the 32 tracker rows with GitHub evidence. PR #90 also describes the deferral and numeric sorting changes associated with FG03-BUG-01 and FG06-BUG-06, which are outside the current tracker. The active sorting case FG06-17 links to PR #90. [Current Bug report rows](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A1:I33) · [Execution summary](PA5_TEST_EXECUTION_RESULTS.md#group-summary)
+**30** defects have an identified merged repair. Eighteen have earlier recorded passing retests (four staging and fourteen local). Twelve additional PR #90 repairs have branch or CI evidence. The consolidated image is deployed to staging. A fresh per-defect staging retest is unverified for those twelve. Of the two remaining defects, one has a live retest with regression coverage. The other has a passing quota case and an unverified harness correction. The workbook’s simulated incident dates are omitted here. Evidence dates appear with the corresponding execution or retest records. The report reconciles the 32 tracker rows with GitHub evidence. PR #90 also describes the deferral and numeric sorting changes associated with FG03-BUG-01 and FG06-BUG-06, which are outside the current tracker. The active sorting case FG06-17 links to PR #90. [Current Bug report rows](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A1:I33) · [Execution summary](PA5_TEST_EXECUTION_RESULTS.md#group-summary)
 
 | Defect | Regression case | PR evidence | Retest evidence |
 | --- | --- | --- | --- |
@@ -53,11 +53,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG02-BUG-01 · Teaching and placement controls lost their styling
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02-bug-01"></a>
 
-**Group** FG02 · **Severity** Low · **Simulated log date** 2026-12-15 · **Reporter in tracker** Tạ Đức Dũng
+**Group** FG02 · **Severity** Low · **Reporter in tracker** Tạ Đức Dũng
 
 **Reproduction.**
 
@@ -76,11 +76,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG02-BUG-02 · Learners were redirected without an access-denied message
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02-bug-02"></a>
 
-**Group** FG02 · **Severity** Low · **Simulated log date** 2026-12-16 · **Reporter in tracker** Tạ Đức Dũng
+**Group** FG02 · **Severity** Low · **Reporter in tracker** Tạ Đức Dũng
 
 **Reproduction.**
 
@@ -99,11 +99,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG02-BUG-03 · Published Teaching content was hidden
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02-bug-03"></a>
 
-**Group** FG02 · **Severity** Medium · **Simulated log date** 2026-12-17 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG02 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -122,11 +122,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG02-BUG-04 · The admin Teaching API used PascalCase
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02-bug-04"></a>
 
-**Group** FG02 · **Severity** Low · **Simulated log date** 2026-12-17 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG02 · **Severity** Low · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -145,11 +145,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG02-BUG-05 · Uploading a new Part 1 image returned MEDIA_UNAVAILABLE
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02-bug-05"></a>
 
-**Group** FG02 · **Severity** Medium · **Simulated log date** 2026-12-15 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG02 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -168,11 +168,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG02-BUG-06 · Draft Teaching could not be deleted
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02-bug-06"></a>
 
-**Group** FG02 · **Severity** Medium · **Simulated log date** 2026-12-17 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG02 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -191,11 +191,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG03-BUG-02 · NEXUS reload reset the current question
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg03-bug-02"></a>
 
-**Group** FG03 · **Severity** Medium · **Simulated log date** 2026-12-14 · **Reporter in tracker** Lê Trần Nguyên Ngọc
+**Group** FG03 · **Severity** Medium · **Reporter in tracker** Lê Trần Nguyên Ngọc
 
 **Reproduction.**
 
@@ -214,11 +214,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG03-BUG-03 · Diagnosis offered no Resume action for an in-progress NEXUS attempt
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg03-bug-03"></a>
 
-**Group** FG03 · **Severity** High · **Simulated log date** 2026-12-16 · **Reporter in tracker** Lê Trần Nguyên Ngọc
+**Group** FG03 · **Severity** High · **Reporter in tracker** Lê Trần Nguyên Ngọc
 
 **Reproduction.**
 
@@ -238,11 +238,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG04-BUG-01 · The Accuracy column was clipped at 1280 × 800
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg04-bug-01"></a>
 
-**Group** FG04 · **Severity** Low · **Simulated log date** 2026-12-15 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG04 · **Severity** Low · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -261,11 +261,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG06-BUG-01 · Night City HUD covered interaction targets
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06-bug-01"></a>
 
-**Group** FG06 · **Severity** High · **Simulated log date** 2026-12-10 · **Reporter in tracker** Tạ Đức Dũng
+**Group** FG06 · **Severity** High · **Reporter in tracker** Tạ Đức Dũng
 
 **Reproduction.**
 
@@ -284,11 +284,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG06-BUG-02 · AFTERLIFE opened the wrong destination
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06-bug-02"></a>
 
-**Group** FG06 · **Severity** High · **Simulated log date** 2026-12-09 · **Reporter in tracker** Tạ Đức Dũng
+**Group** FG06 · **Severity** High · **Reporter in tracker** Tạ Đức Dũng
 
 **Reproduction.**
 
@@ -307,11 +307,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG06-BUG-03 · An invisible obstruction blocked the sidewalk beside Grace
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06-bug-03"></a>
 
-**Group** FG06 · **Severity** High · **Simulated log date** 2026-12-10 · **Reporter in tracker** Tạ Đức Dũng
+**Group** FG06 · **Severity** High · **Reporter in tracker** Tạ Đức Dũng
 
 **Reproduction.**
 
@@ -330,11 +330,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG06-BUG-04 · The avatar disappeared under the right HUD
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06-bug-04"></a>
 
-**Group** FG06 · **Severity** Medium · **Simulated log date** 2026-12-08 · **Reporter in tracker** Tạ Đức Dũng
+**Group** FG06 · **Severity** Medium · **Reporter in tracker** Tạ Đức Dũng
 
 **Reproduction.**
 
@@ -353,11 +353,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG06-BUG-07 · Tower reused a graded lesson on a newly unlocked floor
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06-bug-07"></a>
 
-**Group** FG06 · **Severity** Medium · **Simulated log date** 2026-12-16 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG06 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -377,11 +377,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG07-BUG-01 · Completing a quest did not return the learner to the full list
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg07-bug-01"></a>
 
-**Group** FG07 · **Severity** Medium · **Simulated log date** 2026-12-17 · **Reporter in tracker** Sử Trường Giang
+**Group** FG07 · **Severity** Medium · **Reporter in tracker** Sử Trường Giang
 
 **Reproduction.**
 
@@ -401,11 +401,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG07-BUG-02 · Keyboard focus was hidden during quest navigation
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg07-bug-02"></a>
 
-**Group** FG07 · **Severity** Medium · **Simulated log date** 2026-12-17 · **Reporter in tracker** Sử Trường Giang
+**Group** FG07 · **Severity** Medium · **Reporter in tracker** Sử Trường Giang
 
 **Reproduction.**
 
@@ -425,11 +425,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-01 · Birdie advertised availability but could not send
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-01"></a>
 
-**Group** FG08 · **Severity** High · **Simulated log date** 2026-12-14 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** High · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -448,11 +448,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-02 · Practice suggestions omitted saved study preferences
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-02"></a>
 
-**Group** FG08 · **Severity** Medium · **Simulated log date** 2026-12-15 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -472,11 +472,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-03 · A follow-up used an older, unrelated topic
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-03"></a>
 
-**Group** FG08 · **Severity** Medium · **Simulated log date** 2026-12-14 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -495,11 +495,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-04 · The RAG quota assertion disagreed with reservation logs
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-04"></a>
 
-**Group** FG08 · **Severity** Low · **Simulated log date** 2026-12-17 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** Low · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -518,11 +518,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-05 · The outbound privacy check sent mock credential text
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-05"></a>
 
-**Group** FG08 · **Severity** Medium · **Simulated log date** 2026-12-17 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -541,11 +541,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-06 · A primary model timeout ended the request before fallback
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-06"></a>
 
-**Group** FG08 · **Severity** High · **Simulated log date** 2026-12-17 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** High · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -564,11 +564,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-07 · An invalid model JSON response skipped fallback
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-07"></a>
 
-**Group** FG08 · **Severity** Medium · **Simulated log date** 2026-12-17 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -587,11 +587,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-08 · Birdie answered an image-dependent Part 1 item without its image
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-08"></a>
 
-**Group** FG08 · **Severity** High · **Simulated log date** 2026-12-15 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** High · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -610,11 +610,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08-BUG-09 · Birdie review excluded Placement and Mock attempts
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-bug-09"></a>
 
-**Group** FG08 · **Severity** High · **Simulated log date** 2026-12-15 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG08 · **Severity** High · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -633,11 +633,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG09-BUG-01 · Save Word returned 500 on PostgreSQL 18
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09-bug-01"></a>
 
-**Group** FG09 · **Severity** High · **Simulated log date** 2026-11-29 · **Reporter in tracker** Sử Trường Giang
+**Group** FG09 · **Severity** High · **Reporter in tracker** Sử Trường Giang
 
 **Reproduction.**
 
@@ -656,11 +656,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG09-BUG-02 · Reload cleared the vocabulary filter and selected word
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09-bug-02"></a>
 
-**Group** FG09 · **Severity** Medium · **Simulated log date** 2026-12-01 · **Reporter in tracker** Lê Trần Nguyên Ngọc
+**Group** FG09 · **Severity** Medium · **Reporter in tracker** Lê Trần Nguyên Ngọc
 
 **Reproduction.**
 
@@ -679,11 +679,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG09-BUG-03 · The vocabulary detail pane had no Delete action
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09-bug-03"></a>
 
-**Group** FG09 · **Severity** Medium · **Simulated log date** 2026-12-01 · **Reporter in tracker** Lê Trần Nguyên Ngọc
+**Group** FG09 · **Severity** Medium · **Reporter in tracker** Lê Trần Nguyên Ngọc
 
 **Reproduction.**
 
@@ -702,11 +702,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG09-BUG-04 · Reloading after vocabulary review replaced the session summary
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09-bug-04"></a>
 
-**Group** FG09 · **Severity** Medium · **Simulated log date** 2026-12-18 · **Reporter in tracker** Lê Trần Nguyên Ngọc
+**Group** FG09 · **Severity** Medium · **Reporter in tracker** Lê Trần Nguyên Ngọc
 
 **Reproduction.**
 
@@ -726,11 +726,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG10-BUG-01 · The standard Birdie chat responded while a timed Mock was active
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-bug-01"></a>
 
-**Group** FG10 · **Severity** High · **Simulated log date** 2026-12-17 · **Reporter in tracker** Lê Trần Nguyên Ngọc
+**Group** FG10 · **Severity** High · **Reporter in tracker** Lê Trần Nguyên Ngọc
 
 **Reproduction.**
 
@@ -750,11 +750,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG10-BUG-02 · Submitted Mock review returned 503 when no explainer was connected
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-bug-02"></a>
 
-**Group** FG10 · **Severity** Medium · **Simulated log date** 2026-12-15 · **Reporter in tracker** Nguyễn Diệp Thân
+**Group** FG10 · **Severity** Medium · **Reporter in tracker** Nguyễn Diệp Thân
 
 **Reproduction.**
 
@@ -773,11 +773,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG10-BUG-03 · Navigating within one Listening group restarted audio
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-bug-03"></a>
 
-**Group** FG10 · **Severity** Medium · **Simulated log date** 2026-12-17 · **Reporter in tracker** Lê Trần Nguyên Ngọc
+**Group** FG10 · **Severity** Medium · **Reporter in tracker** Lê Trần Nguyên Ngọc
 
 **Reproduction.**
 

@@ -1,16 +1,16 @@
 # PA5 Test Execution Results
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Little Bird TOEIC Journey · PA5 QA package
 
 [Test Plan](PA5_TEST_PLAN.md) · [Test Cases](PA5_TEST_CASES.md) · [Bug Reports](PA5_BUG_REPORTS.md)
 
-**Recorded result · 120 Pass of 120 active cases (100%).** The active results use Team 2’s Test cases tab and reconcile with the execution totals in Test report. Dates come from the source rows. Five later archive checks are listed separately. [Live Test report](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1638662535#gid=1638662535) · [Live Test cases](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297)
+**Team workbook · 120 recorded Pass across 120 active cases.** The active results use Team 2’s Test cases tab and reconcile with the execution totals in Test report. Execution dates are transcribed from the team QA records. The separately simulated dates in the Bug report tab are omitted from the submission. Five later archive checks are listed separately. [Live Test report](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1638662535#gid=1638662535) · [Live Test cases](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297)
 
 ## Execution summary by group
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="group-summary"></a>
 
@@ -30,11 +30,11 @@ Repository references for this revision are [staging 6d31c5f2](https://github.co
 | FG10 Timed mock exams | 3 | 3 | 0 | 0 | [Results](#fg10-results) |
 | **Total** | 120 | 120 | 0 | 0 | 100% of recorded cases passed |
 
-**Evidence labels.** Staging and Local identify the recorded environment. Staging + local uses both. Live provider denotes a provider run without a verified staging source. For a QA environment unspecified or a confirmed pass with no environment, retain the evidence label as recorded. The current active run has no failed cases. The defect report retains original failures and records the available repair and retest evidence. [Defect trace](PA5_BUG_REPORTS.md#report-scope)
+**Evidence labels.** Staging and Local identify the recorded environment. Staging + local uses both. Live provider denotes a provider run without a verified staging source. For a QA environment unspecified or a confirmed pass with no environment, retain the evidence label as recorded. The current workbook has no failed cases. The separate quota harness assertion in FG08-BUG-04 remains unverified. FG08-20 records a pass for its workbook criteria on quota behavior. The defect report retains the original failures and recorded retest evidence. [Defect trace](PA5_BUG_REPORTS.md#report-scope)
 
 ## FG01 Authentication and authorization
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg01-results"></a>
 
@@ -47,7 +47,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG02 Learning-content administration
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02-results"></a>
 
@@ -77,7 +77,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG03 Study profile and placement
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg03-results"></a>
 
@@ -91,7 +91,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG04 Listening and Reading practice
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg04-results"></a>
 
@@ -118,7 +118,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG05 Progress and EXP
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg05-results"></a>
 
@@ -131,7 +131,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG06 Map and learning-area progression
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06-results"></a>
 
@@ -163,7 +163,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG07 Quests and checkpoints
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg07-results"></a>
 
@@ -192,7 +192,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08 Birdie AI study help
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-results"></a>
 
@@ -228,7 +228,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG09 Vocabulary Notebook and review
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09-results"></a>
 
@@ -250,7 +250,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG10 Timed mock exams
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-results"></a>
 
@@ -264,7 +264,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## Merge, deployment and CI evidence
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 - **PR #90 merged and deployed.** The PR run passed Go/PostgreSQL, client and image checks. The merge build for e401773f published and deployed the staging image. SSH and an HTTP health check confirmed the runtime. [PR CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189) · [Merge deployment](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50493758229)
 - **Consolidated QA.** PR #90 includes the separate 20-case FG01/FG05 suite and the Mock Birdie repairs. Workbook totals continue to represent the 120 active cases. The runtime checks establish image identity and liveness. Feature-level staging retests require separate evidence. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90)
@@ -272,7 +272,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## Supporting archive results
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="archive-results"></a>
 

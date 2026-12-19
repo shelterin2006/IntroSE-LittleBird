@@ -1,6 +1,6 @@
 # PA5 Test Cases
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Little Bird TOEIC Journey · PA5 QA package
 
@@ -10,13 +10,13 @@ The active matrix contains 120 numbered cases. Use the linked Team 2 sheet row f
 
 ## Group index
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 [FG01](#fg01) · [FG02](#fg02) · [FG03](#fg03) · [FG04](#fg04) · [FG05](#fg05) · [FG06](#fg06) · [FG07](#fg07) · [FG08](#fg08) · [FG09](#fg09) · [FG10](#fg10)
 
 ## FG01 Authentication and authorization
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg01"></a>
 
@@ -29,7 +29,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG02 Learning-content administration
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02"></a>
 
@@ -59,7 +59,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG03 Study profile and placement
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg03"></a>
 
@@ -73,7 +73,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG04 Listening and Reading practice
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg04"></a>
 
@@ -100,7 +100,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG05 Progress and EXP
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg05"></a>
 
@@ -113,7 +113,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG06 Map and learning-area progression
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06"></a>
 
@@ -145,7 +145,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG07 Quests and checkpoints
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg07"></a>
 
@@ -174,7 +174,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG08 Birdie AI study help
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08"></a>
 
@@ -210,7 +210,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG09 Vocabulary Notebook and review
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09"></a>
 
@@ -232,7 +232,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## FG10 Timed mock exams
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10"></a>
 
@@ -246,7 +246,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## Supporting regressions in the team archives
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="archive-cases"></a>
 
@@ -254,7 +254,7 @@ These five entries come from the earlier Team 2 archive snapshot. They support s
 
 ### Archived FG03-02 · NEXUS reload and resume
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg03-02-archive"></a>
 
@@ -268,7 +268,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ### Archived FG09-12 · Restore the vocabulary review summary
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09-12-archive"></a>
 
@@ -284,7 +284,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ### Archived FG10-04 · Block regular Birdie chat during an active Mock
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-04-archive"></a>
 
@@ -300,7 +300,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ### Archived FG10-05 · Explain a submitted Mock item
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-05-archive"></a>
 
@@ -314,7 +314,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ### Archived FG10-06 · Keep one audio player during a Listening group
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-06-archive"></a>
 

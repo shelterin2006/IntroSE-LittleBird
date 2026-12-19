@@ -1,6 +1,6 @@
 # LittleBird DevOps and Deployment
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 This document records LittleBird's deployment design and the runtime observed
 on 19 December 2026 at 13:46 UTC. The deployment diagram, Docker files and
@@ -9,7 +9,7 @@ Git branch revisions, Actions runs and the images digest-verified over SSH. [Dep
 
 ## Access for PA5 evaluation
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Unauthenticated requests on 19 December 2026 opened the [staging home page](https://staging-littlebird.shel.id.vn/)
 and [Adminer sign-in page](https://db-littlebird.shel.id.vn/)
@@ -20,7 +20,7 @@ was outside this check.
 
 ## 1. Azure VPS and runtime architecture
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Azure provides the Linux virtual machine that hosts Coolify, Docker and
 Traefik. Staging and production share this host. Each environment has its own
@@ -64,7 +64,7 @@ Nginx. [Container entrypoint](../../docker/entrypoint.sh) · [Local Compose file
 
 ## 2. Coolify, Traefik and Cloudflare Access
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Coolify manages the two application resources and pulls their prebuilt images
 from GitHub Container Registry (GHCR). It supplies the application environment
@@ -83,7 +83,7 @@ inside that container.
 
 ### Cloudflare Access entry points
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 The team's documented Access policy allows five approved team email addresses
 when enabled for a staging hostname. The configured one-time PIN method sends
@@ -102,7 +102,7 @@ a browser session allowed to reach the app or from inside the app container. [De
 
 ### Deployment webhook
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 GitHub Actions sends an authenticated POST to the selected Coolify webhook.
 The repository uses `COOLIFY_WEBHOOK_URL_STAGING` and
@@ -114,7 +114,7 @@ package requires authentication. [Coolify workflow](../../.github/workflows/reus
 
 ## 3. GitHub Actions CI/CD and GHCR
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 | Event | Checks and release actions |
 | --- | --- |
@@ -132,7 +132,7 @@ production tag promotion and the Coolify webhook remain blocked. [PR policy](../
 
 ## 4. Cloudflare R2 media and release promotion
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 R2 stores media objects such as TOEIC listening audio and lesson images.
 PostgreSQL stores application records and references to the versioned media.
@@ -164,11 +164,11 @@ values and connection strings in GitHub Actions or Coolify.
 
 ## 5. Deployment verification and recovery
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 ### Observed deployment on 19 December 2026
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Read-only SSH checks confirmed an Azure VPS running Ubuntu 24.04.5 LTS,
 Docker 29.9.3, Coolify 4.7.12 and Traefik 3.7. Both LittleBird containers
@@ -195,7 +195,7 @@ that `1a62129e` still served production during this audit.
 
 ### Release checks and recovery
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 1. In GitHub Actions, record the branch, commit SHA, run link and scanned
    GHCR digest. For production, confirm `Prepare Production Assets` and

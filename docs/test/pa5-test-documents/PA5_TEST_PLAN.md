@@ -1,6 +1,6 @@
 # PA5 Test Plan
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Little Bird TOEIC Journey · PA5 QA package
 
@@ -10,11 +10,11 @@ The objective is to verify Little Bird's administrator and learner workflows, in
 
 ## Scope and use-case coverage
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="scope"></a>
 
-Five core use cases have at least 10 active cases each. A core group may also exercise related use cases through its end-to-end scenarios. The feature labels and case identifiers come from the live Test cases workbook. [Use Case Document](../../requirements/Use_Case_Document.md) · [Test cases workbook](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297)
+The feature groups below account for the 120 active cases. The separate coverage table identifies the exact cases counted for each of the five selected use cases. [Use Case Document](../../requirements/Use_Case_Document.md) · [Test cases workbook](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297)
 
 | Group and feature | Use cases | Coverage | Active cases |
 | --- | --- | --- | --- |
@@ -29,9 +29,23 @@ Five core use cases have at least 10 active cases each. A core group may also ex
 | <a id="fg09-plan"></a>**FG09** Vocabulary Notebook and review | UC-VOC-01 / UC-VOC-02 | Word saving, searching, deletion and scheduled reviews. | [11](PA5_TEST_CASES.md#fg09) |
 | <a id="fg10-plan"></a>**FG10** Timed mock exams | UC-MCK-01 / UC-MCK-02 | Level 10 entry, timed attempts, scoring and restricted review. | [3](PA5_TEST_CASES.md#fg10) |
 
+## Selected use-case coverage
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
+
+| Selected use case | Count | Active case IDs |
+| --- | --- | --- |
+| **UC-ADM-02** Manage Learning Content | 18 | [FG02-01–12 and FG02-14–19](PA5_TEST_CASES.md#fg02) |
+| **UC-LES-01** Complete Lesson | 12 | [FG04-02–13](PA5_TEST_CASES.md#fg04) |
+| **UC-MAP-02** Select Learning Location | 12 | [FG06-02–08, FG06-12, FG06-17–18, FG06-20–21](PA5_TEST_CASES.md#fg06) |
+| **UC-QST-01** Complete Quest or Zone Trial | 11 | [FG07-01–11](PA5_TEST_CASES.md#fg07) |
+| **UC-AI-01** Ask Birdie AI for Explanations and Study Help | 24 | [FG08-01–19 and FG08-21–25](PA5_TEST_CASES.md#fg08) |
+
+These case IDs are a subset of the existing workbook. The selected coverage keeps learner quest cases separate from Quest admin cases and counts location selection separately from general map exploration.
+
 ## Environment, methods and tools
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 - Start browser checks at [Little Bird staging](https://staging-littlebird.shel.id.vn). Use the QA roles and fixture assignments in the [Test cases workbook](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297). Keep admin and learner sessions in separate browser profiles when a case requires both.
 - Use local React/Vite and the Go API with an isolated PostgreSQL fixture for controlled inputs, persistence checks, role comparisons, migrations and failures. Vitest and Go tests supply component or integration evidence where cited.
@@ -41,7 +55,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 ## Repository and PR evidence
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 The repository review used [staging 6d31c5f2](https://github.com/shelterin2006/IntroSE-LittleBird/commit/6d31c5f292026598f9625ae384006b7697cedf59) · [main 1a62129e](https://github.com/shelterin2006/IntroSE-LittleBird/commit/1a62129ebccac292674bd98c0ca27a3d77178246). PR #85 is the merged Quest baseline for staging. The CI or manual result for a candidate branch is reported against that branch. [PR #85](https://github.com/shelterin2006/IntroSE-LittleBird/pull/85)
 
@@ -49,7 +63,7 @@ PR #90 consolidated #49, #55, #84, #86, #87, #88 and #89 and merged as e401773f.
 
 ## Schedule and responsibilities
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 | Recorded period | Work |
 | --- | --- |
@@ -57,19 +71,19 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | 17–18 December 2026 | Recorded integration, staging, regression and learner-journey checks. Later confirmation details remain in individual results and in the tracker. |
 | PA5 compilation | Reconcile the test matrices and tracker, link the fixed defects to their verified PRs, and retain source citations for each result. |
 
-The QA contributors named in the case records are Huỳnh Thanh Phúc, Lê Trần Nguyên Ngọc, Nguyễn Diệp Thân, Sử Trường Giang and Tạ Đức Dũng. Result rows carry the recorded tester where available. A QA tester runs and records each case, a repair owner supplies the PR, and the team reviewer signs off the report after checking the evidence.
+The QA contributors named in the case records are Huỳnh Thanh Phúc, Lê Trần Nguyên Ngọc, Nguyễn Diệp Thân, Sử Trường Giang and Tạ Đức Dũng. Result rows carry the recorded tester where available. The workbook attributes execution to QA testers. Repair authors supply the PR evidence, and the document headers identify the reviewer.
 
 ## Entry and exit criteria
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 **Entry.** The feature scope and expected outcomes are available. Staging is reachable with the required QA roles, and the local build, database and fixtures are ready for the checks that use them.
 
-**Exit.** Every active case has an ID, actual result, recorded date and status. Failed results link to a defect. For a repaired defect, record the original failure, merged PR and retest environment. The active case matrix records 120 Pass, 0 Fail and 0 Blocked. An unresolved tracker item remains visible with its own status.
+**Exit.** Every active case has an ID, actual result, recorded date and status. Failed results link to a defect. For a repaired defect, record the original failure, merged PR and retest environment. The team workbook records 120 Pass, 0 Fail and 0 Blocked. The results identify unresolved defect-specific checks separately. An unresolved tracker item remains visible with its own status.
 
 ## Traceability and reporting
 
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Use the use-case mapping above to open a test group. Each case links to its result and source row. Each defect links back to the case, its result and the live tracker row, with a repair PR when documented. [Execution summary](PA5_TEST_EXECUTION_RESULTS.md#group-summary) · [Defect scope](PA5_BUG_REPORTS.md#report-scope)
 
