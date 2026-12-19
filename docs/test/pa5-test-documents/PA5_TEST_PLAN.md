@@ -1,13 +1,15 @@
 # PA5 Test Plan
+
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
-**Little Bird TOEIC Journey · PA5 QA package**
+Little Bird TOEIC Journey · PA5 QA package
 
 [Test Cases](PA5_TEST_CASES.md) · [Test Execution Results](PA5_TEST_EXECUTION_RESULTS.md) · [Bug Reports](PA5_BUG_REPORTS.md)
 
 The objective is to verify Little Bird's administrator and learner workflows, including the full path from published learning content to learner results. The acceptance suite covers 120 cases across 10 feature groups and traces historical failures to repaired behavior.
 
 ## Scope and use-case coverage
+
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
 <a id="scope"></a>
@@ -28,6 +30,7 @@ Five core use cases have at least 10 active cases each. A core group may also ex
 | <a id="fg10-plan"></a>**FG10** Timed mock exams | UC-MCK-01 / UC-MCK-02 | Level 10 entry, timed attempts, scoring and restricted review. | [3](PA5_TEST_CASES.md#fg10) |
 
 ## Environment, methods and tools
+
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
 - Start browser checks at [Little Bird staging](https://staging-littlebird.shel.id.vn). Use the QA roles and fixture assignments in the [Test cases workbook](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297). Keep admin and learner sessions in separate browser profiles when a case requires both.
@@ -37,13 +40,15 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 - Keep the approved case IDs stable when refining Spec Kit scenarios. Compare the expected result with the current use case, make fixture and verification steps explicit, and retain the original tracker row as evidence.
 
 ## Repository and PR evidence
+
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
-The repository review used [staging 7d546610](https://github.com/shelterin2006/IntroSE-LittleBird/commit/7d546610123c8b5c1f43ff3918a64a1b9216f693) · [main 1a62129e](https://github.com/shelterin2006/IntroSE-LittleBird/commit/1a62129ebccac292674bd98c0ca27a3d77178246). PR #85 is the merged Quest baseline for staging. The CI or manual result for a candidate branch is reported against that branch. [PR #85](https://github.com/shelterin2006/IntroSE-LittleBird/pull/85)
+The repository review used [staging 6d31c5f2](https://github.com/shelterin2006/IntroSE-LittleBird/commit/6d31c5f292026598f9625ae384006b7697cedf59) · [main 1a62129e](https://github.com/shelterin2006/IntroSE-LittleBird/commit/1a62129ebccac292674bd98c0ca27a3d77178246). PR #85 is the merged Quest baseline for staging. The CI or manual result for a candidate branch is reported against that branch. [PR #85](https://github.com/shelterin2006/IntroSE-LittleBird/pull/85)
 
-Open PR #90 consolidates closed PRs #49, #55, #84, #86, #87, #88 and #89. Its latest CI passed Go/PostgreSQL, client and the PR gate. The staging deployment job was skipped on the PR run. [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90)
+PR #90 consolidated #49, #55, #84, #86, #87, #88 and #89 and merged as e401773f. The staging build from that merge passed Go/PostgreSQL and client verification, and SSH confirmed e401773f serving staging. The newer staging tip 6d31c5f2 failed the Markdown lint job and skipped deployment. [Staging deployment run](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50493758229) · [Staging tip CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50494365112) · [DevOps verification](../../management/DevOps_Deployment.md#observed-deployment-on-19-december-2026)
 
 ## Schedule and responsibilities
+
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
 | Recorded period | Work |
@@ -55,6 +60,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 The QA contributors named in the case records are Huỳnh Thanh Phúc, Lê Trần Nguyên Ngọc, Nguyễn Diệp Thân, Sử Trường Giang and Tạ Đức Dũng. Result rows carry the recorded tester where available. A QA tester runs and records each case, a repair owner supplies the PR, and the team reviewer signs off the report after checking the evidence.
 
 ## Entry and exit criteria
+
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
 **Entry.** The feature scope and expected outcomes are available. Staging is reachable with the required QA roles, and the local build, database and fixtures are ready for the checks that use them.
@@ -62,8 +68,9 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 **Exit.** Every active case has an ID, actual result, recorded date and status. Failed results link to a defect. For a repaired defect, record the original failure, merged PR and retest environment. The active case matrix records 120 Pass, 0 Fail and 0 Blocked. An unresolved tracker item remains visible with its own status.
 
 ## Traceability and reporting
+
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
 Use the use-case mapping above to open a test group. Each case links to its result and source row. Each defect links back to the case, its result and the live tracker row, with a repair PR when documented. [Execution summary](PA5_TEST_EXECUTION_RESULTS.md#group-summary) · [Defect scope](PA5_BUG_REPORTS.md#report-scope)
 
-The report covers all 32 rows in the current Team 2 defect ledger. Eighteen have a merged change and passing retest, including four staging retests and fourteen local retests. Fourteen track open branch repairs, retest-only findings or unresolved repair attribution. [Test report summary](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1638662535#gid=1638662535) · [Complete Bug report tracker](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449)
+The report covers all 32 rows in the current Team 2 defect ledger. Thirty have an identified merged repair. Eighteen have earlier recorded passing retests (four staging and fourteen local). The twelve additional PR #90 repairs have branch or CI evidence. Two records still lack an identified repair. [Test report summary](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1638662535#gid=1638662535) · [Complete Bug report tracker](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449)
