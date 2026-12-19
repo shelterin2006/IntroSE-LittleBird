@@ -79,7 +79,6 @@ Thumbs.db
 
 # Root-level duplicate Spec Kit directories (canonical Spec Kit lives under src/)
 /.agents/
-/specs/
 
 # Local audit/report exports & scratch analysis scripts
 git_log.md
