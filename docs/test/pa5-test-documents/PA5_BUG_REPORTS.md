@@ -12,7 +12,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 <a id="report-scope"></a>
 
-**17** defects have a verified merged repair with a passing retest. Three of these have specific staging confirmation and fourteen have local confirmation. Of the remaining **15**, ten have a proposed fix in PR #90 and two have a proposed fix in PR #88. One has a live retest and PR #90 test coverage. Two have no verified repair PR. The tracker’s date column is labeled simulated, so those values are reproduced as simulated log dates. The workbook summary reconciles to 32 detail rows. PR #90 also describes the deferral and numeric sorting changes associated with FG03-BUG-01 and FG06-BUG-06, which are outside the current tracker. The active sorting case FG06-17 links to PR #90. [Current Bug report rows](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A1:I33) · [Execution summary](PA5_TEST_EXECUTION_RESULTS.md#group-summary)
+**18** defects have a merged change and a passing retest. Four have specific staging confirmation and fourteen have local confirmation. Of the remaining **14**, twelve have proposed fixes in open PR #90 with passing CI. One has a live retest and PR #90 test coverage. The quota case passes, with the separate reservation assertion correction still unverified. The tracker’s date column is labeled simulated, so those values are reproduced as simulated log dates. The workbook summary reconciles to 32 detail rows. PR #90 also describes the deferral and numeric sorting changes associated with FG03-BUG-01 and FG06-BUG-06, which are outside the current tracker. The active sorting case FG06-17 links to PR #90. [Current Bug report rows](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A1:I33) · [Execution summary](PA5_TEST_EXECUTION_RESULTS.md#group-summary)
 
 | Defect | Regression case | PR evidence | Retest evidence |
 | --- | --- | --- | --- |
@@ -22,31 +22,31 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | [FG02-BUG-04](#fg02-bug-04) | [FG02-17](PA5_TEST_CASES.md#fg02-17) | [PR #58](https://github.com/shelterin2006/IntroSE-LittleBird/pull/58) · Merged | Local Pass |
 | [FG02-BUG-05](#fg02-bug-05) | [FG02-18](PA5_TEST_CASES.md#fg02-18) | [PR #58](https://github.com/shelterin2006/IntroSE-LittleBird/pull/58) · Merged | Local Pass |
 | [FG02-BUG-06](#fg02-bug-06) | [FG02-19](PA5_TEST_CASES.md#fg02-19) | [PR #62](https://github.com/shelterin2006/IntroSE-LittleBird/pull/62) · Merged | Local Pass |
-| [FG03-BUG-02](#fg03-bug-02) | [FG03-02](PA5_TEST_CASES.md#fg03-02) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
-| [FG03-BUG-03](#fg03-bug-03) | [FG03-02](PA5_TEST_CASES.md#fg03-02) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
+| [FG03-BUG-02](#fg03-bug-02) | [FG03-02](PA5_TEST_CASES.md#fg03-02) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
+| [FG03-BUG-03](#fg03-bug-03) | [FG03-02](PA5_TEST_CASES.md#fg03-02) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
 | [FG04-BUG-01](#fg04-bug-01) | [FG04-16](PA5_TEST_CASES.md#fg04-16) | [PR #16](https://github.com/shelterin2006/IntroSE-LittleBird/pull/16) · Merged | Local Pass |
 | [FG06-BUG-01](#fg06-bug-01) | [FG06-10](PA5_TEST_CASES.md#fg06-10) | [PR #39](https://github.com/shelterin2006/IntroSE-LittleBird/pull/39) · Merged | Local Pass |
 | [FG06-BUG-02](#fg06-bug-02) | [FG06-09](PA5_TEST_CASES.md#fg06-09) | [PR #39](https://github.com/shelterin2006/IntroSE-LittleBird/pull/39) · Merged | Local Pass |
 | [FG06-BUG-03](#fg06-bug-03) | [FG06-11](PA5_TEST_CASES.md#fg06-11) | [PR #39](https://github.com/shelterin2006/IntroSE-LittleBird/pull/39) · Merged | Local Pass |
 | [FG06-BUG-04](#fg06-bug-04) | [FG06-16](PA5_TEST_CASES.md#fg06-16) | [PR #39](https://github.com/shelterin2006/IntroSE-LittleBird/pull/39) · Merged | Local Pass |
-| [FG06-BUG-07](#fg06-bug-07) | [FG06-19](PA5_TEST_CASES.md#fg06-19) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
+| [FG06-BUG-07](#fg06-bug-07) | [FG06-19](PA5_TEST_CASES.md#fg06-19) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
 | [FG07-BUG-01](#fg07-bug-01) | [FG07-01](PA5_TEST_CASES.md#fg07-01) | [PR #85](https://github.com/shelterin2006/IntroSE-LittleBird/pull/85) · Merged | Staging Pass |
 | [FG07-BUG-02](#fg07-bug-02) | [FG07-06](PA5_TEST_CASES.md#fg07-06) | [PR #85](https://github.com/shelterin2006/IntroSE-LittleBird/pull/85) · Merged | Staging Pass |
-| [FG08-BUG-01](#fg08-bug-01) | [FG08-24](PA5_TEST_CASES.md#fg08-24) | Repair PR unverified | Staging Pass |
-| [FG08-BUG-02](#fg08-bug-02) | [FG08-06](PA5_TEST_CASES.md#fg08-06) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
+| [FG08-BUG-01](#fg08-bug-01) | [FG08-24](PA5_TEST_CASES.md#fg08-24) | [PR #61](https://github.com/shelterin2006/IntroSE-LittleBird/pull/61) · Merged | Staging Pass |
+| [FG08-BUG-02](#fg08-bug-02) | [FG08-06](PA5_TEST_CASES.md#fg08-06) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
 | [FG08-BUG-03](#fg08-bug-03) | [FG08-07](PA5_TEST_CASES.md#fg08-07) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Test reference, open | Live provider Pass |
 | [FG08-BUG-04](#fg08-bug-04) | [FG08-20](PA5_TEST_CASES.md#fg08-20) | Repair PR unverified | Case Pass, harness retest unverified |
-| [FG08-BUG-05](#fg08-bug-05) | [FG08-12](PA5_TEST_CASES.md#fg08-12) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
-| [FG08-BUG-06](#fg08-bug-06) | [FG08-13](PA5_TEST_CASES.md#fg08-13) · [FG08-01](PA5_TEST_CASES.md#fg08-01) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
-| [FG08-BUG-07](#fg08-bug-07) | [FG08-21](PA5_TEST_CASES.md#fg08-21) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
-| [FG08-BUG-08](#fg08-bug-08) | [FG08-17](PA5_TEST_CASES.md#fg08-17) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
-| [FG08-BUG-09](#fg08-bug-09) | [FG08-19](PA5_TEST_CASES.md#fg08-19) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
+| [FG08-BUG-05](#fg08-bug-05) | [FG08-12](PA5_TEST_CASES.md#fg08-12) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
+| [FG08-BUG-06](#fg08-bug-06) | [FG08-13](PA5_TEST_CASES.md#fg08-13) · [FG08-01](PA5_TEST_CASES.md#fg08-01) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
+| [FG08-BUG-07](#fg08-bug-07) | [FG08-21](PA5_TEST_CASES.md#fg08-21) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
+| [FG08-BUG-08](#fg08-bug-08) | [FG08-17](PA5_TEST_CASES.md#fg08-17) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
+| [FG08-BUG-09](#fg08-bug-09) | [FG08-19](PA5_TEST_CASES.md#fg08-19) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
 | [FG09-BUG-01](#fg09-bug-01) | [FG09-01](PA5_TEST_CASES.md#fg09-01) | [PR #25](https://github.com/shelterin2006/IntroSE-LittleBird/pull/25) · Merged | Local Pass |
 | [FG09-BUG-02](#fg09-bug-02) | [FG09-06](PA5_TEST_CASES.md#fg09-06) | [PR #25](https://github.com/shelterin2006/IntroSE-LittleBird/pull/25) · Merged | Local Pass |
 | [FG09-BUG-03](#fg09-bug-03) | [FG09-07](PA5_TEST_CASES.md#fg09-07) | [PR #25](https://github.com/shelterin2006/IntroSE-LittleBird/pull/25) · Merged | Local Pass |
-| [FG09-BUG-04](#fg09-bug-04) | [TC-VOC-15](PA5_TEST_CASES.md#fg09-12-archive) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed | Branch checks |
-| [FG10-BUG-01](#fg10-bug-01) | [TC-MCK-09](PA5_TEST_CASES.md#fg10-04-archive) | [PR #88](https://github.com/shelterin2006/IntroSE-LittleBird/pull/88) · Open, CI passed | Branch and CI checks |
-| [FG10-BUG-02](#fg10-bug-02) | [FG08-23](PA5_TEST_CASES.md#fg08-23) | [PR #88](https://github.com/shelterin2006/IntroSE-LittleBird/pull/88) · Open, CI passed | Branch and CI checks |
+| [FG09-BUG-04](#fg09-bug-04) | [TC-VOC-15](PA5_TEST_CASES.md#fg09-12-archive) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
+| [FG10-BUG-01](#fg10-bug-01) | [TC-MCK-09](PA5_TEST_CASES.md#fg10-04-archive) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
+| [FG10-BUG-02](#fg10-bug-02) | [FG08-23](PA5_TEST_CASES.md#fg08-23) | [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed | Branch and CI checks |
 | [FG10-BUG-03](#fg10-bug-03) | [TC-MCK-03](PA5_TEST_CASES.md#fg10-06-archive) | [PR #46](https://github.com/shelterin2006/IntroSE-LittleBird/pull/46) · Merged | Local Pass |
 
 ## FG02-BUG-01 · Teaching and placement controls lost their styling
@@ -197,11 +197,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** The saved answer survived, but navigation returned to question one.
 
-**Repair.** Persist the question index and restore it when reloading an existing attempt. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Persist the question index and restore it when reloading an existing attempt. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The team archive records a passing check on 19 December for the reload and resume branch. The active FG03-02 row also records a pass.
 
-[FG03-02](PA5_TEST_CASES.md#fg03-02) · [FG03-02 result](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A8:I8) · [Team archive retest](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-archive-result) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG03-02](PA5_TEST_CASES.md#fg03-02) · [FG03-02 result](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A8:I8) · [Team archive retest](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-archive-result) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG03-BUG-03 · Diagnosis offered no Resume action for an in-progress NEXUS attempt
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -220,11 +220,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** Diagnosis only offered a new start. The old attempt URL remained usable.
 
-**Repair.** Add a Resume action backed by the learner's in-progress attempt and restore the saved question. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Add a Resume action backed by the learner's in-progress attempt and restore the saved question. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The team archive records a passing check on 19 December for the reload and resume branch. The active FG03-02 row also records a pass.
 
-[FG03-02](PA5_TEST_CASES.md#fg03-02) · [FG03-02 result](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A9:I9) · [Team archive retest](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-archive-result) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG03-02](PA5_TEST_CASES.md#fg03-02) · [FG03-02 result](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A9:I9) · [Team archive retest](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-archive-result) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG04-BUG-01 · The Accuracy column was clipped at 1280 × 800
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -353,11 +353,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** Floor 2 inherited the cleared state and score for a reused lesson. The result had no Tower return action.
 
-**Repair.** Track lessons already claimed by another floor and propagate Tower origin to the lesson result. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Track lessons already claimed by another floor and propagate Tower origin to the lesson result. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The team recorded passing Go and Vitest checks for fab91d79. A separate staging retest of that repair is unverified.
 
-[FG06-19](PA5_TEST_CASES.md#fg06-19) · [FG06-19 result](PA5_TEST_EXECUTION_RESULTS.md#fg06-19-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A15:I15) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG06-19](PA5_TEST_CASES.md#fg06-19) · [FG06-19 result](PA5_TEST_EXECUTION_RESULTS.md#fg06-19-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A15:I15) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG07-BUG-01 · Completing a quest did not return the learner to the full list
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -421,9 +421,9 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** The availability check was positive, but message send returned HTTP 503 INVALID_CREDENTIALS.
 
-**Repair.** The team records recovery. The change and its repair PR are unverified. Repair PR unverified
+**Repair.** Migrate the configured provider and API key handling in PR #61. The exact credential state during the failure was not recorded. [PR #61](https://github.com/shelterin2006/IntroSE-LittleBird/pull/61) · Merged
 
-**Retest evidence.** RETEST-17B on staging returned HTTP 200 and the expected grammar explanation.
+**Retest · Staging Pass.** The team staging retest returned HTTP 200 and the expected grammar explanation.
 
 [FG08-24](PA5_TEST_CASES.md#fg08-24) · [FG08-24 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-24-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A18:I18)
 
@@ -444,11 +444,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** The Part 2 suggestion ignored the stored goal and study duration.
 
-**Repair.** Read the saved study profile and placement data and validate the launch lesson against learner access. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Read the saved study profile and placement data and validate the launch lesson against learner access. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The team recorded a local Go pass for the repair branch. A separate staging retest is unverified.
 
-[FG08-06](PA5_TEST_CASES.md#fg08-06) · [FG08-06 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-06-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A19:I19) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG08-06](PA5_TEST_CASES.md#fg08-06) · [FG08-06 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-06-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A19:I19) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG08-BUG-03 · A follow-up used an older, unrelated topic
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -470,7 +470,7 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Retest evidence.** The live-provider case passed with the recent Listening context. A separate staging retest is unverified.
 
-[FG08-07](PA5_TEST_CASES.md#fg08-07) · [FG08-07 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-07-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A20:I20) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG08-07](PA5_TEST_CASES.md#fg08-07) · [FG08-07 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-07-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A20:I20) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG08-BUG-04 · The RAG quota assertion disagreed with reservation logs
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -488,11 +488,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** The harness expected two reservations and recorded four.
 
-**Repair.** The earlier QA record leaves the harness correction unattributed. Repair PR unverified
+**Repair.** PR #70 adds submitted-review checks, including quota preservation for rejected requests. Repair PR unverified
 
-**Retest evidence.** The case-level quota check FG08-20 passed. The separate reservation-count correction has no verified retest in the available evidence.
+**Retest evidence.** The team records FG08-20 as Pass for quota behavior. A retest of the original reservation-count mismatch remains unverified.
 
-[FG08-20](PA5_TEST_CASES.md#fg08-20) · [FG08-20 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-20-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A21:I21)
+[FG08-20](PA5_TEST_CASES.md#fg08-20) · [FG08-20 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-20-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A21:I21) · [Related review coverage in PR #70](https://github.com/shelterin2006/IntroSE-LittleBird/pull/70)
 
 ## FG08-BUG-05 · The outbound privacy check sent mock credential text
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -510,11 +510,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** The mock credential text reached the provider, produced two calls and reduced the token allowance.
 
-**Repair.** Extend the outbound privacy guard and run the credential check before model dispatch and quota use. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Extend the outbound privacy guard and run the credential check before model dispatch and quota use. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** Local Go checks passed with zero calls and zero quota reservations on the repair branch.
 
-[FG08-12](PA5_TEST_CASES.md#fg08-12) · [FG08-12 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-12-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A22:I22) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG08-12](PA5_TEST_CASES.md#fg08-12) · [FG08-12 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-12-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A22:I22) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG08-BUG-06 · A primary model timeout ended the request before fallback
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -532,11 +532,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** The server immediately returned HTTP 503 AI_UNAVAILABLE before trying the fallback.
 
-**Repair.** Retry planning or response generation once on the configured fallback after a provider deadline error. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Retry planning or response generation once on the configured fallback after a provider deadline error. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The team recorded Go passes and four passing live-model cases in FG08-01 through FG08-04. A separate staging retest is unverified.
 
-[FG08-13](PA5_TEST_CASES.md#fg08-13) · [FG08-01](PA5_TEST_CASES.md#fg08-01) · [FG08-13 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-13-result) · [FG08-01 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-01-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A23:I23) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG08-13](PA5_TEST_CASES.md#fg08-13) · [FG08-01](PA5_TEST_CASES.md#fg08-01) · [FG08-13 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-13-result) · [FG08-01 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-01-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A23:I23) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG08-BUG-07 · An invalid model JSON response skipped fallback
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -554,11 +554,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** The validator failed and the request returned HTTP 503 immediately.
 
-**Repair.** Add one bounded fallback on invalid plan or step output. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Add one bounded fallback on invalid plan or step output. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The local Go regression passed on the repair branch.
 
-[FG08-21](PA5_TEST_CASES.md#fg08-21) · [FG08-21 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-21-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A24:I24) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG08-21](PA5_TEST_CASES.md#fg08-21) · [FG08-21 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-21-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A24:I24) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG08-BUG-08 · Birdie answered an image-dependent Part 1 item without its image
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -576,11 +576,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** A text-only model returned HTTP 200 despite the missing image.
 
-**Repair.** Validate the photo before dispatch and use a vision-capable fallback when the question requires the image. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Validate the photo before dispatch and use a vision-capable fallback when the question requires the image. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The local Go regression passed. A separate staging retest is unverified.
 
-[FG08-17](PA5_TEST_CASES.md#fg08-17) · [FG08-17 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-17-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A25:I25) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG08-17](PA5_TEST_CASES.md#fg08-17) · [FG08-17 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-17-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A25:I25) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG08-BUG-09 · Birdie review excluded Placement and Mock attempts
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -598,11 +598,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** Placement and Mock review lacked the action or returned HTTP 404.
 
-**Repair.** Extend attempt review and client feedback to lesson, diagnostic and mock results. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Extend attempt review and client feedback to lesson, diagnostic and mock results. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The team recorded passing Go and Vitest checks. A separate staging retest is unverified.
 
-[FG08-19](PA5_TEST_CASES.md#fg08-19) · [FG08-19 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-19-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A26:I26) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[FG08-19](PA5_TEST_CASES.md#fg08-19) · [FG08-19 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-19-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A26:I26) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG09-BUG-01 · Save Word returned 500 on PostgreSQL 18
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -687,11 +687,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** Reload replaced the summary with All caught up.
 
-**Repair.** Persist the temporary review summary for reload and clear it when leaving the review or starting a new due session. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, Go CI failed
+**Repair.** Persist the temporary review summary for reload and clear it when leaving the review or starting a new due session. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
 **Retest evidence.** The team Archive records passing vocabulary component and suite checks on 19 December for the repair branch.
 
-[TC-VOC-15](PA5_TEST_CASES.md#fg09-12-archive) · [TC-VOC-15 result](PA5_TEST_EXECUTION_RESULTS.md#fg09-12-archive-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A30:I30) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50455242334)
+[TC-VOC-15](PA5_TEST_CASES.md#fg09-12-archive) · [TC-VOC-15 result](PA5_TEST_EXECUTION_RESULTS.md#fg09-12-archive-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A30:I30) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG10-BUG-01 · The standard Birdie chat responded while a timed Mock was active
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -710,11 +710,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** Normal chat still returned a response while the Mock was active.
 
-**Repair.** Apply the active-assessment policy before both standard Birdie routes, and clear the restriction after submission. [PR #88](https://github.com/shelterin2006/IntroSE-LittleBird/pull/88) · Open, CI passed
+**Repair.** Apply the active-assessment policy before both standard Birdie routes, and clear the restriction after submission. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
-**Retest evidence.** The team Archive records Go checks with 403 during the attempt, zero provider calls and 200 after submission.
+**Retest evidence.** The team Archive records Go checks with 403 during the attempt, zero provider calls and 200 after submission. The latest PR #90 CI passed Go and PostgreSQL integration. The PR run skipped staging deployment.
 
-[TC-MCK-09](PA5_TEST_CASES.md#fg10-04-archive) · [TC-MCK-09 result](PA5_TEST_EXECUTION_RESULTS.md#fg10-04-archive-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A31:I31) · [PR #88 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50418935714)
+[TC-MCK-09](PA5_TEST_CASES.md#fg10-04-archive) · [TC-MCK-09 result](PA5_TEST_EXECUTION_RESULTS.md#fg10-04-archive-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A31:I31) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG10-BUG-02 · Submitted Mock review returned 503 when no explainer was connected
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
@@ -732,11 +732,11 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 
 **Observed before repair.** The composed review route returned 503 when the explainer dependency was missing.
 
-**Repair.** Connect the Mock attempt handler to the Birdie explainer and allow its configured timeout. [PR #88](https://github.com/shelterin2006/IntroSE-LittleBird/pull/88) · Open, CI passed
+**Repair.** Connect the Mock attempt handler to the Birdie explainer and allow its configured timeout. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · Open, CI passed
 
-**Retest evidence.** The team Archive records a passing Go check on 19 December for the 200 and 503 paths. The active FG08-23 row retains its recorded combined review result.
+**Retest evidence.** The team Archive records a passing Go check on 19 December for the 200 and 503 paths. The active FG08-23 row retains its recorded combined review result. The latest PR #90 CI passed Go and PostgreSQL integration. The PR run skipped staging deployment.
 
-[FG08-23](PA5_TEST_CASES.md#fg08-23) · [FG08-23 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-23-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A32:I32) · [Team archive retest](PA5_TEST_EXECUTION_RESULTS.md#fg10-05-archive-result) · [PR #88 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50418935714)
+[FG08-23](PA5_TEST_CASES.md#fg08-23) · [FG08-23 result](PA5_TEST_EXECUTION_RESULTS.md#fg08-23-result) · [Bug report row](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1698204449#gid=1698204449&range=A32:I32) · [Team archive retest](PA5_TEST_EXECUTION_RESULTS.md#fg10-05-archive-result) · [PR #90 CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
 
 ## FG10-BUG-03 · Navigating within one Listening group restarted audio
 Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
