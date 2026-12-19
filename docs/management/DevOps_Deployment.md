@@ -1,0 +1,174 @@
+# LittleBird DevOps and Deployment
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+
+This document describes the deployment design recorded in the `origin/staging`
+checkout at `7d546610`. The infrastructure layout comes from the team's
+deployment diagram. The release flow comes from the Docker files and GitHub
+Actions workflows in that checkout. Use the verification steps in Section 5 to
+record the deployed digest, runtime configuration and smoke-test results for
+the release being submitted. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Deployment workflow](../../.github/workflows/deploy.yml)
+
+## 1. Azure VPS and runtime architecture
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+
+Azure provides the Linux virtual machine that hosts Coolify, Docker and
+Traefik. Staging and production share this host. Each environment has its own
+application container, PostgreSQL 18 database container, runtime configuration
+and R2 bucket. A failure of the shared VPS can affect both environments.
+
+```mermaid
+flowchart LR
+    Browser["User browser"] -->|"Staging or Adminer"| Access["Cloudflare Access · email OTP"]
+    Browser -->|"Public production HTTPS"| Proxy["Traefik"]
+    Access -->|"Authorized HTTPS"| Proxy
+
+    subgraph VPS["Azure VPS · Docker"]
+        Coolify["Coolify"]
+        Proxy -->|"HTTP 80"| Stage["Staging · Nginx and Go"]
+        Proxy -->|"HTTP 80"| Prod["Production · Nginx and Go"]
+        Proxy --> Adminer["Staging Adminer"]
+        Coolify -.-> Stage
+        Coolify -.-> Prod
+        Stage --> StageDB[("Staging PostgreSQL")]
+        Adminer --> StageDB
+        Prod --> ProdDB[("Production PostgreSQL")]
+    end
+
+    Actions["GitHub Actions"] -->|"Push scanned image"| GHCR["GHCR"]
+    Actions -->|"Deployment webhook"| Coolify
+    Coolify -->|"Pull image"| GHCR
+    Stage --> StageR2[("Staging R2")]
+    Prod --> ProdR2[("Production R2")]
+    Actions -->|"Copy staged assets"| ProdR2
+```
+
+The [Dockerfile](../../docker/Dockerfile) builds the React, Vite and Phaser
+client and compiles the Go API and database migrator. The runtime image serves
+the compiled SPA with Nginx on port 80. Nginx forwards `/api/` and `/media/`
+to Go on loopback, using port 8080 by default. Go connects to the environment's
+PostgreSQL instance over the private Docker network. The entrypoint applies
+embedded migrations before starting Go, waits for API liveness and then starts
+Nginx. [Container entrypoint](../../docker/entrypoint.sh) · [Local Compose file](../../docker/docker-compose.yml)
+
+## 2. Coolify, Traefik and Cloudflare Access
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+
+Coolify manages the two application resources and pulls their prebuilt images
+from GitHub Container Registry (GHCR). It supplies the application environment
+variables and connects each app to its database. Traefik routes traffic by
+hostname to port 80 of the matching container. Nginx then handles routing
+inside that container.
+
+| Setting | Staging | Production |
+| --- | --- | --- |
+| Branch | `staging` | `main` |
+| Coolify image tag | `:staging` | `:latest` |
+| App hostname | `staging-littlebird.shel.id.vn` | `littlebird.shel.id.vn` |
+| Runtime | `APP_ENV=staging` and staging `DATABASE_URL` | `APP_ENV=production` and production `DATABASE_URL` |
+| R2 bucket | `littlebird-staging` | `littlebird-prod` |
+| Browser access | Cloudflare Access email OTP, then LittleBird sign-in | Public HTTPS entry, then LittleBird sign-in for account features |
+
+Cloudflare Access also protects the separate staging Adminer hostname. Access
+authorizes entry to the site. LittleBird's own session and role checks control
+account features and protected lesson media. An unauthenticated staging health
+request can redirect to Access before the application receives it. Verify
+staging health through an authorized browser session or from the container.
+The repository documents the hostnames and access model. DNS records, proxy
+mode and TLS settings must be checked in the operator dashboards if needed for
+release evidence. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Staging validation report](../../src/specs/006-littlebird-toeic-repair/MVP_VALIDATION_REPORT.md)
+
+GitHub Actions sends an authenticated POST to the selected Coolify webhook.
+The repository uses `COOLIFY_WEBHOOK_URL_STAGING` and
+`COOLIFY_API_TOKEN_STAGING` for staging, and the corresponding `_PROD`
+secrets for production. A 2xx response records `Deployment requested`.
+Coolify's deployment status and the running digest establish whether the
+container actually updated. Configure GHCR pull access in Coolify when the
+package requires authentication. [Coolify workflow](../../.github/workflows/reusable-coolify.yml) · [Repository deployment guide](../../README.md#deployment-coolify-prebuilt-image)
+
+## 3. GitHub Actions CI/CD and GHCR
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+
+| Event | Checks and release actions |
+| --- | --- |
+| Task branch PR into `staging` | Validate the branch and conventional PR title. Run lint, source and secret scans, Go checks with disposable PostgreSQL and frontend type checks, tests and build. Build and scan the PR image with Grype. `CI Gate` reports the combined result. |
+| Merge into `staging` | Rerun the verification jobs on the merged commit. Build and scan the image, push it to GHCR under a candidate tag, point `:staging` at the scanned digest and call the staging webhook. |
+| Release PR from `staging` into `main` | Check that the source is `staging` in the same repository, run the PR checks and report `CI Gate`. Review staging deployment and smoke-test evidence before approval. |
+| Merge into `main` | Verify the merged commit, build and scan its candidate image, and push it to GHCR. Copy media from staging R2 to production R2. After the copy succeeds, point `:main` and `:latest` at the scanned digest, then call the production webhook. |
+
+GHCR stores the application image. Its tags select a release and can move
+when a new image is published. Record the source commit SHA, Actions run and
+immutable image digest together to identify the deployment. A successful PR
+run verifies its candidate without publishing it. If R2 promotion fails
+during a `main` run, the candidate image can already exist in GHCR, while
+production tag promotion and the Coolify webhook remain blocked. [PR policy](../../.github/workflows/pr-checks.yml) · [Go and client verification](../../.github/workflows/reusable-verify.yml) · [Image build and scan](../../.github/workflows/reusable-image.yml) · [Release job dependencies](../../.github/workflows/deploy.yml)
+
+## 4. Cloudflare R2 media and release promotion
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+
+R2 stores media objects such as TOEIC listening audio and lesson images.
+PostgreSQL stores application records and references to the versioned media.
+The application fetches protected attempt media from R2 and delivers it
+through authorized same-origin endpoints. Approved public assets can be served
+from the media hostname. Staging startup validates its approved app origin,
+media origin, audio origin allowlist and bucket. The configured staging media
+origin is `https://media-staging.shel.id.vn`. [Staging media configuration](../../src/server/shared/media/config.go) · [Media validation quickstart](../../src/specs/008-staging-lesson-nexus-recovery/quickstart.md)
+
+The production workflow installs a pinned rclone release with a SHA-256
+integrity check. It uses S3-compatible R2 connections with separate credentials
+for reading staging and writing production. The command uses
+`rclone copy --immutable --checksum --s3-no-check-bucket`. The copy preserves
+destination-only objects and rejects a detected content mismatch at an
+existing key. Publish changed media under a new versioned key so existing
+attempts can still resolve the media they reference. R2 promotion transfers
+objects. Content records and learner progress live in PostgreSQL.
+[R2 promotion workflow](../../.github/workflows/promote-r2.yml) · [rclone installer](../../scripts/install-rclone.sh)
+
+| Configuration location | Values used |
+| --- | --- |
+| Coolify application runtime | `DATABASE_URL`, `APP_ENV`, `APP_BASE_URL`, `AUDIO_ALLOWED_ORIGINS`, `R2_PUBLIC_URL`, `R2_BUCKET` and R2 endpoint and credentials where the app writes objects. |
+| GitHub Actions variables | `R2_STAGING_BUCKET` and `R2_PROD_BUCKET`. |
+| GitHub Actions secrets | `R2_ENDPOINT`, staging and production R2 access keys and the matching Coolify webhook URLs and API tokens. |
+
+Record secret names and their configured scope in handoff evidence. Keep
+values and connection strings in GitHub Actions or Coolify.
+[Runtime example](../../.env.example) · [Repository deployment guide](../../README.md#r2-configuration)
+
+## 5. Deployment verification and recovery
+
+Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+
+1. In GitHub Actions, record the branch, commit SHA, run link and scanned
+   GHCR digest. For production, confirm `Prepare Production Assets` and
+   `Publish Production Image Tags` succeeded before the webhook job.
+2. In Coolify, open the corresponding environment's deployment and confirm it
+   completed. Compare the running image digest with the digest in GitHub
+   Actions. If startup fails, check image pull, environment settings,
+   PostgreSQL connectivity and migration output.
+3. Open `/health` or `/api/v1/health` after clearing Cloudflare Access where
+   applicable. Confirm availability with an actual sign-in and a DB-backed
+   learner flow. The static preview can return 200 from `/health` even when
+   `DATABASE_URL` is missing.
+4. Open a representative Listening lesson, load its image if present, play the
+   audio and submit a test attempt. Record the environment, digest, time,
+   test result and sanitized evidence. Use test accounts and permitted test
+   content.
+5. If a release fails after rollout, identify the last known-good digest and
+   check that it can run against the current schema and media references before
+   redeploying it. An image rollback switches code and static assets.
+   Database changes and R2 objects require their own recovery decisions.
+   Repeat the identity, health, sign-in and media checks after recovery.
+
+| Symptom | First place to check |
+| --- | --- |
+| PR fails `CI Gate` | Open the failed dependency job and review its output for the same commit. |
+| Production stops after publishing the candidate | Open `Prepare Production Assets` and inspect the rclone installation, access and immutable-copy output. |
+| Actions says `Deployment requested`, old release still serves | Open the Coolify deployment and compare resolved and running digests. |
+| Unauthenticated staging request redirects | Check whether Cloudflare Access handled the request, then verify through an authorized session. |
+| App opens but protected audio fails | Check the learner session and the trusted R2 object response for the exact referenced key, content type and environment. |
+
+[Coolify verification guidance](../../README.md#coolify-configuration) · [Staging validation and rollback quickstart](../../src/specs/006-littlebird-toeic-repair/quickstart.md)
