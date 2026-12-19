@@ -1,26 +1,26 @@
 # LittleBird DevOps and Deployment
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
-This document describes the deployment design recorded in the `origin/staging`
-checkout at `7d546610`. The infrastructure layout comes from the team's
-deployment diagram. The release flow comes from the Docker files and GitHub
-Actions workflows in that checkout. Use the verification steps in Section 5 to
-record the deployed digest, runtime configuration and smoke-test results for
-the release being submitted. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Deployment workflow](../../.github/workflows/deploy.yml)
+This document records LittleBird's deployment design and the runtime observed
+on 19 December 2026 at 13:46 UTC. The deployment diagram, Docker files and
+GitHub Actions workflows describe the intended setup. Section 5 distinguishes
+Git branch revisions, Actions runs and the images digest-verified over SSH. [Deployment diagram](../analysis-and-design/Software_Architecture.md#8-deployment-diagram) · [Deployment workflow](../../.github/workflows/deploy.yml)
 
 ## Access for PA5 evaluation
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
-The team removed Cloudflare Access from the staging application for PA5
-evaluation. The instructor can open [LittleBird staging](https://staging-littlebird.shel.id.vn/)
-without entering a Cloudflare email code. Features that require a LittleBird
-account still use the application's own sign-in.
+Unauthenticated requests on 19 December 2026 opened the [staging home page](https://staging-littlebird.shel.id.vn/)
+and [Adminer sign-in page](https://db-littlebird.shel.id.vn/)
+with HTTP `200`. Neither response redirected to Cloudflare Access.
+LittleBird still uses application sign-in for protected features. The
+Adminer observation covers the sign-in page only. Database authentication
+was outside this check.
 
 ## 1. Azure VPS and runtime architecture
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Azure provides the Linux virtual machine that hosts Coolify, Docker and
 Traefik. Staging and production share this host. Each environment has its own
@@ -30,7 +30,7 @@ and R2 bucket. A failure of the shared VPS can affect both environments.
 ```mermaid
 flowchart LR
     Browser["User browser"] -->|"Team policy when enabled"| Access["Cloudflare Access · email OTP"]
-    Browser -->|"Staging during PA5 evaluation"| Proxy
+    Browser -->|"Direct staging and Adminer access on 19 Dec 2026"| Proxy
     Browser -->|"Public production HTTPS"| Proxy["Traefik"]
     Access -->|"Authorized HTTPS"| Proxy
 
@@ -64,7 +64,7 @@ Nginx. [Container entrypoint](../../docker/entrypoint.sh) · [Local Compose file
 
 ## 2. Coolify, Traefik and Cloudflare Access
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 Coolify manages the two application resources and pulls their prebuilt images
 from GitHub Container Registry (GHCR). It supplies the application environment
@@ -83,18 +83,18 @@ inside that container.
 
 ### Cloudflare Access entry points
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
-The team's Cloudflare Access policy uses an email one-time PIN and allows
-only the five team members' registered email addresses. The policy covered
-both staging entry points below before requests reached Traefik. See the
-[PA5 evaluation note](#access-for-pa5-evaluation) for the staging app's
-current access.
+The team's documented Access policy allows five approved team email addresses
+when enabled for a staging hostname. The configured one-time PIN method sends
+a code to the approved email address. The HTTP check verifies observed access
+at the edge. Inspect the Cloudflare dashboard to confirm an application's
+current policy configuration. [Cloudflare one-time PIN documentation](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/) · [Observed evaluation access](#access-for-pa5-evaluation)
 
-| Entry point covered by the team policy | Application sign-in |
+| Entry point | Application sign-in |
 | --- | --- |
 | [LittleBird staging](https://staging-littlebird.shel.id.vn/) | Traefik routes to the staging application. The user signs in to LittleBird when a feature requires a session. The application enforces learner and admin permissions, including access to protected lesson media. |
-| [Staging Adminer](https://db-littlebird.shel.id.vn/) | Traefik routes to the Adminer interface. Operators then authenticate to staging PostgreSQL using a database account with their assigned privileges. |
+| [Staging Adminer](https://db-littlebird.shel.id.vn/) | Traefik routes directly to the Adminer sign-in form. Operators authenticate to staging PostgreSQL using a database account with their assigned privileges. |
 
 When Access was active, an unauthenticated HEAD request to staging `/health`
 returned HTTP `302` to Cloudflare Access. Check application health through
@@ -102,7 +102,7 @@ a browser session allowed to reach the app or from inside the app container. [De
 
 ### Deployment webhook
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 GitHub Actions sends an authenticated POST to the selected Coolify webhook.
 The repository uses `COOLIFY_WEBHOOK_URL_STAGING` and
@@ -114,7 +114,7 @@ package requires authentication. [Coolify workflow](../../.github/workflows/reus
 
 ## 3. GitHub Actions CI/CD and GHCR
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 | Event | Checks and release actions |
 | --- | --- |
@@ -132,7 +132,7 @@ production tag promotion and the Coolify webhook remain blocked. [PR policy](../
 
 ## 4. Cloudflare R2 media and release promotion
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 R2 stores media objects such as TOEIC listening audio and lesson images.
 PostgreSQL stores application records and references to the versioned media.
@@ -164,7 +164,38 @@ values and connection strings in GitHub Actions or Coolify.
 
 ## 5. Deployment verification and recovery
 
-Performed by: Codex (documentation draft) | Reviewed by: Pending team review | Edited by: Codex
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
+
+### Observed deployment on 19 December 2026
+
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
+
+Read-only SSH checks confirmed an Azure VPS running Ubuntu 24.04.5 LTS,
+Docker 29.9.3, Coolify 4.7.12 and Traefik 3.7. Both LittleBird containers
+were healthy, exposed container port 80 and returned HTTP `200` from
+`/api/v1/health` through Nginx and at their public hostnames. SSH checks
+confirmed two healthy PostgreSQL 18 containers and distinct configured
+database endpoints. The check compared the endpoints without publishing
+connection strings.
+
+| Environment | Running image commit | Running GHCR digest | Configured R2 bucket | Actions run |
+| --- | --- | --- | --- | --- |
+| Staging | `e401773f` | `sha256:483e2c754bce2ccc3f981e7b9b96941a2e366293827ec1e7e87f57a8aa86b26a` | `littlebird-staging` | [Staging build and deployment](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50493758229) |
+| Production | `1a62129e` | `sha256:f7ef28d67540b9d8c0a2decd14b8c8d8ac679d52987a7406b3dd66249c06bbc8` | `littlebird-prod` | [Production build, R2 promotion and deployment](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50198957923) |
+
+The staging run built the image from the PR #90 merge, published it and
+completed the Coolify webhook job. SSH confirmed that exact revision and
+digest running. The Git `staging` tip was `6d31c5f2` after PR #94. Its Markdown
+lint job failed on the existing PA5 documents, so image publication and
+staging deployment were skipped for that tree. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [Staging tip run](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50494365112)
+
+The production run completed the staging-to-production R2 copy, published
+the production tags and completed the production webhook job. SSH confirmed
+that `1a62129e` still served production during this audit.
+
+### Release checks and recovery
+
+Performed by: Codex (documentation draft) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 1. In GitHub Actions, record the branch, commit SHA, run link and scanned
    GHCR digest. For production, confirm `Prepare Production Assets` and

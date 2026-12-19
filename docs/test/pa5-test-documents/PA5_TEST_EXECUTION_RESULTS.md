@@ -1,18 +1,20 @@
 # PA5 Test Execution Results
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
-**Little Bird TOEIC Journey · PA5 QA package**
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
+
+Little Bird TOEIC Journey · PA5 QA package
 
 [Test Plan](PA5_TEST_PLAN.md) · [Test Cases](PA5_TEST_CASES.md) · [Bug Reports](PA5_BUG_REPORTS.md)
 
-**Recorded result · 120 Pass of 120 active cases (100%).** The active results use Team 2’s Test cases tab and reconcile with the execution totals in Test report. Dates come from the source rows. Five later archive checks are listed separately. [Live Test report](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1638662535#gid=1638662535) · [Live Test cases](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297)
+**Team workbook · 120 recorded Pass across 120 active cases.** The active results use Team 2’s Test cases tab and reconcile with the execution totals in Test report. Execution dates are transcribed from the team QA records. The separately simulated dates in the Bug report tab are omitted from the submission. Five later archive checks are listed separately. [Live Test report](https://docs.google.com/spreadsheets/d/1q8JKtaaoGBLA896gblstUb95_I919M0H/edit?gid=1638662535#gid=1638662535) · [Live Test cases](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297)
 
 ## Execution summary by group
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="group-summary"></a>
 
-Repository reference for this revision: [staging 7d546610](https://github.com/shelterin2006/IntroSE-LittleBird/commit/7d546610123c8b5c1f43ff3918a64a1b9216f693) · [main 1a62129e](https://github.com/shelterin2006/IntroSE-LittleBird/commit/1a62129ebccac292674bd98c0ca27a3d77178246). The table counts the recorded team cases. PR workflow checks appear separately below.
+Repository references for this revision are [staging 6d31c5f2](https://github.com/shelterin2006/IntroSE-LittleBird/commit/6d31c5f292026598f9625ae384006b7697cedf59) · [main 1a62129e](https://github.com/shelterin2006/IntroSE-LittleBird/commit/1a62129ebccac292674bd98c0ca27a3d77178246). The deployed staging image is e401773f. The table counts recorded team cases. Deployment and CI evidence appear separately below.
 
 | Group | Total | Pass | Fail | Blocked | Execution detail |
 | --- | --- | --- | --- | --- | --- |
@@ -28,10 +30,11 @@ Repository reference for this revision: [staging 7d546610](https://github.com/sh
 | FG10 Timed mock exams | 3 | 3 | 0 | 0 | [Results](#fg10-results) |
 | **Total** | 120 | 120 | 0 | 0 | 100% of recorded cases passed |
 
-**Evidence labels.** Staging and Local identify the recorded environment. Staging + local uses both. Live provider denotes a provider run without a verified staging source. For a QA environment unspecified or a confirmed pass with no environment, retain the evidence label as recorded. The current active run has no failed cases. The defect report retains original failures and records the available repair and retest evidence. [Defect trace](PA5_BUG_REPORTS.md#report-scope)
+**Evidence labels.** Staging and Local identify the recorded environment. Staging + local uses both. Live provider denotes a provider run without a verified staging source. For a QA environment unspecified or a confirmed pass with no environment, retain the evidence label as recorded. The current workbook has no failed cases. The separate quota harness assertion in FG08-BUG-04 remains unverified. FG08-20 records a pass for its workbook criteria on quota behavior. The defect report retains the original failures and recorded retest evidence. [Defect trace](PA5_BUG_REPORTS.md#report-scope)
 
 ## FG01 Authentication and authorization
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg01-results"></a>
 
@@ -43,7 +46,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg01-02-result"></a>**FG01-02**<br>2026-12-16<br>Huỳnh Thanh Phúc | **Pass**<br>Staging + local | Staging confirmed the admin, learner, and guest routes. Local checks returned 401 for expiry, 403 for a learner admin write, and 204 for the authorized admin action. | [Case](PA5_TEST_CASES.md#fg01-02) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A4:J4) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
 
 ## FG02 Learning-content administration
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02-results"></a>
 
@@ -72,7 +76,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg02-19-result"></a>**FG02-19**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Local | The Draft delete endpoint and confirmation passed locally. Published teaching stayed read-only. | [Case](PA5_TEST_CASES.md#fg02-19) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A24:J24) · [FG02-BUG-06](PA5_BUG_REPORTS.md#fg02-bug-06) |
 
 ## FG03 Study profile and placement
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg03-results"></a>
 
@@ -85,7 +90,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg03-03-result"></a>**FG03-03**<br>2026-12-18<br>Lê Trần Nguyên Ngọc | **Pass**<br>Staging + local | Edge staging completed and reopened the guide. The local AppShell fixture confirmed initial display and completion persistence. | [Case](PA5_TEST_CASES.md#fg03-03) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A28:J28) |
 
 ## FG04 Listening and Reading practice
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg04-results"></a>
 
@@ -111,7 +117,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg04-16-result"></a>**FG04-16**<br>2026-12-17<br>Nguyễn Diệp Thân | **Pass**<br>Local | Local Chrome showed the Accuracy header and values at 1280 × 800 without scrolling. | [Case](PA5_TEST_CASES.md#fg04-16) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A45:J45) · [FG04-BUG-01](PA5_BUG_REPORTS.md#fg04-bug-01) |
 
 ## FG05 Progress and EXP
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg05-results"></a>
 
@@ -123,7 +130,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg05-02-result"></a>**FG05-02**<br>2026-12-18<br>Huỳnh Thanh Phúc | **Pass**<br>Staging + local | PostgreSQL kept the two results separate. The client showed 0% for 0/2 and Not assessed for the missing result. Staging showed progress change after NEXUS submission. | [Case](PA5_TEST_CASES.md#fg05-02) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A48:J48) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
 
 ## FG06 Map and learning-area progression
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06-results"></a>
 
@@ -147,14 +155,15 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg06-14-result"></a>**FG06-14**<br>2026-12-11<br>Tạ Đức Dũng | **Pass**<br>Staging | Staging reached the expected Diagnosis entry. Tower progression is covered separately. | [Case](PA5_TEST_CASES.md#fg06-14) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A63:J63) |
 | <a id="fg06-15-result"></a>**FG06-15**<br>2026-12-11<br>Tạ Đức Dũng | **Pass**<br>Staging | Staging redirected the guest to sign-in. | [Case](PA5_TEST_CASES.md#fg06-15) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A64:J64) |
 | <a id="fg06-16-result"></a>**FG06-16**<br>2026-12-11<br>Tạ Đức Dũng | **Pass**<br>Local | The local retest kept the avatar visible at both viewports. | [Case](PA5_TEST_CASES.md#fg06-16) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A65:J65) · [FG06-BUG-04](PA5_BUG_REPORTS.md#fg06-bug-04) |
-| <a id="fg06-17-result"></a>**FG06-17**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Local | The local Go and Vitest checks put Test 2 before Test 10 and preserved placement order. This repair is now in open PR #90. | [Case](PA5_TEST_CASES.md#fg06-17) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A66:J66) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
+| <a id="fg06-17-result"></a>**FG06-17**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Local | The local Go and Vitest checks put Test 2 before Test 10 and preserved placement order. This repair merged in PR #90 and is in the deployed staging image. | [Case](PA5_TEST_CASES.md#fg06-17) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A66:J66) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
 | <a id="fg06-18-result"></a>**FG06-18**<br>2026-12-11<br>Tạ Đức Dũng | **Pass**<br>QA environment unspecified | HTTP results were 200 for Level 4 and 403 MAP_LOCKED for Level 6. | [Case](PA5_TEST_CASES.md#fg06-18) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A67:J67) |
-| <a id="fg06-19-result"></a>**FG06-19**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Local | Local tests showed FLOOR_LOCKED before Level 3, a clean available floor at 500 EXP, a retained 4/5, and the Tower return link. The candidate is now in PR #90. | [Case](PA5_TEST_CASES.md#fg06-19) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A68:J68) · [FG06-BUG-07](PA5_BUG_REPORTS.md#fg06-bug-07) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
+| <a id="fg06-19-result"></a>**FG06-19**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Local | Local tests showed FLOOR_LOCKED before Level 3, a clean available floor at 500 EXP, a retained 4/5, and the Tower return link. PR #90 merged the repair into the deployed staging image. | [Case](PA5_TEST_CASES.md#fg06-19) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A68:J68) · [FG06-BUG-07](PA5_BUG_REPORTS.md#fg06-bug-07) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
 | <a id="fg06-20-result"></a>**FG06-20**<br>2026-12-17<br>Tạ Đức Dũng | **Pass**<br>Staging | Staging restored the Corpo Plaza prompt and E reopened the same area. | [Case](PA5_TEST_CASES.md#fg06-20) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A69:J69) |
 | <a id="fg06-21-result"></a>**FG06-21**<br>2026-12-18<br>Tạ Đức Dũng | **Pass**<br>Local | Local UI and filtering fixtures selected each district's next-test guidance and kept the eligible activities. | [Case](PA5_TEST_CASES.md#fg06-21) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A70:J70) |
 
 ## FG07 Quests and checkpoints
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg07-results"></a>
 
@@ -182,7 +191,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg07-18-result"></a>**FG07-18**<br>2026-12-18<br>Sử Trường Giang | **Pass**<br>Staging | The staging smoke quest allowed the existing attempt to submit and retained its badge. A second learner scored 100% after archival but did not receive that quest. | [Case](PA5_TEST_CASES.md#fg07-18) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A89:J89) |
 
 ## FG08 Birdie AI study help
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08-results"></a>
 
@@ -212,12 +222,13 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg08-20-result"></a>**FG08-20**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Pass confirmed, environment unspecified | The latest run was reported as Pass. The earlier local run held quota across 20 concurrent requests and restart. Its staging observation was a 429, with the limit type tracked separately. The specific two-versus-four reservation assertion has no verified repair retest. | [Case](PA5_TEST_CASES.md#fg08-20) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A110:J110) · [FG08-BUG-04](PA5_BUG_REPORTS.md#fg08-bug-04) |
 | <a id="fg08-21-result"></a>**FG08-21**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Local | Local Go and Vitest rejected invalid output in all phases and selected a validated fallback when allowed. | [Case](PA5_TEST_CASES.md#fg08-21) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A111:J111) · [FG08-BUG-07](PA5_BUG_REPORTS.md#fg08-bug-07) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
 | <a id="fg08-22-result"></a>**FG08-22**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Local | The local PostgreSQL and mock-provider runs blocked the fallback call or withheld its response at the relevant boundary. | [Case](PA5_TEST_CASES.md#fg08-22) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A112:J112) |
-| <a id="fg08-23-result"></a>**FG08-23**<br>2026-12-17<br>Nguyễn Diệp Thân | **Pass**<br>Pass confirmed, environment unspecified | Team QA records Pass for shared review on the PR #90 branch. The separate Mock endpoint previously returned 503. Open PR #90 incorporates the explainer fix from closed PR #88 and passed Go/PostgreSQL and client CI. The team has no recorded staging retest of the endpoint fix. | [Case](PA5_TEST_CASES.md#fg08-23) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A113:J113) · [FG10-BUG-02](PA5_BUG_REPORTS.md#fg10-bug-02) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
+| <a id="fg08-23-result"></a>**FG08-23**<br>2026-12-17<br>Nguyễn Diệp Thân | **Pass**<br>Pass confirmed, environment unspecified | Team QA records Pass for shared review on the PR #90 branch. The separate Mock endpoint previously returned 503. PR #90 merged the explainer fix from PR #88. The staging merge passed Go/PostgreSQL and client CI and was deployed. The team has no recorded staging retest of the endpoint fix. | [Case](PA5_TEST_CASES.md#fg08-23) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A113:J113) · [FG10-BUG-02](PA5_BUG_REPORTS.md#fg10-bug-02) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
 | <a id="fg08-24-result"></a>**FG08-24**<br>2026-12-17<br>Nguyễn Diệp Thân | **Pass**<br>Staging | RETEST-17B staging returned HTTP 200 and explained the two usages with examples. | [Case](PA5_TEST_CASES.md#fg08-24) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A114:J114) · [FG08-BUG-01](PA5_BUG_REPORTS.md#fg08-bug-01) · [PR #61](https://github.com/shelterin2006/IntroSE-LittleBird/pull/61) |
 | <a id="fg08-25-result"></a>**FG08-25**<br>2026-12-18<br>Nguyễn Diệp Thân | **Pass**<br>Local | The mock provider cited the published source. After archival the same running service returned no citations. | [Case](PA5_TEST_CASES.md#fg08-25) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A115:J115) |
 
 ## FG09 Vocabulary Notebook and review
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09-results"></a>
 
@@ -238,7 +249,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg09-11-result"></a>**FG09-11**<br>2026-12-17<br>Lê Trần Nguyên Ngọc | **Pass**<br>Local | PostgreSQL kept the schedule and one event, and the card did not reappear in the due queue. | [Case](PA5_TEST_CASES.md#fg09-11) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A127:J127) |
 
 ## FG10 Timed mock exams
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-results"></a>
 
@@ -250,15 +262,17 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg10-02-result"></a>**FG10-02**<br>2026-12-17<br>Sử Trường Giang | **Pass**<br>Local | Local scoring and owner review passed. The other learner received 404. The fixture predates the Level 10 gate. | [Case](PA5_TEST_CASES.md#fg10-02) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A130:J130) |
 | <a id="fg10-03-result"></a>**FG10-03**<br>2026-12-18<br>Sử Trường Giang | **Pass**<br>Staging + local | Local API checks returned 403 and 201 at the boundary. Edge staging displayed the published mock and the Level 10 gate. | [Case](PA5_TEST_CASES.md#fg10-03) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A131:J131) |
 
-## Checks on open pull requests
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+## Merge, deployment and CI evidence
 
-- **PR #90, open at commit 32cfc0b.** The author reports 65 client test files / 455 tests passing. The latest CI passed Go unit and PostgreSQL integration tests, client verification, image scanning and the CI gate. The PR run skipped staging deployment. [Passing CI run](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189)
-- **Consolidated QA.** The FG01 and FG05 supplemental suite (20 functional cases) from PR #84 and the two Mock Birdie repairs from PR #88 are now part of PR #90. The supplemental suite remains outside the 120 active workbook cases. [PR #90 verification](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90)
-- **PR #92, open.** Deployment and operations documentation. [PR #92](https://github.com/shelterin2006/IntroSE-LittleBird/pull/92)
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
+
+- **PR #90 merged and deployed.** The PR run passed Go/PostgreSQL, client and image checks. The merge build for e401773f published and deployed the staging image. SSH and an HTTP health check confirmed the runtime. [PR CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50478529189) · [Merge deployment](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50493758229)
+- **Consolidated QA.** PR #90 includes the separate 20-case FG01/FG05 suite and the Mock Birdie repairs. Workbook totals continue to represent the 120 active cases. The runtime checks establish image identity and liveness. Feature-level staging retests require separate evidence. [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90)
+- **Repository after deployment.** PRs #91 and #92 merged the PA5 and DevOps documents. The newer staging tip from PR #94 skipped deployment after its Markdown lint failure. [Staging tip CI](https://github.com/shelterin2006/IntroSE-LittleBird/actions/runs/50494365112)
 
 ## Supporting archive results
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="archive-results"></a>
 
@@ -266,7 +280,7 @@ The five supporting rows below are historical evidence from the earlier Team 2 a
 
 | Case, date and tester | Status | Actual result | Evidence |
 | --- | --- | --- | --- |
-| <a id="fg03-02-archive-result"></a>**FG03-02**<br>2026-12-19<br>Lê Trần Nguyên Ngọc | Pass | On 19 December, the team records manual, Go and Vitest passes on the repair branch. The archive labels this evidence Local - Staging. The repair PR remains open. | [Archive case](PA5_TEST_CASES.md#fg03-02-archive) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [FG03-BUG-02](PA5_BUG_REPORTS.md#fg03-bug-02) · [FG03-BUG-03](PA5_BUG_REPORTS.md#fg03-bug-03) |
+| <a id="fg03-02-archive-result"></a>**FG03-02**<br>2026-12-19<br>Lê Trần Nguyên Ngọc | Pass | On 19 December, the team records manual, Go and Vitest passes on the repair branch. The archive labels this evidence Local - Staging. PR #90 now includes the archived fix in the deployed staging image. | [Archive case](PA5_TEST_CASES.md#fg03-02-archive) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [FG03-BUG-02](PA5_BUG_REPORTS.md#fg03-bug-02) · [FG03-BUG-03](PA5_BUG_REPORTS.md#fg03-bug-03) |
 | <a id="fg09-12-archive-result"></a>**FG09-12**<br>2026-12-19<br>Lê Trần Nguyên Ngọc | Pass | On 19 December, the team records passing Vitest coverage for reload, summary totals and clearing behavior on the repair branch. | [Archive case](PA5_TEST_CASES.md#fg09-12-archive) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [FG09-BUG-04](PA5_BUG_REPORTS.md#fg09-bug-04) |
 | <a id="fg10-04-archive-result"></a>**FG10-04**<br>2026-12-19<br>Lê Trần Nguyên Ngọc | Pass | On 19 December, Go checks recorded 403 and zero model calls during the Mock, and 200 after submission on the repair branch. | [Archive case](PA5_TEST_CASES.md#fg10-04-archive) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [FG10-BUG-01](PA5_BUG_REPORTS.md#fg10-bug-01) |
 | <a id="fg10-05-archive-result"></a>**FG10-05**<br>2026-12-19<br>Lê Trần Nguyên Ngọc | Pass | On 19 December, Go unit and integration checks recorded HTTP 200 with the configured explainer and 503 with Birdie disabled on the repair branch. | [Archive case](PA5_TEST_CASES.md#fg10-05-archive) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [FG10-BUG-02](PA5_BUG_REPORTS.md#fg10-bug-02) |

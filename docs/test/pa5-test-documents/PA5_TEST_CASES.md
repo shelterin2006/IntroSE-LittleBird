@@ -1,19 +1,22 @@
 # PA5 Test Cases
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
 
-**Little Bird TOEIC Journey · PA5 QA package**
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
+
+Little Bird TOEIC Journey · PA5 QA package
 
 [Test Plan](PA5_TEST_PLAN.md) · [Test Execution Results](PA5_TEST_EXECUTION_RESULTS.md) · [Bug Reports](PA5_BUG_REPORTS.md)
 
 The active matrix contains 120 numbered cases. Use the linked Team 2 sheet row for the full procedure, QA account and fixture for each case. For browser cases open [Little Bird staging](https://staging-littlebird.shel.id.vn/login) or the named local fixture, sign in with the required role, and follow the listed steps. A test that compares roles uses separate sessions. [Live Test cases workbook](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297)
 
 ## Group index
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 [FG01](#fg01) · [FG02](#fg02) · [FG03](#fg03) · [FG04](#fg04) · [FG05](#fg05) · [FG06](#fg06) · [FG07](#fg07) · [FG08](#fg08) · [FG09](#fg09) · [FG10](#fg10)
 
 ## FG01 Authentication and authorization
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg01"></a>
 
@@ -25,7 +28,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg01-02"></a>**FG01-02**<br>Check roles and expired sessions | 1. Open a protected admin page as an admin, learner, and guest in separate sessions.<br>2. Expire a learner session in the local fixture and request a protected resource. | Admins have access. Learners receive a role denial. Guests and expired sessions are directed to sign-in. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg01-02-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A4:J4) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
 
 ## FG02 Learning-content administration
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg02"></a>
 
@@ -54,7 +58,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg02-19"></a>**FG02-19**<br>Delete teaching content from a draft | 1. Open a draft with one teaching item.<br>2. Cancel the first deletion, then confirm it and reload.<br>3. Inspect a published lesson for the same control. | Confirmed deletion removes the draft item. Published teaching remains read-only. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg02-19-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A24:J24) · [FG02-BUG-06](PA5_BUG_REPORTS.md#fg02-bug-06) |
 
 ## FG03 Study profile and placement
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg03"></a>
 
@@ -67,7 +72,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg03-03"></a>**FG03-03**<br>Complete and reopen the onboarding tutorial | 1. Use a fresh QA learner to follow all nine tutorial steps.<br>2. Finish, reload, then reopen Tutorial from Help. | The guide opens initially, stays closed after completion, and can be reopened from Help. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg03-03-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A28:J28) |
 
 ## FG04 Listening and Reading practice
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg04"></a>
 
@@ -93,7 +99,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg04-16"></a>**FG04-16**<br>Read Accuracy at 1280 × 800 | 1. Set the browser to 1280 × 800, submit a Part 5 attempt and open By skill.<br>2. Inspect Accuracy at the default scroll position. | The Accuracy header and values are readable without horizontal scrolling. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg04-16-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A45:J45) · [FG04-BUG-01](PA5_BUG_REPORTS.md#fg04-bug-01) |
 
 ## FG05 Progress and EXP
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg05"></a>
 
@@ -105,7 +112,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg05-02"></a>**FG05-02**<br>Isolate progress and distinguish zero from unassessed | 1. Prepare Learner A with 0/2 and Learner B with 3/4 in separate sessions.<br>2. Compare their progress and the unassessed-skill placeholders. | Each learner sees only their own results. An unassessed skill has no percentage and a true zero reads 0%. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg05-02-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A48:J48) · [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) |
 
 ## FG06 Map and learning-area progression
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg06"></a>
 
@@ -136,7 +144,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg06-21"></a>**FG06-21**<br>Choose Teaching & Tips by the next test in each district | 1. Open two districts with the same Part but different next-test numbers.<br>2. Compare the Teaching & Tips list and other eligible practice activities. | Each district shows tips for its own next test and preserves its eligible published activities. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg06-21-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A70:J70) |
 
 ## FG07 Quests and checkpoints
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg07"></a>
 
@@ -164,7 +173,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg07-18"></a>**FG07-18**<br>Archive a quest while an assigned learner is studying | 1. Start a checkpoint on a dedicated smoke quest.<br>2. Archive it from the admin session and submit from the existing learner.<br>3. Have a second learner qualify after archival. | The first learner can submit and retains progress and badge. The second learner cannot receive the archived quest. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg07-18-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A89:J89) |
 
 ## FG08 Birdie AI study help
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg08"></a>
 
@@ -199,7 +209,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg08-25"></a>**FG08-25**<br>Cite published teaching and drop archived sources | 1. Publish an approved teaching source in the local fixture.<br>2. Query a related topic, archive the source and query again without restarting. | A current approved source can be cited. Its archived version stops appearing immediately. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg08-25-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A115:J115) |
 
 ## FG09 Vocabulary Notebook and review
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09"></a>
 
@@ -220,7 +231,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg09-11"></a>**FG09-11**<br>Persist spaced-review scheduling without duplicate events | 1. Rate a due card in the local review fixture, refresh the queue and repeat the same rating operation. | The schedule persists, the card leaves the due queue and the rating has one history event. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg09-11-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A127:J127) |
 
 ## FG10 Timed mock exams
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10"></a>
 
@@ -233,14 +245,16 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 | <a id="fg10-03"></a>**FG10-03**<br>Gate mock exams at Level 10 | 1. With a published QA mock, compare learners at 7,499 and 7,500 EXP.<br>2. Check Start visibility and attempt creation. | Below Level 10 the mock is locked and returns 403. At Level 10 a new attempt returns 201. | [Result](PA5_TEST_EXECUTION_RESULTS.md#fg10-03-result) · [Sheet row](https://docs.google.com/spreadsheets/d/1fAmbMZHcI1mPD6GXaJMuckbbqRCctqAY/edit?gid=1733992297#gid=1733992297&range=A131:J131) |
 
 ## Supporting regressions in the team archives
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="archive-cases"></a>
 
 These five entries come from the earlier Team 2 archive snapshot. They support specific defects and sit outside the 120 active cases. The links identify the corresponding repair PRs. The titles below show the archive IDs. The original case references from the Bug report appear where they differ.
 
 ### Archived FG03-02 · NEXUS reload and resume
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg03-02-archive"></a>
 
@@ -253,7 +267,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [Archive result](PA5_TEST_EXECUTION_RESULTS.md#fg03-02-archive-result) · [FG03-BUG-02](PA5_BUG_REPORTS.md#fg03-bug-02) · [FG03-BUG-03](PA5_BUG_REPORTS.md#fg03-bug-03)
 
 ### Archived FG09-12 · Restore the vocabulary review summary
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg09-12-archive"></a>
 
@@ -268,7 +283,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [Archive result](PA5_TEST_EXECUTION_RESULTS.md#fg09-12-archive-result) · [FG09-BUG-04](PA5_BUG_REPORTS.md#fg09-bug-04)
 
 ### Archived FG10-04 · Block regular Birdie chat during an active Mock
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-04-archive"></a>
 
@@ -283,7 +299,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [Archive result](PA5_TEST_EXECUTION_RESULTS.md#fg10-04-archive-result) · [FG10-BUG-01](PA5_BUG_REPORTS.md#fg10-bug-01)
 
 ### Archived FG10-05 · Explain a submitted Mock item
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-05-archive"></a>
 
@@ -296,7 +313,8 @@ Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-of
 [PR #90](https://github.com/shelterin2006/IntroSE-LittleBird/pull/90) · [Archive result](PA5_TEST_EXECUTION_RESULTS.md#fg10-05-archive-result) · [FG10-BUG-02](PA5_BUG_REPORTS.md#fg10-bug-02)
 
 ### Archived FG10-06 · Keep one audio player during a Listening group
-Performed by: Team 2 (QA and source records) | Reviewed by: Pending team sign-off | Edited by: Codex
+
+Performed by: Team 2 (QA and source records) | Reviewed by: THANForeigner (GitHub) | Edited by: Codex
 
 <a id="fg10-06-archive"></a>
 
