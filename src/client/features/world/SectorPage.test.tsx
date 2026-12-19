@@ -518,3 +518,24 @@ it("uses dynamic district name on empty Lv 2+ sector back link and falls back to
   expect(await screen.findByRole("link", { name: "Back to District Map" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "← District Map" })).toBeTruthy();
 });
+
+it("FG06-17: renders Part 5 Test 1–10 unplaced lessons in numeric order with Test 2 before Test 10", async () => {
+  const lexOrder = [1, 10, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
+    lessonId: `ets-test-${n}`,
+    title: `ETS 2024 Test ${n} · Part 5`,
+    kind: "question" as const,
+  }));
+  renderSector([], {
+    part: 5,
+    activities: () => Response.json({ data: lexOrder }),
+  });
+
+  await screen.findByRole("link", { name: "ETS 2024 Test 1 · Part 5" });
+  const titles = screen
+    .getAllByRole("link")
+    .map((el) => el.textContent ?? "")
+    .filter((text) => text.startsWith("ETS 2024 Test "));
+  expect(titles).toEqual(
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `ETS 2024 Test ${n} · Part 5`),
+  );
+});

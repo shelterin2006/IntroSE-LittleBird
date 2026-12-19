@@ -36,10 +36,11 @@ interface GigMeta {
   description: string;
 }
 
-function gigContext(attempt: AttemptPublic, steps: GigStep[]) {
+function gigContext(attempt: AttemptPublic, steps: GigStep[], fromTower = false) {
   const part = steps[0]?.group.toeicPart ?? 0;
   const sector = sectorForPart(part);
   if (attempt.kind === "diagnostic") return { sector, place: "NEXUS Tower", exit: "/learn/diagnosis", host: "ben" as const };
+  if (fromTower) return { sector, place: "NEXUS Tower", exit: "/learn/tower", host: "ben" as const };
   const zone = attempt.practicePlacement?.locationId;
   const exit = sector ? sectorPath(sector.part, zone) : "/learn/map";
   return { sector, place: sector?.name ?? "Night City", exit, host: sector?.host ?? ("rook" as const) };
@@ -61,6 +62,8 @@ function questAttemptUnavailable(error: unknown) {
 
 function GigScene({ initial, meta, media, onBindingUnavailable, binding, sessionSignal, createScope }: GigSceneProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromTower = !binding && (location.state as { from?: string } | null)?.from === "tower";
   const { lang } = useContentLanguage();
   const [attempt, setAttempt] = useState(initial);
   const [tutorialOpen, setTutorialOpen] = useState(false);
@@ -81,7 +84,7 @@ function GigScene({ initial, meta, media, onBindingUnavailable, binding, session
   const allowSaveVocab = canSaveVocabularyInContext(attempt.kind === "lesson" ? "practice_lesson" : "placement_test");
   const { answers, pendingCount, save, retry, flush } = useAttempt(attempt, createScope);
   const steps = useMemo(() => gigSteps(attempt.groups), [attempt.groups]);
-  const context = gigContext(attempt, steps);
+  const context = gigContext(attempt, steps, fromTower);
   const title = attempt.practicePlacement?.title ?? meta?.title ?? (attempt.kind === "diagnostic" ? "NEXUS intake scan" : "Gig");
   const returnToQuests = lang === "vi" ? "Về danh sách quest" : "Return to quests";
   let exit = context.exit;

@@ -56,7 +56,7 @@ export function TowerPage() {
     setStartError(null);
     try {
       const result = await startTowerFloor(floor.floor);
-      navigate(`/learn/attempts/${encodeURIComponent(result.attemptId)}`);
+      navigate(`/learn/attempts/${encodeURIComponent(result.attemptId)}`, { state: { from: "tower" } });
     } catch (error) {
       setStartError(error instanceof ApiError && error.code === "FLOOR_LOCKED" ? error.message : describeError(error));
       setStartingFloor(null);
@@ -122,14 +122,14 @@ export function TowerPage() {
                       </button>
                     )}
                     {floor.unlocked && floor.status === "in_progress" && floor.activeAttemptId && (
-                      <Link className="cb gold sm" to={`/learn/attempts/${encodeURIComponent(floor.activeAttemptId)}`}>
+                      <Link className="cb gold sm" to={`/learn/attempts/${encodeURIComponent(floor.activeAttemptId)}`} state={{ from: "tower" }}>
                         {copy.continueFloor}
                       </Link>
                     )}
                     {floor.unlocked && floor.status === "cleared" && (
                       <>
                         {floor.lastSubmittedAttemptId && (
-                          <Link className="cb sm" to={`/learn/attempts/${encodeURIComponent(floor.lastSubmittedAttemptId)}`}>
+                          <Link className="cb sm" to={`/learn/attempts/${encodeURIComponent(floor.lastSubmittedAttemptId)}`} state={{ from: "tower" }}>
                             {copy.review}
                           </Link>
                         )}
